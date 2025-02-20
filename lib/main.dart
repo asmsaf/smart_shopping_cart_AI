@@ -5,6 +5,10 @@ import 'package:window_manager/window_manager.dart'; // Import window_manager
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await windowManager.ensureInitialized(); // Initialize window manager
+// Apply critical frameless settings immediately
+  await windowManager.setAsFrameless();
+  await windowManager.setTitle('');
+  await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
 
   // Set window settings
   WindowOptions windowOptions = WindowOptions(
@@ -12,9 +16,15 @@ void main() async {
     center: true, // Center the window on the screen
     backgroundColor: Colors.transparent, // Transparent background
     skipTaskbar: false, // Show in taskbar
-    titleBarStyle: TitleBarStyle.hidden, // Hide the title bar
+    titleBarStyle: TitleBarStyle.hidden,
+    title: '',
+    // Hide the title bar
   );
+
   windowManager.waitUntilReadyToShow(windowOptions, () async {
+    await windowManager.setTitle('');
+    await windowManager.setResizable(true);
+    await windowManager.setAsFrameless();
     await windowManager.show(); // Show the window
     await windowManager.focus(); // Focus on the window
     await windowManager.setFullScreen(true);
@@ -30,6 +40,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      title: '',
       home: SplashScreen(),
     );
   }
