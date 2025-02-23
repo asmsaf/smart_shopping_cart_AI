@@ -18,5 +18,12 @@
   "password": "Password",
   "enterwifipassword": "Enter Wi-Fi password",
   "pleaseenterapassword": "Please enter a password",
-  "connect": "Connect"
+  "connect": "Connect",
+  "cancel": "Cancel",
+  "reboot": "Reboot",
+  "confirmreboot": "Confirm Reboot",
+  "areyousurereboot": "Are you sure you want to reboot the system?",
+  "confirmpoweroff": "Confirm Power Off",
+  "areyousurepoweroff": "Are you sure you want to power off the system?"
+
 }
