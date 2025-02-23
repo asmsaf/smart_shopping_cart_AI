@@ -5,5 +5,18 @@
   "help": "Help",
   "language_english": "English",
   "language_spanish": "Español",
-  "change_language" : "Change Language"
+  "change_language" : "Change Language",
+  "settings_title": "System Settings",
+  "wifi_setting": "WiFi Setting",
+  "power_off": "Power Off",
+  "reset": "Reboot",
+  "unknown": "Unknown",
+  "connectedto": "Connected to ",
+  "failedtoconnect": "Failed to connect to {ssid}:",
+  "incorrectpassword": "Incorrect password",
+  "currentwifi": "Current Wi-Fi: {ssid}",
+  "password": "Password",
+  "enterwifipassword": "Enter Wi-Fi password",
+  "pleaseenterapassword": "Please enter a password",
+  "connect": "Connect"
 }

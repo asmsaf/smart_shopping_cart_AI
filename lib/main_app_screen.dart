@@ -7,6 +7,8 @@ import 'localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:math' as math;
 import 'full_screen_media.dart';
+import 'invoice_list.dart';
+import 'setting.dart'; // Import the SettingsPage
 
 class MainAppScreen extends StatefulWidget {
   const MainAppScreen({super.key});
@@ -17,7 +19,6 @@ class MainAppScreen extends StatefulWidget {
 
 class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateMixin {
   int batteryPercentage = 100;
-  double _opacity = 0.8; // Opacity for fade-in effect
   String currentTime = '';
   Locale _currentLocale = const Locale('en', ''); // Default locale
   late Timer _timer;
@@ -29,14 +30,6 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
-
-    // Initialize fade-in animation
-    Future.delayed(Duration.zero, () {
-      setState(() {
-        _opacity = 1.0; // Set opacity to fully visible
-      });
-    });
-
     // Start updating time
     updateTime();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) => updateTime());
@@ -106,7 +99,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
   void _startInactivityTimer() {
     // Use seconds: 5 for testing, minutes: 5 for production
-    _inactivityTimer = Timer(const Duration(seconds: 5), () {
+    _inactivityTimer = Timer(const Duration(minutes: 5), () {
       if (mounted) {
         print("Inactivity detected, showing ad at ${DateTime.now()}");
         setState(() {
@@ -158,42 +151,39 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
   void _changeLanguage(Locale locale) {
     if (!mounted) return;
+
     setState(() {
       _currentLocale = locale;
     });
 
-    // Find the MaterialApp ancestor
-    final app = context.findAncestorWidgetOfExactType<MaterialApp>();
-    if (app != null) {
-      // Try to find the state of MyApp to update locale
-      final state = context.findAncestorStateOfType<_MyAppState>();
-      if (state != null) {
-        state.setLocale(locale);
-      } else {
-        // Fallback if we can't find the state
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => MaterialApp(
-              title: 'Language Selector',
-              supportedLocales: [
-                const Locale('en', ''),
-                const Locale('es', ''),
-              ],
-              localizationsDelegates: [
-                AppLocalizations.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              locale: locale,
-              home: MainAppScreen(),
-            ),
+    // Find the MyApp widget's state to update the locale
+    final appState = context.findAncestorStateOfType<_MyAppState>();
+    if (appState != null) {
+      appState.setLocale(locale); // Notify MyApp to update the locale
+    } else {
+      print("Could not find MyApp state to update locale.");
+      // Fallback: Replace the current route with a new MaterialApp
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => MaterialApp(
+            title: 'Language Selector',
+            supportedLocales: [
+              const Locale('en', ''),
+              const Locale('es', ''),
+            ],
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            locale: locale,
+            home: MainAppScreen(),
           ),
-        );
-      }
+        ),
+      );
     }
   }
-
   void _showLanguageMenu(BuildContext context) {
     _resetInactivityTimer(); // Reset timer when language menu is opened
 
@@ -272,118 +262,121 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       // Listener detects all pointer events across the entire screen
       onPointerDown: (_) => _resetInactivityTimer(),
       onPointerMove: (_) => _resetInactivityTimer(),
-      child: AnimatedOpacity(
-        opacity: _opacity, // Bind to the opacity state
-        duration: const Duration(seconds: 5), // Animation duration
-        curve: Curves.elasticOut, // Smooth easing curve
-        child: Scaffold(
-          appBar: null,
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Background image
-              Container(
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage('images/SplashBackground.png'),
-                    fit: BoxFit.cover,
-                  ),
+      child: Scaffold(
+        appBar: null,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Background image
+            Container(
+              decoration: const BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage('images/SplashBackground.png'),
+                  fit: BoxFit.cover,
                 ),
               ),
-              // Semi-transparent overlay
-              Container(
-                color: Colors.black.withOpacity(0.5),
-              ),
-              // Battery indicator
-              Align(
-                alignment: Alignment.topLeft,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.battery_full,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        AppLocalizations.of(context)?.translate('battery_percentage').replaceAll('%s', '$batteryPercentage') ??
-                            '$batteryPercentage%',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              // Current time display
-              Align(
-                alignment: Alignment.topCenter,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Text(
-                    AppLocalizations.of(context)?.translate('current_time').replaceAll('%s', currentTime) ?? '$currentTime',
-                    style: const TextStyle(
+            ),
+            // Semi-transparent overlay
+            Container(
+              color: Colors.black.withOpacity(0.2),
+            ),
+            // Battery indicator
+            Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.battery_full,
                       color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      size: 20,
                     ),
+                    const SizedBox(width: 5),
+                    Text(
+                      AppLocalizations.of(context)?.translate('battery_percentage').replaceAll('%s', '$batteryPercentage') ??
+                          '$batteryPercentage%',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Current time display
+            Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('current_time').replaceAll('%s', currentTime) ?? currentTime,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              // Language icon in top-right
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(10.0),
-                  child: AnimatedBuilder(
-                    animation: _rotationController,
-                    builder: (context, child) {
-                      return Transform(
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, 0.001) // Add perspective
-                          ..rotateY(_rotationController.value * 2 * math.pi), // Rotate around Y axis
-                        alignment: Alignment.center,
-                        child: GestureDetector(
-                          onTap: () => _showLanguageMenu(context),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.0),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.language, color: Colors.white, size: 40),
+            ),
+            // Language icon in top-right
+            Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(10.0),
+                child: AnimatedBuilder(
+                  animation: _rotationController,
+                  builder: (context, child) {
+                    return Transform(
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.001) // Add perspective
+                        ..rotateY(_rotationController.value * 2 * math.pi), // Rotate around Y axis
+                      alignment: Alignment.center,
+                      child: GestureDetector(
+                        onTap: () => _showLanguageMenu(context),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.0),
+                            shape: BoxShape.circle,
                           ),
+                          child: const Icon(Icons.language, color: Colors.white, size: 40),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
-              // Timer debug indicator (only visible during development)
-
-              // Main buttons
-              Align(
-                alignment: Alignment.center,
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedButton(
+            ),
+            // Main buttons
+            Align(
+              alignment: Alignment.center,
+              child: Padding(
+                padding: const EdgeInsets.all(10.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 200, // Fixed width for both buttons
+                      child: SimpleButton(
                         icon: Icons.shopping_cart,
                         text: AppLocalizations.of(context)?.translate('start_shopping') ?? 'Start Shopping',
                         onPressed: () {
                           _resetInactivityTimer(); // Reset timer on button press
-                          // Your shopping logic
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const InvoiceList(),
+                            ),
+                          );
                         },
                       ),
-                      const SizedBox(width: 20),
-                      AnimatedButton(
+                    ),
+                    const SizedBox(width: 20),
+                    SizedBox(
+                      width: 200, // Fixed width for both buttons
+                      child: SimpleButton(
                         icon: Icons.help,
                         text: AppLocalizations.of(context)?.translate('help') ?? 'Help',
                         onPressed: () {
@@ -391,25 +384,43 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                           // Your help logic
                         },
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+            // Settings button in bottom-right
+            Align(
+              alignment: Alignment.bottomRight,
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: GestureDetector(
+                  onTap: () {
+                    _resetInactivityTimer(); // Reset timer on button press
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const SettingsPage(),
+                      ),
+                    );
+                  },
+                  //backgroundColor: Colors.blue.shade800,
+                  child: const Icon(Icons.settings, color: Colors.white,size: 40),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// Include your AnimatedButton class here for completeness
-class AnimatedButton extends StatefulWidget {
+class SimpleButton extends StatelessWidget {
   final IconData? icon;
   final String text;
   final VoidCallback onPressed;
 
-  const AnimatedButton({
+  const SimpleButton({
     super.key,
     required this.text,
     required this.onPressed,
@@ -417,106 +428,59 @@ class AnimatedButton extends StatefulWidget {
   });
 
   @override
-  _AnimatedButtonState createState() => _AnimatedButtonState();
-}
-
-class _AnimatedButtonState extends State<AnimatedButton> with TickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _gradientAnimation;
-  late AnimationController _pressController;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(seconds: 2),
-      vsync: this,
-    );
-    _gradientAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    )..addListener(() {
-      if (mounted) setState(() {});
-    });
-    _controller.repeat(reverse: true);
-
-    _pressController = AnimationController(
-      duration: const Duration(milliseconds: 100),
-      vsync: this,
-    );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.9).animate(
-      CurvedAnimation(parent: _pressController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _pressController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (details) {
-        _pressController.forward();
-      },
-      onTapUp: (details) {
-        _pressController.reverse();
-        widget.onPressed.call();
-      },
-      onTapCancel: () {
-        _pressController.reverse();
-      },
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: Container(
-          width: 200,
-          height: 60,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.blue.shade800.withOpacity(_gradientAnimation.value),
-                Colors.blue.shade400.withOpacity(_gradientAnimation.value),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.blue.shade900.withOpacity(0.5),
-                blurRadius: 10,
-                offset: const Offset(4, 4),
-              ),
-            ],
-            borderRadius: BorderRadius.circular(15),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12), // Match the button's border radius
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.5), // Shadow color
+            blurRadius: 10, // Shadow blur
+            offset: const Offset(4, 4), // Shadow position
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (widget.icon != null) ...[
-                Icon(
-                  widget.icon,
+        ],
+        gradient: LinearGradient(
+          colors: [
+            Colors.blue.shade800, // Start color of the gradient
+            Colors.blue.shade700, // End color of the gradient
+          ],
+          begin: Alignment.topLeft, // Gradient start point
+          end: Alignment.bottomRight, // Gradient end point
+        ),
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent, // Make button background transparent
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 25),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12), // Rounded corners
+          ),
+          minimumSize: const Size.fromHeight(40), // Ensures consistent height
+          elevation: 0, // Disable default button elevation
+          shadowColor: Colors.transparent, // Disable default shadow
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center, // Center the content horizontally
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: Colors.white, size: 24), // Button icon
+              const SizedBox(width: 10), // Spacing between icon and text
+            ],
+            Flexible(
+              child: Text(
+                text,
+                style: const TextStyle(
                   color: Colors.white,
-                  size: 24,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(width: 10),
-              ],
-              Flexible(
-                child: Text(
-                  widget.text,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
+                textAlign: TextAlign.center, // Center text
+                overflow: TextOverflow.ellipsis, // Handle overflow with ellipsis
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

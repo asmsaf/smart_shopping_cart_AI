@@ -1,27 +1,29 @@
 import 'package:flutter/material.dart';
 import 'main_app_screen.dart'; // Import the separate file for MainAppScreen
 import 'package:window_manager/window_manager.dart'; // Import window_manager
+import 'localization.dart'; // Import localization file
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await windowManager.ensureInitialized(); // Initialize window manager
-// Apply critical frameless settings immediately
+
+  // Apply critical frameless settings immediately
   await windowManager.setAsFrameless();
   await windowManager.setTitle('');
   await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
 
   // Set window settings
   WindowOptions windowOptions = WindowOptions(
-    size: Size(800, 600), // Set initial window size
+    size: Size(1200, 800), // Set initial window size
     center: true, // Center the window on the screen
     backgroundColor: Colors.transparent, // Transparent background
     skipTaskbar: false, // Show in taskbar
     titleBarStyle: TitleBarStyle.hidden,
     title: '',
-    // Hide the title bar
   );
 
-  windowManager.waitUntilReadyToShow(windowOptions, () async {
+  await windowManager.waitUntilReadyToShow(windowOptions, () async {
     await windowManager.setTitle('');
     await windowManager.setResizable(true);
     await windowManager.setAsFrameless();
@@ -33,14 +35,38 @@ void main() async {
   runApp(MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  _MyAppState createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  Locale? _locale; // Current locale
+
+  void setLocale(Locale locale) {
+    setState(() {
+      _locale = locale; // Update the locale
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: '',
+      supportedLocales: [
+        const Locale('en', ''), // English
+        const Locale('es', ''), // Spanish
+      ],
+      localizationsDelegates: [
+        AppLocalizations.delegate, // Your custom delegate
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      locale: _locale, // Use the selected locale
       home: SplashScreen(),
     );
   }
@@ -54,7 +80,6 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  // Define the opacity level for the fade-in animation
   double _opacity = 0.0;
 
   @override
@@ -69,7 +94,7 @@ class _SplashScreenState extends State<SplashScreen> {
     });
 
     // Navigate to the MainAppScreen after 3 seconds
-    Future.delayed(Duration(seconds: 3), () {
+    Future.delayed(const Duration(seconds: 3), () {
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
@@ -88,9 +113,8 @@ class _SplashScreenState extends State<SplashScreen> {
         color: Colors.white, // White background
         child: Center(
           child: AnimatedOpacity(
-            // Use AnimatedOpacity to create the fade-in effect
             opacity: _opacity, // Bind to the opacity state
-            duration: Duration(seconds: 2), // Animation duration
+            duration: const Duration(seconds: 2), // Animation duration
             curve: Curves.easeInOut, // Smooth easing curve
             child: Image.asset('images/logo.png'), // Your logo image
           ),

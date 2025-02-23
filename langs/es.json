@@ -5,5 +5,18 @@
   "help": "Ayuda",
   "language_english": "Inglés",
   "language_spanish": "Español",
-  "change_language" : "Cambiar idioma"
+  "change_language" : "Cambiar idioma",
+  "settings_title": "Configuración del sistema",
+  "wifi_setting": "Configuración de WiFi",
+  "power_off": "Apagado",
+  "reset": "Reiniciar",
+  "unknown": "Desconocida",
+  "connectedto": "Conectada a ",
+  "failedtoconnect": "No se pudo conectar a {ssid}:",
+  "incorrectpassword": "Contraseña incorrecta",
+  "currentwifi": "Wi-Fi actual: {ssid}",
+  "password": "Contraseña",
+  "enterwifipassword": "Introducir contraseña de Wi-Fi",
+  "pleaseenterapassword": "Por favor, introduzca una contraseña",
+  "connect": "Conectar"
 }
