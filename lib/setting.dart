@@ -154,6 +154,7 @@ class SettingsPage extends StatelessWidget {
                       },
                     ),
                   ),
+
                   const SizedBox(width: 20),
                   SizedBox(
                     width: 200, // Fixed width for both buttons

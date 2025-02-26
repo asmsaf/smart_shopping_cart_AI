@@ -109,9 +109,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
       } else { // Failed connection
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text((AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}', ssid)
-                +' '+
-                AppLocalizations.of(context)!.translate('incorrectpassword') ?? 'Incorrect password'),)
+            SnackBar(content: Text('${(AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}', ssid)} ${AppLocalizations.of(context)!.translate('incorrectpassword')}' ?? 'Incorrect password'),)
             );
 
           setState(() {
@@ -122,8 +120,8 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text((AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}',
-              ssid)+' '+ e.toString()
+          SnackBar(content: Text('${(AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}',
+              ssid)} $e'
            ),
           ),
         );
