@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'database_helper.dart';
+import 'package:intl/intl.dart'; // Add this import
 
 class ApiService {
   final String baseUrl;
@@ -11,13 +12,14 @@ class ApiService {
 
   ApiService({required this.baseUrl}) {
     // Check if we're using the default URL
-    if (baseUrl.isEmpty || baseUrl == 'http://104.238.213.232:3002') {
+    if (baseUrl.isEmpty ) {
       print('Warning: Using offline mode, server URL not configured');
       _offlineMode = true;
     }
   }
 
   // Sync cart info with server
+
   Future<bool> syncCartInfo(String codeCart) async {
     try {
       // In offline mode, just return success
@@ -33,12 +35,35 @@ class ApiService {
         return false;
       }
 
-      // We no longer need to get the serial number separately
-      // since codeCart is already the serial number
+      // Format dates for MySQL compatibility
+      Map<String, dynamic> payload = {...localCartInfo};
 
-      Map<String, dynamic> payload = {
-        ...localCartInfo,
-      };
+      // Define a DateFormat for HTTP/RFC 822 dates
+      final httpDateFormat = DateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", 'en_US');
+
+      if (payload.containsKey('date_start') && payload['date_start'] != null) {
+        try {
+          DateTime dateStart = httpDateFormat.parse(payload['date_start']);
+          payload['date_start'] = dateStart.toIso8601String().split('T')[0] + ' ' +
+              dateStart.toIso8601String().split('T')[1].split('.')[0];
+        } catch (e) {
+          print('Error parsing date_start: $e');
+          _offlineMode = true; // Switch to offline mode
+          return true; // Return true for development to allow app to continue
+        }
+      }
+
+      if (payload.containsKey('date_end') && payload['date_end'] != null) {
+        try {
+          DateTime dateEnd = httpDateFormat.parse(payload['date_end']);
+          payload['date_end'] = dateEnd.toIso8601String().split('T')[0] + ' ' +
+              dateEnd.toIso8601String().split('T')[1].split('.')[0];
+        } catch (e) {
+          print('Error parsing date_end: $e');
+          _offlineMode = true; // Switch to offline mode
+          return true; // Return true for development to allow app to continue
+        }
+      }
 
       print('Sending data to server: $baseUrl/api/sync_cart_info');
 
@@ -61,12 +86,10 @@ class ApiService {
       if (response.statusCode == 200) {
         try {
           Map<String, dynamic> serverResponse = jsonDecode(response.body);
-
           // Update local data if necessary
           if (serverResponse.containsKey('updated_info')) {
             await dbHelper.updateCartInfo(serverResponse['updated_info']);
           }
-
           return true;
         } catch (e) {
           print('Error parsing JSON response: $e');
@@ -87,7 +110,6 @@ class ApiService {
       return true; // For development, still allow app to proceed
     }
   }
-
   // Verify cart info with server
   Future<bool> verifyCartInfo(String codeCart) async {
     try {

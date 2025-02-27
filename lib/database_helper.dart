@@ -3,6 +3,8 @@ import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:sqflite_common/sqlite_api.dart';
+import 'package:intl/intl.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -65,7 +67,31 @@ class DatabaseHelper {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
     return packageInfo.version;
   }
+  Future<bool> isLicenseValid(String codeCart) async {
+    final db = await database;
+    List<Map<String, dynamic>> results = await db.query(
+      'tblcart_info',
+      where: 'code_cart = ?',
+      whereArgs: [codeCart],
+    );
 
+    if (results.isNotEmpty) {
+      String? endDateStr = results.first['date_end'];
+      if (endDateStr != null) {
+        try {
+          // Define the date format used in the database
+          final dateFormat = DateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", 'en_US');
+          DateTime endDate = dateFormat.parse(endDateStr);
+          DateTime currentDate = DateTime.now();
+          return currentDate.isBefore(endDate);
+        } catch (e) {
+          print('Error parsing date: $e');
+          return false; // If parsing fails, assume the license is invalid
+        }
+      }
+    }
+    return false; // If no end date is found, assume license is invalid
+  }
   // Initialize cart info if not exists
   Future<Map<String, dynamic>> initCartInfo(String codeCart, int codeStore, double taxPercent) async {
     final db = await database;
@@ -116,13 +142,47 @@ class DatabaseHelper {
   }
 
   // Update cart info
+  // Update cart info with improved retry mechanism
   Future<int> updateCartInfo(Map<String, dynamic> cartInfo) async {
     final db = await database;
-    return await db.update(
-      'tblcart_info',
-      cartInfo,
-      where: 'code_cart = ?',
-      whereArgs: [cartInfo['code_cart']],
-    );
+    int retryCount = 0;
+    const maxRetries = 5;
+
+    while (true) {
+      try {
+        return await db.transaction((txn) async {
+          int rowsAffected = await txn.update(
+            'tblcart_info',
+            cartInfo,
+            where: 'code_cart = ?',
+            whereArgs: [cartInfo['code_cart']],
+          );
+
+          // Log the result
+          if (rowsAffected > 0) {
+            print('Updated $rowsAffected row(s) for cart ${cartInfo['code_cart']}');
+          } else {
+            print('No rows updated for cart ${cartInfo['code_cart']}');
+          }
+
+          return rowsAffected;
+        });
+      } catch (e) {
+        // Check if the error indicates a busy or locked state
+        if ((e.toString().contains('database is locked') ||
+            e.toString().contains('SQLITE_BUSY')) &&
+            retryCount < maxRetries) {
+          retryCount++;
+          // Exponential backoff: wait longer with each retry
+          int waitTime = 100 * (1 << retryCount); // 100ms, 200ms, 400ms, 800ms, 1600ms
+          print('Database is locked, retry $retryCount/$maxRetries after ${waitTime}ms');
+          await Future.delayed(Duration(milliseconds: waitTime));
+        } else {
+          // Either not a lock error or max retries reached
+          print('Database error: $e');
+          rethrow;
+        }
+      }
+    }
   }
 }

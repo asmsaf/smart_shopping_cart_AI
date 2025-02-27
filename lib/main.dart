@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'database_helper.dart';
 import 'api_service.dart';
 import 'dart:async';
+import 'dart:io';
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
@@ -15,7 +16,7 @@ final ApiService apiService = ApiService(baseUrl: 'http://104.238.213.232:3002')
 
 // Default store code and tax percent
 const int DEFAULT_STORE_CODE = 0;
-const double DEFAULT_TAX_PERCENT = 7.5;
+const double DEFAULT_TAX_PERCENT = 7.0;
 
 // Global variables for cart identification
 String? cartSerialNumber;
@@ -80,7 +81,26 @@ void main() async {
 
   runApp(MyApp());
 }
-
+Future<void> _shutdownMachine() async {
+  try {
+    Map<String, String> env = Platform.environment;
+    Process process = await Process.start(
+      'sudo',
+      ['-S', '/sbin/shutdown', '-h', 'now'], // -S option to read password from stdin
+      environment: Platform.environment,
+    );
+    process.stdin.writeln('Asmsaf1657\$');
+    // Log the results
+    print('Exit Code: $exitCode');
+    print('Stdout: $stdout');
+    print('Stderr: $stderr');
+    if (exitCode != 0) {
+      print('Power off failed with exit code $exitCode');
+    }
+  } catch (e) {
+    print('Error during power off: $e');
+  }
+}
 Future<bool> initializeDatabase() async {
   try {
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
@@ -96,6 +116,21 @@ Future<bool> initializeDatabase() async {
     );
 
     print('Local cart info initialized: $cartInfo');
+
+    /*bool isLicenseValid = await dbHelper.isLicenseValid(cartSerialNumber!);
+    if (!isLicenseValid) {
+      print('License is outdated. Shutting down in 30 seconds...');
+      // Show a message to the user (you can use a dialog or a snackbar)
+      // For now, we'll just print to console
+      print('Your license has expired. The machine will shut down in 30 seconds.');
+      _showLicenseExpiredDialog(context);
+      // Schedule shutdown after 30 seconds
+      Future.delayed(Duration(seconds: 30), () {
+        _shutdownMachine();
+      });
+
+      return false; // Prevent further initialization
+    }*/
 
     // Try to sync with server - during development, ignore errors
     try {
@@ -175,7 +210,10 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _fetchVersion();
-    _checkCartStatus();
+    // Use a post-frame callback to ensure the context is available
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkCartStatus();
+    });
 
     // Start the fade-in animation
     Future.delayed(Duration.zero, () {
@@ -213,7 +251,45 @@ class _SplashScreenState extends State<SplashScreen> {
       });
     }
   }
-
+  Future<void> _shutdownMachine() async {
+    try {
+      Map<String, String> env = Platform.environment;
+      Process process = await Process.start(
+        'sudo',
+        ['-S', '/sbin/shutdown', '-h', 'now'], // -S option to read password from stdin
+        environment: Platform.environment,
+      );
+      process.stdin.writeln('Asmsaf1657\$');
+      // Log the results
+      print('Exit Code: $exitCode');
+      print('Stdout: $stdout');
+      print('Stderr: $stderr');
+      if (exitCode != 0) {
+        print('Power off failed with exit code $exitCode');
+      }
+    } catch (e) {
+      print('Error during power off: $e');
+    }
+  }
+  void _showLicenseExpiredDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // Prevents dismissing the dialog by tapping outside
+      builder: (BuildContext context) {
+        return WillPopScope(
+          onWillPop: () async {
+            // Prevents dismissing the dialog by pressing the back button
+            return false;
+          },
+          child: AlertDialog(
+            title: Text('License Expired'),
+            content: Text('Your license has expired. The machine will shut down in 30 seconds.'),
+            // No buttons are added to the dialog
+          ),
+        );
+      },
+    );
+  }
   Future<void> _checkCartStatus() async {
     try {
       if (!_isDatabaseInitialized) {
@@ -225,7 +301,21 @@ class _SplashScreenState extends State<SplashScreen> {
         _isCartVerified = true;
         return;
       }
+// Check license validity
+      bool isLicenseValid = await dbHelper.isLicenseValid(cartSerialNumber!);
+      if (!isLicenseValid) {
+        setState(() {
+          _isCartVerified = false;
+          _cartStatus = 'License has expired. Shutting down in 30 seconds...';
+        });
+        _showLicenseExpiredDialog(context);
+        // Schedule shutdown after 30 seconds
+        Future.delayed(Duration(seconds: 30), () {
+          _shutdownMachine();
+        });
 
+        return;
+      }
       // Verify cart with server
       bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
 
