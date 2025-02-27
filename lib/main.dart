@@ -7,17 +7,18 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'database_helper.dart';
 import 'api_service.dart';
 import 'dart:async';
-import 'dart:math';
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
 // TODO: Replace with your actual server URL
-final ApiService apiService = ApiService(baseUrl: 'https://your-server-url.com');
+final ApiService apiService = ApiService(baseUrl: 'http://104.238.213.232:3002');
 
-// Default cart and store codes
-const int DEFAULT_CART_CODE = 1001;
-const int DEFAULT_STORE_CODE = 101;
-const double DEFAULT_TAX_PERCENT = 9.0;
+// Default store code and tax percent
+const int DEFAULT_STORE_CODE = 0;
+const double DEFAULT_TAX_PERCENT = 7.5;
+
+// Global variables for cart identification
+String? cartSerialNumber;
 
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
@@ -31,6 +32,16 @@ void main() async {
     print('Database FFI initialized successfully');
   } catch (e) {
     print('Error initializing database FFI: $e');
+  }
+
+  // Get Raspberry Pi serial number
+  try {
+    cartSerialNumber = await dbHelper.getRaspberryPiSerial();
+    print('Raspberry Pi Serial Number: $cartSerialNumber');
+  } catch (e) {
+    print('Error getting Raspberry Pi serial number: $e');
+    cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
+    print('Using fallback serial number: $cartSerialNumber');
   }
 
   await windowManager.ensureInitialized();
@@ -56,7 +67,7 @@ void main() async {
     await windowManager.setAsFrameless();
     await windowManager.show();
     await windowManager.focus();
-    await windowManager.setFullScreen(true);
+    //await windowManager.setFullScreen(true);
   });
 
   // Initialize database and check cart info
@@ -72,9 +83,14 @@ void main() async {
 
 Future<bool> initializeDatabase() async {
   try {
-    // Initialize the cart info in local database
+    if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
+      print('Warning: Invalid serial number, using fallback');
+      cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
+    }
+
+    // Initialize the cart info in local database using Raspberry Pi serial number
     Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(
-        DEFAULT_CART_CODE,
+        cartSerialNumber!,
         DEFAULT_STORE_CODE,
         DEFAULT_TAX_PERCENT
     );
@@ -83,7 +99,7 @@ Future<bool> initializeDatabase() async {
 
     // Try to sync with server - during development, ignore errors
     try {
-      bool syncResult = await apiService.syncCartInfo(DEFAULT_CART_CODE);
+      bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
       print('Sync with server ${syncResult ? 'successful' : 'failed'}');
     } catch (e) {
       print('Warning: Server sync failed, continuing in offline mode: $e');
@@ -91,7 +107,7 @@ Future<bool> initializeDatabase() async {
 
     // Verify cart with server - during development, ignore errors
     try {
-      bool verifyResult = await apiService.verifyCartInfo(DEFAULT_CART_CODE);
+      bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
       print('Cart verification ${verifyResult ? 'successful' : 'failed'}');
     } catch (e) {
       print('Warning: Cart verification failed, continuing in offline mode: $e');
@@ -211,7 +227,7 @@ class _SplashScreenState extends State<SplashScreen> {
       }
 
       // Verify cart with server
-      bool verifyResult = await apiService.verifyCartInfo(DEFAULT_CART_CODE);
+      bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
 
       setState(() {
         _isCartVerified = verifyResult;
@@ -262,6 +278,15 @@ class _SplashScreenState extends State<SplashScreen> {
                       color: _dbInitError || (!_isCartVerified && !apiService.isOffline)
                           ? Colors.red
                           : Colors.green,
+                    ),
+                  ),
+                SizedBox(height: 10),
+                if (cartSerialNumber != null)
+                  Text(
+                    'Cart ID: $cartSerialNumber',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[700],
                     ),
                   ),
               ],

@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:path/path.dart';
-import 'package:sqflite_common/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -41,7 +39,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE tblcart_info(
         code INTEGER PRIMARY KEY AUTOINCREMENT,
-        code_cart INTEGER,
+        code_cart TEXT,
         code_store INTEGER,
         tax_percent REAL,
         code_unit_weight TINYINT,
@@ -69,7 +67,7 @@ class DatabaseHelper {
   }
 
   // Initialize cart info if not exists
-  Future<Map<String, dynamic>> initCartInfo(int codeCart, int codeStore, double taxPercent) async {
+  Future<Map<String, dynamic>> initCartInfo(String codeCart, int codeStore, double taxPercent) async {
     final db = await database;
 
     // Check if cart info exists
@@ -98,12 +96,12 @@ class DatabaseHelper {
       return cartInfo;
     } else {
       // Cart exists, return existing info
-      return results.first;
+      return results.last;
     }
   }
 
   // Get cart info by cart code
-  Future<Map<String, dynamic>?> getCartInfo(int codeCart) async {
+  Future<Map<String, dynamic>?> getCartInfo(String codeCart) async {
     final db = await database;
     List<Map<String, dynamic>> results = await db.query(
       'tblcart_info',

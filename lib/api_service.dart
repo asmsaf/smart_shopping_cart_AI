@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'database_helper.dart';
 
@@ -12,14 +11,14 @@ class ApiService {
 
   ApiService({required this.baseUrl}) {
     // Check if we're using the default URL
-    if (baseUrl.isEmpty || baseUrl == 'https://your-server-url.com') {
+    if (baseUrl.isEmpty || baseUrl == 'http://104.238.213.232:3002') {
       print('Warning: Using offline mode, server URL not configured');
       _offlineMode = true;
     }
   }
 
   // Sync cart info with server
-  Future<bool> syncCartInfo(int codeCart) async {
+  Future<bool> syncCartInfo(String codeCart) async {
     try {
       // In offline mode, just return success
       if (_offlineMode) {
@@ -34,16 +33,14 @@ class ApiService {
         return false;
       }
 
-      // Get Raspberry Pi serial number
-      String serialNumber = await dbHelper.getRaspberryPiSerial();
+      // We no longer need to get the serial number separately
+      // since codeCart is already the serial number
 
-      // Add serial number to payload
       Map<String, dynamic> payload = {
         ...localCartInfo,
-        'serial_number': serialNumber,
       };
 
-      print('Sending data to server: ${baseUrl}/api/sync_cart_info');
+      print('Sending data to server: $baseUrl/api/sync_cart_info');
 
       // Send to server
       final response = await http.post(
@@ -92,7 +89,7 @@ class ApiService {
   }
 
   // Verify cart info with server
-  Future<bool> verifyCartInfo(int codeCart) async {
+  Future<bool> verifyCartInfo(String codeCart) async {
     try {
       // In offline mode, just return success
       if (_offlineMode) {
@@ -100,10 +97,10 @@ class ApiService {
         return true;
       }
 
-      // Get Raspberry Pi serial number
-      String serialNumber = await dbHelper.getRaspberryPiSerial();
+      // No need to get serial number again, we use codeCart directly
+      // which is already the Raspberry Pi serial number
 
-      print('Verifying cart with server: ${baseUrl}/api/verify_cart');
+      print('Verifying cart with server: $baseUrl/api/verify_cart');
 
       // Send verification request
       final response = await http.post(
@@ -111,7 +108,6 @@ class ApiService {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'code_cart': codeCart,
-          'serial_number': serialNumber,
         }),
       ).timeout(const Duration(seconds: 10));
 
