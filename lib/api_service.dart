@@ -21,16 +21,27 @@ class ApiService {
   }
 
   // Sync cart info with server
+  Future<void> insertStoreInfo(int codeStore, double tax, double codeUnitWeight) async {
+    final db = await dbHelper.database;
+    await db.insert('tblstore', {
+      'code_store': codeStore,
+      'tax': tax,
+      'code_unit_weight': codeUnitWeight,
+    });
+  }
+
+  Future<void> insertStoreCartRelation(String codeCart, int codeStore) async {
+    final db = await dbHelper.database;
+    await db.insert('tblstore_carts', {
+      'code_cart': codeCart,
+      'code_store': codeStore,
+    });
+  }
+
   Future<bool> syncCartInfo(String cartSerialNumber) async {
     try {
       // Get existing cart info from local database
       final cartInfo = await dbHelper.getCartInfo(cartSerialNumber);
-
-      // Format dates in MySQL format (YYYY-MM-DD HH:MM:SS) for new carts
-      final DateTime now = DateTime.now();
-      final DateTime nextYear = now.add(Duration(days: 365));
-      final String formattedStartDate = "${now.year}-${_padZero(now.month)}-${_padZero(now.day)} ${_padZero(now.hour)}:${_padZero(now.minute)}:${_padZero(now.second)}";
-      final String formattedEndDate = "${nextYear.year}-${_padZero(nextYear.month)}-${_padZero(nextYear.day)} ${_padZero(nextYear.hour)}:${_padZero(nextYear.minute)}:${_padZero(nextYear.second)}";
 
       // Prepare data for sync - always send cart serial number
       final Map<String, dynamic> data = {
@@ -39,82 +50,47 @@ class ApiService {
 
       // Add dates only for initial sync or if cartInfo doesn't exist
       if (cartInfo == null) {
-        data['date_start'] = formattedStartDate;
-        data['date_end'] = formattedEndDate;
-      } else {
-        // For existing carts, add any non-date fields
-        cartInfo.forEach((key, value) {
-          if (key != 'code' && key != 'date_start' && key != 'date_end' && value != null) {
-            data[key] = value;
-          }
-        });
+        final DateTime now = DateTime.now();
+        final DateTime nextYear = now.add(Duration(days: 365));
+        data['date_start'] = "${now.year}-${_padZero(now.month)}-${_padZero(now.day)} ${_padZero(now.hour)}:${_padZero(now.minute)}:${_padZero(now.second)}";
+        data['date_end'] = "${nextYear.year}-${_padZero(nextYear.month)}-${_padZero(nextYear.day)} ${_padZero(nextYear.hour)}:${_padZero(nextYear.minute)}:${_padZero(nextYear.second)}";
       }
 
-      print('Sending sync data: ${jsonEncode(data)}');
-
+      // Send the data to the server
       final response = await http.post(
         Uri.parse('$baseUrl/api/sync_cart_info'),
         body: jsonEncode(data),
         headers: {'Content-Type': 'application/json'},
       );
 
-      print('Server response: ${response.statusCode} - ${response.body}');
-
       if (response.statusCode == 200) {
-        try {
-          Map<String, dynamic> result = jsonDecode(response.body);
-          if (result['success'] == true && result['updated_info'] != null) {
-            // Extract server date values
-            String? serverStartDate = result['updated_info']['date_start'];
-            String? serverEndDate = result['updated_info']['date_end'];
+        final Map<String, dynamic> result = jsonDecode(response.body);
 
-            // Get local date values
-            String? localStartDate = cartInfo?['date_start'];
-            String? localEndDate = cartInfo?['date_end'];
+        // Check if the server returned store info
+        if (result.containsKey('code_store')) {
+          final int codeStore = result['code_store'] as int;
+          final double tax = result['tax'] as double;
+          final double codeUnitWeight = result['code_unit_weight'] as double;
 
-            // Only update local database if dates have changed on server
-            bool datesChanged = false;
-            Map<String, dynamic> updatedDates = {};
+          // Save store info locally
+          await dbHelper.insertStoreInfo(codeStore, tax, codeUnitWeight);
+          await dbHelper.insertStoreCartRelation(cartSerialNumber, codeStore);
 
-            // Check if start date changed
-            if (serverStartDate != null && serverStartDate != localStartDate) {
-              updatedDates['date_start'] = serverStartDate;
-              datesChanged = true;
-              print('Updating local date_start to: $serverStartDate');
-            }
-
-            // Check if end date changed
-            if (serverEndDate != null && serverEndDate != localEndDate) {
-              updatedDates['date_end'] = serverEndDate;
-              datesChanged = true;
-              print('Updating local date_end to: $serverEndDate');
-            }
-
-            // Update local database if dates have changed
-            if (datesChanged) {
-              // Only update the changed date fields
-              if (cartInfo != null) {
-                updatedDates['code_cart'] = cartSerialNumber;
-                await dbHelper.updateCartInfo(updatedDates);
-                print('Updated local database with new dates from server');
-              } else {
-                // For new carts, create a complete entry
-                await dbHelper.initCartInfo(cartSerialNumber);
-                // Then update with server dates
-                updatedDates['code_cart'] = cartSerialNumber;
-                await dbHelper.updateCartInfo(updatedDates);
-              }
-            } else {
-              print('No date changes detected from server');
-            }
-          }
-        } catch (e) {
-          print('Error updating local database after sync: $e');
+          print('Saved store info locally: code_store=$codeStore, tax=$tax, code_unit_weight=$codeUnitWeight');
         }
+
+        // Update local cart info with server dates if they exist
+        if (result.containsKey('date_start') && result.containsKey('date_end')) {
+          await dbHelper.updateCartInfo({
+            'code_cart': cartSerialNumber,
+            'date_start': result['date_start'] as String,
+            'date_end': result['date_end'] as String,
+          });
+        }
+
         return true;
       } else {
         print('Failed to sync cart info: ${response.statusCode}');
-        print('Response body: ${response.body}');
         return false;
       }
     } catch (e) {

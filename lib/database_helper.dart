@@ -45,6 +45,24 @@ class DatabaseHelper {
         date_end TEXT
       )
     ''');
+    // Create tblstore table
+    await db.execute('''
+    CREATE TABLE tblstore(
+      code_store INTEGER PRIMARY KEY,
+      tax REAL,
+      code_unit_weight REAL
+    )
+  ''');
+
+    // Create tblstore_carts table
+    await db.execute('''
+    CREATE TABLE tblstore_carts(
+      code_cart TEXT,
+      code_store INTEGER,
+      FOREIGN KEY(code_store) REFERENCES tblstore(code_store),
+      PRIMARY KEY(code_cart, code_store)
+    )
+  ''');
   }
   String formatDateForDatabase(DateTime date) {
     return "${date.year}-${_padZero(date.month)}-${_padZero(date.day)} "
@@ -64,7 +82,49 @@ class DatabaseHelper {
     // Use machine ID as a unique identifier (similar to serial number)
     return linuxInfo.machineId ?? 'unknown';
   }
+  Future<void> insertStoreInfo(int codeStore, double tax, double codeUnitWeight) async {
+    final db = await database;
+    await db.insert('tblstore', {
+      'code_store': codeStore,
+      'tax': tax,
+      'code_unit_weight': codeUnitWeight,
+    });
+  }
+  Future<void> insertStoreCartRelation(String codeCart, int codeStore) async {
+    final db = await database;
+    await db.insert('tblstore_carts', {
+      'code_cart': codeCart,
+      'code_store': codeStore,
+    });
+  }
+  Future<Map<String, dynamic>?> getStoreInfoByCart(String codeCart) async {
+    final db = await database;
 
+    // First, get the code_store from tblstore_carts
+    final storeCartResult = await db.query(
+      'tblstore_carts',
+      where: 'code_cart = ?',
+      whereArgs: [codeCart],
+    );
+
+    if (storeCartResult.isNotEmpty) {
+      // Cast the value to int
+      final int codeStore = storeCartResult.first['code_store'] as int;
+
+      // Now, fetch the store info from tblstore
+      final storeResult = await db.query(
+        'tblstore',
+        where: 'code_store = ?',
+        whereArgs: [codeStore],
+      );
+
+      if (storeResult.isNotEmpty) {
+        return storeResult.first;
+      }
+    }
+
+    return null;
+  }
   // Get current software version
   Future<String> getSoftwareVersion() async {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
