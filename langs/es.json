@@ -25,5 +25,6 @@
   "areyousurereboot": "¿Estás segura de que quieres reiniciar el sistema?",
   "confirmpoweroff": "Confirmar apagado",
   "areyousurepoweroff": "¿Estás segura de que quieres apagar el sistema?",
-  "version": "Versión {ver}"
+  "version": "Versión {ver}",
+  "logo":"Actualización del logotipo"
 }

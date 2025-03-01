@@ -399,7 +399,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                     _resetInactivityTimer(); // Reset timer on button press
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => const SettingsPage(),
+                        builder: (context) =>  SettingsPage(),
                       ),
                     );
                   },

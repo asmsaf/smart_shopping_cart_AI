@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'main_app_screen.dart';
 import 'package:window_manager/window_manager.dart';
@@ -8,22 +9,19 @@ import 'database_helper.dart';
 import 'api_service.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:path_provider/path_provider.dart'; // Add this import
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
 // TODO: Replace with your actual server URL
 final ApiService apiService = ApiService(baseUrl: 'http://104.238.213.232:3002');
-
-// Default store code and tax percent
-const int DEFAULT_STORE_CODE = 0;
-const double DEFAULT_TAX_PERCENT = 7.0;
-
+int? codeStore;
 // Global variables for cart identification
 String? cartSerialNumber;
 
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
-
+bool isLicenseValid = false;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -81,26 +79,6 @@ void main() async {
 
   runApp(MyApp());
 }
-Future<void> _shutdownMachine() async {
-  try {
-    Map<String, String> env = Platform.environment;
-    Process process = await Process.start(
-      'sudo',
-      ['-S', '/sbin/shutdown', '-h', 'now'], // -S option to read password from stdin
-      environment: Platform.environment,
-    );
-    process.stdin.writeln('Asmsaf1657\$');
-    // Log the results
-    print('Exit Code: $exitCode');
-    print('Stdout: $stdout');
-    print('Stderr: $stderr');
-    if (exitCode != 0) {
-      print('Power off failed with exit code $exitCode');
-    }
-  } catch (e) {
-    print('Error during power off: $e');
-  }
-}
 Future<bool> initializeDatabase() async {
   try {
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
@@ -110,9 +88,7 @@ Future<bool> initializeDatabase() async {
 
     // Initialize the cart info in local database using Raspberry Pi serial number
     Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(
-        cartSerialNumber!,
-        DEFAULT_STORE_CODE,
-        DEFAULT_TAX_PERCENT
+        cartSerialNumber!
     );
 
     print('Local cart info initialized: $cartInfo');
@@ -121,7 +97,7 @@ Future<bool> initializeDatabase() async {
     if (!isLicenseValid) {
       print('License is outdated. Shutting down in 30 seconds...');
       // Show a message to the user (you can use a dialog or a snackbar)
-      // For now, we'll just print to console
+      /DateTime now = DateTime.now();/ For now, we'll just print to console
       print('Your license has expired. The machine will shut down in 30 seconds.');
       _showLicenseExpiredDialog(context);
       // Schedule shutdown after 30 seconds
@@ -136,6 +112,21 @@ Future<bool> initializeDatabase() async {
     try {
       bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
       print('Sync with server ${syncResult ? 'successful' : 'failed'}');
+      // Add this new section to fetch code_store
+      codeStore = await apiService.getCodeStoreFromServer(cartSerialNumber!);
+      if (codeStore != null) {
+        print('Retrieved code_store from server: $codeStore');
+        if (codeStore! > 0) {
+          String? logoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
+          if (logoPath != null) {
+            print('Logo is available at: $logoPath');
+          } else {
+            print('Logo is not available for store: $codeStore');
+          }
+        }
+      } else {
+        print('Could not retrieve code_store from server, using local value if available');
+      }
     } catch (e) {
       print('Warning: Server sync failed, continuing in offline mode: $e');
     }
@@ -205,11 +196,13 @@ class _SplashScreenState extends State<SplashScreen> {
   String _cartStatus = '';
   bool _isCartVerified = false;
   bool _dbInitError = false;
+  File? _logoFile; // To store the logo file
 
   @override
   void initState() {
     super.initState();
     _fetchVersion();
+    _loadLogo();
     // Use a post-frame callback to ensure the context is available
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkCartStatus();
@@ -225,7 +218,8 @@ class _SplashScreenState extends State<SplashScreen> {
     // Navigate to the MainAppScreen after 3 seconds if cart is verified
     Future.delayed(const Duration(seconds: 3), () {
       // For development, always proceed even if there are errors
-      if (_isCartVerified || apiService.isOffline || !_isDatabaseInitialized) {
+
+      if (_isDatabaseInitialized && isLicenseValid ) {
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
@@ -302,7 +296,7 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
 // Check license validity
-      bool isLicenseValid = await dbHelper.isLicenseValid(cartSerialNumber!);
+      isLicenseValid = await dbHelper.isLicenseValid(cartSerialNumber!);
       if (!isLicenseValid) {
         setState(() {
           _isCartVerified = false;
@@ -317,9 +311,9 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
       // Verify cart with server
-      bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
+      //bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
 
-      setState(() {
+     /* setState(() {
         _isCartVerified = verifyResult;
         if (apiService.isOffline) {
           _cartStatus = 'Running in offline mode';
@@ -328,17 +322,54 @@ class _SplashScreenState extends State<SplashScreen> {
               ? 'Cart verified successfully'
               : 'Error: Cart verification failed';
         }
-      });
+      });*/
 
-      if (!verifyResult && !apiService.isOffline) {
+      /*if (!verifyResult && !apiService.isOffline) {
         // In production, you might want to prevent proceeding
         // For development, we'll continue anyway
-      }
+      }*/
     } catch (e) {
       setState(() {
         _isCartVerified = true; // For development, proceed anyway
         _cartStatus = 'Error checking cart: ${e.toString()}';
       });
+    }
+  }
+  // In the _SplashScreenState class in main.dart, update the _loadLogo method:
+  Future<void> _loadLogo() async {
+    try {
+      if (codeStore != null && codeStore! > 0) {
+        // Try first in the specified directory
+        final Directory appDir = await getApplicationDocumentsDirectory();
+        final String appDirPath = appDir.path;
+        final String appLogoPath = '$appDirPath/logos/logo$codeStore.png';
+        final appFile = File(appLogoPath);
+
+        if (await appFile.exists()) {
+          setState(() {
+            _logoFile = appFile;
+            print('Found logo at: $appLogoPath');
+          });
+          return;
+        }
+
+        else {
+          // Try downloading the logo if it doesn't exist anywhere
+          String? downloadedLogoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
+          if (downloadedLogoPath != null) {
+            setState(() {
+              _logoFile = File(downloadedLogoPath);
+              print('Using downloaded logo at: $downloadedLogoPath');
+            });
+          } else {
+            print('Logo not found and could not be downloaded');
+          }
+        }
+      } else {
+        print('No code_store available, cannot load logo');
+      }
+    } catch (e) {
+      print('Error loading logo: $e');
     }
   }
 
@@ -357,7 +388,9 @@ class _SplashScreenState extends State<SplashScreen> {
                   opacity: _opacity,
                   duration: const Duration(seconds: 2),
                   curve: Curves.easeInOut,
-                  child: Image.asset('images/logo.png'),
+                  child: _logoFile != null
+                      ? Image.file(_logoFile!, fit: BoxFit.cover) // Display the logo file
+                      : Image.asset('images/logo.png'), // Fallback to default logo
                 ),
                 SizedBox(height: 20),
                 if (_cartStatus.isNotEmpty)
@@ -365,7 +398,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     _cartStatus,
                     style: TextStyle(
                       fontSize: 16,
-                      color: _dbInitError || (!_isCartVerified && !apiService.isOffline)
+                      color: _dbInitError || (!_isCartVerified)
                           ? Colors.red
                           : Colors.green,
                     ),

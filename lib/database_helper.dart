@@ -3,7 +3,6 @@ import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:sqflite_common/sqlite_api.dart';
 import 'package:intl/intl.dart';
 
 class DatabaseHelper {
@@ -42,14 +41,18 @@ class DatabaseHelper {
       CREATE TABLE tblcart_info(
         code INTEGER PRIMARY KEY AUTOINCREMENT,
         code_cart TEXT,
-        code_store INTEGER,
-        tax_percent REAL,
-        code_unit_weight TINYINT,
-        software_version VARCHAR(10),
         date_start TEXT,
         date_end TEXT
       )
     ''');
+  }
+  String formatDateForDatabase(DateTime date) {
+    return "${date.year}-${_padZero(date.month)}-${_padZero(date.day)} "
+        "${_padZero(date.hour)}:${_padZero(date.minute)}:${_padZero(date.second)}";
+  }
+
+  String _padZero(int number) {
+    return number.toString().padLeft(2, '0');
   }
 
   // Get Raspberry Pi serial number
@@ -80,7 +83,7 @@ class DatabaseHelper {
       if (endDateStr != null) {
         try {
           // Define the date format used in the database
-          final dateFormat = DateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", 'en_US');
+          final dateFormat = DateFormat("yyyy-MM-dd HH:mm:ss", 'en_US');
           DateTime endDate = dateFormat.parse(endDateStr);
           DateTime currentDate = DateTime.now();
           return currentDate.isBefore(endDate);
@@ -92,8 +95,16 @@ class DatabaseHelper {
     }
     return false; // If no end date is found, assume license is invalid
   }
+  Future<void> updateDateEnd(String cartSerialNumber, String dateEnd) async {
+    final db = await database;
+    await db.rawUpdate(
+      'UPDATE tblcart_info SET date_end = ? WHERE code_cart = ?',
+      [dateEnd, cartSerialNumber],
+    );
+    print('Updated date_end for cart $cartSerialNumber to $dateEnd');
+  }
   // Initialize cart info if not exists
-  Future<Map<String, dynamic>> initCartInfo(String codeCart, int codeStore, double taxPercent) async {
+  Future<Map<String, dynamic>> initCartInfo(String codeCart) async {
     final db = await database;
 
     // Check if cart info exists
@@ -105,17 +116,13 @@ class DatabaseHelper {
 
     if (results.isEmpty) {
       // Cart doesn't exist, create new entry
-      String softwareVersion = await getSoftwareVersion();
-      DateTime now = DateTime.now();
-
+      //String softwareVersion = await getSoftwareVersion();
+      final now = DateTime.now();
+      final nextYear = now.add(Duration(days: 365));
       Map<String, dynamic> cartInfo = {
         'code_cart': codeCart,
-        'code_store': codeStore,
-        'tax_percent': taxPercent,
-        'code_unit_weight': 1, // Default value
-        'software_version': softwareVersion,
-        'date_start': now.toIso8601String(),
-        'date_end': DateTime(now.year + 1, now.month, now.day).toIso8601String(), // Default end date (1 year)
+        'date_start': formatDateForDatabase(now),
+        'date_end': formatDateForDatabase(nextYear)
       };
 
       await db.insert('tblcart_info', cartInfo);
@@ -140,7 +147,19 @@ class DatabaseHelper {
     }
     return null;
   }
+  Future<String?> getcodestore(String codeCart) async {
+    final db = await database;
+    List<Map<String, dynamic>> results = await db.query(
+      'tblcart_info',
+      where: 'code_cart = ?',
+      whereArgs: [codeCart],
+    );
 
+    if (results.isNotEmpty) {
+      return results.first['code_store']; // Return the logo filename
+    }
+    return null;
+  }
   // Update cart info
   // Update cart info with improved retry mechanism
   Future<int> updateCartInfo(Map<String, dynamic> cartInfo) async {

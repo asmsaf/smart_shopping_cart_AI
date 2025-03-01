@@ -25,5 +25,6 @@
   "areyousurereboot": "Are you sure you want to reboot the system?",
   "confirmpoweroff": "Confirm Power Off",
   "areyousurepoweroff": "Are you sure you want to power off the system?",
-  "version": "Version {ver}"
+  "version": "Version {ver}",
+  "logo":"Logo Update"
 }
