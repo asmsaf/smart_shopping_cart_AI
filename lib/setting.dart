@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'logo_upload_page.dart';
 import 'wifi_setting.dart';
 import 'localization.dart'; // Import localization file
 import 'dart:io';

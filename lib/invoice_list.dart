@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async'; // Import for Timer
-
+import 'database_helper.dart';
+String cartSerialNumber="";
+int code_store=0;
+double tax=0.0;
+int code_unit_weight=0;
+final DatabaseHelper dbHelper = DatabaseHelper();
 class InvoiceList extends StatefulWidget {
   const InvoiceList({super.key});
 
@@ -20,8 +25,19 @@ class _InvoiceListState extends State<InvoiceList> {
     super.initState();
     _startCamera();
     _startCameraSwitchTimer();
-  }
+    _getinfoneeded();
 
+  }
+  void _getinfoneeded() async {
+    cartSerialNumber = await dbHelper.getRaspberryPiSerial();
+    Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber);
+
+    if (storeDetails != null) {
+      code_store=storeDetails['code_store'];
+      tax=storeDetails['tax'];
+      code_unit_weight=storeDetails['code_unit_weight'];
+    }
+  }
   void _startCamera() async {
     try {
       await platform.invokeMethod('startCamera');

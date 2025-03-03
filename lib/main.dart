@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'main_app_screen.dart';
 import 'package:window_manager/window_manager.dart';
@@ -10,7 +9,7 @@ import 'api_service.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart'; // Add this import
-
+import 'version_manager.dart';
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
 // TODO: Replace with your actual server URL
@@ -18,10 +17,14 @@ final ApiService apiService = ApiService(baseUrl: 'http://104.238.213.232:3002')
 int? codeStore;
 // Global variables for cart identification
 String? cartSerialNumber;
-
+String? logoPath;
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
 bool isLicenseValid = false;
+final VersionManager versionManager = VersionManager(
+    apiService: apiService,
+    dbHelper: dbHelper
+);
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -86,6 +89,12 @@ Future<bool> initializeDatabase() async {
       cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
     }
 
+    // Check for any pending updates from previous runs
+    bool updatesApplied = await versionManager.checkPendingUpdates();
+    if (updatesApplied) {
+      print('Updates were applied on startup');
+    }
+
     // Initialize the cart info in local database using Raspberry Pi serial number
     Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(
         cartSerialNumber!
@@ -113,11 +122,14 @@ Future<bool> initializeDatabase() async {
       bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
       print('Sync with server ${syncResult ? 'successful' : 'failed'}');
       // Add this new section to fetch code_store
-      codeStore = await apiService.getCodeStoreFromServer(cartSerialNumber!);
+      Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
+      if (storeDetails != null) {
+        codeStore = storeDetails['code_store'];
+      }
       if (codeStore != null) {
         print('Retrieved code_store from server: $codeStore');
         if (codeStore! > 0) {
-          String? logoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
+          logoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
           if (logoPath != null) {
             print('Logo is available at: $logoPath');
           } else {
@@ -197,7 +209,7 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _isCartVerified = false;
   bool _dbInitError = false;
   File? _logoFile; // To store the logo file
-
+  bool _checkingForUpdates = false;
   @override
   void initState() {
     super.initState();
@@ -206,20 +218,21 @@ class _SplashScreenState extends State<SplashScreen> {
     // Use a post-frame callback to ensure the context is available
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkCartStatus();
+      _checkForUpdates();
     });
 
     // Start the fade-in animation
     Future.delayed(Duration.zero, () {
-      setState(() {
-        _opacity = 1.0;
-      });
+      if (mounted) {
+        setState(() {
+          _opacity = 1.0;
+        });
+      }
     });
 
     // Navigate to the MainAppScreen after 3 seconds if cart is verified
     Future.delayed(const Duration(seconds: 3), () {
-      // For development, always proceed even if there are errors
-
-      if (_isDatabaseInitialized && isLicenseValid ) {
+      if (mounted && _isDatabaseInitialized && isLicenseValid && !_checkingForUpdates) {
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
@@ -229,6 +242,63 @@ class _SplashScreenState extends State<SplashScreen> {
         );
       }
     });
+
+  }
+  // Add this new method to check for updates
+  Future<void> _checkForUpdates() async {
+    try {
+      if (!mounted) return; // Check if the widget is still mounted
+
+      setState(() {
+        _checkingForUpdates = true;
+      });
+
+      bool updateAvailable = await versionManager.checkAndHandleUpdates(
+          cartSerialNumber!,
+          context
+      );
+
+      if (!mounted) return; // Check again after the async operation
+
+      setState(() {
+        _checkingForUpdates = false;
+      });
+
+      if (updateAvailable) {
+        // If update is available, we don't automatically navigate to main screen
+        // The user will decide whether to restart now or later
+      } else {
+        // If no update, proceed to main screen if we've waited longer than the initial delay
+        if (_isDatabaseInitialized && isLicenseValid && mounted) {
+          Navigator.pushReplacement(
+            context,
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => MainAppScreen(),
+              transitionDuration: Duration.zero,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error checking for updates: $e');
+
+      if (!mounted) return; // Check if the widget is still mounted
+
+      setState(() {
+        _checkingForUpdates = false;
+      });
+
+      // Proceed anyway if there's an error
+      if (_isDatabaseInitialized && isLicenseValid && mounted) {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => MainAppScreen(),
+            transitionDuration: Duration.zero,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _fetchVersion() async {
@@ -355,11 +425,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
         else {
           // Try downloading the logo if it doesn't exist anywhere
-          String? downloadedLogoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
-          if (downloadedLogoPath != null) {
+          //String? downloadedLogoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
+          if (logoPath != null) {
             setState(() {
-              _logoFile = File(downloadedLogoPath);
-              print('Using downloaded logo at: $downloadedLogoPath');
+              _logoFile = File(logoPath!);
+              print('Using downloaded logo at: $logoPath');
             });
           } else {
             print('Logo not found and could not be downloaded');
@@ -373,6 +443,7 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
+  // Update the build method to show update status
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -389,11 +460,19 @@ class _SplashScreenState extends State<SplashScreen> {
                   duration: const Duration(seconds: 2),
                   curve: Curves.easeInOut,
                   child: _logoFile != null
-                      ? Image.file(_logoFile!, fit: BoxFit.cover) // Display the logo file
-                      : Image.asset('images/logo.png'), // Fallback to default logo
+                      ? Image.file(_logoFile!, fit: BoxFit.cover)
+                      : Image.asset('images/logo.png'),
                 ),
                 SizedBox(height: 20),
-                if (_cartStatus.isNotEmpty)
+                if (_checkingForUpdates)
+                  Column(
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 10),
+                      Text('Checking for updates...'),
+                    ],
+                  ),
+                if (_cartStatus.isNotEmpty && !_checkingForUpdates)
                   Text(
                     _cartStatus,
                     style: TextStyle(

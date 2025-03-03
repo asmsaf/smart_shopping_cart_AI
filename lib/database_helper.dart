@@ -49,8 +49,9 @@ class DatabaseHelper {
     await db.execute('''
     CREATE TABLE tblstore(
       code_store INTEGER PRIMARY KEY,
+      software_version TEXT,
       tax REAL,
-      code_unit_weight REAL
+      code_unit_weight INTEGER
     )
   ''');
 
@@ -82,20 +83,58 @@ class DatabaseHelper {
     // Use machine ID as a unique identifier (similar to serial number)
     return linuxInfo.machineId ?? 'unknown';
   }
-  Future<void> insertStoreInfo(int codeStore, double tax, double codeUnitWeight) async {
+  Future<void> insertStoreInfo(int codeStore, double tax, int codeUnitWeight,String softwareVersion) async {
     final db = await database;
-    await db.insert('tblstore', {
-      'code_store': codeStore,
-      'tax': tax,
-      'code_unit_weight': codeUnitWeight,
-    });
+
+    // Check if store already exists
+    final List<Map<String, dynamic>> stores = await db.query(
+      'tblstore',
+      where: 'code_store = ?',
+      whereArgs: [codeStore],
+    );
+
+    if (stores.isEmpty) {
+      // Insert new record if it doesn't exist
+      await db.insert('tblstore', {
+        'code_store': codeStore,
+        'software_version':softwareVersion,
+        'tax': tax,
+        'code_unit_weight': codeUnitWeight,
+      });
+    } else {
+      // Update existing record
+      await db.update(
+        'tblstore',
+        {
+          'tax': tax,
+          'code_unit_weight': codeUnitWeight,
+        },
+        where: 'code_store = ?',
+        whereArgs: [codeStore],
+      );
+    }
   }
   Future<void> insertStoreCartRelation(String codeCart, int codeStore) async {
     final db = await database;
-    await db.insert('tblstore_carts', {
-      'code_cart': codeCart,
-      'code_store': codeStore,
-    });
+
+    // Check if the relation already exists
+    final List<Map<String, dynamic>> relations = await db.query(
+      'tblstore_carts',
+      where: 'code_cart = ? AND code_store = ?',
+      whereArgs: [codeCart, codeStore],
+    );
+
+    if (relations.isEmpty) {
+      // Insert only if it doesn't exist
+      await db.insert('tblstore_carts', {
+        'code_cart': codeCart,
+        'code_store': codeStore,
+      });
+      print('Inserted new store-cart relation: $codeCart -> $codeStore');
+    } else {
+      print('Store-cart relation already exists: $codeCart -> $codeStore');
+      // Relation already exists, no need to insert
+    }
   }
   Future<Map<String, dynamic>?> getStoreInfoByCart(String codeCart) async {
     final db = await database;
@@ -143,11 +182,22 @@ class DatabaseHelper {
       if (endDateStr != null) {
         try {
           // Define the date format used in the database
-          final dateFormat = DateFormat("yyyy-MM-dd HH:mm:ss", 'en_US');
-          DateTime endDate = dateFormat.parse(endDateStr);
+          //final dateFormat = DateFormat("yyyy-MM-dd HH:mm:ss", 'en_US');
+          DateTime endDate;
+          // Try to parse using the expected format "yyyy-MM-dd HH:mm:ss"
+          try {
+            final dateFormat = DateFormat("yyyy-MM-dd HH:mm:ss", 'en_US');
+             endDate = dateFormat.parse(endDateStr);
+          } catch (e) {
+            // If that fails, try HTTP date format "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+            final httpDateFormat = DateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", 'en_US');
+             endDate = httpDateFormat.parse(endDateStr);
+          }
+
           DateTime currentDate = DateTime.now();
           return currentDate.isBefore(endDate);
         } catch (e) {
+
           print('Error parsing date: $e');
           return false; // If parsing fails, assume the license is invalid
         }
@@ -262,6 +312,38 @@ class DatabaseHelper {
           rethrow;
         }
       }
+    }
+  }
+  Future<Map<String, dynamic>?> getStoreDetailsByCodeCart(String codeCart) async {
+    final db = await database;
+
+    try {
+      // Execute the query
+      final List<Map<String, dynamic>> results = await db.rawQuery('''
+      SELECT 
+        tblstore.code_store, 
+        tblstore.tax, 
+        tblstore.code_unit_weight
+      FROM 
+        tblstore_carts
+      INNER JOIN 
+        tblstore 
+      ON 
+        tblstore_carts.code_store = tblstore.code_store
+      WHERE 
+        tblstore_carts.code_cart = ?
+    ''', [codeCart]);
+
+      // Debug: Print the query results
+      if (results.isNotEmpty) {
+        return results.first;
+      } else {
+        print("No store details found for the given code_cart: $codeCart");
+        return null;
+      }
+    } catch (e) {
+      print("Error fetching store details: $e");
+      return null;
     }
   }
 }
