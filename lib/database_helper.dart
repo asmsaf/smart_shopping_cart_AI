@@ -187,11 +187,11 @@ class DatabaseHelper {
           // Try to parse using the expected format "yyyy-MM-dd HH:mm:ss"
           try {
             final dateFormat = DateFormat("yyyy-MM-dd HH:mm:ss", 'en_US');
-             endDate = dateFormat.parse(endDateStr);
+            endDate = dateFormat.parse(endDateStr);
           } catch (e) {
             // If that fails, try HTTP date format "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
             final httpDateFormat = DateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", 'en_US');
-             endDate = httpDateFormat.parse(endDateStr);
+            endDate = httpDateFormat.parse(endDateStr);
           }
 
           DateTime currentDate = DateTime.now();

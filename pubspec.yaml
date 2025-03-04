@@ -41,11 +41,6 @@ dependencies:
   device_info_plus: ^11.3.0
   sqflite_common_ffi: ^2.3.5
   sqflite_common: ^2.5.5
-  #path: ^1.9.1
-  #intl: any
-  #image_picker: ^1.1.2
-
-  #path_provider: any
   path: any
   intl: any
   path_provider: any

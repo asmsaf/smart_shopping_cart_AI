@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'database_helper.dart';
 import 'dart:async';
 import 'dart:io';
+import 'package:path/path.dart' as path;
 
 class ApiService {
   final String baseUrl;
@@ -465,14 +466,14 @@ class ApiService {
   }
 
 // Add a method to download the new version
-  Future<bool> downloadUpdate(String version, String destPath, {Function(double)? onProgress}) async {
+  Future<bool> downloadUpdate(String version, String destPath, {void Function(double)? onProgress}) async {
     HttpClient? client;
     IOSink? sink;
     bool downloadCancelled = false;
 
     try {
       // Create the directory if it doesn't exist
-      final directory = Directory(destPath.substring(0, destPath.lastIndexOf('/')));
+      final directory = Directory(path.dirname(destPath));
       if (!await directory.exists()) {
         await directory.create(recursive: true);
       }
@@ -504,7 +505,6 @@ class ApiService {
         ..idleTimeout = const Duration(seconds: 60);
 
       final request = await client.getUrl(Uri.parse(updateUrl));
-      // Add headers to prevent caching
       request.headers.set('Cache-Control', 'no-cache, no-store');
       request.headers.set('Pragma', 'no-cache');
 
@@ -516,10 +516,10 @@ class ApiService {
       }
 
       int totalBytes = response.contentLength ?? 0;
-      if (totalBytes > 0) {
-        print('Total download size: ${_formatBytes(totalBytes)}');
+      if (totalBytes == 0) {
+        print('Warning: Total download size unknown.');
       } else {
-        print('Total download size unknown.');
+        print('Total download size: ${_formatBytes(totalBytes)}');
       }
 
       sink = tempFile.openWrite(mode: FileMode.append);
@@ -538,14 +538,12 @@ class ApiService {
           final progressValue = receivedBytes / totalBytes;
           final currentTime = DateTime.now().millisecondsSinceEpoch;
 
-          // Only report progress if it's increased by at least 1% or if 0.5 seconds have passed
-          if (progressValue - lastReportedProgress >= 0.01 ||
-              progressValue >= 1.0 ||
-              currentTime - lastLogTime > 500) {
+          // Report progress only if it has increased by at least 1% or 500ms have passed
+          if (progressValue - lastReportedProgress >= 0.01 || progressValue == 1.0 || currentTime - lastLogTime > 500) {
             lastReportedProgress = progressValue;
             lastLogTime = currentTime;
-            onProgress(progressValue);
-            print('Download progress: ${(progressValue * 100).toStringAsFixed(1)}% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})');
+            onProgress(progressValue); // Notify the caller about the progress
+            print('Download progress: ${(progressValue * 100).toStringAsFixed(1)}%');
           }
         }
       }

@@ -102,21 +102,6 @@ Future<bool> initializeDatabase() async {
 
     print('Local cart info initialized: $cartInfo');
 
-    /*bool isLicenseValid = await dbHelper.isLicenseValid(cartSerialNumber!);
-    if (!isLicenseValid) {
-      print('License is outdated. Shutting down in 30 seconds...');
-      // Show a message to the user (you can use a dialog or a snackbar)
-      /DateTime now = DateTime.now();/ For now, we'll just print to console
-      print('Your license has expired. The machine will shut down in 30 seconds.');
-      _showLicenseExpiredDialog(context);
-      // Schedule shutdown after 30 seconds
-      Future.delayed(Duration(seconds: 30), () {
-        _shutdownMachine();
-      });
-
-      return false; // Prevent further initialization
-    }*/
-
     // Try to sync with server - during development, ignore errors
     try {
       bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
@@ -210,6 +195,9 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _dbInitError = false;
   File? _logoFile; // To store the logo file
   bool _checkingForUpdates = false;
+  double _downloadProgress = 0.0;
+
+
   @override
   void initState() {
     super.initState();
@@ -247,28 +235,40 @@ class _SplashScreenState extends State<SplashScreen> {
   // Add this new method to check for updates
   Future<void> _checkForUpdates() async {
     try {
-      if (!mounted) return; // Check if the widget is still mounted
+      if (!mounted) return;
 
       setState(() {
         _checkingForUpdates = true;
+        _downloadProgress = 0.0;
       });
 
+      void onDownloadProgress(double progress) {
+        if (mounted) {
+          setState(() {
+            _downloadProgress = progress;
+            print('Download Progress: ${(progress * 100).toStringAsFixed(1)}%');
+          });
+        }
+      }
+
       bool updateAvailable = await versionManager.checkAndHandleUpdates(
-          cartSerialNumber!,
-          context
+        cartSerialNumber!,
+        context,
+        onDownloadProgress: onDownloadProgress,
       );
 
-      if (!mounted) return; // Check again after the async operation
+      if (!mounted) return;
 
       setState(() {
         _checkingForUpdates = false;
+        _downloadProgress = 0.0;
       });
 
       if (updateAvailable) {
-        // If update is available, we don't automatically navigate to main screen
-        // The user will decide whether to restart now or later
+        // Update available dialog is handled in versionManager
+        // No automatic navigation
       } else {
-        // If no update, proceed to main screen if we've waited longer than the initial delay
+        // Proceed to main screen if conditions are met
         if (_isDatabaseInitialized && isLicenseValid && mounted) {
           Navigator.pushReplacement(
             context,
@@ -282,13 +282,14 @@ class _SplashScreenState extends State<SplashScreen> {
     } catch (e) {
       print('Error checking for updates: $e');
 
-      if (!mounted) return; // Check if the widget is still mounted
+      if (!mounted) return;
 
       setState(() {
         _checkingForUpdates = false;
+        _downloadProgress = 0.0;
       });
 
-      // Proceed anyway if there's an error
+      // Always attempt to proceed to main screen
       if (_isDatabaseInitialized && isLicenseValid && mounted) {
         Navigator.pushReplacement(
           context,
@@ -380,24 +381,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
         return;
       }
-      // Verify cart with server
-      //bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
 
-     /* setState(() {
-        _isCartVerified = verifyResult;
-        if (apiService.isOffline) {
-          _cartStatus = 'Running in offline mode';
-        } else {
-          _cartStatus = verifyResult
-              ? 'Cart verified successfully'
-              : 'Error: Cart verification failed';
-        }
-      });*/
-
-      /*if (!verifyResult && !apiService.isOffline) {
-        // In production, you might want to prevent proceeding
-        // For development, we'll continue anyway
-      }*/
     } catch (e) {
       setState(() {
         _isCartVerified = true; // For development, proceed anyway
@@ -464,14 +448,28 @@ class _SplashScreenState extends State<SplashScreen> {
                       : Image.asset('images/logo.png'),
                 ),
                 SizedBox(height: 20),
+
                 if (_checkingForUpdates)
                   Column(
                     children: [
-                      CircularProgressIndicator(),
+                      if (_downloadProgress > 0 && _downloadProgress < 1)
+                        LinearProgressIndicator(
+                          value: _downloadProgress, // Normalize progress to [0, 1]
+                          backgroundColor: Colors.grey[300],
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                        )
+                      else
+                        CircularProgressIndicator(), // Default spinner while checking
+
                       SizedBox(height: 10),
-                      Text('Checking for updates...'),
+                      Text(
+                        _downloadProgress > 0 && _downloadProgress < 1
+                            ? 'Downloading update... ${(_downloadProgress * 100).toStringAsFixed(1)}%'
+                            : 'Checking for updates...',
+                      ),
                     ],
                   ),
+
                 if (_cartStatus.isNotEmpty && !_checkingForUpdates)
                   Text(
                     _cartStatus,
