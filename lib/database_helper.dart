@@ -1,10 +1,12 @@
 import 'dart:async';
-import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:intl/intl.dart';
+import 'package:smart_shopping_cart/logging_service.dart';
+import 'dart:io';
 
+final LoggingService log = LoggingService();
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
@@ -27,14 +29,54 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
-    String path = join(await getDatabasesPath(), 'cart_database.db');
-    print("Database path: $path");
-    return await openDatabase(
-      path,
-      version: 1,
-      onCreate: _onCreate,
+    try {
+      // Get the application documents directory
+      //final Directory appDocumentsDir = await getApplicationDocumentsDirectory();
+      final appDir = Directory.current.path;
+      // Create a dedicated database directory
+      final databaseDirectory = Directory('$appDir/drovver/database');
+
+      // Ensure the directory existsappDocumentsDir.path
+      if (!await databaseDirectory.exists()) {
+        await databaseDirectory.create(recursive: true);
+      }
+
+      String path = '${databaseDirectory.path}/cart_database.db';
+
+      // Write to a file that persists even in release mode
+      File logFile = File('$appDir/drovver/app_database_log.txt');
+      await logFile.writeAsString(
+          'Database path: $path\n'
+              'App Documents Path: $appDir\n'
+              'Database Directory: ${databaseDirectory.path}\n'
+              'Current User: ${Platform.environment['USER']}\n'
+              'Timestamp: ${DateTime.now()}\n',
+          mode: FileMode.append
+      );
+
+      // Explicitly log to console (might be captured in system logs)
+      log.log('Database Initialization - Path: $path',level: LogLevel.info);
+      print('Database Initialization - Path: $path');
+
+      return await openDatabase(
+        path,
+        version: 1,
+        onCreate: _onCreate,
+      );
+    } catch (e) {
+      final appDir = Directory.current.path;
+      // Write any initialization errors to a log file
+      File errorLogFile = File('$appDir/drovver/app_database_error_log.txt');
+          await errorLogFile.writeAsString(
+          'Database Initialization Error: $e\n'
+          'Timestamp: ${DateTime.now()}\n',
+    mode: FileMode.append
     );
-  }
+    log.log('Database Initialization Failed: $e',level: LogLevel.info);
+    print('Database Initialization Failed: $e');
+    rethrow;
+    }
+    }
 
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
@@ -197,7 +239,7 @@ class DatabaseHelper {
           DateTime currentDate = DateTime.now();
           return currentDate.isBefore(endDate);
         } catch (e) {
-
+          log.log('Error parsing date: $e',level: LogLevel.info);
           print('Error parsing date: $e');
           return false; // If parsing fails, assume the license is invalid
         }
@@ -211,9 +253,11 @@ class DatabaseHelper {
       'UPDATE tblcart_info SET date_end = ? WHERE code_cart = ?',
       [dateEnd, cartSerialNumber],
     );
+    log.log('Updated date_end for cart $cartSerialNumber to $dateEnd',level: LogLevel.info);
     print('Updated date_end for cart $cartSerialNumber to $dateEnd');
   }
   // Initialize cart info if not exists
+
   Future<Map<String, dynamic>> initCartInfo(String codeCart) async {
     final db = await database;
 
@@ -289,8 +333,10 @@ class DatabaseHelper {
 
           // Log the result
           if (rowsAffected > 0) {
+            log.log('Updated $rowsAffected row(s) for cart ${cartInfo['code_cart']}',level: LogLevel.info);
             print('Updated $rowsAffected row(s) for cart ${cartInfo['code_cart']}');
           } else {
+            log.log('No rows updated for cart ${cartInfo['code_cart']}',level: LogLevel.info);
             print('No rows updated for cart ${cartInfo['code_cart']}');
           }
 
@@ -338,12 +384,35 @@ class DatabaseHelper {
       if (results.isNotEmpty) {
         return results.first;
       } else {
+        log.log("No store details found for the given code_cart: $codeCart",level: LogLevel.info);
         print("No store details found for the given code_cart: $codeCart");
         return null;
       }
     } catch (e) {
+      log.log("Error fetching store details: $e",level: LogLevel.info);
       print("Error fetching store details: $e");
       return null;
+    }
+  }
+}
+// Modify your LoggingService to ensure it writes to a persistent file
+class LoggingService {
+  Future<void> log(String message, {LogLevel level = LogLevel.info}) async {
+    try {
+      final appDir = Directory.current.path;
+      //final Directory appDocumentsDir = await getApplicationDocumentsDirectory();
+      File logFile = File('$appDir/drovver/app_log.txt');
+
+      // Append the log message with timestamp and level
+      await logFile.writeAsString(
+          '${DateTime.now()} - ${level.toString()}: $message\n',
+          mode: FileMode.append
+      );
+
+      // Optional: also print to console
+      print(message);
+    } catch (e) {
+      print('Logging failed: $e');
     }
   }
 }

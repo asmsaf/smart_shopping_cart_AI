@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smart_shopping_cart/logging_service.dart';
 import 'main_app_screen.dart';
 import 'package:window_manager/window_manager.dart';
 import 'localization.dart';
@@ -8,12 +9,13 @@ import 'database_helper.dart';
 import 'api_service.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:path_provider/path_provider.dart'; // Add this import
+// Add this import
 import 'version_manager.dart';
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
 // TODO: Replace with your actual server URL
-final ApiService apiService = ApiService(baseUrl: 'http://104.238.213.232:3002');
+String ip_server="104.238.213.232";
+final ApiService apiService = ApiService(baseUrl: 'http://$ip_server:3002');
 int? codeStore;
 // Global variables for cart identification
 String? cartSerialNumber;
@@ -21,19 +23,20 @@ String? logoPath;
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
 bool isLicenseValid = false;
+//final LoggingService log = LoggingService();
 final VersionManager versionManager = VersionManager(
-    apiService: apiService,
-    dbHelper: dbHelper
+  apiService: apiService, // Pass apiService
+  dbHelper: dbHelper, // Pass dbHelper
 );
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   // Initialize database FFI for Linux
   try {
     await dbHelper.initDatabaseFfi();
-    print('Database FFI initialized successfully');
+    log.log('Database FFI initialized successfully',level: LogLevel.info);
+
   } catch (e) {
-    print('Error initializing database FFI: $e');
+    log.log('Database FFI initialized successfully',level: LogLevel.info);
   }
 
   // Get Raspberry Pi serial number
@@ -75,8 +78,10 @@ void main() async {
   // Initialize database and check cart info
   try {
     _isDatabaseInitialized = await initializeDatabase();
+    log.log('Database initialized: $_isDatabaseInitialized',level: LogLevel.info);
     print('Database initialized: $_isDatabaseInitialized');
   } catch (e) {
+    log.log('Error during main database initialization: $e',level: LogLevel.info);
     print('Error during main database initialization: $e');
   }
 
@@ -85,62 +90,144 @@ void main() async {
 Future<bool> initializeDatabase() async {
   try {
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
+      log.log('Warning: Invalid serial number, using fallback', level: LogLevel.info);
       print('Warning: Invalid serial number, using fallback');
       cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
     }
 
-    // Check for any pending updates from previous runs
+    // Initialize the cart info in local database using Raspberry Pi serial number
+    Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(cartSerialNumber!);
+    log.log('Local cart info initialized: $cartInfo', level: LogLevel.info);
+    print('Local cart info initialized: $cartInfo');
+
+    // Check for any pending updates from previous runs (do this before network checks)
     bool updatesApplied = await versionManager.checkPendingUpdates();
     if (updatesApplied) {
+      log.log('Updates were applied on startup', level: LogLevel.info);
       print('Updates were applied on startup');
     }
 
-    // Initialize the cart info in local database using Raspberry Pi serial number
-    Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(
-        cartSerialNumber!
+    // Try to establish network connectivity with shorter timeout for startup
+    // Use fewer retries at startup to not delay the app launch too much
+    bool isNetworkAvailable = await apiService.ensureNetworkConnectivity(
+      maxRetries: 3, // Shorter retry count for startup
+      retryInterval: 2, // Shorter intervals
     );
 
-    print('Local cart info initialized: $cartInfo');
+    if (isNetworkAvailable) {
+      log.log('Network is available, proceeding with server sync', level: LogLevel.info);
 
-    // Try to sync with server - during development, ignore errors
-    try {
-      bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-      print('Sync with server ${syncResult ? 'successful' : 'failed'}');
-      // Add this new section to fetch code_store
-      Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
-      if (storeDetails != null) {
-        codeStore = storeDetails['code_store'];
-      }
-      if (codeStore != null) {
-        print('Retrieved code_store from server: $codeStore');
-        if (codeStore! > 0) {
-          logoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
-          if (logoPath != null) {
-            print('Logo is available at: $logoPath');
-          } else {
-            print('Logo is not available for store: $codeStore');
+      // Try to sync with server
+      try {
+        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+        log.log('Sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
+
+        // Add this new section to fetch code_store
+        Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
+        if (storeDetails != null) {
+          codeStore = storeDetails['code_store'];
+        }
+
+        if (codeStore != null) {
+          log.log('Retrieved code_store from server: $codeStore', level: LogLevel.info);
+          print('Retrieved code_store from server: $codeStore');
+          if (codeStore! > 0) {
+            logoPath = await apiService.checkAndDownloadLogo(cartSerialNumber!, codeStore!);
+            if (logoPath != null) {
+              log.log('Logo is available at: $logoPath', level: LogLevel.info);
+              print('Logo is available at: $logoPath');
+            }
           }
         }
-      } else {
-        print('Could not retrieve code_store from server, using local value if available');
+
+        // Verify cart with server
+        bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
+        log.log('Cart verification ${verifyResult ? 'successful' : 'failed'}', level: LogLevel.info);
+      } catch (e) {
+        log.log('Error during server sync: $e', level: LogLevel.info);
+        print('Error during server sync: $e');
       }
-    } catch (e) {
-      print('Warning: Server sync failed, continuing in offline mode: $e');
+    } else {
+      log.log('Network not available at startup, proceeding in offline mode', level: LogLevel.info);
+      print('Network not available at startup, proceeding in offline mode');
+
+      // Try to use cached store details from the database
+      try {
+        Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
+        if (storeDetails != null) {
+          codeStore = storeDetails['code_store'];
+          log.log('Using cached store details: $storeDetails', level: LogLevel.info);
+          print('Using cached store details: $storeDetails');
+
+          // Check for locally stored logo
+          if (codeStore != null && codeStore! > 0) {
+            final appDir = Directory(Directory.current.path);
+            final String appDirPath = appDir.path;
+            final String logoDir = '$appDirPath/drovver/images/';
+            final String logoFilename = 'logo$codeStore.png';
+            final String logoPath = '$logoDir$logoFilename';
+
+            final logoFile = File(logoPath);
+            if (await logoFile.exists()) {
+              log.log('Using locally cached logo: $logoPath', level: LogLevel.info);
+              print('Using locally cached logo: $logoPath');
+            }
+          }
+        }
+      } catch (e) {
+        log.log('Error retrieving cached store details: $e', level: LogLevel.info);
+        print('Error retrieving cached store details: $e');
+      }
     }
 
-    // Verify cart with server - during development, ignore errors
-    try {
-      bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
-      print('Cart verification ${verifyResult ? 'successful' : 'failed'}');
-    } catch (e) {
-      print('Warning: Cart verification failed, continuing in offline mode: $e');
+    // Schedule background sync attempts if we're offline
+    if (!isNetworkAvailable) {
+      _scheduleBackgroundSync();
     }
 
     return true;
   } catch (e) {
+    log.log('Error during database initialization: $e', level: LogLevel.info);
     print('Error during database initialization: $e');
     return false;
   }
+}
+
+// Add this method to schedule background sync attempts
+// In main.dart, update the _scheduleBackgroundSync method:
+void _scheduleBackgroundSync() {
+  Timer.periodic(Duration(seconds: 5), (timer) async {
+    log.log('Attempting background sync with server...', level: LogLevel.info);
+    print('Attempting background sync with server...');
+
+    // Force a network check even if in offline mode
+    bool isNetworkAvailable = await apiService.ensureNetworkConnectivity(
+        maxRetries: 2,
+        forceCheck: true  // Add this parameter
+    );
+
+    if (isNetworkAvailable) {
+      log.log('Network is now available, syncing data...', level: LogLevel.info);
+      print('Network is now available, syncing data...');
+
+      try {
+        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+        log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
+        print('Background sync with server ${syncResult ? 'successful' : 'failed'}');
+
+        // If we successfully synced, we can cancel the periodic timer
+        timer.cancel();
+        log.log('Background sync completed, timer cancelled', level: LogLevel.info);
+        print('Background sync completed, timer cancelled');
+      } catch (e) {
+        log.log('Error during background sync: $e', level: LogLevel.info);
+        print('Error during background sync: $e');
+      }
+    } else {
+      log.log('Network still not available, will retry later', level: LogLevel.info);
+      print('Network still not available, will retry later');
+    }
+  });
 }
 
 class MyApp extends StatefulWidget {
@@ -179,7 +266,46 @@ class _MyAppState extends State<MyApp> {
     );
   }
 }
+// Add to main.dart
+class NetworkStatusService {
+  Timer? _periodicCheck;
+  final ApiService apiService;
+  final Function onNetworkAvailable;
 
+  NetworkStatusService({
+    required this.apiService,
+    required this.onNetworkAvailable,
+  });
+
+  // In the NetworkStatusService.startMonitoring method:
+  void startMonitoring() {
+    _periodicCheck = Timer.periodic(Duration(seconds: 3), (timer) async {
+      if (apiService.offlineMode) {
+        // Force network check even in offline mode
+        bool isAvailable = await apiService.ensureNetworkConnectivity(
+            maxRetries: 1,
+            forceCheck: true  // Add this parameter
+        );
+
+        if (isAvailable) {
+          log.log('Network became available while app was running', level: LogLevel.info);
+          print('Network became available while app was running');
+
+          // Reset offline mode
+          apiService.resetOfflineMode();
+
+          // Notify the app that the network is available
+          onNetworkAvailable();
+        }
+      }
+    });
+  }
+
+  void stopMonitoring() {
+    _periodicCheck?.cancel();
+    _periodicCheck = null;
+  }
+}
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -209,22 +335,13 @@ class _SplashScreenState extends State<SplashScreen> {
       _checkForUpdates();
     });
 
-    // Start the fade-in animation
-    Future.delayed(Duration.zero, () {
-      if (mounted) {
-        setState(() {
-          _opacity = 1.0;
-        });
-      }
-    });
-
     // Navigate to the MainAppScreen after 3 seconds if cart is verified
-    Future.delayed(const Duration(seconds: 3), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (mounted && _isDatabaseInitialized && isLicenseValid && !_checkingForUpdates) {
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
-            pageBuilder: (_, __, ___) => MainAppScreen(),
+            pageBuilder: (_, __, ___) => MainAppScreen(apiService: apiService,versionManager: versionManager),
             transitionDuration: Duration.zero,
           ),
         );
@@ -242,10 +359,38 @@ class _SplashScreenState extends State<SplashScreen> {
         _downloadProgress = 0.0;
       });
 
+      // First check if we're online
+      bool isNetworkAvailable = await apiService.ensureNetworkConnectivity(maxRetries: 2);
+
+      if (!isNetworkAvailable) {
+        log.log('Network not available, skipping update check', level: LogLevel.info);
+        print('Network not available, skipping update check');
+
+        if (!mounted) return;
+        setState(() {
+          _checkingForUpdates = false;
+        });
+
+        // Proceed to main screen if conditions are met
+        if (_isDatabaseInitialized && isLicenseValid && mounted) {
+          Navigator.pushReplacement(
+            context,
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => MainAppScreen(
+                apiService: apiService, // Pass apiService
+                versionManager: versionManager, // Pass versionManager
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
       void onDownloadProgress(double progress) {
         if (mounted) {
           setState(() {
             _downloadProgress = progress;
+            log.log('Download Progress: ${(progress * 100).toStringAsFixed(1)}%', level: LogLevel.info);
             print('Download Progress: ${(progress * 100).toStringAsFixed(1)}%');
           });
         }
@@ -273,13 +418,16 @@ class _SplashScreenState extends State<SplashScreen> {
           Navigator.pushReplacement(
             context,
             PageRouteBuilder(
-              pageBuilder: (_, __, ___) => MainAppScreen(),
-              transitionDuration: Duration.zero,
+              pageBuilder: (_, __, ___) => MainAppScreen(
+                apiService: apiService, // Pass apiService
+                versionManager: versionManager, // Pass versionManager
+              ),
             ),
           );
         }
       }
     } catch (e) {
+      log.log('Error checking for updates: $e', level: LogLevel.info);
       print('Error checking for updates: $e');
 
       if (!mounted) return;
@@ -294,8 +442,10 @@ class _SplashScreenState extends State<SplashScreen> {
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
-            pageBuilder: (_, __, ___) => MainAppScreen(),
-            transitionDuration: Duration.zero,
+            pageBuilder: (_, __, ___) => MainAppScreen(
+              apiService: apiService, // Pass apiService
+              versionManager: versionManager, // Pass versionManager
+            ),
           ),
         );
       }
@@ -310,6 +460,7 @@ class _SplashScreenState extends State<SplashScreen> {
             .replaceAll('{ver}', packageInfo.version);
       });
     } catch (e) {
+      log.log('Error fetching package version: $e',level: LogLevel.info);
       print('Error fetching package version: $e');
       setState(() {
         _version = 'Version 1.0.0'; // Default version
@@ -394,14 +545,15 @@ class _SplashScreenState extends State<SplashScreen> {
     try {
       if (codeStore != null && codeStore! > 0) {
         // Try first in the specified directory
-        final Directory appDir = await getApplicationDocumentsDirectory();
+        final appDir = Directory(Directory.current.path);
         final String appDirPath = appDir.path;
-        final String appLogoPath = '$appDirPath/logos/logo$codeStore.png';
+        final String appLogoPath = '$appDirPath/drovver/images/logo$codeStore.png';
         final appFile = File(appLogoPath);
 
         if (await appFile.exists()) {
           setState(() {
             _logoFile = appFile;
+            log.log('Found logo at: $appLogoPath',level: LogLevel.info);
             print('Found logo at: $appLogoPath');
           });
           return;
@@ -413,16 +565,20 @@ class _SplashScreenState extends State<SplashScreen> {
           if (logoPath != null) {
             setState(() {
               _logoFile = File(logoPath!);
+              log.log('Using downloaded logo at: $logoPath',level: LogLevel.info);
               print('Using downloaded logo at: $logoPath');
             });
           } else {
+            log.log('Logo not found and could not be downloaded',level: LogLevel.info);
             print('Logo not found and could not be downloaded');
           }
         }
       } else {
+        log.log('No code_store available, cannot load logo',level: LogLevel.info);
         print('No code_store available, cannot load logo');
       }
     } catch (e) {
+      log.log('Error loading logo: $e',level: LogLevel.info);
       print('Error loading logo: $e');
     }
   }

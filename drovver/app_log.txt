@@ -1,0 +1,45 @@
+2025-03-08 14:22:32.864014 - LogLevel.info: Database Initialization - Path: /home/asmsaf/dev/app/smart_shopping_cart/drovver/database/cart_database.db
+2025-03-08 14:22:34.988357 - LogLevel.info: Checking network connectivity to 104.238.213.232:3002
+5fcbaf08d6d3a7ed936, date_start: 2025-03-08 14:22:34, date_end: 2026-03-08 14:22:34}
+2025-03-08 14:22:35.264269 - LogLevel.info: Network is available, proceeding with server sync
+2025-03-08 14:22:35.997976 - LogLevel.info: Saved store info locally: code_store=1, tax=7.5, code_unit_weight=2
+2025-03-08 14:22:36.005857 - LogLevel.info: Updated 1 row(s) for cart 55d59084cf4645fcbaf08d6d3a7ed936
+2025-03-08 14:22:36.011405 - LogLevel.info: Sync with server successful
+2025-03-08 14:22:36.016037 - LogLevel.info: Retrieved code_store from server: 1
+2025-03-08 14:22:36.018592 - LogLevel.info: Created logo directory: /home/asmsaf/dev/app/smart_shopping_cart/drovver/images/
+2025-03-08 14:22:36.021494 - LogLevel.info: Downloading logo for store: 1 to path: /home/asmsaf/dev/app/smart_shopping_cart/drovver/images/logo1.png
+2025-03-08 14:22:37.122651 - LogLevel.info: Server response status: 200
+2025-03-08 14:22:37.126603 - LogLevel.info: Verifying cart with server: http://104.238.213.232:3002/api/verify_cart
+mages/logo1.png
+/logo1.png
+2025-03-08 14:22:37.801798 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-03-08 14:22:38.810979 - LogLevel.info: Found logo at: /home/asmsaf/dev/app/smart_shopping_cart/drovver/images/logo1.png
+2025-03-08 14:22:39.099648 - LogLevel.info: Resetting offline mode to false
+n attempt 1
+2025-03-08 14:22:39.482868 - LogLevel.info: Checking for updates: http://104.238.213.232:3002/api/check_for_updates
+2025-03-08 14:22:40.172979 - LogLevel.info: No new version available
+2025-03-08 14:22:40.471349 - LogLevel.info: Saved store info locally: code_store=1, tax=7.5, code_unit_weight=2
+2025-03-08 14:22:40.474186 - LogLevel.info: Updated 1 row(s) for cart 55d59084cf4645fcbaf08d6d3a7ed936
+2025-03-08 14:23:35.344937 - LogLevel.info: Database FFI initialized successfully
+2025-03-08 14:23:37.066091 - LogLevel.info: Database Initialization - Path: /home/asmsaf/dev/app/smart_shopping_cart/drovver/database/cart_database.db
+2025-03-08 14:23:39.180003 - LogLevel.info: Checking network connectivity to 104.238.213.232:3002
+9084cf4645fcbaf08d6d3a7ed936, date_start: Sat, 01 Mar 2025 21:11:46 GMT, date_end: Sun, 01 Mar 2026 21:11:46 GMT}
+2025-03-08 14:23:39.489334 - LogLevel.info: Network is available, proceeding with server sync
+2025-03-08 14:23:45.860639 - LogLevel.info: Saved store info locally: code_store=1, tax=7.5, code_unit_weight=2
+2025-03-08 14:23:45.870845 - LogLevel.info: Updated 1 row(s) for cart 55d59084cf4645fcbaf08d6d3a7ed936
+2025-03-08 14:23:45.872776 - LogLevel.info: Sync with server successful
+2025-03-08 14:23:45.874646 - LogLevel.info: Retrieved code_store from server: 1
+2025-03-08 14:25:41.857010 - LogLevel.info: Verifying cart with server: http://104.238.213.232:3002/api/verify_cart
+mages/logo1.png
+g
+2025-03-08 14:25:44.243730 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-03-08 14:26:42.869655 - LogLevel.info: Found logo at: /home/asmsaf/dev/app/smart_shopping_car2025-03-08 14:26:43.019688 - LogLevel.info: Resetting offline mode to false
+n attempt 1
+2025-03-08 14:27:10.018971 - LogLevel.info: Checking for updates: http://104.238.213.232:3002/api/check_for_updates
+2025-03-08 14:27:10.614531 - LogLevel.info: Saved store info locally: code_store=1, tax=7.5, code_unit_weight=2
+2025-03-08 14:27:10.617195 - LogLevel.info: Updated 1 row(s) for cart 55d59084cf4645fcbaf08d6d3a7ed936
+2025-03-08 14:27:10.629636 - LogLevel.info: No new version available

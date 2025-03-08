@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:smart_shopping_cart/main.dart';
 import 'package:smart_shopping_cart/main_app_screen.dart';
 import 'api_service.dart';
 import 'database_helper.dart';
 import 'package:path/path.dart' as path;
 import 'dart:convert';
+
 
 class VersionManager {
   final ApiService apiService;
@@ -23,7 +23,7 @@ class VersionManager {
     try {
       final appDir = Directory(Directory.current.path);
       final flagFile = File('${appDir.path}/$UPDATE_FLAG_FILE');
-      final stagingDir = Directory('${appDir.path}$STAGING_SUFFIX');
+      final stagingDir = Directory('${appDir.path}/$STAGING_SUFFIX');
 
       /*if (await flagFile.exists() && await stagingDir.exists()) {
         print('Found pending update in staging directory');
@@ -39,13 +39,77 @@ class VersionManager {
       return false;
     }
   }
+  Future<void> runSystemDiagnostics() async {
+    try {
+      print('====== SYSTEM DIAGNOSTICS ======');
 
+      // Current directory and permissions
+      final currentDir = Directory.current.path;
+      print('Current working directory: $currentDir');
+
+      final pwdResult = await Process.run('pwd', []);
+      print('Command line pwd: ${pwdResult.stdout}');
+
+      final lsResult = await Process.run('ls', ['-la', currentDir]);
+      print('Directory contents and permissions:');
+      print(lsResult.stdout);
+
+      // User and group info
+      final whoamiResult = await Process.run('whoami', []);
+      print('Current user: ${whoamiResult.stdout}');
+
+      final groupsResult = await Process.run('groups', []);
+      print('User groups: ${groupsResult.stdout}');
+
+      // Disk space
+      final dfResult = await Process.run('df', ['-h', currentDir]);
+      print('Disk space:');
+      print(dfResult.stdout);
+
+      // Check if unzip is available
+      final unzipResult = await Process.run('which', ['unzip']);
+      print('Unzip available at: ${unzipResult.stdout}');
+
+      // Check if sudo is available and working
+      try {
+        final sudoTestResult = await Process.run('sudo', ['-n', 'echo', 'sudo works']);
+        print('Sudo test result: ${sudoTestResult.stdout}');
+        if (sudoTestResult.exitCode != 0) {
+          print('Sudo test error: ${sudoTestResult.stderr}');
+        }
+      } catch (e) {
+        print('Error testing sudo: $e');
+      }
+
+      // Check target staging directory
+      final stagingPath = '$currentDir$STAGING_SUFFIX';
+      print('Staging path that will be used: $stagingPath');
+
+      try {
+        final stagingExists = await Directory(stagingPath).exists();
+        print('Staging directory exists: $stagingExists');
+
+        if (stagingExists) {
+          final stagingLsResult = await Process.run('ls', ['-la', stagingPath]);
+          print('Staging directory contents:');
+          print(stagingLsResult.stdout);
+        }
+      } catch (e) {
+        print('Error checking staging directory: $e');
+      }
+
+      print('====== END DIAGNOSTICS ======');
+    } catch (e) {
+      print('Error running diagnostics: $e');
+    }
+  }
   // Check for updates and handle them accordingly
   Future<bool> checkAndHandleUpdates(
       String cartSerialNumber,
       BuildContext context, {
         void Function(double)? onDownloadProgress,
       }) async {
+    await runSystemDiagnostics();
     try {
       String currentVersion = await dbHelper.getSoftwareVersion();
       Map? updateInfo = await apiService.checkForUpdates(cartSerialNumber, currentVersion);
@@ -131,51 +195,390 @@ class VersionManager {
         void Function(double)? onDownloadProgress,
       }) async {
     try {
-      print('Downloading update version $newVersion');
+      print('Starting download and preparation of update version $newVersion');
 
-      final appDir = Directory(Directory.current.path);
-      final stagingDir = Directory('${appDir.path}$STAGING_SUFFIX');
-      final updateFilePath = '${appDir.path}/downloads/update-$newVersion.zip';
+      // Define paths
+      final appDir = Directory.current.path;
+      final stagingPath = '$appDir/drovver$STAGING_SUFFIX';
+      final downloadsDir = '$appDir/drovver/downloads';
+      final updateFilePath = '$downloadsDir/update-$newVersion.zip';
 
-      // Download the update file with progress tracking
+      // Try to create downloads directory with robust method
+      print('Creating downloads directory if needed');
+      bool downloadsCreated = await createDirectoryWithFallbacks(downloadsDir);
+      if (!downloadsCreated) {
+        print('Failed to create downloads directory after multiple attempts');
+        return false;
+      }
+
+      // Download the update
+      print('Downloading update to $updateFilePath');
       bool downloadSuccess = await apiService.downloadUpdate(
         newVersion,
         updateFilePath,
-        onProgress: onDownloadProgress, // Pass the progress callback
+        onProgress: onDownloadProgress,
       );
 
       if (!downloadSuccess) {
-        print('Failed to download update');
+        print('Failed to download the update');
         return false;
       }
 
-      print('Update downloaded to: $updateFilePath');
-
-      // Prepare the update in staging directory
-      if (await stagingDir.exists()) {
-        await stagingDir.delete(recursive: true);
-      }
-
-      await stagingDir.create();
-
-      // Extract the zip file to the staging directory
-      bool extracted = await _extractUpdateArchive(updateFilePath, stagingDir.path);
-
-      if (!extracted) {
-        print('Failed to extract update archive to staging directory');
+      // Verify the download exists
+      if (!await File(updateFilePath).exists()) {
+        print('Download completed but file does not exist at: $updateFilePath');
         return false;
       }
 
-      // Create flag file
-      final flagFile = File('${appDir.path}/$UPDATE_FLAG_FILE');
-      await flagFile.writeAsString(DateTime.now().toIso8601String());
+      print('Update successfully downloaded to: $updateFilePath');
 
-      print('Update prepared in staging directory, will be applied on next startup');
+      // Delete existing staging directory if it exists
+      try {
+        final stagingDir = Directory(stagingPath);
+        if (await stagingDir.exists()) {
+          print('Removing existing staging directory');
+          try {
+            await stagingDir.delete(recursive: true);
+          } catch (e) {
+            print('Failed to delete existing staging directory with Dart API: $e');
+
+            // Try with command line
+            final removeResult = await Process.run('sudo', ['rm', '-rf', stagingPath]);
+            if (removeResult.exitCode != 0) {
+              print('Failed to delete staging directory with sudo: ${removeResult.stderr}');
+              // Continue anyway
+            }
+          }
+        }
+      } catch (e) {
+        print('Error checking existing staging directory: $e');
+        // Continue anyway
+      }
+
+      // Create staging directory with robust method
+      print('Creating staging directory at $stagingPath');
+      bool stagingCreated = await createDirectoryWithFallbacks(stagingPath);
+      if (!stagingCreated) {
+        print('Failed to create staging directory after multiple attempts');
+        return false;
+      }
+
+      // Verify if staging directory exists
+      if (!await Directory(stagingPath).exists()) {
+        print('Staging directory creation reported success but directory does not exist at: $stagingPath');
+        return false;
+      }
+
+      // Extract the zip file with robust method
+      print('Extracting update to staging directory');
+      bool extractSuccess = await extractZipWithFallbacks(updateFilePath, stagingPath);
+      if (!extractSuccess) {
+        print('Failed to extract the update after multiple attempts');
+        return false;
+      }
+
+      // Create flag file with robust method
+      print('Creating update flag file');
+      final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
+      bool flagFileCreated = await writeFileWithFallbacks(
+          flagFilePath,
+          DateTime.now().toIso8601String()
+      );
+
+      if (!flagFileCreated) {
+        print('Failed to create flag file after multiple attempts');
+        return false;
+      }
+
+      // Double check everything was created correctly
+      bool stagingExists = await Directory(stagingPath).exists();
+      bool flagExists = await File(flagFilePath).exists();
+
+      if (!stagingExists || !flagExists) {
+        print('Final verification failed. Staging exists: $stagingExists, Flag exists: $flagExists');
+        return false;
+      }
+
+      print('Update successfully prepared in staging directory, will be applied on next startup');
       return true;
     } catch (e) {
-      print('Error downloading and preparing update: $e');
+      print('Unexpected error in _downloadAndPrepareUpdate: $e');
       return false;
     }
+  }
+  Future<bool> createDirectoryWithFallbacks(String dirPath) async {
+    print('Attempting to create directory: $dirPath');
+
+    // Method 1: Try native Dart Directory API
+    try {
+      final dir = Directory(dirPath);
+      if (await dir.exists()) {
+        print('Directory already exists: $dirPath');
+        return true;
+      }
+
+      await dir.create(recursive: true);
+      print('Directory created successfully using Dart API: $dirPath');
+      return true;
+    } catch (e) {
+      print('Failed to create directory using Dart API: $e');
+      // Continue to fallback methods
+    }
+
+    // Method 2: Try using mkdir command
+    try {
+      final result = await Process.run('mkdir', ['-p', dirPath]);
+      if (result.exitCode == 0) {
+        print('Directory created successfully using mkdir: $dirPath');
+        return true;
+      } else {
+        print('Failed to create directory using mkdir: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing mkdir command: $e');
+    }
+
+    // Method 3: Try using sudo mkdir
+    try {
+      final result = await Process.run('sudo', ['mkdir', '-p', dirPath]);
+      if (result.exitCode == 0) {
+        print('Directory created successfully using sudo mkdir: $dirPath');
+
+        // Set permissions to make it writable
+        await Process.run('sudo', ['chmod', '777', dirPath]);
+        return true;
+      } else {
+        print('Failed to create directory using sudo mkdir: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing sudo mkdir command: $e');
+    }
+
+    // Method 4: Try using sh -c
+    try {
+      final result = await Process.run('sh', ['-c', 'mkdir -p "$dirPath"']);
+      if (result.exitCode == 0) {
+        print('Directory created successfully using sh -c mkdir: $dirPath');
+        return true;
+      } else {
+        print('Failed to create directory using sh -c mkdir: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing sh -c mkdir command: $e');
+    }
+
+    // Method 5: Final fallback - sudo sh -c
+    try {
+      final result = await Process.run('sudo', ['sh', '-c', 'mkdir -p "$dirPath" && chmod 777 "$dirPath"']);
+      if (result.exitCode == 0) {
+        print('Directory created successfully using sudo sh -c mkdir: $dirPath');
+        return true;
+      } else {
+        print('Failed to create directory using sudo sh -c mkdir: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing sudo sh -c mkdir command: $e');
+    }
+
+    print('All attempts to create directory failed: $dirPath');
+    return false;
+  }
+
+// Function to extract zip file with multiple fallback methods
+  Future<bool> extractZipWithFallbacks(String zipPath, String destinationPath) async {
+    print('Attempting to extract zip file: $zipPath to $destinationPath');
+
+    bool extractionSuccess = false;
+
+    // Method 1: Try using unzip command
+    try {
+      final result = await Process.run('unzip', [
+        '-o', // overwrite existing files
+        zipPath,
+        '-d', // destination directory
+        destinationPath
+      ]);
+
+      if (result.exitCode == 0) {
+        print('Zip file extracted successfully using unzip command');
+        extractionSuccess = true;
+      } else {
+        print('Failed to extract zip file using unzip command: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing unzip command: $e');
+    }
+
+    // Method 2: Try using sudo unzip
+    if (!extractionSuccess) {
+      try {
+        final result = await Process.run('sudo', [
+          'unzip',
+          '-o', // overwrite existing files
+          zipPath,
+          '-d', // destination directory
+          destinationPath
+        ]);
+
+        if (result.exitCode == 0) {
+          print('Zip file extracted successfully using sudo unzip command');
+          extractionSuccess = true;
+        } else {
+          print('Failed to extract zip file using sudo unzip command: ${result.stderr}');
+        }
+      } catch (e) {
+        print('Error executing sudo unzip command: $e');
+      }
+    }
+
+    // Method 3: Try using sh -c
+    if (!extractionSuccess) {
+      try {
+        final result = await Process.run('sh', [
+          '-c',
+          'unzip -o "$zipPath" -d "$destinationPath"'
+        ]);
+
+        if (result.exitCode == 0) {
+          print('Zip file extracted successfully using sh -c unzip command');
+          extractionSuccess = true;
+        } else {
+          print('Failed to extract zip file using sh -c unzip command: ${result.stderr}');
+        }
+      } catch (e) {
+        print('Error executing sh -c unzip command: $e');
+      }
+    }
+
+    // Method 4: Final fallback - sudo sh -c
+    if (!extractionSuccess) {
+      try {
+        final result = await Process.run('sudo', [
+          'sh',
+          '-c',
+          'unzip -o "$zipPath" -d "$destinationPath"'
+        ]);
+
+        if (result.exitCode == 0) {
+          print('Zip file extracted successfully using sudo sh -c unzip command');
+          extractionSuccess = true;
+        } else {
+          print('Failed to extract zip file using sudo sh -c unzip command: ${result.stderr}');
+        }
+      } catch (e) {
+        print('Error executing sudo sh -c unzip command: $e');
+      }
+    }
+
+    if (!extractionSuccess) {
+      print('All attempts to extract zip file failed');
+      return false;
+    }
+
+    // Explicitly set executable permissions on all files after extraction
+    print('Setting executable permissions on extracted files');
+
+    try {
+      // First, set directory permissions to ensure we can access all files
+      final dirPermResult = await Process.run('sudo', [
+        'chmod',
+        '-R',
+        '755',  // rwxr-xr-x for directories
+        destinationPath
+      ]);
+
+      if (dirPermResult.exitCode != 0) {
+        print('Warning: Failed to set directory permissions: ${dirPermResult.stderr}');
+      }
+
+      // Find and set executable permissions specifically on binary files and scripts
+      final findExecResult = await Process.run('sudo', [
+        'sh',
+        '-c',
+        'find "$destinationPath" -type f -exec chmod +x {} \\;'
+      ]);
+
+      if (findExecResult.exitCode != 0) {
+        print('Warning: Failed to set executable permissions: ${findExecResult.stderr}');
+        // Try alternative approach
+        final chmodResult = await Process.run('sudo', [
+          'chmod',
+          '-R',
+          '+x',
+          destinationPath
+        ]);
+
+        if (chmodResult.exitCode != 0) {
+          print('Failed to set executable permissions with alternative method: ${chmodResult.stderr}');
+          // Continue anyway as the extraction was successful
+        } else {
+          print('Successfully set executable permissions with alternative method');
+        }
+      } else {
+        print('Successfully set executable permissions on files');
+      }
+
+      return true;
+    } catch (e) {
+      print('Error setting executable permissions: $e');
+      // Return true anyway since extraction was successful
+      // The app might still work depending on the permission issue
+      return true;
+    }
+  }
+
+// Write file with fallbacks
+  Future<bool> writeFileWithFallbacks(String filePath, String content) async {
+    print('Attempting to write file: $filePath');
+
+    // Method 1: Try native Dart File API
+    try {
+      final file = File(filePath);
+      await file.writeAsString(content);
+      print('File written successfully using Dart API: $filePath');
+      return true;
+    } catch (e) {
+      print('Failed to write file using Dart API: $e');
+      // Continue to fallback methods
+    }
+
+    // Method 2: Try using echo command
+    try {
+      final result = await Process.run('sh', [
+        '-c',
+        'echo "$content" > "$filePath"'
+      ]);
+
+      if (result.exitCode == 0) {
+        print('File written successfully using echo command: $filePath');
+        return true;
+      } else {
+        print('Failed to write file using echo command: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing echo command: $e');
+    }
+
+    // Method 3: Try using sudo echo
+    try {
+      final result = await Process.run('sudo', [
+        'sh',
+        '-c',
+        'echo "$content" > "$filePath" && chmod 644 "$filePath"'
+      ]);
+
+      if (result.exitCode == 0) {
+        print('File written successfully using sudo echo command: $filePath');
+        return true;
+      } else {
+        print('Failed to write file using sudo echo command: ${result.stderr}');
+      }
+    } catch (e) {
+      print('Error executing sudo echo command: $e');
+    }
+
+    print('All attempts to write file failed: $filePath');
+    return false;
   }
 
   // Extract update archive - add this method
@@ -223,8 +626,35 @@ class VersionManager {
 
       // Make sure destination directory exists
       final destDir = Directory(destinationPath);
-      if (!await destDir.exists()) {
-        await destDir.create(recursive: true);
+      try {
+        if (!await destDir.exists()) {
+          await destDir.create(recursive: true);
+        }
+      } catch (e) {
+        print('Error creating destination directory: $e');
+        // Try using elevated permissions to create the directory
+        try {
+          final result = await Process.run('sudo', [
+            'mkdir',
+            '-p',
+            destinationPath
+          ]);
+
+          if (result.exitCode != 0) {
+            print('Failed to create directory with elevated permissions: ${result.stderr}');
+            return false;
+          }
+
+          // Also set permissions to make it writable
+          await Process.run('sudo', [
+            'chmod',
+            '755',
+            destinationPath
+          ]);
+        } catch (sudoError) {
+          print('Failed to create directory even with elevated permissions: $sudoError');
+          return false;
+        }
       }
 
       // Use shell command with proper error handling
@@ -240,16 +670,19 @@ class VersionManager {
           // Different handling for files vs directories
           ProcessResult result;
           if (await FileSystemEntity.isDirectory(entity.path)) {
-            // For directories, use cp -R
-            result = await Process.run('sh', [
-              '-c',
-              'cp -R "${entity.path}" "$destPath"'
+            // For directories, use sudo cp -R for elevated privileges
+            result = await Process.run('sudo', [
+              'cp',
+              '-R',
+              entity.path,
+              destPath
             ]);
           } else {
-            // For files, use cp
-            result = await Process.run('sh', [
-              '-c',
-              'cp "${entity.path}" "$destPath"'
+            // For files, use sudo cp for elevated privileges
+            result = await Process.run('sudo', [
+              'cp',
+              entity.path,
+              destPath
             ]);
           }
 
@@ -261,6 +694,19 @@ class VersionManager {
           print('Exception while copying ${entity.path}: $e');
           allCopied = false;
         }
+      }
+
+      // Set appropriate permissions for the copied files
+      try {
+        await Process.run('sudo', [
+          'chmod',
+          '-R',
+          '755',
+          destinationPath
+        ]);
+      } catch (e) {
+        print('Error setting permissions: $e');
+        // Continue anyway, as the files might have been copied successfully
       }
 
       if (allCopied) {
@@ -422,8 +868,10 @@ class VersionManager {
                 Navigator.pushReplacement(
                   context,
                   PageRouteBuilder(
-                    pageBuilder: (_, __, ___) => MainAppScreen(),
-                    transitionDuration: Duration.zero,
+                    pageBuilder: (_, __, ___) => MainAppScreen(
+                      apiService: apiService, // Use this.apiService
+                      versionManager: this, // Use this.versionManager
+                    ),
                   ),
                 );
               },

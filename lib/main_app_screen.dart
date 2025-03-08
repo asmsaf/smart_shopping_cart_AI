@@ -9,17 +9,29 @@ import 'dart:math' as math;
 import 'full_screen_media.dart';
 import 'invoice_list.dart';
 import 'setting.dart'; // Import the SettingsPage
+import 'package:smart_shopping_cart/logging_service.dart';
+import 'api_service.dart'; // Import ApiService
+import 'version_manager.dart'; // Import VersionManager
+import 'main.dart'; // Import NetworkStatusService (defined in main.dart)
 
 class MainAppScreen extends StatefulWidget {
-  const MainAppScreen({super.key});
-
+  final ApiService apiService;
+  final VersionManager versionManager;
+  const MainAppScreen({
+    super.key,
+    required this.apiService,
+    required this.versionManager,
+  });
   @override
   _MainAppScreenState createState() => _MainAppScreenState();
 }
 
 class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateMixin {
+  final LoggingService log = LoggingService();
+  late NetworkStatusService _networkMonitor;
   int batteryPercentage = 100;
   String currentTime = '';
+  String? invoiceCartSerialNumber; // Renamed variable
   Locale _currentLocale = const Locale('en', ''); // Default locale
   late Timer _timer;
   late AnimationController _rotationController; // Controller for rotation animation
@@ -30,6 +42,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
+    _networkMonitor = NetworkStatusService(
+      apiService: widget.apiService,
+      onNetworkAvailable: _handleNetworkAvailable,
+    );
+    _networkMonitor.startMonitoring();
     // Start updating time
     updateTime();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) => updateTime());
@@ -46,12 +63,40 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     // Start inactivity timer
     _startInactivityTimer();
   }
+  void _handleNetworkAvailable() {
+    // Network is now available, sync with server
+    _syncDataWithServer();
+  }
+  Future<void> _syncDataWithServer() async {
+    try {
+      await widget.apiService.syncCartInfo(invoiceCartSerialNumber!);
 
+      await widget.versionManager.checkAndHandleUpdates(
+        invoiceCartSerialNumber!,
+        context,
+        onDownloadProgress: (progress) {
+          // Handle download progress
+        },
+      );
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Connected to server. Data synced successfully.'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } catch (e) {
+      log.log('Error syncing data when network became available: $e', level: LogLevel.info);
+      print('Error syncing data when network became available: $e');
+    }
+  }
   @override
   void dispose() {
     _timer.cancel();
     _rotationController.dispose(); // Dispose of the animation controller
     _inactivityTimer?.cancel(); // Cancel inactivity timer
+    _networkMonitor.stopMonitoring();
     super.dispose();
   }
 
@@ -178,7 +223,8 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
               GlobalCupertinoLocalizations.delegate,
             ],
             locale: locale,
-            home: MainAppScreen(),
+            home: MainAppScreen(apiService: apiService, // Pass apiService
+              versionManager: versionManager,),
           ),
         ),
       );
