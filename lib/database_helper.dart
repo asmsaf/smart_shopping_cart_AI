@@ -514,6 +514,42 @@ Future<void> createProductTable() async {
     }
     return null;
   }
+  //////////////////////////////////////////////Barcode///////////////////////////////////////
+  Future<Map<String, dynamic>?> getProductByBarcode(String barcode) async {
+    final db = await database;
+    
+    try {
+      // Query the product table for matching barcode
+      final List<Map<String, dynamic>> results = await db.query(
+        'tblproduct',
+        where: 'barcode = ?',
+        whereArgs: [barcode],
+        limit: 1,
+      );
+
+      if (results.isNotEmpty) {
+        // Map the database fields to your product structure
+        final product = results.first;
+        return {
+          'id': product['id'],
+          'name': product['name'],
+          'price': product['final_price'] ?? product['price'], // Use final_price if available
+          'description': product['description'],
+          'barcode': product['barcode'],
+          'image': 'images/product_${product['id']}.png', // Default image path
+          'tax': product['tax'] ?? 0, // Include tax if needed
+          'weight': product['mean_weight'] ?? 0.0, // Include weight if needed
+        };
+      } else {
+        log.log('No product found for barcode: $barcode', level: LogLevel.info);
+        return null;
+      }
+    } catch (e) {
+      log.log('Error fetching product by barcode: $e', level: LogLevel.error);
+      print('Error fetching product by barcode: $e');
+      return null;
+    }
+  }
 
 }
 // Modify your LoggingService to ensure it writes to a persistent file

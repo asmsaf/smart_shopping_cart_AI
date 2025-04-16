@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'database_helper.dart';
 
 String cartSerialNumber = "";
@@ -30,6 +31,15 @@ class _InvoiceListState extends State<InvoiceList> {
   int cameraSwitchTime = 8;
   int _currentCameraIndex = 0;
   Timer? _switchTimer;
+  bool _isDisposed = false;
+  bool _isLayoutComplete = false;
+  final GlobalKey _scaffoldKey = GlobalKey();
+
+  // Simplified barcode scanner variables
+  bool _isScanning = false;
+  final FocusNode _barcodeFocusNode = FocusNode();
+  final TextEditingController _barcodeController = TextEditingController();
+// For camera 1
 
   /*final String _baseDir = '/home/asmsaf/drovver/images/camera';
   Map<int, List<Uint8List>> _capturedFrames = {0: [], 1: []};
@@ -43,112 +53,19 @@ class _InvoiceListState extends State<InvoiceList> {
     if (widget.customerInfo != null) {
       print('Customer: ${widget.customerInfo}');
     }
-    widget.resetInactivityTimer?.call();
     _getInfoNeeded();
-    //_ensureDirectoryExists();
     _startUdpStream();
     _loadProducts();
-    //_recordVideos();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isDisposed) {
+        widget.resetInactivityTimer?.call();
+        _focusBarcodeField();
+      }
+    });
   }
 
-  /*Future<void> _ensureDirectoryExists() async {
-    final directory = Directory(_baseDir);
-    try {
-      if (!await directory.exists()) {
-        await directory.create(recursive: true);
-        print('Created directory: $_baseDir');
-      }
-      final testFile = File(path.join(_baseDir, 'test.txt'));
-      await testFile.writeAsString('test');
-      await testFile.delete();
-      print('Write permission confirmed for $_baseDir');
-    } catch (e) {
-      print('Error accessing directory $_baseDir: $e');
-    }
-  }
-
-  Future<void> _saveFrame(Uint8List frame, int cameraIndex, int frameNumber) async {
-    try {
-      final fileName = path.join(_baseDir, 'camera${cameraIndex}_frame_$frameNumber.jpg');
-      final file = File(fileName);
-      await file.writeAsBytes(frame);
-      print('Saved frame: $fileName (${frame.length} bytes)');
-    } catch (e) {
-      print('Error saving frame for camera $cameraIndex, frame $frameNumber: $e');
-    }
-  }
-
-  Future<void> _recordVideo(int cameraIndex) async {
-    try {
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final fileName = path.join(_baseDir, 'camera${cameraIndex}_video_$timestamp.mp4');
-      print('Starting video recording for camera $cameraIndex: $fileName');
-
-      // Stop UDP stream to free camera resources
-      if (_libcameraProcess != null) {
-        _libcameraProcess!.kill();
-        _libcameraProcess = null;
-        print('Stopped UDP stream for video recording');
-        await Future.delayed(Duration(seconds: 2));
-      }
-
-      final process = await Process.start(
-        'libcamera-vid',
-        [
-          '-t', (_videoDurationSeconds * 1000).toString(), // 60 seconds in milliseconds
-          '--width', '1280',
-          '--height', '720',
-          '--framerate', '15',
-          '--codec', 'h264', // Switch back to H.264 for MP4
-          '--camera', cameraIndex.toString(),
-          '-o', fileName,
-        ],
-      );
-
-      StringBuffer errorOutput = StringBuffer();
-      process.stdout.transform(utf8.decoder).listen((data) {
-        print('libcamera-vid output (camera $cameraIndex): $data');
-      });
-      process.stderr.transform(utf8.decoder).listen((data) {
-        errorOutput.write(data);
-        print('libcamera-vid error (camera $cameraIndex): $data');
-      });
-
-      final exitCode = await process.exitCode;
-      if (exitCode != 0) {
-        print('Video recording failed for camera $cameraIndex with exit code $exitCode: $errorOutput');
-        return;
-      }
-
-      final file = File(fileName);
-      final fileSize = await file.length();
-      if (await file.exists() && fileSize > 100000) { // Expect ~100 KB+ for a 1-min video
-        print('Finished recording video for camera $cameraIndex: $fileName ($fileSize bytes)');
-      } else {
-        print('Video file is too small or missing for camera $cameraIndex: $fileName ($fileSize bytes)');
-      }
-
-      // Restart UDP stream
-      if (_isStreaming) {
-        print('Restarting UDP stream after video recording');
-        await _startCamera(_currentCameraIndex);
-      }
-    } catch (e) {
-      print('Error recording video for camera $cameraIndex: $e');
-    }
-  }
-
-  Future<void> _recordVideos() async {
-    if (_videosRecorded) return;
-    _videosRecorded = true;
-
-    print('Starting video recording process for both cameras');
-    await _recordVideo(0); // Record camera 0
-    await _recordVideo(1); // Record camera 1
-    print('Completed video recording process for both cameras');
-  }*/
-
-  Future<void> _startUdpStream() async {
+  
+Future<void> _startUdpStream() async {
     try {
       _udpSocket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
       print('UDP socket bound to 0.0.0.0:8080');
@@ -203,42 +120,56 @@ class _InvoiceListState extends State<InvoiceList> {
     }
   }
 
-  Future<void> _startCamera(int cameraIndex) async {
-    try {
-      if (_libcameraProcess != null) {
-        _libcameraProcess!.kill();
-        print('Previous libcamera-vid stopped');
-        await Future.delayed(Duration(seconds: 2));
-      }
-
-      _libcameraProcess = await Process.start(
-        'libcamera-vid',
-        [
-          '-t', '0',
-          '--width', '1280',
-          '--height', '720',
-          '--framerate', '15',
-          '--codec', 'mjpeg',
-          '--camera', cameraIndex.toString(),
-          '--nopreview',
-          '-o', 'udp://127.0.0.1:8080',
-        ],
-      );
-
-      _libcameraProcess!.stdout.transform(utf8.decoder).listen((data) {
-        print('libcamera-vid output (camera $cameraIndex): $data');
-      });
-      _libcameraProcess!.stderr.transform(utf8.decoder).listen((data) {
-        print('libcamera-vid error (camera $cameraIndex): $data');
-      });
-
-      print('Started libcamera-vid with camera $cameraIndex');
-    } catch (e) {
-      print('Error starting libcamera-vid for camera $cameraIndex: $e');
+ // Modify your _startCamera method
+Future<void> _startCamera(int cameraIndex) async {
+  try {
+    // Kill any existing process
+    if (_libcameraProcess != null) {
+      _libcameraProcess!.kill(ProcessSignal.sigkill); // Force kill with SIGKILL
+      print('Previous libcamera-vid stopped');
+      
+      // Wait for process to fully terminate
+      await Future.delayed(const Duration(seconds: 2));
+      _libcameraProcess = null;
     }
-  }
 
-  void _updateSwitchTimer() {
+    // Run ps command to check if any libcamera-vid is still running
+    final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
+    if (psResult.stdout.toString().contains('libcamera-vid')) {
+      print('Found lingering libcamera-vid process, killing it');
+      await Process.run('killall', ['libcamera-vid']);
+      await Future.delayed(const Duration(seconds: 1));
+    }
+
+    // Start new process
+    _libcameraProcess = await Process.start(
+      'libcamera-vid',
+      [
+        '-t', '0',
+        '--width', '1280',
+        '--height', '720',
+        '--framerate', '15',
+        '--codec', 'mjpeg',
+        '--camera', cameraIndex.toString(),
+        '--nopreview',
+        '-o', 'udp://127.0.0.1:8080',
+      ],
+    );
+
+    _libcameraProcess!.stdout.transform(utf8.decoder).listen((data) {
+      print('libcamera-vid output (camera $cameraIndex): $data');
+    });
+    
+    _libcameraProcess!.stderr.transform(utf8.decoder).listen((data) {
+      print('libcamera-vid error (camera $cameraIndex): $data');
+    });
+
+    print('Started libcamera-vid with camera $cameraIndex');
+  } catch (e) {
+    print('Error starting libcamera-vid for camera $cameraIndex: $e');
+  }
+}
+void _updateSwitchTimer() {
     _switchTimer?.cancel();
     print('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds');
     _switchTimer = Timer.periodic(Duration(seconds: cameraSwitchTime), (timer) {
@@ -255,16 +186,7 @@ class _InvoiceListState extends State<InvoiceList> {
     _startCamera(_currentCameraIndex);
   }
 
-  void _stopUdpStream() {
-    _switchTimer?.cancel();
-    _udpSocket?.close();
-    if (_libcameraProcess != null) {
-      _libcameraProcess!.kill();
-      print('libcamera-vid stopped');
-      _libcameraProcess = null;
-    }
-    setState(() => _isStreaming = false);
-  }
+ 
 
   void _getInfoNeeded() async {
     try {
@@ -289,6 +211,7 @@ class _InvoiceListState extends State<InvoiceList> {
   }
 
   void _loadProducts() {
+    if (_isDisposed || !mounted) return;
     setState(() {
       _products = List.generate(5, (index) {
         double price = (index + 1) * 5.99;
@@ -306,6 +229,7 @@ class _InvoiceListState extends State<InvoiceList> {
   }
 
   void _calculateTotal() {
+    if (_isDisposed || !mounted) return;
     double subtotal =
         _products.fold(0, (sum, product) => sum + (product['total'] as double));
     setState(() {
@@ -314,29 +238,56 @@ class _InvoiceListState extends State<InvoiceList> {
   }
 
   void _addProduct(Map<String, dynamic> product) {
+    if (_isDisposed || !mounted) return;
+    
     setState(() {
       bool found = false;
       for (var i = 0; i < _products.length; i++) {
         if (_products[i]['id'] == product['id']) {
-          _products[i]['quantity'] = (_products[i]['quantity'] as int) + 1;
-          _products[i]['total'] =
-              (_products[i]['quantity'] as int) * (_products[i]['price'] as double);
+          _products[i]['quantity'] += 1;
+          _products[i]['total'] = _products[i]['quantity'] * _products[i]['price'];
           found = true;
           break;
         }
       }
+      
       if (!found) {
         _products.add({
-          ...product,
+          'id': product['id'],
+          'name': product['name'],
+          'price': product['price'],
           'quantity': 1,
           'total': product['price'],
+          'image': product['image'] ?? 'assets/default_product.png',
+          'description': product['description'] ?? '',
         });
       }
+      
       _calculateTotal();
     });
+
+    // Show product added confirmation
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Added: ${product['name']}'),
+            if (product['description'] != null && product['description'].isNotEmpty) 
+              Text(product['description'], style: const TextStyle(fontSize: 12)),
+            Text('\$${product['price'].toStringAsFixed(2)}', 
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _removeProduct(int productId) {
+    if (_isDisposed || !mounted) return;
     setState(() {
       _products.removeWhere((product) => product['id'] == productId);
       _calculateTotal();
@@ -344,6 +295,7 @@ class _InvoiceListState extends State<InvoiceList> {
   }
 
   void _updateQuantity(int productId, int quantity) {
+    if (_isDisposed || !mounted) return;
     if (quantity <= 0) {
       _removeProduct(productId);
       return;
@@ -360,231 +312,312 @@ class _InvoiceListState extends State<InvoiceList> {
     });
   }
 
-  @override
-  void dispose() {
-    _stopUdpStream();
-    super.dispose();
+  // Simplified barcode scanning logic
+  void _onBarcodeSubmitted(String barcode) async {
+    if (_isDisposed || !mounted || barcode.isEmpty) return;
+    
+    // Clear the text field
+    _barcodeController.clear();
+    
+    // Process the barcode
+    try {
+      // Show loading indicator
+      setState(() => _isScanning = true);
+      
+      // Check database for product
+      final product = await dbHelper.getProductByBarcode(barcode);
+      
+      if (_isDisposed || !mounted) return;
+      
+      if (product != null) {
+        // Product found - add to cart
+        _addProduct(product);
+      } else {
+        // Product not found - show dialog
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Product Not Found'),
+            content: Text('Barcode "$barcode" not in database'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _focusBarcodeField();
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted || _isDisposed) return;
+      
+      // Show error dialog
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Error'),
+          content: Text('Failed to check barcode: ${e.toString()}'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _focusBarcodeField();
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      if (mounted && !_isDisposed) {
+        setState(() => _isScanning = false);
+        _focusBarcodeField();
+      }
+    }
+  }
+
+  void _focusBarcodeField() {
+    if (_isDisposed || !mounted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_isDisposed || !mounted) return;
+      try {
+        if (!_barcodeFocusNode.hasFocus) {
+          FocusScope.of(context).requestFocus(_barcodeFocusNode);
+        }
+      } catch (e) {
+        print('Error focusing barcode field: $e');
+      }
+    });
+  }
+
+  Widget _buildBarcodeField() {
+    return SizedBox(
+      width: 0,
+      height: 0,
+      child: TextField(
+        controller: _barcodeController,
+        focusNode: _barcodeFocusNode,
+        autofocus: true,
+        keyboardType: TextInputType.text,
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
+        ),
+        style: const TextStyle(fontSize: 1, color: Colors.transparent),
+        showCursor: false,
+        // When the barcode scanner finishes scanning, it usually sends an Enter key
+        // This will trigger the onSubmitted callback
+        onSubmitted: _onBarcodeSubmitted,
+      ),
+    );
+  }
+
+  void _handlePointerEvent(PointerEvent event) {
+    if (_isDisposed || !mounted) return;
+    widget.resetInactivityTimer?.call();
+    _focusBarcodeField();
   }
 
   @override
+void dispose() {
+  _isDisposed = true;
+  _isLayoutComplete = false;
+  _barcodeFocusNode.dispose();
+  _barcodeController.dispose();
+  
+  // Kill camera process
+  if (_libcameraProcess != null) {
+    _libcameraProcess!.kill(ProcessSignal.sigkill);
+    _libcameraProcess = null;
+  }
+  
+  // Make absolutely sure no processes remain
+  try {
+    Process.runSync('killall', ['libcamera-vid']);
+  } catch (e) {
+    print('Error during killall: $e');
+  }
+  
+  _udpSocket?.close();
+  _switchTimer?.cancel();
+  
+  super.dispose();
+}
+
+  @override
   Widget build(BuildContext context) {
-    return Listener(
-      onPointerDown: (_) {
-        print('Pointer down detected in InvoiceList');
-        widget.resetInactivityTimer?.call();
-      },
-      onPointerMove: (_) {
-        print('Pointer move detected in InvoiceList');
-        widget.resetInactivityTimer?.call();
-      },
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('images/SplashBackground.png'),
-              fit: BoxFit.cover,
-            ),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 350,
-                child: Column(
-                  children: [
-                    Container(
-                      width: 350,
-                      height: 200,
-                      margin: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.7),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.5),
-                            blurRadius: 10,
-                            offset: const Offset(4, 4),
-                          ),
-                        ],
-                      ),
-                      child: _currentFrame != null
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(12.0),
-                              child: Image.memory(
-                                _currentFrame!,
-                                gaplessPlayback: true,
-                                width: 350,
-                                height: 200,
-                                fit: BoxFit.cover,
-                              ),
-                            )
-                          : _isStreaming
-                              ? const Center(child: CircularProgressIndicator())
-                              : const Center(
-                                  child: Text(
-                                    'No stream available',
-                                    style: TextStyle(color: Colors.white),
-                                  ),
-                                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_isDisposed && mounted) {
+            setState(() => _isLayoutComplete = true);
+          }
+        });
+
+        return Listener(
+          onPointerDown: _isLayoutComplete ? _handlePointerEvent : null,
+          onPointerMove: _isLayoutComplete ? _handlePointerEvent : null,
+          child: Scaffold(
+            key: _scaffoldKey,
+            body: Stack(
+              children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    image: DecorationImage(
+                      image: AssetImage('images/SplashBackground.png'),
+                      fit: BoxFit.cover,
                     ),
-                    Container(
-                      width: 350,
-                      height: 200,
-                      margin: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.8),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.5),
-                            blurRadius: 10,
-                            offset: const Offset(4, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Special Offers',
-                            style: TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            margin: const EdgeInsets.symmetric(horizontal: 20),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              '20% OFF on all fresh fruits today!',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.red),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.8),
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.5),
-                              blurRadius: 10,
-                              offset: const Offset(4, 4),
-                            ),
-                          ],
-                        ),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 350,
                         child: Column(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              width: 350,
+                              height: 200,
+                              margin: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.7),
-                                borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(12)),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  'Daily Offers',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                color: Colors.black.withOpacity(0.7),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.5),
+                                    blurRadius: 10,
+                                    offset: const Offset(4, 4),
                                   ),
-                                ),
+                                ],
+                              ),
+                              child: _currentFrame != null
+                                  ? ClipRRect(
+                                      borderRadius: BorderRadius.circular(12.0),
+                                      child: Image.memory(
+                                        _currentFrame!,
+                                        gaplessPlayback: true,
+                                        width: 350,
+                                        height: 200,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    )
+                                  : _isStreaming
+                                      ? const Center(child: CircularProgressIndicator())
+                                      : const Center(
+                                          child: Text(
+                                            'No stream available',
+                                            style: TextStyle(color: Colors.white),
+                                          ),
+                                        ),
+                            ),
+                            Container(
+                              width: 350,
+                              height: 200,
+                              margin: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.5),
+                                    blurRadius: 10,
+                                    offset: const Offset(4, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text(
+                                    'Special Offers',
+                                    style: TextStyle(
+                                        fontSize: 20, fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    margin: const EdgeInsets.symmetric(horizontal: 20),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Text(
+                                      '20% OFF on all fresh fruits today!',
+                                      style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.red),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             Expanded(
-                              child: ListView.builder(
-                                itemCount: 5,
-                                itemBuilder: (context, index) {
-                                  return ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: Colors.amber,
-                                      child: Text('${index + 1}'),
+                              child: Container(
+                                margin: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.8),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.5),
+                                      blurRadius: 10,
+                                      offset: const Offset(4, 4),
                                     ),
-                                    title: Text('Daily Offer ${index + 1}'),
-                                    subtitle: Text('\$${(index + 1) * 5.99}'),
-                                    trailing: IconButton(
-                                      icon: const Icon(Icons.add_shopping_cart),
-                                      onPressed: () {
-                                        print('Add to cart pressed for Daily Offer ${index + 1}');
-                                        _addProduct({
-                                          'id': 100 + index,
-                                          'name': 'Daily Offer ${index + 1}',
-                                          'price': (index + 1) * 5.99,
-                                        });
-                                      },
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.8),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.5),
-                        blurRadius: 10,
-                        offset: const Offset(4, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.7),
-                          borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(12)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Shopping Cart',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  ],
                                 ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 15, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                'Total: \$${_total.toStringAsFixed(2)}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.green,
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.withOpacity(0.7),
+                                        borderRadius: const BorderRadius.vertical(
+                                            top: Radius.circular(12)),
+                                      ),
+                                      child: const Center(
+                                        child: Text(
+                                          'Daily Offers',
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: ListView.builder(
+                                        itemCount: 5,
+                                        itemBuilder: (context, index) {
+                                          return ListTile(
+                                            leading: CircleAvatar(
+                                              backgroundColor: Colors.amber,
+                                              child: Text('${index + 1}'),
+                                            ),
+                                            title: Text('Daily Offer ${index + 1}'),
+                                            subtitle: Text('\$${(index + 1) * 5.99}'),
+                                            trailing: IconButton(
+                                              icon: const Icon(Icons.add_shopping_cart),
+                                              onPressed: () {
+                                                _addProduct({
+                                                  'id': 100 + index,
+                                                  'name': 'Daily Offer ${index + 1}',
+                                                  'price': (index + 1) * 5.99,
+                                                });
+                                              },
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -592,135 +625,192 @@ class _InvoiceListState extends State<InvoiceList> {
                         ),
                       ),
                       Expanded(
-                        child: _products.isEmpty
-                            ? const Center(
-                                child: Text(
-                                  'Your cart is empty',
-                                  style: TextStyle(fontSize: 18),
-                                ),
-                              )
-                            : ListView.builder(
-                                itemCount: _products.length,
-                                itemBuilder: (context, index) {
-                                  final product = _products[index];
-                                  return Card(
-                                    margin: const EdgeInsets.symmetric(
-                                        vertical: 5, horizontal: 10),
-                                    elevation: 2,
-                                    child: ListTile(
-                                      leading: Container(
-                                        width: 50,
-                                        height: 50,
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.shade200,
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            product['name'].substring(0, 1),
-                                            style: const TextStyle(fontSize: 24),
-                                          ),
-                                        ),
-                                      ),
-                                      title: Text(product['name']),
-                                      subtitle: Text(
-                                          '\$${product['price'].toStringAsFixed(2)} each'),
-                                      trailing: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          IconButton(
-                                            icon: const Icon(Icons.remove),
-                                            onPressed: () {
-                                              print('Remove pressed for ${product['name']}');
-                                              _updateQuantity(
-                                                product['id'],
-                                                (product['quantity'] as int) - 1,
-                                              );
-                                            },
-                                          ),
-                                          Text(
-                                            '${product['quantity']}',
-                                            style: const TextStyle(fontSize: 16),
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(Icons.add),
-                                            onPressed: () {
-                                              print('Add pressed for ${product['name']}');
-                                              _updateQuantity(
-                                                product['id'],
-                                                (product['quantity'] as int) + 1,
-                                              );
-                                            },
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            '\$${product['total'].toStringAsFixed(2)}',
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
+                        child: Container(
+                          margin: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.8),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.5),
+                                blurRadius: 10,
+                                offset: const Offset(4, 4),
                               ),
-                      ),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                            ],
                           ),
-                          onPressed: _products.isEmpty
-                              ? null
-                              : () {
-                                  print('Checkout button pressed');
-                                  showDialog(
-                                    context: context,
-                                    builder: (context) => AlertDialog(
-                                      title: const Text('Checkout'),
-                                      content: Text(
-                                          'Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () {
-                                            print('Checkout canceled');
-                                            Navigator.pop(context);
-                                          },
-                                          child: const Text('Cancel'),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withOpacity(0.7),
+                                  borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(12)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'Shopping Cart',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
                                         ),
-                                        TextButton(
-                                          onPressed: () {
-                                            print('Checkout confirmed');
-                                            Navigator.pop(context);
-                                          },
-                                          child: const Text('Confirm'),
-                                        ),
-                                      ],
+                                        textAlign: TextAlign.center,
+                                      ),
                                     ),
-                                  );
-                                },
-                          child: const Text(
-                            'Checkout',
-                            style: TextStyle(fontSize: 18, color: Colors.white),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 15, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        'Total: \$${_total.toStringAsFixed(2)}',
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.green,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: _products.isEmpty
+                                    ? const Center(
+                                        child: Text(
+                                          'Your cart is empty',
+                                          style: TextStyle(fontSize: 18),
+                                        ),
+                                      )
+                                    : ListView.builder(
+                                        itemCount: _products.length,
+                                        itemBuilder: (context, index) {
+                                          final product = _products[index];
+                                          return Card(
+                                            margin: const EdgeInsets.symmetric(
+                                                vertical: 5, horizontal: 10),
+                                            elevation: 2,
+                                            child: ListTile(
+                                              leading: Container(
+                                                width: 50,
+                                                height: 50,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.grey.shade200,
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    product['name'].substring(0, 1),
+                                                    style: const TextStyle(fontSize: 24),
+                                                  ),
+                                                ),
+                                              ),
+                                              title: Text(product['name']),
+                                              subtitle: Text(
+                                                  '\$${product['price'].toStringAsFixed(2)} each'),
+                                              trailing: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  IconButton(
+                                                    icon: const Icon(Icons.remove),
+                                                    onPressed: () {
+                                                      _updateQuantity(
+                                                        product['id'],
+                                                        (product['quantity'] as int) - 1,
+                                                      );
+                                                    },
+                                                  ),
+                                                  Text(
+                                                    '${product['quantity']}',
+                                                    style: const TextStyle(fontSize: 16),
+                                                  ),
+                                                  IconButton(
+                                                    icon: const Icon(Icons.add),
+                                                    onPressed: () {
+                                                      _updateQuantity(
+                                                        product['id'],
+                                                        (product['quantity'] as int) + 1,
+                                                      );
+                                                    },
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Text(
+                                                    '\$${product['total'].toStringAsFixed(2)}',
+                                                    style: const TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              ),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.green,
+                                    padding: const EdgeInsets.symmetric(vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  onPressed: _products.isEmpty
+                                      ? null
+                                      : () {
+                                          showDialog(
+                                            context: context,
+                                            builder: (BuildContext context) {
+                                              return AlertDialog(
+                                                title: const Text('Checkout'),
+                                                content: Text(
+                                                    'Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () {
+                                                      Navigator.pop(context);
+                                                    },
+                                                    child: const Text('Cancel'),
+                                                  ),
+                                                  TextButton(
+                                                    onPressed: () {
+                                                      Navigator.pop(context);
+                                                    },
+                                                    child: const Text('Confirm'),
+                                                  ),
+                                                ],
+                                              );
+                                            },
+                                          );
+                                        },
+                                  child: const Text(
+                                    'Checkout',
+                                    style: TextStyle(fontSize: 18, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                if (_isLayoutComplete) _buildBarcodeField(),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
