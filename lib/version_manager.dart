@@ -5,7 +5,8 @@ import 'api_service.dart';
 import 'database_helper.dart';
 import 'package:path/path.dart' as path;
 import 'dart:convert';
-
+import 'localization.dart';
+import 'package:smart_shopping_cart/logging_service.dart';
 
 class VersionManager {
   final ApiService apiService;
@@ -105,10 +106,9 @@ class VersionManager {
   }
   // Check for updates and handle them accordingly
   Future<bool> checkAndHandleUpdates(
-      String cartSerialNumber,
-      BuildContext context, {
-        void Function(double)? onDownloadProgress,
-      }) async {
+  String cartSerialNumber,
+  BuildContext context,
+  ) async {
     await runSystemDiagnostics();
     try {
       String currentVersion = await dbHelper.getSoftwareVersion();
@@ -128,24 +128,14 @@ class VersionManager {
 
       print('Update available: $currentVersion -> $newVersion');
 
-      // Show update dialog
-      bool userConfirmed = await _showUpdateDialog(context, currentVersion, newVersion);
-
-      if (!userConfirmed) {
-        print('User declined the update');
-        return false;
-      }
-
-      // Download and prepare the update with progress tracking
-      bool updatePrepared = await _downloadAndPrepareUpdate(
+      // Since we're doing this in the background now, no need for dialog
+      bool updatePrepared = await downloadAndPrepareUpdate(
         cartSerialNumber,
         newVersion,
-        onDownloadProgress: onDownloadProgress, // Pass the progress callback
       );
 
       if (updatePrepared) {
-        // Show restart dialog
-        await _showRestartDialog(context);
+        log.log('Update prepared successfully, will apply on restart', level: LogLevel.info);
         return true;
       }
 
@@ -189,123 +179,81 @@ class VersionManager {
   }
 
   // Download and prepare update in staging directory
-  Future<bool> _downloadAndPrepareUpdate(
-      String cartSerialNumber,
-      String newVersion, {
-        void Function(double)? onDownloadProgress,
-      }) async {
-    try {
-      print('Starting download and preparation of update version $newVersion');
+  // Change from private to public
+Future<bool> downloadAndPrepareUpdate(
+  String cartSerialNumber,
+  String newVersion,
+) async {
+  try {
+    log.log('Starting download and preparation of update version $newVersion', level: LogLevel.info);
 
-      // Define paths
-      final appDir = Directory.current.path;
-      final stagingPath = '$appDir/drovver$STAGING_SUFFIX';
-      final downloadsDir = '$appDir/drovver/downloads';
-      final updateFilePath = '$downloadsDir/update-$newVersion.zip';
+    // Define paths
+    final appDir = Directory.current.path;
+    final stagingPath = '$appDir/drovver$STAGING_SUFFIX';
+    final downloadsDir = '$appDir/drovver/downloads';
+    final updateFilePath = '$downloadsDir/update-$newVersion.zip';
 
-      // Try to create downloads directory with robust method
-      print('Creating downloads directory if needed');
-      bool downloadsCreated = await createDirectoryWithFallbacks(downloadsDir);
-      if (!downloadsCreated) {
-        print('Failed to create downloads directory after multiple attempts');
-        return false;
-      }
-
-      // Download the update
-      print('Downloading update to $updateFilePath');
-      bool downloadSuccess = await apiService.downloadUpdate(
-        newVersion,
-        updateFilePath,
-        onProgress: onDownloadProgress,
-      );
-
-      if (!downloadSuccess) {
-        print('Failed to download the update');
-        return false;
-      }
-
-      // Verify the download exists
-      if (!await File(updateFilePath).exists()) {
-        print('Download completed but file does not exist at: $updateFilePath');
-        return false;
-      }
-
-      print('Update successfully downloaded to: $updateFilePath');
-
-      // Delete existing staging directory if it exists
-      try {
-        final stagingDir = Directory(stagingPath);
-        if (await stagingDir.exists()) {
-          print('Removing existing staging directory');
-          try {
-            await stagingDir.delete(recursive: true);
-          } catch (e) {
-            print('Failed to delete existing staging directory with Dart API: $e');
-
-            // Try with command line
-            final removeResult = await Process.run('sudo', ['rm', '-rf', stagingPath]);
-            if (removeResult.exitCode != 0) {
-              print('Failed to delete staging directory with sudo: ${removeResult.stderr}');
-              // Continue anyway
-            }
-          }
-        }
-      } catch (e) {
-        print('Error checking existing staging directory: $e');
-        // Continue anyway
-      }
-
-      // Create staging directory with robust method
-      print('Creating staging directory at $stagingPath');
-      bool stagingCreated = await createDirectoryWithFallbacks(stagingPath);
-      if (!stagingCreated) {
-        print('Failed to create staging directory after multiple attempts');
-        return false;
-      }
-
-      // Verify if staging directory exists
-      if (!await Directory(stagingPath).exists()) {
-        print('Staging directory creation reported success but directory does not exist at: $stagingPath');
-        return false;
-      }
-
-      // Extract the zip file with robust method
-      print('Extracting update to staging directory');
-      bool extractSuccess = await extractZipWithFallbacks(updateFilePath, stagingPath);
-      if (!extractSuccess) {
-        print('Failed to extract the update after multiple attempts');
-        return false;
-      }
-
-      // Create flag file with robust method
-      print('Creating update flag file');
-      final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
-      bool flagFileCreated = await writeFileWithFallbacks(
-          flagFilePath,
-          DateTime.now().toIso8601String()
-      );
-
-      if (!flagFileCreated) {
-        print('Failed to create flag file after multiple attempts');
-        return false;
-      }
-
-      // Double check everything was created correctly
-      bool stagingExists = await Directory(stagingPath).exists();
-      bool flagExists = await File(flagFilePath).exists();
-
-      if (!stagingExists || !flagExists) {
-        print('Final verification failed. Staging exists: $stagingExists, Flag exists: $flagExists');
-        return false;
-      }
-
-      print('Update successfully prepared in staging directory, will be applied on next startup');
-      return true;
-    } catch (e) {
-      print('Unexpected error in _downloadAndPrepareUpdate: $e');
+    // Create downloads directory if needed
+    bool downloadsCreated = await createDirectoryWithFallbacks(downloadsDir);
+    if (!downloadsCreated) {
+      log.log('Failed to create downloads directory', level: LogLevel.error);
       return false;
     }
+
+    // Download the update
+    bool downloadSuccess = await apiService.downloadUpdate(newVersion, updateFilePath);
+    if (!downloadSuccess) {
+      log.log('Failed to download the update', level: LogLevel.error);
+      return false;
+    }
+
+    if (!await File(updateFilePath).exists()) {
+      log.log('Download completed but file does not exist at: $updateFilePath', level: LogLevel.error);
+      return false;
+    }
+
+    log.log('Update successfully downloaded to: $updateFilePath', level: LogLevel.info);
+
+    // Delete existing staging directory if it exists
+    final stagingDir = Directory(stagingPath);
+    if (await stagingDir.exists()) {
+      await stagingDir.delete(recursive: true);
+      log.log('Removed existing staging directory', level: LogLevel.info);
+    }
+
+    // Create staging directory
+    bool stagingCreated = await createDirectoryWithFallbacks(stagingPath);
+    if (!stagingCreated) {
+      log.log('Failed to create staging directory', level: LogLevel.error);
+      return false;
+    }
+
+    // Extract the zip file
+    bool extractSuccess = await extractZipWithFallbacks(updateFilePath, stagingPath);
+    if (!extractSuccess) {
+      log.log('Failed to extract the update', level: LogLevel.error);
+      return false;
+    }
+
+    // Create flag file
+    final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
+    bool flagFileCreated = await writeFileWithFallbacks(
+      flagFilePath,
+      DateTime.now().toIso8601String(),
+    );
+
+    if (!flagFileCreated) {
+      log.log('Failed to create flag file', level: LogLevel.error);
+      return false;
+    }
+
+    log.log('Update successfully prepared in staging directory', level: LogLevel.info);
+    return true;
+  } catch (e) {
+    log.log('Unexpected error in downloadAndPrepareUpdate: $e', level: LogLevel.error);
+    return false;
   }
+}
   Future<bool> createDirectoryWithFallbacks(String dirPath) async {
     print('Attempting to create directory: $dirPath');
 
@@ -816,23 +764,23 @@ class VersionManager {
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text('Update Available'),
-          content: Text(
-              'A new version of the application is available.\n\n'
-                  'Current version: $currentVersion\n'
-                  'New version: $newVersion\n\n'
-                  'Do you want to update now?'
+          title: Text(AppLocalizations.of(context)?.translate('update_available') ?? 'Update Available'),
+          content: Text((AppLocalizations.of(context)?.translate('a_new_version_of_the_application') ?? 'A new version of the application is available.\n\n'
+                  'Current version: {currentVersion}\n'
+                  'New version: {newVersion}\n\n'
+                  'Do you want to update now?').replaceAll('{currentVersion}', currentVersion).replaceAll('{newVersion}', newVersion)
+              
           ),
           actions: [
             TextButton(
-              child: Text('Later'),
+              child: Text(AppLocalizations.of(context)?.translate('later') ?? 'Later'),
               onPressed: () {
                 result = false;
                 Navigator.of(context).pop();
               },
             ),
             TextButton(
-              child: Text('Update Now'),
+              child: Text(AppLocalizations.of(context)?.translate('update_now') ?? 'Update Now'),
               onPressed: () {
                 result = true;
                 Navigator.of(context).pop();
@@ -854,15 +802,14 @@ class VersionManager {
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text('Update Ready'),
-          content: Text(
-              'The update has been downloaded and will be installed when '
+          title: Text(AppLocalizations.of(context)?.translate('update_ready') ?? 'Update Ready'),
+          content: Text(AppLocalizations.of(context)?.translate('the_update_has_been_downloaded') ?? 'The update has been downloaded and will be installed when '
                   'the application restarts.\n\n'
                   'Do you want to restart now?'
           ),
           actions: [
             TextButton(
-              child: Text('Later'),
+              child: Text(AppLocalizations.of(context)?.translate('later') ?? 'Later'),
               onPressed: () {
                 restartNow = false;
                 Navigator.pushReplacement(
@@ -877,7 +824,7 @@ class VersionManager {
               },
             ),
             TextButton(
-              child: Text('Restart Now'),
+              child: Text(AppLocalizations.of(context)?.translate('restart_now') ?? 'Restart Now'),
               onPressed: () {
                 restartNow = true;
                 // Or if you still need to reboot:

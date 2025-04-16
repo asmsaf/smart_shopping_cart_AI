@@ -108,7 +108,60 @@ class SettingsPage extends StatelessWidget {
       await powerOffSystem();
     }
   }
+  /*Future<void> _changeLogoAndReboot(BuildContext context) async {
+  final localizations = AppLocalizations.of(context);
+  bool confirm = await showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(localizations?.translate('confirmlogocharge') ?? 'Confirm Logo Change'),
+      content: Text(localizations?.translate('areyousurelogochange') ?? 'Are you sure you want to change the logo? This will delete the current logo and reboot the system.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(localizations?.translate('cancel') ?? 'Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(localizations?.translate('change') ?? 'Change'),
+        ),
+      ],
+    ),
+  );
 
+  if (confirm == true) {
+    try {
+      // Get store code from database
+      final String codeCart = await dbHelper.getRaspberryPiSerial();
+      final String codeStore = await dbHelper.getcodestore(codeCart);
+       log.log('codeStore= $codeStore', level: LogLevel.info);
+      if (codeStore != '') {
+        final String logoFileName = 'logo$codeStore.png';
+        final String logoPath = '/home/asmsaf/drovver/images/$logoFileName'; // Assuming this is the actual file name to delete
+         log.log('logoPath= $logoPath', level: LogLevel.info);
+        // Delete the logo file
+        File logoFile = File(logoPath);
+        if (await logoFile.exists()) {
+          await logoFile.delete();
+          print('Logo file $logoPath deleted successfully');
+        } else {
+          print('Logo file $logoPath not found');
+        }
+        
+        // Reboot the system
+        await rebootSystem();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cart info not found in local database.')),
+        );
+      }
+    } catch (e) {
+      print('Error during logo change: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error changing logo: $e')),
+      );
+    }
+  }
+}*/
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -183,6 +236,15 @@ class SettingsPage extends StatelessWidget {
                           );
                         }
                       },
+                    ),
+                  ),
+                  const SizedBox(width: 20),
+                  SizedBox(
+                    width: 200,
+                    child: SimpleButton(
+                      icon: Icons.image,
+                      text: AppLocalizations.of(context)?.translate('change_logo') ?? 'Change Logo',
+                      onPressed: () => _changeLogoAndReboot(context),
                     ),
                   ),*/
                   const SizedBox(width: 20),

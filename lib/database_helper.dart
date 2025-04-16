@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
@@ -77,35 +76,88 @@ class DatabaseHelper {
     rethrow;
     }
     }
-
+Future<void> createProductTable() async {
+  final db = await database;
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS tblproduct (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL,
+      w0 REAL NOT NULL,
+      w1 REAL NOT NULL,
+      w2 REAL NOT NULL,
+      w3 REAL NOT NULL,
+      w4 REAL NOT NULL,
+      w5 REAL NOT NULL,
+      w6 REAL NOT NULL,
+      w7 REAL NOT NULL,
+      w8 REAL NOT NULL,
+      w9 REAL NOT NULL,
+      w10 REAL NOT NULL,
+      price REAL NOT NULL,
+      final_price REAL NOT NULL,
+      mean_weight REAL NOT NULL,
+      barcode TEXT NOT NULL UNIQUE,
+      offers INTEGER NOT NULL,
+      plu INTEGER NOT NULL,
+      tax INTEGER NOT NULL,
+      last_updated TEXT NOT NULL  -- Ensure this column is defined as NOT NULL
+    )
+  ''');
+}
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
-      CREATE TABLE tblcart_info(
+      CREATE TABLE tblCart(
         code INTEGER PRIMARY KEY AUTOINCREMENT,
-        code_cart TEXT,
-        date_start TEXT,
-        date_end TEXT
+        cartCode TEXT,
+        startDate TEXT,
+        endDate TEXT
       )
     ''');
-    // Create tblstore table
+    // Create tblStore table
     await db.execute('''
-    CREATE TABLE tblstore(
-      code_store INTEGER PRIMARY KEY,
-      software_version TEXT,
+    CREATE TABLE tblStore(
+      storeCode INTEGER PRIMARY KEY,
+      softwareVersion TEXT,
       tax REAL,
-      code_unit_weight INTEGER
+      weightUnitCode INTEGER.
+      languageCode INTEGER,
+      loyaltyCode INTEGER DEFAULT 0,
+      timeDelayAds INTEGER,
+      cameraSwitchTime INTEGER,
+      apiUrl TEXT,
+      bannerCode INTEGER,
+      checkLogo INTEGER,
+      holdingCode INTEGER,
+      updateTime INTEGER
     )
   ''');
 
-    // Create tblstore_carts table
+    // Create tblStoreCart table
     await db.execute('''
-    CREATE TABLE tblstore_carts(
-      code_cart TEXT,
-      code_store INTEGER,
-      FOREIGN KEY(code_store) REFERENCES tblstore(code_store),
-      PRIMARY KEY(code_cart, code_store)
+    CREATE TABLE tblStoreCart(
+      cartCode TEXT,
+      storeCode INTEGER,
+      FOREIGN KEY(storeCode) REFERENCES tblStore(storeCode),
+      PRIMARY KEY(cartCode, storeCode)
     )
   ''');
+  await db.execute('''
+    CREATE TABLE tblLanguage(
+      code INTEGER PRIMARY KEY,
+      description TEXT NOT NULL,
+      countryCodeDomain TEXT NOT NULL,
+    )
+  ''');
+  await db.execute('''
+  CREATE TABLE tblLoyalty(
+    loyaltyCode INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    lastName TEXT NOT NULL,
+    cellNo TEXT NOT NULL
+  )
+''');
+
   }
   String formatDateForDatabase(DateTime date) {
     return "${date.year}-${_padZero(date.month)}-${_padZero(date.day)} "
@@ -117,85 +169,123 @@ class DatabaseHelper {
   }
 
   // Get Raspberry Pi serial number
+  
   Future<String> getRaspberryPiSerial() async {
-    DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();
-    // For Linux devices (Raspberry Pi)
-    LinuxDeviceInfo linuxInfo = await deviceInfo.linuxInfo;
-
-    // Use machine ID as a unique identifier (similar to serial number)
-    return linuxInfo.machineId ?? 'unknown';
+    try {
+      // Run the command to extract the serial number from /proc/cpuinfo
+      final result = await Process.run('cat', ['/proc/cpuinfo']);
+      
+      if (result.exitCode == 0) {
+        // Parse the output to find the Serial line
+        final lines = result.stdout.toString().split('\n');
+        for (var line in lines) {
+          if (line.contains('Serial')) {
+            // Extract the serial number (after the colon)
+            final serial = line.split(':').last.trim();
+            return serial; // e.g., "e2b3f9a1c7d5e8f0"
+          }
+        }
+        print('Serial number not found in cpuinfo');
+        return '';
+      } else {
+        print('Error fetching serial number: ${result.stderr}');
+        return '';
+      }
+    } catch (e) {
+      print('Exception while fetching serial number: $e');
+      return '';
+    }
   }
-  Future<void> insertStoreInfo(int codeStore, double tax, int codeUnitWeight,String softwareVersion) async {
+  Future<void> insertStoreInfo(int storeCode, double tax, int weightUnitCode,String softwareVersion,int languageCode,int loyaltyCode,
+                               int timeDelayAds,int cameraSwitchTime,String apiUrl,int bannerCode,int checkLogo, int holdingCode, int updateTime) async {
     final db = await database;
 
     // Check if store already exists
     final List<Map<String, dynamic>> stores = await db.query(
-      'tblstore',
-      where: 'code_store = ?',
-      whereArgs: [codeStore],
+      'tblStore',
+      where: 'storeCode = ?',
+      whereArgs: [storeCode],
     );
 
     if (stores.isEmpty) {
       // Insert new record if it doesn't exist
-      await db.insert('tblstore', {
-        'code_store': codeStore,
-        'software_version':softwareVersion,
+      await db.insert('tblStore', {
+        'storeCode': storeCode,
+        'softwareVersion':softwareVersion,
         'tax': tax,
-        'code_unit_weight': codeUnitWeight,
+        'weightUnitCode': weightUnitCode,
+        'languageCode': languageCode,
+        'loyaltyCode':loyaltyCode,
+        'timeDelayAds': timeDelayAds,
+        'cameraSwitchTime':cameraSwitchTime,
+        'apiUrl':apiUrl,
+        'bannerCode':bannerCode,
+        'checkLogo':checkLogo,
+        'holdingCode':holdingCode,
+        'updateTime':updateTime,
       });
     } else {
       // Update existing record
       await db.update(
-        'tblstore',
+        'tblStore',
         {
           'tax': tax,
-          'code_unit_weight': codeUnitWeight,
+          'weightUnitCode': weightUnitCode,
+          'languageCode': languageCode,
+          'loyaltyCode':loyaltyCode,
+          'timeDelayAds': timeDelayAds,
+          'cameraSwitchTime':cameraSwitchTime,
+          'apiUrl':apiUrl,
+          'bannerCode':bannerCode,
+          'checkLogo':checkLogo,
+          'holdingCode':holdingCode,
+          'updateTime':updateTime,
         },
-        where: 'code_store = ?',
-        whereArgs: [codeStore],
+        where: 'storeCode = ?',
+        whereArgs: [storeCode],
       );
     }
   }
-  Future<void> insertStoreCartRelation(String codeCart, int codeStore) async {
+  Future<void> insertStoreCartRelation(String codeCart, int storeCode) async {
     final db = await database;
 
     // Check if the relation already exists
     final List<Map<String, dynamic>> relations = await db.query(
-      'tblstore_carts',
-      where: 'code_cart = ? AND code_store = ?',
-      whereArgs: [codeCart, codeStore],
+      'tblStoreCart',
+      where: 'cartCode = ? AND storeCode = ?',
+      whereArgs: [codeCart, storeCode],
     );
 
     if (relations.isEmpty) {
       // Insert only if it doesn't exist
-      await db.insert('tblstore_carts', {
-        'code_cart': codeCart,
-        'code_store': codeStore,
+      await db.insert('tblStoreCart', {
+        'cartCode': codeCart,
+        'storeCode': storeCode,
       });
-      print('Inserted new store-cart relation: $codeCart -> $codeStore');
+      print('Inserted new store-cart relation: $codeCart -> $storeCode');
     } else {
-      print('Store-cart relation already exists: $codeCart -> $codeStore');
+      print('Store-cart relation already exists: $codeCart -> $storeCode');
       // Relation already exists, no need to insert
     }
   }
   Future<Map<String, dynamic>?> getStoreInfoByCart(String codeCart) async {
     final db = await database;
 
-    // First, get the code_store from tblstore_carts
+    // First, get the storeCode from tblStoreCart
     final storeCartResult = await db.query(
-      'tblstore_carts',
-      where: 'code_cart = ?',
+      'tblStoreCart',
+      where: 'cartCode = ?',
       whereArgs: [codeCart],
     );
 
     if (storeCartResult.isNotEmpty) {
       // Cast the value to int
-      final int codeStore = storeCartResult.first['code_store'] as int;
+      final int codeStore = storeCartResult.first['storeCode'] as int;
 
-      // Now, fetch the store info from tblstore
+      // Now, fetch the store info from tblStore
       final storeResult = await db.query(
-        'tblstore',
-        where: 'code_store = ?',
+        'tblStore',
+        where: 'storeCode = ?',
         whereArgs: [codeStore],
       );
 
@@ -214,13 +304,13 @@ class DatabaseHelper {
   Future<bool> isLicenseValid(String codeCart) async {
     final db = await database;
     List<Map<String, dynamic>> results = await db.query(
-      'tblcart_info',
-      where: 'code_cart = ?',
+      'tblCart',
+      where: 'cartCode = ?',
       whereArgs: [codeCart],
     );
 
     if (results.isNotEmpty) {
-      String? endDateStr = results.first['date_end'];
+      String? endDateStr = results.first['endDate'];
       if (endDateStr != null) {
         try {
           // Define the date format used in the database
@@ -250,11 +340,11 @@ class DatabaseHelper {
   Future<void> updateDateEnd(String cartSerialNumber, String dateEnd) async {
     final db = await database;
     await db.rawUpdate(
-      'UPDATE tblcart_info SET date_end = ? WHERE code_cart = ?',
+      'UPDATE tblCart SET endDate = ? WHERE cartCode = ?',
       [dateEnd, cartSerialNumber],
     );
-    log.log('Updated date_end for cart $cartSerialNumber to $dateEnd',level: LogLevel.info);
-    print('Updated date_end for cart $cartSerialNumber to $dateEnd');
+    log.log('Updated endDate for cart $cartSerialNumber to $dateEnd',level: LogLevel.info);
+    print('Updated endDate for cart $cartSerialNumber to $dateEnd');
   }
   // Initialize cart info if not exists
 
@@ -263,8 +353,8 @@ class DatabaseHelper {
 
     // Check if cart info exists
     List<Map<String, dynamic>> results = await db.query(
-      'tblcart_info',
-      where: 'code_cart = ?',
+      'tblCart',
+      where: 'cartCode = ?',
       whereArgs: [codeCart],
     );
 
@@ -274,12 +364,12 @@ class DatabaseHelper {
       final now = DateTime.now();
       final nextYear = now.add(Duration(days: 365));
       Map<String, dynamic> cartInfo = {
-        'code_cart': codeCart,
-        'date_start': formatDateForDatabase(now),
-        'date_end': formatDateForDatabase(nextYear)
+        'cartCode': codeCart,
+        'startDate': formatDateForDatabase(now),
+        'endDate': formatDateForDatabase(nextYear)
       };
 
-      await db.insert('tblcart_info', cartInfo);
+      await db.insert('tblCart', cartInfo);
       return cartInfo;
     } else {
       // Cart exists, return existing info
@@ -291,8 +381,8 @@ class DatabaseHelper {
   Future<Map<String, dynamic>?> getCartInfo(String codeCart) async {
     final db = await database;
     List<Map<String, dynamic>> results = await db.query(
-      'tblcart_info',
-      where: 'code_cart = ?',
+      'tblCart',
+      where: 'cartCode = ?',
       whereArgs: [codeCart],
     );
 
@@ -301,18 +391,18 @@ class DatabaseHelper {
     }
     return null;
   }
-  Future<String?> getcodestore(String codeCart) async {
+  Future<String> getcodestore(String codeCart) async {
     final db = await database;
     List<Map<String, dynamic>> results = await db.query(
-      'tblcart_info',
-      where: 'code_cart = ?',
+      'tblStoreCart',
+      where: 'cartCode = ?',
       whereArgs: [codeCart],
     );
 
     if (results.isNotEmpty) {
-      return results.first['code_store']; // Return the logo filename
+      return results.first['storeCode'].toString(); // Return the logo filename
     }
-    return null;
+    return '';
   }
   // Update cart info
   // Update cart info with improved retry mechanism
@@ -325,19 +415,19 @@ class DatabaseHelper {
       try {
         return await db.transaction((txn) async {
           int rowsAffected = await txn.update(
-            'tblcart_info',
+            'tblCart',
             cartInfo,
-            where: 'code_cart = ?',
-            whereArgs: [cartInfo['code_cart']],
+            where: 'cartCode = ?',
+            whereArgs: [cartInfo['cartCode']],
           );
 
           // Log the result
           if (rowsAffected > 0) {
-            log.log('Updated $rowsAffected row(s) for cart ${cartInfo['code_cart']}',level: LogLevel.info);
-            print('Updated $rowsAffected row(s) for cart ${cartInfo['code_cart']}');
+            log.log('Updated $rowsAffected row(s) for cart ${cartInfo['cartCode']}',level: LogLevel.info);
+            print('Updated $rowsAffected row(s) for cart ${cartInfo['cartCode']}');
           } else {
-            log.log('No rows updated for cart ${cartInfo['code_cart']}',level: LogLevel.info);
-            print('No rows updated for cart ${cartInfo['code_cart']}');
+            log.log('No rows updated for cart ${cartInfo['cartCode']}',level: LogLevel.info);
+            print('No rows updated for cart ${cartInfo['cartCode']}');
           }
 
           return rowsAffected;
@@ -367,25 +457,31 @@ class DatabaseHelper {
       // Execute the query
       final List<Map<String, dynamic>> results = await db.rawQuery('''
       SELECT 
-        tblstore.code_store, 
-        tblstore.tax, 
-        tblstore.code_unit_weight
+        tblStore.storeCode, 
+        tblStore.tax, 
+        tblStore.weightUnitCode,
+        tblStore.cameraSwitchTime,
+        tblStore.apiUrl,
+        tblStore.bannerCode,
+        tblStore.checkLogo,
+        tblStore.holdingCode,
+        tblStore.updateTime
       FROM 
-        tblstore_carts
+        tblStoreCart
       INNER JOIN 
-        tblstore 
+        tblStore 
       ON 
-        tblstore_carts.code_store = tblstore.code_store
+        tblStoreCart.storeCode = tblStore.storeCode
       WHERE 
-        tblstore_carts.code_cart = ?
+        tblStoreCart.cartCode = ?
     ''', [codeCart]);
 
       // Debug: Print the query results
       if (results.isNotEmpty) {
         return results.first;
       } else {
-        log.log("No store details found for the given code_cart: $codeCart",level: LogLevel.info);
-        print("No store details found for the given code_cart: $codeCart");
+        log.log("No store details found for the given cartCode: $codeCart",level: LogLevel.info);
+        print("No store details found for the given cartCode: $codeCart");
         return null;
       }
     } catch (e) {
@@ -394,9 +490,34 @@ class DatabaseHelper {
       return null;
     }
   }
+/////////////////////////////////////////////////////////////////////////start product/////////////////////////////////////////////////////
+  Future<void> insertOrUpdateProducts(List<Map<String, dynamic>> products) async {
+    final db = await database;
+    for (var product in products) {
+      await db.insert(
+        'tblproduct',
+        product,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+  }
+  Future<String?> getLastSyncTimestamp() async {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT last_updated FROM tblproduct
+      ORDER BY last_updated DESC
+      LIMIT 1
+    ''');
+
+    if (result.isNotEmpty) {
+      return result.first['last_updated'] as String?;
+    }
+    return null;
+  }
+
 }
 // Modify your LoggingService to ensure it writes to a persistent file
-class LoggingService {
+/*class LoggingService {
   Future<void> log(String message, {LogLevel level = LogLevel.info}) async {
     try {
       final appDir = Directory.current.path;
@@ -415,4 +536,4 @@ class LoggingService {
       print('Logging failed: $e');
     }
   }
-}
+}*/

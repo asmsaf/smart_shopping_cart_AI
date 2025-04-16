@@ -1,10 +1,105 @@
-Database path: /home/asmsaf/dev/app/smart_shopping_cart/drovver/database/cart_database.db
-App Documents Path: /home/asmsaf/dev/app/smart_shopping_cart
-Database Directory: /home/asmsaf/dev/app/smart_shopping_cart/drovver/database
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
 Current User: asmsaf
-Timestamp: 2025-03-08 14:22:32.861130
-Database path: /home/asmsaf/dev/app/smart_shopping_cart/drovver/database/cart_database.db
-App Documents Path: /home/asmsaf/dev/app/smart_shopping_cart
-Database Directory: /home/asmsaf/dev/app/smart_shopping_cart/drovver/database
+Timestamp: 2025-04-16 08:12:03.701453
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
 Current User: asmsaf
-Timestamp: 2025-03-08 14:23:37.063569
+Timestamp: 2025-04-16 08:19:36.022016
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 08:41:14.394701
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 08:53:22.083977
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 09:29:17.872325
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 10:10:09.798854
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 10:12:27.337359
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 10:13:46.874712
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 10:15:43.226214
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 10:19:28.898520
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 10:30:41.803081
+Database path: /home/asmsaf/drovver/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/drovver
+Database Directory: /home/asmsaf/drovver/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:01:55.568125
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:05:38.491098
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:07:45.977774
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:08:55.270467
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:13:25.235123
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:20:46.037120
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:23:07.492830
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:25:22.749610
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:34:25.850872
+Database path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+App Documents Path: /home/asmsaf/smart_shopping_cart
+Database Directory: /home/asmsaf/smart_shopping_cart/drovver/database
+Current User: asmsaf
+Timestamp: 2025-04-16 11:35:57.128181

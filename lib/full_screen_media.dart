@@ -15,25 +15,42 @@ class FullScreenMedia extends StatefulWidget {
 
 class _FullScreenMediaState extends State<FullScreenMedia> {
   void _handleUserInteraction() {
-    // Navigate back to the previous screen when the user interacts
+    print('FullScreenMedia: User interacted, popping back');
     Navigator.pop(context);
   }
 
   @override
+  void dispose() {
+    print('FullScreenMedia: Disposing');
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    print('FullScreenMedia: Building with imageUrl: ${widget.imageUrl}');
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.black.withOpacity(1.0),
       body: GestureDetector(
-        onTap: _handleUserInteraction, // Detect tap interaction
-        onPanDown: (_) => _handleUserInteraction(), // Detect touch/mouse movement
-        child: Center(
-          child: widget.imageUrl == null
-              ? const CircularProgressIndicator() // Show loading indicator
-              : CachedNetworkImage(
-            imageUrl: widget.imageUrl!,
-            fit: BoxFit.cover,
-            placeholder: (context, url) => const CircularProgressIndicator(),
-            errorWidget: (context, url, error) => const Icon(Icons.error),
+        onTap: _handleUserInteraction,
+        onPanDown: (_) => _handleUserInteraction(),
+        child: SizedBox.expand(
+          child: Center(
+            child: widget.imageUrl == null
+                ? const CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  )
+                : CachedNetworkImage(
+                    imageUrl: widget.imageUrl!,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => const CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                    errorWidget: (context, url, error) => const Icon(
+                      Icons.error,
+                      color: Colors.white,
+                      size: 48,
+                    ),
+                  ),
           ),
         ),
       ),

@@ -43,7 +43,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   @override
   bool isSupported(Locale locale) {
     // Include all of your supported language codes here
-    return ['en', 'es'].contains(locale.languageCode);
+    return ['en', 'es','de','fr','gr','it','ar','tr','ch'].contains(locale.languageCode);
   }
 
   @override
