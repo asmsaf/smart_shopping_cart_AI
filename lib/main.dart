@@ -601,6 +601,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
       log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
     } else {
+      
       log.log('No updated products to sync', level: LogLevel.info);
     }
     // Check and download new app version silently

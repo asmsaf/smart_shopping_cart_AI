@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'database_helper.dart';
@@ -34,11 +33,12 @@ class _InvoiceListState extends State<InvoiceList> {
   bool _isDisposed = false;
   bool _isLayoutComplete = false;
   final GlobalKey _scaffoldKey = GlobalKey();
-
-  // Simplified barcode scanner variables
-  bool _isScanning = false;
+  double _taxAmount = 0.0;
+  bool _isScanning=false;
   final FocusNode _barcodeFocusNode = FocusNode();
   final TextEditingController _barcodeController = TextEditingController();
+  String _currentInvoiceCode = '';
+  bool _invoiceInitialized = false;
 // For camera 1
 
   /*final String _baseDir = '/home/asmsaf/drovver/images/camera';
@@ -50,20 +50,47 @@ class _InvoiceListState extends State<InvoiceList> {
   @override
   void initState() {
     super.initState();
+    // Kill any existing libcamera-vid processes before starting anything
+   _cleanupExistingCameraProcesses();
     if (widget.customerInfo != null) {
       print('Customer: ${widget.customerInfo}');
     }
     _getInfoNeeded();
     _startUdpStream();
-    _loadProducts();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    //_loadProducts();
+    WidgetsBinding.instance.addPostFrameCallback((_) async{
       if (mounted && !_isDisposed) {
         widget.resetInactivityTimer?.call();
+        await dbHelper.clearUnpaidItems();
         _focusBarcodeField();
       }
     });
   }
-
+  Future<void> _initializeInvoice() async {
+  if (!_invoiceInitialized) {
+    await dbHelper.createInvoiceTable();
+    await dbHelper.clearUnpaidItems();
+    _currentInvoiceCode = await dbHelper.generateInvoiceCode();
+    _invoiceInitialized = true;
+    print('Initialized new invoice with code: $_currentInvoiceCode');
+  }
+}
+// Add this new method to clean up existing processes
+Future<void> _cleanupExistingCameraProcesses() async {
+  try {
+    // Use killall to terminate any existing libcamera-vid processes
+    final result = await Process.run('killall', ['libcamera-vid']);
+    if (result.exitCode == 0) {
+      print('Killed existing libcamera-vid processes on page entry');
+      // Wait for processes to fully terminate
+      await Future.delayed(const Duration(seconds: 2));
+    } else {
+      print('No existing libcamera-vid processes found');
+    }
+  } catch (e) {
+    print('Error when cleaning up existing processes: $e');
+  }
+}
   
 Future<void> _startUdpStream() async {
     try {
@@ -228,89 +255,195 @@ void _updateSwitchTimer() {
     });
   }
 
-  void _calculateTotal() {
-    if (_isDisposed || !mounted) return;
-    double subtotal =
-        _products.fold(0, (sum, product) => sum + (product['total'] as double));
-    setState(() {
-      _total = subtotal + (subtotal * tax / 100);
-    });
-  }
+  // Update the _calculateTotal method:
+void _calculateTotal() {
+  if (_isDisposed || !mounted) return;
+  
+  double subtotal = 0;
+  _discountAmount = 0;
+  _taxAmount = 0;
+   
+  for (var product in _products) {
+    final price = product['price'] ?? 0.0;
+    final finalPrice = product['finalPrice'];
+    final quantity = product['quantity'] ?? 1;
 
-  void _addProduct(Map<String, dynamic> product) {
-    if (_isDisposed || !mounted) return;
+    final taxDatabase = product['tax'] ?? 0;
     
-    setState(() {
-      bool found = false;
-      for (var i = 0; i < _products.length; i++) {
-        if (_products[i]['id'] == product['id']) {
-          _products[i]['quantity'] += 1;
-          _products[i]['total'] = _products[i]['quantity'] * _products[i]['price'];
-          found = true;
-          break;
-        }
-      }
-      
-      if (!found) {
-        _products.add({
-          'id': product['id'],
-          'name': product['name'],
-          'price': product['price'],
-          'quantity': 1,
-          'total': product['price'],
-          'image': product['image'] ?? 'assets/default_product.png',
-          'description': product['description'] ?? '',
-        });
-      }
-      
-      _calculateTotal();
-    });
-
-    // Show product added confirmation
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Added: ${product['name']}'),
-            if (product['description'] != null && product['description'].isNotEmpty) 
-              Text(product['description'], style: const TextStyle(fontSize: 12)),
-            Text('\$${product['price'].toStringAsFixed(2)}', 
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-          ],
-        ),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _removeProduct(int productId) {
-    if (_isDisposed || !mounted) return;
-    setState(() {
-      _products.removeWhere((product) => product['id'] == productId);
-      _calculateTotal();
-    });
-  }
-
-  void _updateQuantity(int productId, int quantity) {
-    if (_isDisposed || !mounted) return;
-    if (quantity <= 0) {
-      _removeProduct(productId);
-      return;
+    double productTotal = quantity * finalPrice;
+    subtotal += productTotal;
+    
+    _discountAmount += quantity * (price - finalPrice);
+    
+    if (taxDatabase == 1) {
+      _taxAmount += productTotal * (tax / 100);
     }
-    setState(() {
-      for (var i = 0; i < _products.length; i++) {
-        if (_products[i]['id'] == productId) {
-          _products[i]['quantity'] = quantity;
-          _products[i]['total'] = quantity * (_products[i]['price'] as double);
-          break;
-        }
-      }
-      _calculateTotal();
-    });
   }
+  
+  setState(() {
+    _total = subtotal + _taxAmount;
+  });
+}
+
+double _discountAmount = 0.0;
+  void _addProduct(Map<String, dynamic> product) async{
+ if (_isDisposed || !mounted) return;
+  
+  await _initializeInvoice();
+  
+  final id = product['id'];
+  final isProductUnpaid = await dbHelper.isProductInUnpaidInvoice(id);
+  
+  if (isProductUnpaid) {
+    // Remove the existing unpaid entry before adding new one
+    await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
+    print('Removed existing unpaid entry for product $id');
+  }
+  // Ensure all required fields have default values
+  final price = product['price'] ?? 0.0;
+  final finalPrice = product['finalPrice'] ?? price; // Default to price if finalPrice not provided
+  final tax = product['tax'] ?? 0;
+
+  setState(() {
+    bool found = false;
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i]['id'] == id) {
+        _products[i]['quantity'] += 1;
+        _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
+        found = true;
+        break;
+      }
+    }
+    
+    if (!found) {
+      _products.add({
+        'id': id    ,
+        'name': product['name'],
+        'price': price,
+        'finalPrice': finalPrice,
+        'tax': tax,
+        'quantity': 1,
+        'total': finalPrice,
+        'image': product['image'] ?? 'assets/default_product.png',
+        'description': product['description'] ?? '',
+      });
+    }
+    
+    _calculateTotal();
+  });
+   // Add to invoice database
+  try {
+    await dbHelper.addToInvoice(_currentInvoiceCode, id);
+    print('Added product $id to invoice $_currentInvoiceCode');
+  } catch (e) {
+    print('Error adding to invoice: $e');
+  }
+    // Show product added confirmation
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Added: ${product['name']}'),
+          if (product['description'] != null && product['description'].isNotEmpty) 
+            Text(product['description'], style: const TextStyle(fontSize: 12)),
+          Text('\$${product['price'].toStringAsFixed(2)}', 
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
+      ),
+      duration: const Duration(seconds: 2),
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+}
+ // Modify _removeProduct to remove from invoice
+void _removeProduct(int productId) async {
+  if (_isDisposed || !mounted) return;
+  
+  setState(() {
+    _products.removeWhere((product) => product['id'] == productId);
+    _calculateTotal();
+  });
+
+  // Remove from invoice database
+  try {
+    await dbHelper.removeFromInvoice(_currentInvoiceCode, productId);
+    print('Removed product $productId from invoice $_currentInvoiceCode');
+  } catch (e) {
+    print('Error removing from invoice: $e');
+  }
+}
+// Add this method to handle checkout
+void _handleCheckout() async {
+  showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: const Text('Checkout'),
+        content: Text('Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                // Mark invoice as paid
+                await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
+                print('Invoice $_currentInvoiceCode marked as paid');
+                
+                // Reset for next customer
+                _invoiceInitialized = false;
+                _currentInvoiceCode = '';
+                setState(() {
+                  _products.clear();
+                  _total = 0.0;
+                });
+                
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Checkout completed successfully'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Error during checkout: $e'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
+            },
+            child: const Text('Confirm'),
+          ),
+        ],
+      );
+    },
+  );
+}
+  void _updateQuantity(int productId, int quantity) {
+  if (_isDisposed || !mounted) return;
+  if (quantity <= 0) {
+    _removeProduct(productId);
+    return;
+  }
+  setState(() {
+    for (var i = 0; i < _products.length; i++) {
+      if (_products[i]['id'] == productId) {
+        _products[i]['quantity'] = quantity;
+        _products[i]['total'] = quantity * (_products[i]['finalPrice'] ?? 0.0);
+        break;
+      }
+    }
+    _calculateTotal();
+  });
+}
 
   // Simplified barcode scanning logic
   void _onBarcodeSubmitted(String barcode) async {
@@ -690,66 +823,84 @@ void dispose() {
                                     : ListView.builder(
                                         itemCount: _products.length,
                                         itemBuilder: (context, index) {
-                                          final product = _products[index];
+                                            final product = _products[index];
+                                            final price = product['price'] ?? 0.0;
+                                            final finalPrice = product['finalPrice'] ?? price;
+                                            final tax = product['tax'] ?? 0;
+                                            final image =product['image'];
                                           return Card(
-                                            margin: const EdgeInsets.symmetric(
-                                                vertical: 5, horizontal: 10),
-                                            elevation: 2,
-                                            child: ListTile(
-                                              leading: Container(
-                                                width: 50,
-                                                height: 50,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.grey.shade200,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: Center(
-                                                  child: Text(
-                                                    product['name'].substring(0, 1),
-                                                    style: const TextStyle(fontSize: 24),
-                                                  ),
-                                                ),
-                                              ),
-                                              title: Text(product['name']),
-                                              subtitle: Text(
-                                                  '\$${product['price'].toStringAsFixed(2)} each'),
-                                              trailing: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  IconButton(
-                                                    icon: const Icon(Icons.remove),
-                                                    onPressed: () {
-                                                      _updateQuantity(
-                                                        product['id'],
-                                                        (product['quantity'] as int) - 1,
-                                                      );
-                                                    },
-                                                  ),
-                                                  Text(
-                                                    '${product['quantity']}',
-                                                    style: const TextStyle(fontSize: 16),
-                                                  ),
-                                                  IconButton(
-                                                    icon: const Icon(Icons.add),
-                                                    onPressed: () {
-                                                      _updateQuantity(
-                                                        product['id'],
-                                                        (product['quantity'] as int) + 1,
-                                                      );
-                                                    },
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                  Text(
-                                                    '\$${product['total'].toStringAsFixed(2)}',
-                                                    style: const TextStyle(
-                                                      fontSize: 16,
-                                                      fontWeight: FontWeight.bold,
+                                          margin: const EdgeInsets.symmetric(
+                                              vertical: 5, horizontal: 10),
+                                          elevation: 2,
+                                          child: ListTile(
+                                            leading: image != null && image.isNotEmpty
+                                                ? Container(
+                                                    width: 50,
+                                                    height: 50,
+                                                    decoration: BoxDecoration(
+                                                      borderRadius: BorderRadius.circular(8),
+                                                      image: DecorationImage(
+                                                        image: FileImage(File(image)),fit: BoxFit.cover,
+                                                        
+                                                      ),
+                                                    ),
+                                                  )
+                                                : Container(
+                                                    width: 50,
+                                                    height: 50,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.grey.shade200,
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                    child: Center(
+                                                      child: Text(
+                                                        product['name']?.substring(0, 1) ?? '?',
+                                                        style: const TextStyle(fontSize: 24),
+                                                      ),
                                                     ),
                                                   ),
-                                                ],
-                                              ),
+                                            title: Text(product['name']),
+                                            subtitle: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '\$${price.toStringAsFixed(2)}',
+                                                  style: const TextStyle(
+                                                    decoration: TextDecoration.lineThrough,
+                                                    color: Colors.red,
+                                                  ),
+                                                ),
+                                                Row(
+                                                  children: [
+                                                    Text('\$${finalPrice.toStringAsFixed(2)}'),
+                                                    if (tax == 1)
+                                                      const Padding(
+                                                        padding: EdgeInsets.only(left: 4.0),
+                                                        child: Text('(A)', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ],
                                             ),
-                                          );
+                                            trailing: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  '${product['quantity']}',
+                                                  style: const TextStyle(fontSize: 16),
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Text(
+                                                  '\$${(product['quantity'] * finalPrice).toStringAsFixed(2)}',
+                                                  style: const TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
                                         },
                                       ),
                               ),
@@ -764,34 +915,7 @@ void dispose() {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                   ),
-                                  onPressed: _products.isEmpty
-                                      ? null
-                                      : () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (BuildContext context) {
-                                              return AlertDialog(
-                                                title: const Text('Checkout'),
-                                                content: Text(
-                                                    'Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
-                                                actions: [
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      Navigator.pop(context);
-                                                    },
-                                                    child: const Text('Cancel'),
-                                                  ),
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      Navigator.pop(context);
-                                                    },
-                                                    child: const Text('Confirm'),
-                                                  ),
-                                                ],
-                                              );
-                                            },
-                                          );
-                                        },
+                                  onPressed: _products.isEmpty ? null : _handleCheckout,
                                   child: const Text(
                                     'Checkout',
                                     style: TextStyle(fontSize: 18, color: Colors.white),

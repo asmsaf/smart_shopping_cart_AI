@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
 import 'dart:io';
+import 'dart:math';
 
 final LoggingService log = LoggingService();
 class DatabaseHelper {
@@ -530,13 +531,15 @@ Future<void> createProductTable() async {
       if (results.isNotEmpty) {
         // Map the database fields to your product structure
         final product = results.first;
+        final appDir = Directory.current.path;
         return {
           'id': product['id'],
           'name': product['name'],
-          'price': product['final_price'] ?? product['price'], // Use final_price if available
+          'price': product['price'],
+          'finalPrice':product['final_price'], // Use final_price if available
           'description': product['description'],
           'barcode': product['barcode'],
-          'image': 'images/product_${product['id']}.png', // Default image path
+          'image': '$appDir/drovver/images/products/${product['barcode']}.png', // Default image path
           'tax': product['tax'] ?? 0, // Include tax if needed
           'weight': product['mean_weight'] ?? 0.0, // Include weight if needed
         };
@@ -550,6 +553,80 @@ Future<void> createProductTable() async {
       return null;
     }
   }
+  // Create invoice table if not exists
+Future<void> createInvoiceTable() async {
+  final db = await database;
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS invoice (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      codeInvoice TEXT NOT NULL,
+      codeProduct INTEGER NOT NULL,
+      dateTime TEXT NOT NULL,
+      status INTEGER NOT NULL DEFAULT 0, -- 0 = unpaid, 1 = paid
+      FOREIGN KEY (codeProduct) REFERENCES products(id)
+    )
+  ''');
+}
+// Generate a 10-digit invoice code
+Future<String> generateInvoiceCode() async {
+  final db = await database;
+  final currentDate = DateTime.now();
+  final datePart = currentDate.millisecondsSinceEpoch.toString().substring(0, 6);
+  final randomPart = Random().nextInt(9999).toString().padLeft(4, '0');
+  return '$datePart$randomPart';
+}
+
+// Add product to invoice
+Future<int> addToInvoice(String codeInvoice, int codeProduct) async {
+  final db = await database;
+  return await db.insert('invoice', {
+    'codeInvoice': codeInvoice,
+    'codeProduct': codeProduct,
+    'dateTime': DateTime.now().toIso8601String(),
+  });
+}
+
+// Remove product from invoice
+Future<int> removeFromInvoice(String codeInvoice, int codeProduct) async {
+  final db = await database;
+  return await db.delete(
+    'invoice',
+    where: 'codeInvoice = ? AND codeProduct = ?',
+    whereArgs: [codeInvoice, codeProduct],
+  );
+}
+// Clear unpaid items from previous sessions
+Future<int> clearUnpaidItems() async {
+  final db = await database;
+  return await db.delete(
+    'invoice',
+    where: 'status = ?',
+    whereArgs: [0], // Delete all unpaid items
+  );
+}
+
+// Mark invoice as paid
+Future<int> markInvoiceAsPaid(String codeInvoice) async {
+  final db = await database;
+  return await db.update(
+    'invoice',
+    {'status': 1}, // Set status to paid
+    where: 'codeInvoice = ?',
+    whereArgs: [codeInvoice],
+  );
+}
+
+// Check if product exists in unpaid invoices
+Future<bool> isProductInUnpaidInvoice(int productId) async {
+  final db = await database;
+  final result = await db.query(
+    'invoice',
+    where: 'codeProduct = ? AND status = ?',
+    whereArgs: [productId, 0],
+    limit: 1,
+  );
+  return result.isNotEmpty;
+}
 
 }
 // Modify your LoggingService to ensure it writes to a persistent file
