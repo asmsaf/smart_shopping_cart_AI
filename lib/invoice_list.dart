@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
 import 'database_helper.dart';
 
 String cartSerialNumber = "";
@@ -20,7 +22,7 @@ class InvoiceList extends StatefulWidget {
   _InvoiceListState createState() => _InvoiceListState();
 }
 
-class _InvoiceListState extends State<InvoiceList> {
+class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStateMixin {
   Process? _libcameraProcess;
   Uint8List? _currentFrame;
   bool _isStreaming = false;
@@ -34,31 +36,69 @@ class _InvoiceListState extends State<InvoiceList> {
   bool _isLayoutComplete = false;
   final GlobalKey _scaffoldKey = GlobalKey();
   double _taxAmount = 0.0;
-  bool _isScanning=false;
+  bool _isScanning = false;
   final FocusNode _barcodeFocusNode = FocusNode();
   final TextEditingController _barcodeController = TextEditingController();
   String _currentInvoiceCode = '';
   bool _invoiceInitialized = false;
-// For camera 1
+  bool _showProductPopup = false;
+  Map<String, dynamic>? _currentScannedProduct;
+  Timer? _popupTimer;
+  double _discountAmount = 0.0;
 
-  /*final String _baseDir = '/home/asmsaf/drovver/images/camera';
-  Map<int, List<Uint8List>> _capturedFrames = {0: [], 1: []};
-  static const int _maxFramesPerCamera = 10;
-  static const int _videoDurationSeconds = 60;
-  bool _videosRecorded = false;*/
+  late AnimationController _popupAnimationController;
+  late Animation<double> _opacityAnimation;
+  late Animation<double> _scaleAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  // Slider-related variables
+  List<Map<String, dynamic>> _sliderMedia = [];
+  PageController? _pageController;
+  Timer? _sliderTimer;
+  int _currentPage = 0;
+  List<VideoPlayerController?> _videoControllers = [];
 
   @override
   void initState() {
     super.initState();
-    // Kill any existing libcamera-vid processes before starting anything
-   _cleanupExistingCameraProcesses();
+
+    _popupAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 7000),
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0.0, -0.5),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _popupAnimationController,
+      curve: Curves.easeInOut,
+    ));
+
+    _opacityAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _popupAnimationController,
+      curve: Curves.easeInOut,
+    ));
+
+    _scaleAnimation = Tween<double>(
+      begin: 0.8,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _popupAnimationController,
+      curve: Curves.easeOut,
+    ));
+
+    _cleanupExistingCameraProcesses();
     if (widget.customerInfo != null) {
       print('Customer: ${widget.customerInfo}');
     }
     _getInfoNeeded();
     _startUdpStream();
-    //_loadProducts();
-    WidgetsBinding.instance.addPostFrameCallback((_) async{
+    _loadSliderMedia();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
         widget.resetInactivityTimer?.call();
         await dbHelper.clearUnpaidItems();
@@ -66,33 +106,163 @@ class _InvoiceListState extends State<InvoiceList> {
       }
     });
   }
-  Future<void> _initializeInvoice() async {
-  if (!_invoiceInitialized) {
-    await dbHelper.createInvoiceTable();
-    await dbHelper.clearUnpaidItems();
-    _currentInvoiceCode = await dbHelper.generateInvoiceCode();
-    _invoiceInitialized = true;
-    print('Initialized new invoice with code: $_currentInvoiceCode');
-  }
-}
-// Add this new method to clean up existing processes
-Future<void> _cleanupExistingCameraProcesses() async {
-  try {
-    // Use killall to terminate any existing libcamera-vid processes
-    final result = await Process.run('killall', ['libcamera-vid']);
-    if (result.exitCode == 0) {
-      print('Killed existing libcamera-vid processes on page entry');
-      // Wait for processes to fully terminate
-      await Future.delayed(const Duration(seconds: 2));
-    } else {
-      print('No existing libcamera-vid processes found');
+
+  Future<void> _loadSliderMedia() async {
+    try {
+      final appDir = Directory.current.path;
+      final directory = Directory('$appDir/drovver/images/specialOffers');
+      if (await directory.exists()) {
+        final files = await directory
+            .list()
+            .where((file) => file is File)
+            .cast<File>()
+            .toList();
+        List<Map<String, dynamic>> media = files
+            .where((file) => ['.jpg', '.png', '.mp4']
+                .contains(file.path.toLowerCase().substring(file.path.lastIndexOf('.'))))
+            .map((file) => {
+                  'path': file.path,
+                  'isVideo': file.path.toLowerCase().endsWith('.mp4'),
+                })
+            .toList();
+
+        print('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}');
+
+        // Ensure exactly 4 items
+        if (media.length < 4) {
+          while (media.length < 4) {
+            if (media.isNotEmpty) {
+              media.add(media[media.length % media.length]);
+            } else {
+              media.add({
+                'path': '',
+                'isVideo': false,
+              });
+            }
+          }
+        } else if (media.length > 4) {
+          media = media.sublist(0, 4);
+        }
+
+        setState(() {
+          _sliderMedia = media;
+        });
+
+        // Initialize video controllers
+        _videoControllers = List.generate(4, (index) {
+          if (_sliderMedia[index]['isVideo']) {
+            final file = File(_sliderMedia[index]['path']);
+            if (!file.existsSync()) {
+              print('Video file does not exist: ${_sliderMedia[index]['path']}');
+              return null;
+            }
+            final controller = VideoPlayerController.file(file);
+            controller.initialize().then((_) {
+              print('Video initialized: ${_sliderMedia[index]['path']}');
+              if (mounted) {
+                setState(() {});
+              }
+            }).catchError((error, stackTrace) {
+              print('Error initializing video ${_sliderMedia[index]['path']}: $error');
+              print('Stack trace: $stackTrace');
+            });
+            return controller;
+          }
+          return null;
+        });
+
+        // Initialize PageController
+        _pageController = PageController(initialPage: 0);
+
+        // Start auto-sliding
+        _startSliderTimer();
+      } else {
+        print('Directory /drovver/images/specialOffers does not exist');
+        setState(() {
+          _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
+        });
+      }
+    } catch (e, stackTrace) {
+      print('Error loading slider media: $e');
+      print('Stack trace: $stackTrace');
+      setState(() {
+        _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
+      });
     }
-  } catch (e) {
-    print('Error when cleaning up existing processes: $e');
   }
-}
-  
-Future<void> _startUdpStream() async {
+
+  void _startSliderTimer() {
+    _sliderTimer?.cancel();
+    // Pause all videos
+    for (var controller in _videoControllers) {
+      if (controller != null && controller.value.isPlaying) {
+        controller.pause();
+        controller.seekTo(Duration.zero);
+      }
+    }
+
+    // Set a timer to advance the slider after 10 seconds
+    _sliderTimer = Timer(const Duration(seconds: 10), () {
+      print('Timer triggered: Advancing slider from page $_currentPage');
+      _advanceSlider();
+    });
+
+    // Attempt to play video if applicable
+    if (_sliderMedia[_currentPage]['isVideo']) {
+      final controller = _videoControllers[_currentPage];
+      if (controller != null && controller.value.isInitialized) {
+        print('Playing video: ${_sliderMedia[_currentPage]['path']}');
+        controller.play().catchError((error) {
+          print('Error playing video ${_sliderMedia[_currentPage]['path']}: $error');
+        });
+      } else {
+        print('Video not initialized or null: ${_sliderMedia[_currentPage]['path']}');
+      }
+    } else {
+      print('Displaying image: ${_sliderMedia[_currentPage]['path']}');
+    }
+  }
+
+  void _advanceSlider() {
+    if (_isDisposed || !mounted || _pageController == null) return;
+    setState(() {
+      _currentPage = (_currentPage + 1) % 4;
+      print('Advancing to page $_currentPage');
+    });
+    _pageController!.animateToPage(
+      _currentPage,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    ).then((_) {
+      _startSliderTimer();
+    });
+  }
+
+  Future<void> _initializeInvoice() async {
+    if (!_invoiceInitialized) {
+      await dbHelper.createInvoiceTable();
+      await dbHelper.clearUnpaidItems();
+      _currentInvoiceCode = await dbHelper.generateInvoiceCode();
+      _invoiceInitialized = true;
+      print('Initialized new invoice with code: $_currentInvoiceCode');
+    }
+  }
+
+  Future<void> _cleanupExistingCameraProcesses() async {
+    try {
+      final result = await Process.run('killall', ['libcamera-vid']);
+      if (result.exitCode == 0) {
+        print('Killed existing libcamera-vid processes on page entry');
+        await Future.delayed(const Duration(seconds: 2));
+      } else {
+        print('No existing libcamera-vid processes found');
+      }
+    } catch (e) {
+      print('Error when cleaning up existing processes: $e');
+    }
+  }
+
+  Future<void> _startUdpStream() async {
     try {
       _udpSocket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
       print('UDP socket bound to 0.0.0.0:8080');
@@ -121,15 +291,6 @@ Future<void> _startUdpStream() async {
                 _currentFrame = frame;
                 print('Frame set for display: ${frame.length} bytes');
               });
-
-              /*if (_capturedFrames[_currentCameraIndex]!.length < _maxFramesPerCamera) {
-                _capturedFrames[_currentCameraIndex]!.add(frame);
-                final frameNumber = _capturedFrames[_currentCameraIndex]!.length;
-                print('Capturing frame $frameNumber for camera $_currentCameraIndex');
-                _saveFrame(frame, _currentCameraIndex, frameNumber);
-              } else {
-                print('Max frames ($_maxFramesPerCamera) reached for camera $_currentCameraIndex');
-              }*/
             } else {
               print('No complete JPEG frame found in buffer (size: ${buffer.length}, start: $start, end: $end)');
             }
@@ -147,56 +308,51 @@ Future<void> _startUdpStream() async {
     }
   }
 
- // Modify your _startCamera method
-Future<void> _startCamera(int cameraIndex) async {
-  try {
-    // Kill any existing process
-    if (_libcameraProcess != null) {
-      _libcameraProcess!.kill(ProcessSignal.sigkill); // Force kill with SIGKILL
-      print('Previous libcamera-vid stopped');
-      
-      // Wait for process to fully terminate
-      await Future.delayed(const Duration(seconds: 2));
-      _libcameraProcess = null;
+  Future<void> _startCamera(int cameraIndex) async {
+    try {
+      if (_libcameraProcess != null) {
+        _libcameraProcess!.kill(ProcessSignal.sigkill);
+        print('Previous libcamera-vid stopped');
+        await Future.delayed(const Duration(seconds: 2));
+        _libcameraProcess = null;
+      }
+
+      final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
+      if (psResult.stdout.toString().contains('libcamera-vid')) {
+        print('Found lingering libcamera-vid process, killing it');
+        await Process.run('killall', ['libcamera-vid']);
+        await Future.delayed(const Duration(seconds: 1));
+      }
+
+      _libcameraProcess = await Process.start(
+        'libcamera-vid',
+        [
+          '-t', '0',
+          '--width', '1280',
+          '--height', '720',
+          '--framerate', '15',
+          '--codec', 'mjpeg',
+          '--camera', cameraIndex.toString(),
+          '--nopreview',
+          '-o', 'udp://127.0.0.1:8080',
+        ],
+      );
+
+      _libcameraProcess!.stdout.transform(utf8.decoder).listen((data) {
+        print('libcamera-vid output (camera $cameraIndex): $data');
+      });
+
+      _libcameraProcess!.stderr.transform(utf8.decoder).listen((data) {
+        print('libcamera-vid error (camera $cameraIndex): $data');
+      });
+
+      print('Started libcamera-vid with camera $cameraIndex');
+    } catch (e) {
+      print('Error starting libcamera-vid for camera $cameraIndex: $e');
     }
-
-    // Run ps command to check if any libcamera-vid is still running
-    final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
-    if (psResult.stdout.toString().contains('libcamera-vid')) {
-      print('Found lingering libcamera-vid process, killing it');
-      await Process.run('killall', ['libcamera-vid']);
-      await Future.delayed(const Duration(seconds: 1));
-    }
-
-    // Start new process
-    _libcameraProcess = await Process.start(
-      'libcamera-vid',
-      [
-        '-t', '0',
-        '--width', '1280',
-        '--height', '720',
-        '--framerate', '15',
-        '--codec', 'mjpeg',
-        '--camera', cameraIndex.toString(),
-        '--nopreview',
-        '-o', 'udp://127.0.0.1:8080',
-      ],
-    );
-
-    _libcameraProcess!.stdout.transform(utf8.decoder).listen((data) {
-      print('libcamera-vid output (camera $cameraIndex): $data');
-    });
-    
-    _libcameraProcess!.stderr.transform(utf8.decoder).listen((data) {
-      print('libcamera-vid error (camera $cameraIndex): $data');
-    });
-
-    print('Started libcamera-vid with camera $cameraIndex');
-  } catch (e) {
-    print('Error starting libcamera-vid for camera $cameraIndex: $e');
   }
-}
-void _updateSwitchTimer() {
+
+  void _updateSwitchTimer() {
     _switchTimer?.cancel();
     print('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds');
     _switchTimer = Timer.periodic(Duration(seconds: cameraSwitchTime), (timer) {
@@ -212,8 +368,6 @@ void _updateSwitchTimer() {
     });
     _startCamera(_currentCameraIndex);
   }
-
- 
 
   void _getInfoNeeded() async {
     try {
@@ -237,236 +391,220 @@ void _updateSwitchTimer() {
     }
   }
 
-  void _loadProducts() {
+  void _calculateTotal() {
     if (_isDisposed || !mounted) return;
+
+    double subtotal = 0;
+    _discountAmount = 0;
+    _taxAmount = 0;
+
+    for (var product in _products) {
+      final price = product['price'] ?? 0.0;
+      final finalPrice = product['finalPrice'];
+      final quantity = product['quantity'] ?? 1;
+      final taxDatabase = product['tax'] ?? 0;
+
+      double productTotal = quantity * finalPrice;
+      subtotal += productTotal;
+
+      _discountAmount += quantity * (price - finalPrice);
+
+      if (taxDatabase == 1) {
+        _taxAmount += productTotal * (tax / 100);
+      }
+    }
+
     setState(() {
-      _products = List.generate(5, (index) {
-        double price = (index + 1) * 5.99;
-        return {
-          'id': index + 1,
-          'name': 'Product ${index + 1}',
+      _total = subtotal + _taxAmount;
+    });
+  }
+
+  void _showProductInfoPopup(Map<String, dynamic> product) {
+    print("Showing product popup for: ${product['name']}");
+
+    if (_isDisposed || !mounted) return;
+
+    setState(() {
+      _showProductPopup = true;
+      _currentScannedProduct = product;
+    });
+
+    _popupAnimationController.reset();
+    print("Starting popup animation with duration: ${_popupAnimationController.duration!.inMilliseconds}ms");
+    _popupAnimationController.forward().then((_) {
+      print("Popup animation completed");
+    });
+
+    _popupTimer?.cancel();
+    _popupTimer = Timer(const Duration(seconds: 10), () {
+      print("Timer complete - hiding popup");
+      if (mounted && !_isDisposed) {
+        _popupAnimationController.reverse().then((_) {
+          if (mounted && !_isDisposed) {
+            setState(() {
+              _showProductPopup = false;
+              _currentScannedProduct = null;
+            });
+            print("Popup hidden");
+          }
+        });
+      }
+    });
+  }
+
+  void _addProduct(Map<String, dynamic> product) async {
+    if (_isDisposed || !mounted) return;
+
+    await _initializeInvoice();
+
+    final id = product['id'];
+    final isProductUnpaid = await dbHelper.isProductInUnpaidInvoice(id);
+
+    if (isProductUnpaid) {
+      await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
+      print('Removed existing unpaid entry for product $id');
+    }
+
+    final price = product['price'] ?? 0.0;
+    final finalPrice = product['finalPrice'] ?? price;
+    final tax = product['tax'] ?? 0;
+
+    setState(() {
+      bool found = false;
+      for (var i = 0; i < _products.length; i++) {
+        if (_products[i]['id'] == id) {
+          _products[i]['quantity'] += 1;
+          _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
+          found = true;
+          break;
+        }
+      }
+
+      if (!found) {
+        _products.add({
+          'id': id,
+          'name': product['name'],
           'price': price,
+          'finalPrice': finalPrice,
+          'tax': tax,
           'quantity': 1,
-          'total': price,
-          'image': 'images/product_${index + 1}.png',
-        };
-      });
+          'total': finalPrice,
+          'image': product['image'] ?? 'assets/default_product.png',
+          'description': product['description'] ?? '',
+        });
+      }
+
+      _calculateTotal();
+    });
+
+    try {
+      await dbHelper.addToInvoice(_currentInvoiceCode, id);
+      print('Added product $id to invoice $_currentInvoiceCode');
+    } catch (e) {
+      print('Error adding to invoice: $e');
+    }
+  }
+
+  void _removeProduct(int productId) async {
+    if (_isDisposed || !mounted) return;
+
+    setState(() {
+      _products.removeWhere((product) => product['id'] == productId);
+      _calculateTotal();
+    });
+
+    try {
+      await dbHelper.removeFromInvoice(_currentInvoiceCode, productId);
+      print('Removed product $productId from invoice $_currentInvoiceCode');
+    } catch (e) {
+      print('Error removing from invoice: $e');
+    }
+  }
+
+  void _handleCheckout() async {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Checkout'),
+          content: Text('Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                try {
+                  await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
+                  print('Invoice $_currentInvoiceCode marked as paid');
+
+                  _invoiceInitialized = false;
+                  _currentInvoiceCode = '';
+                  setState(() {
+                    _products.clear();
+                    _total = 0.0;
+                  });
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Checkout completed successfully'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error during checkout: $e'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Confirm'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _updateQuantity(int productId, int quantity) {
+    if (_isDisposed || !mounted) return;
+    if (quantity <= 0) {
+      _removeProduct(productId);
+      return;
+    }
+    setState(() {
+      for (var i = 0; i < _products.length; i++) {
+        if (_products[i]['id'] == productId) {
+          _products[i]['quantity'] = quantity;
+          _products[i]['total'] = quantity * (_products[i]['finalPrice'] ?? 0.0);
+          break;
+        }
+      }
       _calculateTotal();
     });
   }
 
-  // Update the _calculateTotal method:
-void _calculateTotal() {
-  if (_isDisposed || !mounted) return;
-  
-  double subtotal = 0;
-  _discountAmount = 0;
-  _taxAmount = 0;
-   
-  for (var product in _products) {
-    final price = product['price'] ?? 0.0;
-    final finalPrice = product['finalPrice'];
-    final quantity = product['quantity'] ?? 1;
-
-    final taxDatabase = product['tax'] ?? 0;
-    
-    double productTotal = quantity * finalPrice;
-    subtotal += productTotal;
-    
-    _discountAmount += quantity * (price - finalPrice);
-    
-    if (taxDatabase == 1) {
-      _taxAmount += productTotal * (tax / 100);
-    }
-  }
-  
-  setState(() {
-    _total = subtotal + _taxAmount;
-  });
-}
-
-double _discountAmount = 0.0;
-  void _addProduct(Map<String, dynamic> product) async{
- if (_isDisposed || !mounted) return;
-  
-  await _initializeInvoice();
-  
-  final id = product['id'];
-  final isProductUnpaid = await dbHelper.isProductInUnpaidInvoice(id);
-  
-  if (isProductUnpaid) {
-    // Remove the existing unpaid entry before adding new one
-    await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
-    print('Removed existing unpaid entry for product $id');
-  }
-  // Ensure all required fields have default values
-  final price = product['price'] ?? 0.0;
-  final finalPrice = product['finalPrice'] ?? price; // Default to price if finalPrice not provided
-  final tax = product['tax'] ?? 0;
-
-  setState(() {
-    bool found = false;
-    for (var i = 0; i < _products.length; i++) {
-      if (_products[i]['id'] == id) {
-        _products[i]['quantity'] += 1;
-        _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
-        found = true;
-        break;
-      }
-    }
-    
-    if (!found) {
-      _products.add({
-        'id': id    ,
-        'name': product['name'],
-        'price': price,
-        'finalPrice': finalPrice,
-        'tax': tax,
-        'quantity': 1,
-        'total': finalPrice,
-        'image': product['image'] ?? 'assets/default_product.png',
-        'description': product['description'] ?? '',
-      });
-    }
-    
-    _calculateTotal();
-  });
-   // Add to invoice database
-  try {
-    await dbHelper.addToInvoice(_currentInvoiceCode, id);
-    print('Added product $id to invoice $_currentInvoiceCode');
-  } catch (e) {
-    print('Error adding to invoice: $e');
-  }
-    // Show product added confirmation
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Added: ${product['name']}'),
-          if (product['description'] != null && product['description'].isNotEmpty) 
-            Text(product['description'], style: const TextStyle(fontSize: 12)),
-          Text('\$${product['price'].toStringAsFixed(2)}', 
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-        ],
-      ),
-      duration: const Duration(seconds: 2),
-      behavior: SnackBarBehavior.floating,
-    ),
-  );
-}
- // Modify _removeProduct to remove from invoice
-void _removeProduct(int productId) async {
-  if (_isDisposed || !mounted) return;
-  
-  setState(() {
-    _products.removeWhere((product) => product['id'] == productId);
-    _calculateTotal();
-  });
-
-  // Remove from invoice database
-  try {
-    await dbHelper.removeFromInvoice(_currentInvoiceCode, productId);
-    print('Removed product $productId from invoice $_currentInvoiceCode');
-  } catch (e) {
-    print('Error removing from invoice: $e');
-  }
-}
-// Add this method to handle checkout
-void _handleCheckout() async {
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: const Text('Checkout'),
-        content: Text('Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              try {
-                // Mark invoice as paid
-                await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
-                print('Invoice $_currentInvoiceCode marked as paid');
-                
-                // Reset for next customer
-                _invoiceInitialized = false;
-                _currentInvoiceCode = '';
-                setState(() {
-                  _products.clear();
-                  _total = 0.0;
-                });
-                
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Checkout completed successfully'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Error during checkout: $e'),
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-              }
-            },
-            child: const Text('Confirm'),
-          ),
-        ],
-      );
-    },
-  );
-}
-  void _updateQuantity(int productId, int quantity) {
-  if (_isDisposed || !mounted) return;
-  if (quantity <= 0) {
-    _removeProduct(productId);
-    return;
-  }
-  setState(() {
-    for (var i = 0; i < _products.length; i++) {
-      if (_products[i]['id'] == productId) {
-        _products[i]['quantity'] = quantity;
-        _products[i]['total'] = quantity * (_products[i]['finalPrice'] ?? 0.0);
-        break;
-      }
-    }
-    _calculateTotal();
-  });
-}
-
-  // Simplified barcode scanning logic
   void _onBarcodeSubmitted(String barcode) async {
     if (_isDisposed || !mounted || barcode.isEmpty) return;
-    
-    // Clear the text field
+
     _barcodeController.clear();
-    
-    // Process the barcode
+
     try {
-      // Show loading indicator
       setState(() => _isScanning = true);
-      
-      // Check database for product
       final product = await dbHelper.getProductByBarcode(barcode);
-      
+
       if (_isDisposed || !mounted) return;
-      
+
       if (product != null) {
-        // Product found - add to cart
+        _showProductInfoPopup(product);
         _addProduct(product);
       } else {
-        // Product not found - show dialog
         await showDialog(
           context: context,
           barrierDismissible: false,
@@ -487,8 +625,7 @@ void _handleCheckout() async {
       }
     } catch (e) {
       if (!mounted || _isDisposed) return;
-      
-      // Show error dialog
+
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -544,10 +681,370 @@ void _handleCheckout() async {
         ),
         style: const TextStyle(fontSize: 1, color: Colors.transparent),
         showCursor: false,
-        // When the barcode scanner finishes scanning, it usually sends an Enter key
-        // This will trigger the onSubmitted callback
         onSubmitted: _onBarcodeSubmitted,
       ),
+    );
+  }
+
+  Widget _buildProductInfoPopup() {
+    final product = _currentScannedProduct!;
+    final image = product['image'];
+
+    print("Building product popup widget with animation value: ${_popupAnimationController.value}");
+
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: () {
+              _popupAnimationController.reverse().then((_) {
+                if (mounted) {
+                  setState(() {
+                    _showProductPopup = false;
+                    _currentScannedProduct = null;
+                  });
+                }
+              });
+            },
+            child: Container(color: Colors.black.withOpacity(0.6)),
+          ),
+          Center(
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
+                child: FadeTransition(
+                  opacity: _opacityAnimation,
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      width: 500,
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(context).size.height * 0.9,
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withOpacity(0.7),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  product['name'] ?? 'Product Details',
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              height: 200,
+                              width: 200,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.1),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                                border: Border.all(color: Colors.grey.shade200, width: 2),
+                                image: image != null && image.isNotEmpty
+                                    ? DecorationImage(
+                                        image: FileImage(File(image)),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
+                              ),
+                              child: image == null || image.isEmpty
+                                  ? const Icon(Icons.image, size: 50, color: Colors.grey)
+                                  : null,
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (product['price'] != product['finalPrice'])
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.shade50,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        decoration: TextDecoration.lineThrough,
+                                        color: Colors.red.shade700,
+                                      ),
+                                    ),
+                                  ),
+                                if (product['price'] != product['finalPrice']) const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.shade50,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Text(
+                                    '\$${(product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green.shade700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                product['description']?.isNotEmpty == true
+                                    ? product['description']
+                                    : 'No description available',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.grey.shade700,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.grey.shade200),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.08),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.withOpacity(0.7),
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        'Nutrition Information',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  _buildNutritionRowImproved(
+                                    'Calories',
+                                    product['calories']?.toString() ?? 'N/A',
+                                    Icons.local_fire_department,
+                                    Colors.orange,
+                                  ),
+                                  _buildNutritionRowImproved(
+                                    'Protein',
+                                    product['protein']?.toString() ?? 'N/A',
+                                    Icons.fitness_center,
+                                    Colors.blue,
+                                  ),
+                                  _buildNutritionRowImproved(
+                                    'Carbohydrates',
+                                    product['carbohydrates']?.toString() ?? 'N/A',
+                                    Icons.bakery_dining,
+                                    Colors.amber,
+                                  ),
+                                  _buildNutritionRowImproved(
+                                    'Sugar',
+                                    product['sugar']?.toString() ?? 'N/A',
+                                    Icons.cake,
+                                    Colors.red,
+                                  ),
+                                  _buildNutritionRowImproved(
+                                    'Fat',
+                                    product['fat']?.toString() ?? 'N/A',
+                                    Icons.opacity,
+                                    Colors.purple,
+                                    isLast: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNutritionRowImproved(
+      String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: !isLast
+            ? Border(bottom: BorderSide(color: Colors.grey.shade200, width: 1))
+            : null,
+        borderRadius:
+            isLast ? const BorderRadius.vertical(bottom: Radius.circular(12)) : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              color: iconColor,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade800,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey.shade700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSpecialOffersSlider() {
+    return Container(
+      width: 350,
+      height: 200,
+      margin: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.8),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.5),
+            blurRadius: 10,
+            offset: const Offset(4, 4),
+          ),
+        ],
+      ),
+      child: _sliderMedia.isEmpty
+          ? const Center(
+              child: Text(
+                'No media available',
+                style: TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+            )
+          : PageView.builder(
+              controller: _pageController,
+              itemCount: 4,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentPage = index;
+                });
+                _startSliderTimer();
+              },
+              itemBuilder: (context, index) {
+                final media = _sliderMedia[index];
+                if (media['path'].isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'No media available',
+                      style: TextStyle(fontSize: 16, color: Colors.grey),
+                    ),
+                  );
+                }
+                if (media['isVideo']) {
+                  final controller = _videoControllers[index];
+                  if (controller == null || !controller.value.isInitialized) {
+                    return const Center(
+                      child: Text(
+                        'Failed to load video',
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+                    );
+                  }
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: VideoPlayer(controller),
+                  );
+                } else {
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(
+                      File(media['path']),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const Center(
+                        child: Text(
+                          'Error loading image',
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
     );
   }
 
@@ -558,30 +1055,35 @@ void _handleCheckout() async {
   }
 
   @override
-void dispose() {
-  _isDisposed = true;
-  _isLayoutComplete = false;
-  _barcodeFocusNode.dispose();
-  _barcodeController.dispose();
-  
-  // Kill camera process
-  if (_libcameraProcess != null) {
-    _libcameraProcess!.kill(ProcessSignal.sigkill);
-    _libcameraProcess = null;
+  void dispose() {
+    _popupAnimationController.dispose();
+    _popupTimer?.cancel();
+    _sliderTimer?.cancel();
+    _pageController?.dispose();
+    for (var controller in _videoControllers) {
+      controller?.dispose();
+    }
+    _isDisposed = true;
+    _isLayoutComplete = false;
+    _barcodeFocusNode.dispose();
+    _barcodeController.dispose();
+
+    if (_libcameraProcess != null) {
+      _libcameraProcess!.kill(ProcessSignal.sigkill);
+      _libcameraProcess = null;
+    }
+
+    try {
+      Process.runSync('killall', ['libcamera-vid']);
+    } catch (e) {
+      print('Error during killall: $e');
+    }
+
+    _udpSocket?.close();
+    _switchTimer?.cancel();
+
+    super.dispose();
   }
-  
-  // Make absolutely sure no processes remain
-  try {
-    Process.runSync('killall', ['libcamera-vid']);
-  } catch (e) {
-    print('Error during killall: $e');
-  }
-  
-  _udpSocket?.close();
-  _switchTimer?.cancel();
-  
-  super.dispose();
-}
 
   @override
   Widget build(BuildContext context) {
@@ -648,49 +1150,7 @@ void dispose() {
                                           ),
                                         ),
                             ),
-                            Container(
-                              width: 350,
-                              height: 200,
-                              margin: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.8),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.5),
-                                    blurRadius: 10,
-                                    offset: const Offset(4, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text(
-                                    'Special Offers',
-                                    style: TextStyle(
-                                        fontSize: 20, fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Text(
-                                      '20% OFF on all fresh fruits today!',
-                                      style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.red),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            _buildSpecialOffersSlider(),
                             Expanded(
                               child: Container(
                                 margin: const EdgeInsets.all(16),
@@ -776,7 +1236,7 @@ void dispose() {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: Colors.green.withOpacity(0.7),
+                                  color: Colors.blue.withOpacity(0.7),
                                   borderRadius: const BorderRadius.vertical(
                                       top: Radius.circular(12)),
                                 ),
@@ -805,7 +1265,7 @@ void dispose() {
                                         style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.green,
+                                          color: Colors.blue,
                                         ),
                                       ),
                                     ),
@@ -823,84 +1283,86 @@ void dispose() {
                                     : ListView.builder(
                                         itemCount: _products.length,
                                         itemBuilder: (context, index) {
-                                            final product = _products[index];
-                                            final price = product['price'] ?? 0.0;
-                                            final finalPrice = product['finalPrice'] ?? price;
-                                            final tax = product['tax'] ?? 0;
-                                            final image =product['image'];
+                                          final product = _products[index];
+                                          final price = product['price'] ?? 0.0;
+                                          final finalPrice = product['finalPrice'] ?? price;
+                                          final tax = product['tax'] ?? 0;
+                                          final image = product['image'];
                                           return Card(
-                                          margin: const EdgeInsets.symmetric(
-                                              vertical: 5, horizontal: 10),
-                                          elevation: 2,
-                                          child: ListTile(
-                                            leading: image != null && image.isNotEmpty
-                                                ? Container(
-                                                    width: 50,
-                                                    height: 50,
-                                                    decoration: BoxDecoration(
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      image: DecorationImage(
-                                                        image: FileImage(File(image)),fit: BoxFit.cover,
-                                                        
+                                            margin: const EdgeInsets.symmetric(
+                                                vertical: 5, horizontal: 10),
+                                            elevation: 2,
+                                            child: ListTile(
+                                              leading: image != null && image.isNotEmpty
+                                                  ? Container(
+                                                      width: 50,
+                                                      height: 50,
+                                                      decoration: BoxDecoration(
+                                                        borderRadius: BorderRadius.circular(8),
+                                                        image: DecorationImage(
+                                                          image: FileImage(File(image)),
+                                                          fit: BoxFit.cover,
+                                                        ),
+                                                      ),
+                                                    )
+                                                  : Container(
+                                                      width: 50,
+                                                      height: 50,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.grey.shade200,
+                                                        borderRadius: BorderRadius.circular(8),
+                                                      ),
+                                                      child: Center(
+                                                        child: Text(
+                                                          product['name']?.substring(0, 1) ?? '?',
+                                                          style: const TextStyle(fontSize: 24),
+                                                        ),
                                                       ),
                                                     ),
-                                                  )
-                                                : Container(
-                                                    width: 50,
-                                                    height: 50,
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.grey.shade200,
-                                                      borderRadius: BorderRadius.circular(8),
-                                                    ),
-                                                    child: Center(
-                                                      child: Text(
-                                                        product['name']?.substring(0, 1) ?? '?',
-                                                        style: const TextStyle(fontSize: 24),
-                                                      ),
+                                              title: Text(product['name']),
+                                              subtitle: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    '\$${price.toStringAsFixed(2)}',
+                                                    style: const TextStyle(
+                                                      decoration: TextDecoration.lineThrough,
+                                                      color: Colors.red,
                                                     ),
                                                   ),
-                                            title: Text(product['name']),
-                                            subtitle: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  '\$${price.toStringAsFixed(2)}',
-                                                  style: const TextStyle(
-                                                    decoration: TextDecoration.lineThrough,
-                                                    color: Colors.red,
+                                                  Row(
+                                                    children: [
+                                                      Text('\$${finalPrice.toStringAsFixed(2)}'),
+                                                      if (tax == 1)
+                                                        const Padding(
+                                                          padding: EdgeInsets.only(left: 4.0),
+                                                          child: Text('(A)',
+                                                              style: TextStyle(
+                                                                  fontSize: 12, color: Colors.grey)),
+                                                        ),
+                                                    ],
                                                   ),
-                                                ),
-                                                Row(
-                                                  children: [
-                                                    Text('\$${finalPrice.toStringAsFixed(2)}'),
-                                                    if (tax == 1)
-                                                      const Padding(
-                                                        padding: EdgeInsets.only(left: 4.0),
-                                                        child: Text('(A)', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ],
+                                                ],
+                                              ),
+                                              trailing: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    '${product['quantity']}',
+                                                    style: const TextStyle(fontSize: 16),
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Text(
+                                                    '\$${(product['quantity'] * finalPrice).toStringAsFixed(2)}',
+                                                    style: const TextStyle(
+                                                      fontSize: 16,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                            trailing: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  '${product['quantity']}',
-                                                  style: const TextStyle(fontSize: 16),
-                                                ),
-                                                const SizedBox(width: 10),
-                                                Text(
-                                                  '\$${(product['quantity'] * finalPrice).toStringAsFixed(2)}',
-                                                  style: const TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
+                                          );
                                         },
                                       ),
                               ),
@@ -909,7 +1371,7 @@ void dispose() {
                                 padding: const EdgeInsets.all(16),
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green,
+                                    backgroundColor: Colors.blue,
                                     padding: const EdgeInsets.symmetric(vertical: 15),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
@@ -930,6 +1392,8 @@ void dispose() {
                   ),
                 ),
                 if (_isLayoutComplete) _buildBarcodeField(),
+                if (_showProductPopup && _currentScannedProduct != null)
+                  _buildProductInfoPopup(),
               ],
             ),
           ),

@@ -10338,3 +10338,2001 @@ s: initialSync=true, dbInit=true, license=true
 2025-04-17 17:26:54.307283 - LogLevel.info: Inactivity timer reset at 2025-04-17 17:26:54.307112 from MainAppScreen
 2025-04-17 17:27:10.370804 - LogLevel.info: Inactivity timer reset at 2025-04-17 17:27:10.370657 from MainAppScreen
 2025-04-17 17:27:18.132050 - LogLevel.info: Inactivity timer reset at 2025-04-17 17:27:18.131841 from MainAppScreen
+2025-04-17 20:28:30.136756 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 20:28:31.077758 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 20:28:31.350681 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 20:28:31.747286 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 20:28:32.158483 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 20:28:32.904403 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 20:28:33.572565 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 20:28:33.587173 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 20:28:33.599272 - LogLevel.info: Sync with server successful
+2025-04-17 20:28:34.384061 - LogLevel.info: Setting locale to: en from server
+2025-04-17 20:28:34.387709 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 20:28:34.396181 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 20:28:36.459957 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 20:28:36.540989 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 20:28:37.571003 - LogLevel.info: Setting locale to: en
+2025-04-17 20:28:37.829979 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 20:28:38.022629 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 20:28:38.620382 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 20:28:39.623489 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 20:28:39.689715 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:28:39.689588 from MainAppScreen
+2025-04-17 20:28:40.121043 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 20:28:40.867484 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:28:40.867389 from MainAppScreen
+2025-04-17 20:28:40.936901 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:28:40.936765 from MainAppScreen
+2025-04-17 20:28:41.327333 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:28:41.327170 from MainAppScreen
+2025-04-17 20:28:42.068936 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-17 20:28:47.854257 - LogLevel.info: Network not available yet (attempt 1/1): SocketException: Connection timed out, host: api.aptinet.com, port: 3002
+2025-04-17 20:28:50.108756 - LogLevel.info: Network connected and internet available
+et access
+2025-04-17 20:29:38.626173 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:29:43.714369 - LogLevel.info: No updated products to sync
+2025-04-17 20:29:43.719713 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:29:43.858512 - LogLevel.info: No product found for barcode: 6264940500486
+2025-04-17 20:29:47.129015 - LogLevel.info: BT Output: 
+aiting to connect to bluetoothd...
+F:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 20:29:48.929874 - LogLevel.info: No update available or invalid update info
+2025-04-17 20:30:38.625514 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:30:44.592954 - LogLevel.info: No updated products to sync
+2025-04-17 20:30:44.613426 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:30:45.244702 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 20:30:47.178432 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 20:31:38.639659 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:31:40.256426 - LogLevel.info: No updated products to sync
+2025-04-17 20:31:40.258118 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:31:45.129701 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 20:31:47.241289 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 20:32:38.632571 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:32:46.638480 - LogLevel.info: No updated products to sync
+2025-04-17 20:32:46.641670 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:32:47.095890 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 20:32:47.279835 - LogLevel.info: No update available or invalid update info
+2025-04-17 20:33:38.625348 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:48:14.436539 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 20:48:15.414621 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 20:48:15.644018 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 20:48:16.044655 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 20:48:16.492585 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 20:48:17.205041 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 20:48:18.786378 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 20:48:18.794601 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 20:48:18.796478 - LogLevel.info: Sync with server successful
+2025-04-17 20:48:19.466120 - LogLevel.info: Setting locale to: en from server
+2025-04-17 20:48:19.471060 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 20:48:19.477224 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 20:48:24.706632 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 20:48:24.805340 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 20:48:25.860960 - LogLevel.info: Setting locale to: en
+2025-04-17 20:48:26.140426 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 20:48:26.228760 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 20:48:26.373081 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 20:48:26.466623 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-17 20:48:27.376553 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 20:48:27.435018 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:48:27.434927 from MainAppScreen
+2025-04-17 20:48:27.803027 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 20:48:28.167747 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 20:48:30.488663 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:48:30.488570 from MainAppScreen
+2025-04-17 20:48:30.539996 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:48:30.539896 from MainAppScreen
+2025-04-17 20:48:30.955151 - LogLevel.info: Inactivity timer reset at 2025-04-17 20:48:30.954990 from MainAppScreen
+2025-04-17 20:49:26.391380 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:49:34.642328 - LogLevel.info: No updated products to sync
+2025-04-17 20:49:34.649426 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:49:34.887147 - LogLevel.info: BT Output: Attempting to connect to C3:E1:D0:93:62:BC
+:FB:99 Pairable: yes
+                                     
+2025-04-17 20:49:35.320998 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 20:50:26.379441 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:50:34.797789 - LogLevel.info: No updated products to sync
+2025-04-17 20:50:34.799004 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:50:34.826318 - LogLevel.info: Device C3:E1:D0:93:62:BC is already paired, attempting connection
+ble: yes
+                                     
+2025-04-17 20:50:44.808318 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-17 20:51:26.380690 - LogLevel.info: Starting periodic sync...
+2025-04-17 20:51:32.402251 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 20:51:33.007770 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 20:51:34.856567 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:11:48.976359 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 22:11:49.973773 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 22:11:50.225183 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 22:11:50.616646 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 22:11:51.040665 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 22:11:51.751950 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 22:11:52.416896 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 22:11:52.425650 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 22:11:52.427590 - LogLevel.info: Sync with server successful
+2025-04-17 22:11:53.083405 - LogLevel.info: Setting locale to: en from server
+2025-04-17 22:11:53.086445 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 22:11:53.094928 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 22:11:53.695978 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 22:11:53.775174 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 22:11:54.695590 - LogLevel.info: Setting locale to: en
+2025-04-17 22:11:54.986119 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 22:11:55.043712 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 22:11:55.162353 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 22:11:55.299227 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-17 22:11:56.166377 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 22:11:56.221971 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:11:56.221880 from MainAppScreen
+2025-04-17 22:11:56.516952 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 22:11:57.035673 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-17 22:12:05.208818 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:12:05.208726 from MainAppScreen
+2025-04-17 22:12:05.336117 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:12:05.335959 from MainAppScreen
+2025-04-17 22:12:05.712093 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:12:05.711873 from MainAppScreen
+2025-04-17 22:12:55.182513 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:12:59.275228 - LogLevel.info: No updated products to sync
+2025-04-17 22:12:59.280926 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:13:03.778129 - LogLevel.info: BT Output:                         
+xit
+1:D0:93:62:BC
+:62:BC
+Pairable: yes
+                                     
+2025-04-17 22:13:06.410150 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:21:20.027199 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 22:21:20.864026 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 22:21:21.135890 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 22:21:21.545550 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 22:21:21.852071 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 22:21:22.638387 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 22:21:23.377415 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 22:21:23.389255 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 22:21:23.394425 - LogLevel.info: Sync with server successful
+2025-04-17 22:21:24.853020 - LogLevel.info: Setting locale to: en from server
+2025-04-17 22:21:24.856489 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 22:21:24.861403 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 22:21:25.559090 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 22:21:25.816577 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 22:21:26.898797 - LogLevel.info: Setting locale to: en
+2025-04-17 22:21:27.181954 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 22:21:27.295472 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 22:21:27.434153 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 22:21:28.309857 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 22:21:28.438273 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 22:21:28.495464 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:21:28.495354 from MainAppScreen
+2025-04-17 22:21:28.809754 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 22:21:29.446618 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:21:29.446522 from MainAppScreen
+2025-04-17 22:21:29.576638 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:21:29.576461 from MainAppScreen
+2025-04-17 22:21:30.011571 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:21:30.011396 from MainAppScreen
+2025-04-17 22:21:30.489957 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 22:22:27.448094 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:22:29.728182 - LogLevel.info: No updated products to sync
+2025-04-17 22:22:29.754136 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:22:35.490794 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:22:36.035627 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:23:27.444777 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:23:33.596105 - LogLevel.info: No updated products to sync
+2025-04-17 22:23:33.599252 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:23:35.917834 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:23:42.559446 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:24:27.446071 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:24:35.725850 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:24:38.197174 - LogLevel.info: No updated products to sync
+2025-04-17 22:24:38.199207 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:24:38.853176 - LogLevel.info: Periodic sync completed successfully
+fo
+2025-04-17 22:25:27.442518 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:25:35.481017 - LogLevel.info: No updated products to sync
+2025-04-17 22:25:35.481628 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:25:35.858555 - LogLevel.info: Device C3:E1:D0:93:62:BC is already paired, attempting connection
+ble: yes
+                                     
+2025-04-17 22:25:36.146829 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:26:27.442476 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:26:36.118566 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:26:37.456306 - LogLevel.info: No updated products to sync
+2025-04-17 22:26:37.459386 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:26:39.008290 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:30:29.468688 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 22:30:30.447676 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 22:30:30.712044 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 22:30:31.136473 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 22:30:31.453041 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 22:30:32.202562 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 22:30:45.121804 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 22:30:45.135991 - LogLevel.info: Sync with server successful
+7a791cb2e9a5ee
+2025-04-17 22:30:45.805898 - LogLevel.info: Setting locale to: en from server
+2025-04-17 22:30:45.808279 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 22:30:45.817013 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 22:30:47.734272 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 22:30:47.826718 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 22:30:48.902820 - LogLevel.info: Setting locale to: en
+2025-04-17 22:30:49.218562 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 22:30:49.287995 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 22:30:49.431318 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 22:30:50.321675 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 22:30:50.434464 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 22:30:50.503041 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:30:50.502903 from MainAppScreen
+2025-04-17 22:30:50.815991 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 22:30:51.666721 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 22:30:52.875937 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:30:52.875841 from MainAppScreen
+2025-04-17 22:30:52.973935 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:30:52.973650 from MainAppScreen
+2025-04-17 22:30:53.404903 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:30:53.404801 from MainAppScreen
+2025-04-17 22:31:49.449712 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:31:52.837498 - LogLevel.info: No updated products to sync
+2025-04-17 22:31:52.844863 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:31:55.743669 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:48:10.377466 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 22:48:11.334358 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 22:48:11.973258 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 22:48:12.340221 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 22:48:12.808023 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 22:48:13.555690 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 22:48:14.374205 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 22:48:14.380772 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 22:48:14.385024 - LogLevel.info: Sync with server successful
+2025-04-17 22:48:15.092352 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 22:48:15.098797 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+logo11.png
+2025-04-17 22:48:15.782493 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 22:48:15.874855 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 22:48:16.853783 - LogLevel.info: Setting locale to: en
+2025-04-17 22:48:17.110290 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 22:48:17.320330 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 22:48:17.444523 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 22:48:18.448308 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 22:48:18.509095 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:48:18.508985 from MainAppScreen
+2025-04-17 22:48:18.939305 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 22:48:19.864049 - LogLevel.info: Network connected and internet available
+ 1
+9.820980 from MainAppScreen
+2025-04-17 22:48:19.898952 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:48:19.898795 from MainAppScreen
+2025-04-17 22:48:20.270424 - LogLevel.info: Inactivity timer reset at 2025-04-17 22:48:20.270262 from MainAppScreen
+2025-04-17 22:49:17.497683 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:49:22.990058 - LogLevel.info: No updated products to sync
+2025-04-17 22:49:23.008792 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:49:25.982897 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:49:28.866686 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:50:17.501169 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:50:25.829072 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:50:40.093492 - LogLevel.info: No updated products to sync
+2025-04-17 22:50:40.095962 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:50:44.133069 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-17 22:51:17.485269 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:51:24.042819 - LogLevel.info: No updated products to sync
+2025-04-17 22:51:24.043566 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:51:25.831453 - LogLevel.info: BT Output: 
+                       
+xit
+5:56:86:24:A2:B1 RSSI: -72
+le: yes
+                                     
+2025-04-17 22:51:28.079644 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:52:17.486508 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:52:25.666691 - LogLevel.info: No updated products to sync
+2025-04-17 22:52:25.668035 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:52:26.084481 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:52:26.461374 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:53:17.485211 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:53:25.802843 - LogLevel.info: BT Output:                         
+xit
+5:56:86:24:A2:B1 RSSI: -69
+le: yes
+                                     
+2025-04-17 22:53:25.961117 - LogLevel.info: No updated products to sync
+2025-04-17 22:53:25.962311 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:53:28.402111 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:54:17.483613 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:54:25.295604 - LogLevel.info: No updated products to sync
+2025-04-17 22:54:25.296514 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:54:25.882568 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:54:35.303973 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-17 22:55:17.498305 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:55:24.760071 - LogLevel.info: No updated products to sync
+2025-04-17 22:55:24.761199 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:55:25.838273 - LogLevel.info: BT Output:                         
+xit
+5:56:86:24:A2:B1 RSSI: -74
+le: yes
+                                     
+2025-04-17 22:55:28.311032 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:56:17.494866 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:56:23.803864 - LogLevel.info: No updated products to sync
+2025-04-17 22:56:23.804810 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 22:56:24.551056 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 22:56:26.267999 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 22:57:17.486880 - LogLevel.info: Starting periodic sync...
+2025-04-17 22:57:25.914792 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:00:26.885032 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:00:27.864872 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:00:29.041832 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:00:29.426100 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:00:29.845807 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:00:30.664833 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:00:31.340801 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:00:31.348250 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:00:31.350798 - LogLevel.info: Sync with server successful
+2025-04-17 23:00:31.994961 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:00:31.998663 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:00:32.006844 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:00:32.624982 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:00:32.715053 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:00:33.670457 - LogLevel.info: Setting locale to: en
+2025-04-17 23:00:33.847300 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:00:34.248151 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:00:34.352025 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:00:34.438133 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:00:35.357253 - LogLevel.info: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+2025-04-17 23:00:35.426960 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:00:35.426861 from MainAppScreen
+2025-04-17 23:00:35.770820 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:00:36.239546 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:00:36.996145 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:00:36.996032 from MainAppScreen
+2025-04-17 23:00:37.115310 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:00:37.115143 from MainAppScreen
+2025-04-17 23:00:37.562734 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:00:37.562542 from MainAppScreen
+2025-04-17 23:01:34.364834 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:01:35.142195 - LogLevel.info: No updated products to sync
+2025-04-17 23:01:35.146168 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:01:42.821579 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:01:43.532447 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:02:34.369790 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:02:40.365856 - LogLevel.info: No updated products to sync
+2025-04-17 23:02:40.386462 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:02:41.155510 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:02:42.751769 - LogLevel.info: BT Output: Waiting to connect to bluetoothd...
+F:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:03:34.370319 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:10:20.654717 - LogLevel.info: Database FFI initialized successfully
+ome/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:10:21.001100 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:10:21.625941 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:10:21.946141 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:10:22.654425 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:10:23.311381 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:10:23.318382 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:10:23.320512 - LogLevel.info: Sync with server successful
+2025-04-17 23:10:23.956556 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:10:23.959588 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:10:23.964290 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:10:24.964312 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:10:25.050364 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:10:26.042400 - LogLevel.info: Setting locale to: en
+2025-04-17 23:10:26.466728 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:10:26.468892 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:10:26.591658 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:10:27.113346 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:10:27.595361 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:10:27.648417 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:10:27.648331 from MainAppScreen
+2025-04-17 23:10:27.971178 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:10:28.372305 - LogLevel.info: Network connection established on attempt 1
+2025-04-17 23:10:29.073284 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:10:29.073167 from MainAppScreen
+2025-04-17 23:10:29.181956 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:10:29.181858 from MainAppScreen
+2025-04-17 23:10:29.525435 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:10:29.525260 from MainAppScreen
+2025-04-17 23:11:26.609520 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:11:29.325539 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:11:33.327114 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:11:35.228886 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:12:26.607568 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:12:32.797520 - LogLevel.info: No updated products to sync
+2025-04-17 23:12:32.798374 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:12:33.530931 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:12:35.039406 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:17:37.113765 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:17:38.095718 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:17:38.326137 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:17:38.751170 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:17:39.078473 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:17:39.814286 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:17:40.549418 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:17:40.557034 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:17:40.559987 - LogLevel.info: Sync with server successful
+2025-04-17 23:17:41.234296 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:17:41.237679 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:17:41.242191 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:17:49.057470 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:17:49.153961 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:17:50.206828 - LogLevel.info: Setting locale to: en
+2025-04-17 23:17:50.473231 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:17:50.566881 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:17:50.690216 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:17:50.776750 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:17:51.693509 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:17:51.764003 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:17:51.763906 from MainAppScreen
+2025-04-17 23:17:52.061062 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:17:52.377069 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:17:52.592150 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:17:52.592041 from MainAppScreen
+2025-04-17 23:17:52.741849 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:17:52.741737 from MainAppScreen
+2025-04-17 23:17:53.132389 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:17:53.132205 from MainAppScreen
+2025-04-17 23:18:50.696729 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:18:59.102412 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:18:59.221809 - LogLevel.info: No updated products to sync
+2025-04-17 23:18:59.258967 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:19:06.839743 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-17 23:22:40.509821 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:22:41.492842 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:22:41.744640 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:22:42.162155 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:22:42.572004 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:22:43.474234 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:22:44.140833 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:22:44.147588 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:22:44.151753 - LogLevel.info: Sync with server successful
+2025-04-17 23:22:44.851102 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:22:44.853390 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:22:44.859828 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:22:54.866055 - LogLevel.info: Database initialized: true
+l
+meoutException after 0:00:10.000000: Future not completed
+2025-04-17 23:22:54.967561 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:22:56.047642 - LogLevel.info: Setting locale to: en
+2025-04-17 23:22:56.497473 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:22:56.561196 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:22:56.678064 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:22:57.029302 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:22:57.699425 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:22:57.765379 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:22:57.765267 from MainAppScreen
+2025-04-17 23:22:58.080809 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:22:58.740320 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:22:58.740188 from MainAppScreen
+2025-04-17 23:22:58.835924 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:22:58.835778 from MainAppScreen
+2025-04-17 23:22:59.246172 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:22:59.246007 from MainAppScreen
+2025-04-17 23:22:59.283025 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:23:55.404498 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:23:56.370774 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:23:56.743824 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:23:57.256914 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:23:58.583363 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:23:59.387543 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:24:00.112197 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:24:00.123602 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:24:00.126886 - LogLevel.info: Sync with server successful
+2025-04-17 23:24:02.804493 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:24:02.808733 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:24:02.824371 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:24:12.828922 - LogLevel.info: Database initialized: true
+l
+meoutException after 0:00:10.000000: Future not completed
+2025-04-17 23:24:12.917814 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:24:13.914739 - LogLevel.info: Setting locale to: en
+2025-04-17 23:24:14.264167 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:24:14.409825 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:24:14.674151 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:24:15.679405 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:24:15.736548 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:24:15.736440 from MainAppScreen
+2025-04-17 23:24:16.099 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:24:16.728688 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:24:16.728589 from MainAppScreen
+2025-04-17 23:24:16.811387 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:24:16.811239 from MainAppScreen
+2025-04-17 23:24:17.212468 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:24:17.212311 from MainAppScreen
+2025-04-17 23:24:17.964566 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:24:18.148541 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:25:14.722174 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:25:23.518527 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:25:35.956544 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:25:36.937278 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:25:37.283588 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:25:37.899244 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:25:47.908469 - LogLevel.info: Network not available yet (attempt 1/3): SocketException: Connection timed out, host: api.aptinet.com, port: 3002
+2025-04-17 23:26:07.960628 - LogLevel.info: Waiting 2 seconds before retrying...
+2025-04-17 23:26:19.965883 - LogLevel.info: Network not available yet (attempt 2/3): SocketException: Connection timed out, host: api.aptinet.com, port: 3002
+2025-04-17 23:26:24.629381 - LogLevel.info: Network is available, proceeding with server sync
+
+2025-04-17 23:26:27.401481 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:26:28.888207 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:26:28.893783 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:26:28.897601 - LogLevel.info: Sync with server successful
+2025-04-17 23:26:30.702899 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:26:30.708100 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:26:30.734136 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:26:40.427470 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:26:40.537607 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:26:41.796634 - LogLevel.info: Setting locale to: en
+2025-04-17 23:26:42.191629 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:26:42.365025 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:26:42.610463 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:26:42.890213 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:26:43.615428 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:26:43.668013 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:26:43.667908 from MainAppScreen
+2025-04-17 23:26:43.975639 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:26:44.814353 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:26:45.321533 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:26:45.321438 from MainAppScreen
+2025-04-17 23:26:45.407157 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:26:45.407008 from MainAppScreen
+2025-04-17 23:26:45.810214 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:26:45.810055 from MainAppScreen
+2025-04-17 23:27:42.650776 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:27:48.501420 - LogLevel.info: No updated products to sync
+2025-04-17 23:27:48.506638 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:27:49.151229 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:27:51.042159 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:28:42.619806 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:28:44.866952 - LogLevel.info: No updated products to sync
+2025-04-17 23:28:44.868272 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:28:51.120741 - LogLevel.info: BT Output: [[0;93mCHG[0m] Device 66:33:8E:01:C5:18 RSSI: -75
+le: yes
+                                     
+2025-04-17 23:28:53.798818 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:29:42.619423 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:29:50.425343 - LogLevel.info: No updated products to sync
+2025-04-17 23:29:50.431356 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:29:50.982247 - LogLevel.info: BT Output: Agent registered
+       
+xit
+ed, attempting connection
+ble: yes
+                                     
+2025-04-17 23:29:51.075428 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:30:42.652539 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:30:48.366786 - LogLevel.info: No updated products to sync
+2025-04-17 23:30:48.367968 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:30:51.200168 - LogLevel.info: BT Output:                         
+xit
+6:33:8E:01:C5:18 RSSI: -74
+3-C7-2E
+                                     
+2025-04-17 23:30:53.559065 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:31:11.668058 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:31:11.667913 from MainAppScreen
+2025-04-17 23:31:42.636397 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:31:49.181556 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:31:50.365005 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:31:51.251974 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# 
+ce E5:D2:95:01:42:C3 E5-D2-95-01-42-C3
+                                     
+2025-04-17 23:32:42.620716 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:32:43.733482 - LogLevel.info: No updated products to sync
+2025-04-17 23:32:43.734399 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:32:52.809748 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:32:53.802355 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-17 23:33:42.621293 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:33:44.634259 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:33:51.523483 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:33:53.949703 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:35:49.308333 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:35:50.291361 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:35:50.567514 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:35:50.983599 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:35:51.290858 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:35:52.087279 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:35:53.552335 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:35:53.557818 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:35:53.560631 - LogLevel.info: Sync with server successful
+2025-04-17 23:35:54.228642 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:35:54.231568 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:35:54.238713 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:35:54.877847 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:35:54.974393 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:35:55.962117 - LogLevel.info: Setting locale to: en
+2025-04-17 23:35:56.251098 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:35:56.310945 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:35:56.436926 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:35:56.798203 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:35:57.499475 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:35:57.499370 from MainAppScreen
+ue
+2025-04-17 23:35:57.799677 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:35:58.761149 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:35:58.761019 from MainAppScreen
+2025-04-17 23:35:58.851362 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:35:58.851231 from MainAppScreen
+2025-04-17 23:35:59.503075 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:35:59.502886 from MainAppScreen
+2025-04-17 23:36:00.136283 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:36:56.448737 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:37:04.940936 - LogLevel.info: BT Output:                         
+xit
+6:33:8E:01:C5:18 RSSI: -70
+le: yes
+                                     
+2025-04-17 23:37:06.523498 - LogLevel.info: No updated products to sync
+2025-04-17 23:37:06.556347 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:37:16.574795 - LogLevel.info: Error checking for updates: TimeoutException after 0:00:10.000000: Future not completed
+2025-04-17 23:37:25.579287 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:37:26.562230 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:37:26.895216 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:37:27.354488 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:37:27.679174 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:37:28.510324 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:37:29.168300 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:37:29.177656 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:37:29.182049 - LogLevel.info: Sync with server successful
+2025-04-17 23:37:29.817517 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:37:29.820664 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:37:29.829673 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:37:30.468277 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:37:30.563845 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:37:31.558598 - LogLevel.info: Setting locale to: en
+2025-04-17 23:37:31.939632 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:37:32.061519 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:37:32.307154 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:37:33.311360 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:37:33.367564 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:37:33.367460 from MainAppScreen
+2025-04-17 23:37:33.622598 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:37:37.370459 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:38:32.313595 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:38:39.465032 - LogLevel.info: No updated products to sync
+2025-04-17 23:38:39.471555 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:38:40.680952 - LogLevel.info: BT Output:                         
+xit
+6:33:8E:01:C5:18 RSSI: -71
+le: yes
+                                     
+2025-04-17 23:38:51.036384 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:38:52.014108 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:38:52.360134 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:38:52.851366 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:39:02.862920 - LogLevel.info: Network not available yet (attempt 1/3): SocketException: Connection timed out, host: api.aptinet.com, port: 3002
+2025-04-17 23:39:22.907474 - LogLevel.info: Waiting 2 seconds before retrying...
+2025-04-17 23:39:34.912062 - LogLevel.info: Network not available yet (attempt 2/3): SocketException: Connection timed out, host: api.aptinet.com, port: 3002
+2025-04-17 23:39:45.406756 - LogLevel.info: Network is available, proceeding with server sync
+
+2025-04-17 23:39:46.148850 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:39:46.829871 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:39:46.834563 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:39:46.836594 - LogLevel.info: Sync with server successful
+2025-04-17 23:39:47.487908 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:39:47.490739 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:39:47.501817 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:39:48.140998 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:39:48.345979 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:39:49.639676 - LogLevel.info: Setting locale to: en
+2025-04-17 23:39:49.921273 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:39:50.026994 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:39:50.132471 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:39:50.248822 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:39:51.139606 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:39:51.207374 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:39:51.207262 from MainAppScreen
+2025-04-17 23:39:51.621651 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:39:52.393967 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:39:52.393821 from MainAppScreen
+2025-04-17 23:39:53.192253 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:39:53.192135 from MainAppScreen
+2025-04-17 23:39:55.593112 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:40:50.201910 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:40:53.048147 - LogLevel.info: No updated products to sync
+2025-04-17 23:40:53.053757 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:40:57.871972 - LogLevel.info: No new version available
+valid update info
+2025-04-17 23:40:58.572507 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:43:47.690840 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:43:48.619679 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:43:48.882824 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:43:49.390261 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:43:49.695435 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:43:50.472811 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:43:58.319973 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:43:58.333086 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:43:58.335970 - LogLevel.info: Sync with server successful
+2025-04-17 23:44:00.305724 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:44:00.308659 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:44:00.328819 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:44:00.983056 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:44:01.104696 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:44:02.139632 - LogLevel.info: Setting locale to: en
+2025-04-17 23:44:02.471601 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:44:02.538817 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:44:02.712536 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:44:02.737319 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:44:03.716474 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:44:03.757732 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:03.757632 from MainAppScreen
+2025-04-17 23:44:04.113281 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:44:04.440318 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:44:06.525847 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:06.525761 from MainAppScreen
+2025-04-17 23:44:06.629364 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:06.629216 from MainAppScreen
+2025-04-17 23:44:06.988572 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:06.988400 from MainAppScreen
+2025-04-17 23:44:16.135974 - LogLevel.info: No product found for barcode: 66264940500493
+2025-04-17 23:44:23.641003 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:23.640862 from MainAppScreen
+2025-04-17 23:44:34.161875 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:34.160799 from MainAppScreen
+2025-04-17 23:44:40.401690 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:44:40.401468 from MainAppScreen
+2025-04-17 23:45:02.721798 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:45:03.986413 - LogLevel.info: No updated products to sync
+2025-04-17 23:45:04.014017 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:45:11.270379 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:45:14.026331 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-17 23:45:24.596580 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:45:24.596488 from MainAppScreen
+2025-04-17 23:45:36.996214 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:45:36.996141 from MainAppScreen
+2025-04-17 23:46:02.759432 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:46:11.134223 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-17 23:46:19.452468 - LogLevel.info: No updated products to sync
+2025-04-17 23:46:19.455065 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:46:29.470749 - LogLevel.info: No update available or invalid update info
+n after 0:00:10.000000: Future not completed
+2025-04-17 23:47:02.725353 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:47:08.868977 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:08.868833 from MainAppScreen
+2025-04-17 23:47:11.061220 - LogLevel.info: BT Output:                         
+xit
+1:94:39:7E:AA:7D RSSI: -73
+le: yes
+                                     
+2025-04-17 23:47:12.319951 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:12.319831 from MainAppScreen
+2025-04-17 23:47:13.428029 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:47:14.118637 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-17 23:47:23.445917 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:23.445837 from MainAppScreen
+2025-04-17 23:47:25.406015 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:25.405871 from MainAppScreen
+2025-04-17 23:47:26.057980 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:26.057910 from MainAppScreen
+2025-04-17 23:47:26.782980 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:26.782907 from MainAppScreen
+2025-04-17 23:47:27.347147 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:27.347068 from MainAppScreen
+2025-04-17 23:47:28.172094 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:28.171966 from MainAppScreen
+2025-04-17 23:47:28.762149 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:47:28.761891 from MainAppScreen
+2025-04-17 23:48:54.774610 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-17 23:48:55.750031 - LogLevel.info: Database FFI initialized successfully
+2025-04-17 23:48:56.009413 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-17 23:48:56.434931 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-17 23:48:56.756048 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-17 23:48:57.495768 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-17 23:48:58.187284 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-17 23:48:58.196289 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-17 23:48:58.200418 - LogLevel.info: Sync with server successful
+2025-04-17 23:48:58.835796 - LogLevel.info: Setting locale to: en from server
+2025-04-17 23:48:58.838162 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-17 23:48:58.846827 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-17 23:48:59.465574 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-17 23:48:59.561049 - LogLevel.info: Starting network connectivity monitoring
+2025-04-17 23:49:01.280159 - LogLevel.info: Setting locale to: en
+2025-04-17 23:49:01.553902 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-17 23:49:01.632693 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-17 23:49:01.770778 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-17 23:49:02.779463 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-17 23:49:02.838912 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:49:02.838820 from MainAppScreen
+2025-04-17 23:49:03.146509 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-17 23:49:04.006789 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:49:04.006693 from MainAppScreen
+2025-04-17 23:49:04.078184 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:49:04.077994 from MainAppScreen
+2025-04-17 23:49:04.113561 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-17 23:49:04.471604 - LogLevel.info: Inactivity timer reset at 2025-04-17 23:49:04.471417 from MainAppScreen
+2025-04-17 23:50:01.788495 - LogLevel.info: Starting periodic sync...
+2025-04-17 23:50:04.577413 - LogLevel.info: No updated products to sync
+2025-04-17 23:50:04.611614 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-17 23:50:10.254790 - LogLevel.info: BT Output:                         
+xit
+1:94:39:7E:AA:7D RSSI: -70
+le: yes
+                                     
+2025-04-17 23:50:14.623451 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:17:15.972599 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 00:17:16.945888 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 00:17:17.209163 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 00:17:17.671098 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 00:17:18.144573 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 00:17:19.952801 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 00:17:20.647020 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 00:17:20.653775 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 00:17:20.663143 - LogLevel.info: Sync with server successful
+2025-04-18 00:17:21.334478 - LogLevel.info: Setting locale to: en from server
+2025-04-18 00:17:21.336366 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 00:17:21.341547 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 00:17:21.951098 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 00:17:22.062718 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 00:17:23.195584 - LogLevel.info: Setting locale to: en
+2025-04-18 00:17:23.418398 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 00:17:23.921397 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 00:17:24.149982 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 00:17:25.164644 - LogLevel.info: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+2025-04-18 00:17:25.274227 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:17:25.274132 from MainAppScreen
+2025-04-18 00:17:25.678431 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 00:17:27.883754 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 00:17:27.920439 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 00:18:24.161770 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:18:32.190280 - LogLevel.info: No updated products to sync
+2025-04-18 00:18:32.195551 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:18:32.736048 - LogLevel.info: BT Output:                         
+xit
+4:AC:60:F7:CA:CF RSSI: -72
+le: yes
+                                     
+2025-04-18 00:18:35.309579 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:19:24.158107 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:19:32.449749 - LogLevel.info: No updated products to sync
+2025-04-18 00:19:32.450505 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:19:32.532933 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# 
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:19:33.100196 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:20:24.157529 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:20:24.877556 - LogLevel.info: No updated products to sync
+2025-04-18 00:20:24.878448 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:20:32.538383 - LogLevel.info: BT Output:                         
+xit
+0:16:3B:62:29:EB RSSI: -78
+le: yes
+                                     
+2025-04-18 00:20:34.883688 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:21:24.157944 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:21:32.834712 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:22:24.157518 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:22:32.468005 - LogLevel.info: BT Output:                         
+xit
+2:1B:ED:1E:96:52 RSSI: -74
+le: yes
+                                     
+2025-04-18 00:22:35.169201 - LogLevel.info: No updated products to sync
+2025-04-18 00:22:35.169946 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:22:35.424796 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:22:35.782971 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:22:36.032305 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:23:24.158234 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:23:31.054994 - LogLevel.info: No updated products to sync
+2025-04-18 00:23:31.055525 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:23:31.652915 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:23:32.470691 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:24:09.356647 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:24:09.356574 from MainAppScreen
+2025-04-18 00:24:09.835464 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:24:09.835366 from MainAppScreen
+2025-04-18 00:24:24.184914 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:24:25.543080 - LogLevel.info: No updated products to sync
+2025-04-18 00:24:25.544343 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:24:32.978604 - LogLevel.info: BT Output:                         
+xit
+2:1B:ED:1E:96:52 RSSI: -75
+le: yes
+                                     
+2025-04-18 00:24:35.562280 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:25:24.169373 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:25:31.784206 - LogLevel.info: No updated products to sync
+2025-04-18 00:25:31.791522 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:25:32.421981 - LogLevel.info: No update available or invalid update info
+2025-04-18 00:25:32.578306 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:26:24.173723 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:26:27.294585 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:26:32.730139 - LogLevel.info: BT Output:                         
+paired, attempting connection
+ble: yes
+                                     
+2025-04-18 00:26:37.304107 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:27:24.163176 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:27:32.605738 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:28:24.169235 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:28:32.726052 - LogLevel.info: BT Output:                         
+xit
+0:16:3B:62:29:EB RSSI: -78
+le: yes
+                                     
+2025-04-18 00:28:35.955295 - LogLevel.info: No updated products to sync
+2025-04-18 00:28:35.965891 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:28:45.978659 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:29:19.318851 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 00:29:20.302853 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 00:29:20.591573 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 00:29:21.145613 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 00:29:21.434215 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 00:29:22.248581 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 00:29:22.974750 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 00:29:22.979122 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 00:29:22.980605 - LogLevel.info: Sync with server successful
+2025-04-18 00:29:23.608086 - LogLevel.info: Setting locale to: en from server
+2025-04-18 00:29:23.612723 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 00:29:23.619805 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 00:29:24.273295 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 00:29:24.574054 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 00:29:25.838737 - LogLevel.info: Setting locale to: en
+2025-04-18 00:29:26.205726 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 00:29:26.294652 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 00:29:26.472870 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 00:29:27.476500 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 00:29:27.543296 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:29:27.543185 from MainAppScreen
+2025-04-18 00:29:27.764303 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 00:29:27.871983 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 00:29:31.307318 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:29:31.307229 from MainAppScreen
+2025-04-18 00:29:31.382421 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:29:31.382251 from MainAppScreen
+2025-04-18 00:29:31.413681 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 00:29:31.770351 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:29:31.770204 from MainAppScreen
+2025-04-18 00:30:26.499898 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:30:28.335344 - LogLevel.info: No updated products to sync
+2025-04-18 00:30:28.355785 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:30:35.080451 - LogLevel.info: BT Output:                         
+xit
+2:1B:ED:1E:96:52 RSSI: -72
+le: yes
+                                     
+2025-04-18 00:30:36.506583 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:31:26.491630 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:31:33.223996 - LogLevel.info: No updated products to sync
+2025-04-18 00:31:33.225693 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:31:33.822992 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:31:35.422453 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:32:26.485299 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:32:27.405944 - LogLevel.info: No updated products to sync
+2025-04-18 00:32:27.409488 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:32:34.871751 - LogLevel.info: No update available or invalid update info
+2025-04-18 00:32:36.086855 - LogLevel.info: BT Output:                         
+xit
+2:1B:ED:1E:96:52 RSSI: -75
+le: yes
+                                     
+2025-04-18 00:33:26.477427 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:33:33.754952 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:33:34.370259 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:33:34.851951 - LogLevel.info: BT Output: Waiting to connect to bluetoothd...
+F:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:34:26.477446 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:34:27.157377 - LogLevel.info: No updated products to sync
+2025-04-18 00:34:27.168382 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:34:35.237305 - LogLevel.info: BT Output:                         
+xit
+2:1B:ED:1E:96:52 RSSI: -82
+le: yes
+                                     
+2025-04-18 00:34:37.302625 - LogLevel.info: Error checking for updates: TimeoutException after 0:00:10.000000: Future not completed
+2025-04-18 00:35:26.483740 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:35:32.440782 - LogLevel.info: No updated products to sync
+2025-04-18 00:35:32.444443 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:35:34.955878 - LogLevel.info: BT Output:                         
+C3:E1:D0:93:62:BC
+:FB:99 Pairable: yes
+                                     
+2025-04-18 00:35:42.453595 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:36:26.502466 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:36:27.539807 - LogLevel.info: No updated products to sync
+2025-04-18 00:36:27.555094 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:36:35.137708 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:36:37.556889 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:37:26.483939 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:37:35.071652 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# exit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:37:37.178648 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:37:39.733683 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-18 00:38:26.485327 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:38:35.022268 - LogLevel.info: BT Output:                         
+xit
+2:1B:ED:1E:96:52 RSSI: -66
+le: yes
+                                     
+2025-04-18 00:38:35.721343 - LogLevel.info: No updated products to sync
+2025-04-18 00:38:35.721984 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:38:37.774230 - LogLevel.info: No update available or invalid update info
+2025-04-18 00:39:26.488381 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:39:35.255736 - LogLevel.info: Device C3:E1:D0:93:62:BC is already paired, attempting connection
+ble: yes
+                                     
+2025-04-18 00:39:37.308038 - LogLevel.info: No updated products to sync
+2025-04-18 00:39:37.311213 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:39:47.314317 - LogLevel.info: No update available or invalid update info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:40:26.488319 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:40:32.816772 - LogLevel.info: No updated products to sync
+2025-04-18 00:40:32.819571 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:40:34.369409 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:40:35.088867 - LogLevel.info: BT Output:                         
+xit
+1:FD:31:F7:A8:19 RSSI: -67
+le: yes
+                                     
+2025-04-18 00:41:26.483110 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:41:35.133751 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:41:37.221056 - LogLevel.info: No updated products to sync
+2025-04-18 00:41:37.234792 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:41:38.055343 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-18 00:42:21.485997 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:42:21.485912 from MainAppScreen
+2025-04-18 00:42:22.270968 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:42:22.270852 from MainAppScreen
+2025-04-18 00:42:26.483205 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:42:35.136072 - LogLevel.info: BT Output:                         
+xit
+1:FD:31:F7:A8:19 RSSI: -74
+le: yes
+                                     
+2025-04-18 00:42:38.257349 - LogLevel.info: No updated products to sync
+2025-04-18 00:42:38.263115 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:42:38.902540 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:43:26.482257 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:43:34.351187 - LogLevel.info: No updated products to sync
+2025-04-18 00:43:34.351629 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:43:34.969431 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:43:35.203167 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:44:26.484544 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:44:27.439434 - LogLevel.info: No updated products to sync
+/api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:44:35.170372 - LogLevel.info: BT Output:                         
+xit
+1:FD:31:F7:A8:19 RSSI: -66
+le: yes
+                                     
+2025-04-18 00:44:37.455105 - LogLevel.info: No update available or invalid update info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:45:26.477380 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:45:32.9012025-04-18 00:45:32.904232 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:45:33.533988 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:45:35.320415 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:46:26.488349 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:46:27.360773 - LogLevel.info: No updated products to sync
+2025-04-18 00:46:27.365050 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:46:32.227706 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:46:35.321242 - LogLevel.info: BT Output:                         
+C3:E1:D0:93:62:BC
+19 RSSI: -70
+le: yes
+                                     
+2025-04-18 00:47:26.486925 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:47:33.646515 - LogLevel.info: No updated products to sync
+2025-04-18 00:47:33.651930 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:47:36.121740 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# 
+xit
+0:16:3B:62:29:EB SAMSUNG TV
+e: yes
+                                     
+2025-04-18 00:47:42.735892 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:48:26.483127 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:48:27.502279 - LogLevel.info: No updated products to sync
+2025-04-18 00:48:27.504237 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:48:30.738078 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:48:36.339301 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:49:26.861595 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:49:34.277241 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:49:35.080359 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:49:37.857702 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:50:26.482158 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:50:27.382496 - LogLevel.info: No updated products to sync
+2025-04-18 00:50:27.386641 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:50:34.686510 - LogLevel.info: No update available or invalid update info
+2025-04-18 00:50:35.985734 - LogLevel.info: BT Output:                         
+xit
+1:FD:31:F7:A8:19 RSSI: -74
+le: yes
+                                     
+2025-04-18 00:51:26.483978 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:51:34.116260 - LogLevel.info: No updated products to sync
+2025-04-18 00:51:34.116812 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:51:35.486308 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:51:35.988265 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:52:26.477340 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:52:28.140620 - LogLevel.info: No updated products to sync
+2025-04-18 00:52:28.148469 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:52:33.958807 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:52:36.696953 - LogLevel.info: BT Output:                         
+xit
+1:FD:31:F7:A8:19 RSSI: -73
+le: yes
+                                     
+2025-04-18 00:53:26.477425 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:53:36.112944 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:53:44.273294 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:53:46.133423 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:54:26.681362 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:54:32.225295 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:54:46.479168 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 00:55:04.976813 - LogLevel.info: BT Output: Agent registered
+][0m# connect C3:E1:D0:93:62:BC
+5:04.2025-04-18 00:55:04.977188 - LogLevel.info: BT Output:                         
+B:99 Pairable: yes
+2025-04-18 00:55:26.487384 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:55:27.542950 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:55:28.190327 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:55:36.808205 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:55:46.751164 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:55:46.751082 from MainAppScreen
+2025-04-18 00:56:26.477369 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:56:27.301064 - LogLevel.info: No updated products to sync
+2025-04-18 00:56:27.306950 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:56:28.549322 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:56:36.014036 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:57:26.485108 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:57:28.343177 - LogLevel.info: No updated products to sync
+2025-04-18 00:57:28.350703 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:57:32.701795 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:57:38.318053 - LogLevel.info: BT Output:                         
+                                                                            
+2025-04-18 00:58:26.483446 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:58:27.420774 - LogLevel.info: No updated products to sync
+2025-04-18 00:58:27.430701 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:58:29.290753 - LogLevel.info: No new version available
+valid update info
+2025-04-18 00:58:37.253686 - LogLevel.info: BT Output:                         
+xit
+1:FD:31:F7:A8:19 RSSI: -74
+le: yes
+                                     
+2025-04-18 00:59:24.034706 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:59:24.034637 from MainAppScreen
+2025-04-18 00:59:26.510635 - LogLevel.info: Starting periodic sync...
+2025-04-18 00:59:27.529460 - LogLevel.info: No updated products to sync
+2025-04-18 00:59:27.529862 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 00:59:30.170999 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 00:59:36.836070 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# 
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 00:59:59.279112 - LogLevel.info: Inactivity timer reset at 2025-04-18 00:59:59.279056 from MainAppScreen
+2025-04-18 01:00:26.680095 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:00:28.614527 - LogLevel.info: No updated products to sync
+/api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:00:30.540932 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 01:00:57.517482 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# 
+paired, attempting connection
+                                              
+2025-04-18 01:01:26.589403 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:01:31.199923 - LogLevel.info: No updated products to sync
+2025-04-18 01:01:31.221265 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:01:32.497042 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 01:01:46.433124 - LogLevel.info: BT Output: [0;94m[bluetooth][0m# exit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 01:18:54.464643 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:18:55.434533 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:18:55.684195 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:18:56.072294 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:18:56.540611 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:18:57.758689 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:18:59.175766 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:18:59.184794 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 01:18:59.188215 - LogLevel.info: Sync with server successful
+2025-04-18 01:19:01.882666 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:19:01.885453 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:19:01.893738 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:19:06.762380 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:19:06.865430 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:19:07.996383 - LogLevel.info: Setting locale to: en
+2025-04-18 01:19:08.268664 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 01:19:08.364052 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:19:08.499575 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:19:08.757086 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:19:09.503519 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 01:19:09.578736 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:09.578640 from MainAppScreen
+2025-04-18 01:19:09.885329 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:19:10.185110 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:19:10.735468 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:10.735343 from MainAppScreen
+2025-04-18 01:19:10.814779 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:10.814622 from MainAppScreen
+2025-04-18 01:19:10.906454 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:10.906348 from MainAppScreen
+2025-04-18 01:19:25.999974 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:25.999802 from MainAppScreen
+2025-04-18 01:19:26.052486 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:26.052314 from MainAppScreen
+2025-04-18 01:19:26.105355 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:26.105244 from MainAppScreen
+2025-04-18 01:19:26.145417 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:26.145246 from MainAppScreen
+2025-04-18 01:19:26.197600 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:19:26.197417 from MainAppScreen
+2025-04-18 01:24:09.119693 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:24:10.104062 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:24:10.708864 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:24:11.127996 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:24:11.444245 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:24:12.204515 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:24:12.874179 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:24:12.882371 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 01:24:12.885227 - LogLevel.info: Sync with server successful
+2025-04-18 01:24:13.527474 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:24:13.530905 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:24:13.538419 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:24:14.157885 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:24:14.243476 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:24:15.175546 - LogLevel.info: Setting locale to: en
+2025-04-18 01:24:15.472895 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 01:24:15.557897 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:24:15.717727 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:24:15.736166 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:24:16.720514 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 01:24:16.783316 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:24:16.783215 from MainAppScreen
+2025-04-18 01:24:17.108032 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:24:21.173569 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:24:51.122771 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:24:51.122685 from MainAppScreen
+2025-04-18 01:24:51.525882 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:24:51.525788 from MainAppScreen
+2025-04-18 01:25:15.730694 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:25:24.125746 - LogLevel.info: BT Output:                         
+xit
+5:9A:EA:66:7A:C1 RSSI: -72
+                                             
+2025-04-18 01:25:26.445353 - LogLevel.info: No updated products to sync
+2025-04-18 01:25:26.454985 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:25:27.072100 - LogLevel.info: No update available or invalid update info
+2025-04-18 01:25:53.925851 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:25:53.925700 from MainAppScreen
+2025-04-18 01:26:03.059679 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:26:03.059456 from MainAppScreen
+2025-04-18 01:26:15.728919 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:26:22.093955 - LogLevel.info: No updated products to sync
+2025-04-18 01:26:22.096054 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:26:22.758492 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-18 01:26:24.075121 - LogLevel.info: BT Output: [[0;91mDEL[0m] Device 40:16:3B:62:29:EB SAMSUNG TV
+e: yes
+                                     
+2025-04-18 01:27:15.737946 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:27:21.489030 - LogLevel.info: No updated products to sync
+2025-04-18 01:27:21.537680 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:27:24.286090 - LogLevel.info: BT Output:                         
+xit
+5:9A:EA:66:7A:C1 RSSI: -68
+le: yes
+                                     
+2025-04-18 01:27:27.483401 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 01:28:15.726768 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:33:59.859341 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:34:00.850890 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:34:01.077541 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:34:01.494382 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:34:01.981590 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:34:02.758694 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:34:04.170161 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:34:04.180579 - LogLevel.info: Sync with server successful
+7a791cb2e9a5ee
+2025-04-18 01:34:04.849891 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:34:04.856289 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:34:04.864569 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:34:05.483550 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:34:05.566717 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:34:06.556459 - LogLevel.info: Setting locale to: en
+2025-04-18 01:34:06.786660 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 01:34:06.871439 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:34:06.985168 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:34:07.988404 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 01:34:08.050521 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:34:08.050418 from MainAppScreen
+2025-04-18 01:34:08.330324 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:34:10.107052 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:34:10.106955 from MainAppScreen
+2025-04-18 01:34:10.208831 - LogLevel.info: Network connected and internet available
+ 1
+0.204727 from MainAppScreen
+2025-04-18 01:34:10.599856 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:34:10.599667 from MainAppScreen
+2025-04-18 01:34:12.194356 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:39:37.100525 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:39:38.086403 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:39:38.436072 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:39:39.093756 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:39:39.562592 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:39:41.144182 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:39:41.791676 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:39:41.800019 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 01:39:41.804815 - LogLevel.info: Sync with server successful
+2025-04-18 01:39:42.498677 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:39:42.500507 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:39:42.505020 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:39:43.184459 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:39:43.271717 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:39:44.868991 - LogLevel.info: Setting locale to: en
+2025-04-18 01:39:45.033853 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:39:45.314367 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-04-18 01:39:45.404955 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:39:45.555536 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:39:46.566303 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 01:39:46.623798 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:39:46.623712 from MainAppScreen
+2025-04-18 01:39:46.795541 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:39:46.862593 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:39:47.546991 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:39:48.845758 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:39:48.845649 from MainAppScreen
+2025-04-18 01:39:49.483021 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:39:49.482889 from MainAppScreen
+2025-04-18 01:40:45.639509 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:40:46.450142 - LogLevel.info: No updated products to sync
+2025-04-18 01:40:46.481485 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:46:21.472853 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:46:22.434449 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:46:22.683272 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:46:23.049543 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:46:23.472982 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:46:24.272210 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:46:25.037556 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:46:25.045323 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 01:46:25.047759 - LogLevel.info: Sync with server successful
+2025-04-18 01:46:25.719929 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:46:25.723385 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:46:25.732096 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:46:26.467051 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:46:26.557019 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:46:27.557656 - LogLevel.info: Setting locale to: en
+2025-04-18 01:46:27.801852 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 01:46:27.887305 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:46:28.007682 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:46:28.299909 - LogLevel.info: Resetting offline mode to false
+n attempt 1
+2025-04-18 01:46:28.300140 - LogLevel.info: Network connected and internet available
+2025-04-18 01:46:29.011201 - LogLevel.info: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+2025-04-18 01:46:29.067921 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:46:29.067831 from MainAppScreen
+2025-04-18 01:46:29.374637 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:46:33.489374 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:46:33.851903 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:46:33.851809 from MainAppScreen
+2025-04-18 01:46:34.301443 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:46:34.301260 from MainAppScreen
+2025-04-18 01:47:28.040788 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:47:28.872817 - LogLevel.info: No updated products to sync
+2025-04-18 01:47:28.877760 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:47:36.561430 - LogLevel.info: BT Output:                         
+xit
+B:12:87:E6:4A:0A RSSI: -74
+le: yes
+                                     
+2025-04-18 01:47:38.897738 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 01:48:28.039750 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:48:35.378175 - LogLevel.info: No updated products to sync
+2025-04-18 01:48:35.379339 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:48:35.997831 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 01:48:36.539917 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 01:49:28.061314 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:49:31.482628 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:49:35.115703 - LogLevel.info: No update available or invalid update info
+2025-04-18 01:49:36.546055 - LogLevel.info: BT Output:                         
+xit
+B:12:87:E6:4A:0A RSSI: -70
+le: yes
+                                     
+2025-04-18 01:50:28.045319 - LogLevel.info: Starting periodic sync...
+2025-04-18 01:50:34.434146 - LogLevel.info: No updated products to sync
+2025-04-18 01:50:34.439171 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 01:50:35.228780 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 01:50:36.486755 - LogLevel.info: BT Output: [[0;93mCHG[0m] Controller 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 01:57:47.128323 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:57:48.124191 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:57:48.468909 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:57:48.852245 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:57:49.312453 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:57:49.997472 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:57:50.743006 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:57:50.752861 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 01:57:50.757543 - LogLevel.info: Sync with server successful
+2025-04-18 01:57:51.442042 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:57:51.446576 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:57:51.453064 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:57:57.485998 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:57:57.576925 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:57:58.558469 - LogLevel.info: Setting locale to: en
+2025-04-18 01:57:58.814939 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 01:57:58.900422 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:57:59.018883 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:57:59.419611 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:58:00.022433 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 01:58:00.083908 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:58:00.083817 from MainAppScreen
+2025-04-18 01:58:00.372672 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:58:00.877376 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 01:58:01.757043 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:58:01.756951 from MainAppScreen
+2025-04-18 01:58:01.849725 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:58:01.849626 from MainAppScreen
+2025-04-18 01:58:02.217313 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:58:02.217121 from MainAppScreen
+2025-04-18 01:59:05.726440 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 01:59:06.724920 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 01:59:07.003116 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 01:59:07.431956 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 01:59:07.759531 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 01:59:08.798415 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 01:59:09.473128 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 01:59:09.482927 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 01:59:09.486464 - LogLevel.info: Sync with server successful
+2025-04-18 01:59:10.231793 - LogLevel.info: Setting locale to: en from server
+2025-04-18 01:59:10.233418 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 01:59:10.237927 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 01:59:11.224311 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 01:59:11.307710 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 01:59:12.422162 - LogLevel.info: Setting locale to: en
+2025-04-18 01:59:12.743757 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 01:59:12.799927 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 01:59:12.923989 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 01:59:13.927296 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 01:59:13.988101 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:59:13.988009 from MainAppScreen
+2025-04-18 01:59:14.281572 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 01:59:15.752452 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:59:15.752346 from MainAppScreen
+2025-04-18 01:59:16.029740 - LogLevel.info: Inactivity timer reset at 2025-04-18 01:59:16.029562 from MainAppScreen
+2025-04-18 01:59:18.188309 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 02:00:12.973193 - LogLevel.info: Starting periodic sync...
+2025-04-18 02:00:13.754569 - LogLevel.info: No updated products to sync
+2025-04-18 02:00:13.766004 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 02:00:14.875928 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 02:00:15.858981 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 02:00:16.133399 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 02:00:16.606654 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 02:00:16.903541 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 02:00:17.638139 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 02:00:18.291470 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 02:00:18.300928 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 02:00:18.304890 - LogLevel.info: Sync with server successful
+2025-04-18 02:00:18.947978 - LogLevel.info: Setting locale to: en from server
+2025-04-18 02:00:18.957405 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 02:00:18.964948 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 02:00:19.581474 - LogLevel.info: Cart verification successful
+status: 200
+2025-04-18 02:00:19.720171 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 02:00:20.883189 - LogLevel.info: Setting locale to: en
+2025-04-18 02:00:21.185709 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 02:00:21.309830 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 02:00:21.482953 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 02:00:21.513635 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 02:00:22.486586 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 02:00:22.563992 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:00:22.563738 from MainAppScreen
+2025-04-18 02:00:23.072301 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 02:00:24.973576 - LogLevel.info: Resetting offline mode to false
+n attempt 1
+2025-04-18 02:00:28.499836 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:00:28.499737 from MainAppScreen
+2025-04-18 02:00:29.564234 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:00:29.564142 from MainAppScreen
+2025-04-18 02:00:29.626540 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:00:29.626367 from MainAppScreen
+2025-04-18 02:00:29.983413 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:00:29.983272 from MainAppScreen
+2025-04-18 02:01:21.869349 - LogLevel.info: Starting periodic sync...
+2025-04-18 02:01:23.126453 - LogLevel.info: No updated products to sync
+2025-04-18 02:01:23.214270 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 02:01:30.811641 - LogLevel.info: BT Output:                         
+xit
+1:A1:42:67:A6:03 RSSI: -71
+le: yes
+                                     
+2025-04-18 02:01:33.229217 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-04-18 02:02:21.503804 - LogLevel.info: Starting periodic sync...
+2025-04-18 02:02:27.467884 - LogLevel.info: No updated products to sync
+2025-04-18 02:02:27.469469 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 02:02:28.074774 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 02:02:30.038348 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 02:03:21.505495 - LogLevel.info: Starting periodic sync...
+2025-04-18 02:03:22.316627 - LogLevel.info: No updated products to sync
+2025-04-18 02:03:22.317381 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 02:05:33.971327 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 02:05:34.885078 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 02:05:35.918001 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 02:05:36.295690 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 02:05:36.611899 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 02:05:37.368073 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 02:05:38.042476 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 02:05:38.051445 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 02:05:38.055488 - LogLevel.info: Sync with server successful
+2025-04-18 02:05:38.838959 - LogLevel.info: Setting locale to: en from server
+2025-04-18 02:05:38.841046 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 02:05:38.849989 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 02:05:39.491695 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 02:05:39.577799 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 02:05:40.573305 - LogLevel.info: Setting locale to: en
+2025-04-18 02:05:40.855160 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 02:05:40.917526 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 02:05:41.040544 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 02:05:42.044354 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 02:05:42.102544 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:05:42.102452 from MainAppScreen
+2025-04-18 02:05:42.407173 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 02:05:43.097039 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:05:43.096909 from MainAppScreen
+2025-04-18 02:05:43.193286 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:05:43.193017 from MainAppScreen
+2025-04-18 02:05:43.571143 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:05:43.571024 from MainAppScreen
+2025-04-18 02:05:44.429705 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 02:06:12.425116 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:12.424921 from MainAppScreen
+2025-04-18 02:06:31.861284 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:31.861024 from MainAppScreen
+2025-04-18 02:06:31.920035 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:31.919894 from MainAppScreen
+2025-04-18 02:06:31.949660 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:31.949497 from MainAppScreen
+2025-04-18 02:06:31.980817 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:31.980727 from MainAppScreen
+2025-04-18 02:06:32.015601 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.015474 from MainAppScreen
+2025-04-18 02:06:32.046560 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.046440 from MainAppScreen
+2025-04-18 02:06:32.079666 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.079581 from MainAppScreen
+2025-04-18 02:06:32.114700 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.114600 from MainAppScreen
+2025-04-18 02:06:32.706963 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.706881 from MainAppScreen
+2025-04-18 02:06:32.740437 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.740306 from MainAppScreen
+2025-04-18 02:06:32.784784 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.784606 from MainAppScreen
+2025-04-18 02:06:32.790682 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.790571 from MainAppScreen
+2025-04-18 02:06:32.815391 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.815264 from MainAppScreen
+2025-04-18 02:06:32.855981 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.855811 from MainAppScreen
+2025-04-18 02:06:32.888021 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:32.887912 from MainAppScreen
+2025-04-18 02:06:33.650509 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.650377 from MainAppScreen
+2025-04-18 02:06:33.696044 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.695872 from MainAppScreen
+2025-04-18 02:06:33.733883 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.733732 from MainAppScreen
+2025-04-18 02:06:33.749598 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.749509 from MainAppScreen
+2025-04-18 02:06:33.774375 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.774250 from MainAppScreen
+2025-04-18 02:06:33.803850 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.803591 from MainAppScreen
+2025-04-18 02:06:33.838040 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.837889 from MainAppScreen
+2025-04-18 02:06:33.869051 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:06:33.868907 from MainAppScreen
+2025-04-18 02:06:41.048390 - LogLevel.info: Starting periodic sync...
+2025-04-18 02:06:43.895505 - LogLevel.info: No updated products to sync
+2025-04-18 02:06:43.900372 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 02:06:49.447261 - LogLevel.info: BT Output:                         
+xit
+er 2C:CF:67:AA:FB:99 Pairable: yes
+                                     
+2025-04-18 02:06:51.911885 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-18 02:13:26.450850 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-18 02:13:27.429440 - LogLevel.info: Database FFI initialized successfully
+2025-04-18 02:13:27.683931 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-18 02:13:28.102395 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-18 02:13:28.513119 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-18 02:13:29.281743 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-18 02:13:29.916028 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-18 02:13:29.925214 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-18 02:13:29.929271 - LogLevel.info: Sync with server successful
+2025-04-18 02:13:30.578848 - LogLevel.info: Setting locale to: en from server
+2025-04-18 02:13:30.582478 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-18 02:13:30.596959 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-18 02:13:31.200702 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-18 02:13:31.311209 - LogLevel.info: Starting network connectivity monitoring
+2025-04-18 02:13:32.683438 - LogLevel.info: Setting locale to: en
+2025-04-18 02:13:32.991835 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-18 02:13:33.049206 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-18 02:13:33.180981 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-18 02:13:33.341744 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 02:13:34.187492 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-18 02:13:34.248240 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:13:34.248157 from MainAppScreen
+2025-04-18 02:13:34.562041 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-18 02:13:35.105865 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-18 02:13:35.105706 - LogLevel.info: Resetting offline mode to false
+2025-04-18 02:13:35.222235 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:13:35.222129 from MainAppScreen
+2025-04-18 02:13:35.311757 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:13:35.311587 from MainAppScreen
+2025-04-18 02:13:35.672759 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:13:35.672592 from MainAppScreen
+2025-04-18 02:13:38.765546 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:13:38.765295 from MainAppScreen
+2025-04-18 02:13:47.600705 - LogLevel.info: No product found for barcode: 5055056561803326
+2025-04-18 02:13:56.740547 - LogLevel.info: Inactivity timer reset at 2025-04-18 02:13:56.740376 from MainAppScreen
+2025-04-18 02:14:33.201935 - LogLevel.info: Starting periodic sync...
+2025-04-18 02:14:33.876105 - LogLevel.info: No updated products to sync
+2025-04-18 02:14:33.930212 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-18 02:14:41.920695 - LogLevel.info: BT Output: Waiting to connect to bluetoothd...
+:62:29:EB RSSI: -81
+le: yes
+                                     
+2025-04-18 02:14:43.944645 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
