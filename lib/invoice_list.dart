@@ -1,10 +1,12 @@
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 import 'database_helper.dart';
 
 String cartSerialNumber = "";
@@ -27,7 +29,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   Uint8List? _currentFrame;
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
-  List<Map<String, dynamic>> _products = [];
+  final List<Map<String, dynamic>> _products = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
   int _currentCameraIndex = 0;
@@ -56,11 +58,18 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   PageController? _pageController;
   Timer? _sliderTimer;
   int _currentPage = 0;
-  List<VideoPlayerController?> _videoControllers = [];
+  List<Player?> _videoPlayers = [];
+  List<VideoController?> _videoControllers = [];
 
   @override
   void initState() {
     super.initState();
+    try {
+      MediaKit.ensureInitialized(); // Initialize media_kit
+    } catch (e, stackTrace) {
+      print('Error initializing media_kit: $e');
+      print('Stack trace: $stackTrace');
+    }
 
     _popupAnimationController = AnimationController(
       vsync: this,
@@ -107,135 +116,169 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     });
   }
 
-  Future<void> _loadSliderMedia() async {
-    try {
-      final appDir = Directory.current.path;
-      final directory = Directory('$appDir/drovver/images/specialOffers');
-      if (await directory.exists()) {
-        final files = await directory
-            .list()
-            .where((file) => file is File)
-            .cast<File>()
-            .toList();
-        List<Map<String, dynamic>> media = files
-            .where((file) => ['.jpg', '.png', '.mp4']
-                .contains(file.path.toLowerCase().substring(file.path.lastIndexOf('.'))))
-            .map((file) => {
-                  'path': file.path,
-                  'isVideo': file.path.toLowerCase().endsWith('.mp4'),
-                })
-            .toList();
+ Future<void> _loadSliderMedia() async {
+  try {
+    final appDir = Directory.current.path;
+    final directory = Directory('$appDir/drovver/images/specialOffers');
 
-        print('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}');
+    if (!await directory.exists()) {
+      print('Directory does not exist: ${directory.path}');
+      setState(() {
+        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+      });
+      return;
+    }
 
-        // Ensure exactly 4 items
-        if (media.length < 4) {
-          while (media.length < 4) {
-            if (media.isNotEmpty) {
-              media.add(media[media.length % media.length]);
-            } else {
-              media.add({
-                'path': '',
-                'isVideo': false,
+    final files = await directory
+        .list()
+        .where((file) => file is File)
+        .cast<File>()
+        .toList();
+
+    List<Map<String, dynamic>> media = files
+        .where((file) {
+          final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
+          return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
+        })
+        .map((file) => {
+              'path': file.path,
+              'isVideo': file.path.toLowerCase().endsWith('.mp4'),
+            })
+        .toList();
+
+    print('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}');
+
+    if (media.isEmpty) {
+      media = List.generate(7, (_) => {'path': '', 'isVideo': false});
+    } else if (media.length < 7) {
+      final needed = 7 - media.length;
+      for (int i = 0; i < needed; i++) {
+        media.add(media[i % media.length]);
+      }
+    } else if (media.length > 7) {
+      media = media.sublist(0, 7);
+    }
+
+    for (var player in _videoPlayers) {
+      try {
+        await player?.dispose();
+      } catch (e) {
+        print('Error disposing player: $e');
+      }
+    }
+
+    _videoPlayers = List.generate(7, (_) => null);
+    _videoControllers = List.generate(7, (_) => null);
+
+    for (int i = 0; i < media.length; i++) {
+      if (media[i]['isVideo']) {
+        try {
+          final player = Player();
+          final controller = VideoController(player);
+          final file = File(media[i]['path']);
+          if (!await file.exists()) {
+            print('Video file does not exist: ${media[i]['path']}');
+            media[i] = {'path': '', 'isVideo': false};
+            continue;
+          }
+          await player.open(Media(media[i]['path']));
+          print('Successfully initialized video: ${media[i]['path']}');
+          player.stream.error.listen((error) {
+            print('Error playing video ${media[i]['path']}: $error');
+            if (mounted) {
+              setState(() {
+                media[i] = {'path': '', 'isVideo': false};
+                _videoPlayers[i] = null;
+                _videoControllers[i] = null;
               });
             }
-          }
-        } else if (media.length > 4) {
-          media = media.sublist(0, 4);
-        }
-
-        setState(() {
-          _sliderMedia = media;
-        });
-
-        // Initialize video controllers
-        _videoControllers = List.generate(4, (index) {
-          if (_sliderMedia[index]['isVideo']) {
-            final file = File(_sliderMedia[index]['path']);
-            if (!file.existsSync()) {
-              print('Video file does not exist: ${_sliderMedia[index]['path']}');
-              return null;
+          });
+          player.stream.playing.listen((playing) {
+            if (playing) {
+              print('Video is playing: ${media[i]['path']}');
             }
-            final controller = VideoPlayerController.file(file);
-            controller.initialize().then((_) {
-              print('Video initialized: ${_sliderMedia[index]['path']}');
-              if (mounted) {
-                setState(() {});
-              }
-            }).catchError((error, stackTrace) {
-              print('Error initializing video ${_sliderMedia[index]['path']}: $error');
-              print('Stack trace: $stackTrace');
-            });
-            return controller;
-          }
-          return null;
-        });
-
-        // Initialize PageController
-        _pageController = PageController(initialPage: 0);
-
-        // Start auto-sliding
-        _startSliderTimer();
-      } else {
-        print('Directory /drovver/images/specialOffers does not exist');
-        setState(() {
-          _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
-        });
+          });
+          player.stream.completed.listen((_) {
+            print('Video completed: ${media[i]['path']}');
+          });
+          _videoPlayers[i] = player;
+          _videoControllers[i] = controller;
+        } catch (e, stackTrace) {
+          print('Error initializing video ${media[i]['path']}: $e');
+          print('Stack trace: $stackTrace');
+          media[i] = {'path': '', 'isVideo': false};
+        }
       }
-    } catch (e, stackTrace) {
-      print('Error loading slider media: $e');
-      print('Stack trace: $stackTrace');
+    }
+
+    if (mounted) {
       setState(() {
-        _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
+        _sliderMedia = media;
+      });
+    }
+
+    _pageController ??= PageController(initialPage: 0);
+    _currentPage = 0;
+    _startSliderTimer();
+  } catch (e, stackTrace) {
+    print('Error loading slider media: $e');
+    print('Stack trace: $stackTrace');
+    if (mounted) {
+      setState(() {
+        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+        _videoPlayers = List.generate(7, (_) => null);
+        _videoControllers = List.generate(7, (_) => null);
       });
     }
   }
+}
 
   void _startSliderTimer() {
+    if (!mounted) return;
+
     _sliderTimer?.cancel();
-    // Pause all videos
-    for (var controller in _videoControllers) {
-      if (controller != null && controller.value.isPlaying) {
-        controller.pause();
-        controller.seekTo(Duration.zero);
+
+    // Handle videos with media_kit
+    for (int i = 0; i < _videoPlayers.length; i++) {
+      final player = _videoPlayers[i];
+      if (player != null) {
+        try {
+          if (i == _currentPage && _sliderMedia[i]['isVideo']) {
+            player.play();
+          } else {
+            player.pause();
+          }
+        } catch (e, stackTrace) {
+          print('Error controlling player for video ${_sliderMedia[i]['path']}: $e');
+          print('Stack trace: $stackTrace');
+        }
       }
     }
 
-    // Set a timer to advance the slider after 10 seconds
     _sliderTimer = Timer(const Duration(seconds: 10), () {
-      print('Timer triggered: Advancing slider from page $_currentPage');
+      if (!mounted) return;
       _advanceSlider();
     });
-
-    // Attempt to play video if applicable
-    if (_sliderMedia[_currentPage]['isVideo']) {
-      final controller = _videoControllers[_currentPage];
-      if (controller != null && controller.value.isInitialized) {
-        print('Playing video: ${_sliderMedia[_currentPage]['path']}');
-        controller.play().catchError((error) {
-          print('Error playing video ${_sliderMedia[_currentPage]['path']}: $error');
-        });
-      } else {
-        print('Video not initialized or null: ${_sliderMedia[_currentPage]['path']}');
-      }
-    } else {
-      print('Displaying image: ${_sliderMedia[_currentPage]['path']}');
-    }
   }
 
   void _advanceSlider() {
     if (_isDisposed || !mounted || _pageController == null) return;
-    setState(() {
-      _currentPage = (_currentPage + 1) % 4;
-      print('Advancing to page $_currentPage');
-    });
-    _pageController!.animateToPage(
-      _currentPage,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-    ).then((_) {
-      _startSliderTimer();
-    });
+    try {
+      setState(() {
+        _currentPage = (_currentPage + 1) % 7;
+        print('Advancing to page $_currentPage');
+      });
+      _pageController!.animateToPage(
+        _currentPage,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      ).then((_) {
+        _startSliderTimer();
+      });
+    } catch (e, stackTrace) {
+      print('Error advancing slider: $e');
+      print('Stack trace: $stackTrace');
+    }
   }
 
   Future<void> _initializeInvoice() async {
@@ -593,11 +636,37 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   void _onBarcodeSubmitted(String barcode) async {
     if (_isDisposed || !mounted || barcode.isEmpty) return;
 
+    // Clean the barcode by removing all non-numeric characters
+    String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+
+    // If the cleaned barcode is empty, show an error and return
+    if (cleanedBarcode.isEmpty) {
+      setState(() => _isScanning = false);
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Invalid Barcode'),
+          content: const Text('The scanned barcode contains no valid numeric data.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _focusBarcodeField();
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     _barcodeController.clear();
 
     try {
       setState(() => _isScanning = true);
-      final product = await dbHelper.getProductByBarcode(barcode);
+      final product = await dbHelper.getProductByBarcode(cleanedBarcode);
 
       if (_isDisposed || !mounted) return;
 
@@ -610,7 +679,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
           barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: const Text('Product Not Found'),
-            content: Text('Barcode "$barcode" not in database'),
+            content: Text('Barcode "$cleanedBarcode" not in database'),
             actions: [
               TextButton(
                 onPressed: () {
@@ -989,44 +1058,45 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         ],
       ),
       child: _sliderMedia.isEmpty
-          ? const Center(
-              child: Text(
-                'No media available',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-            )
+          ? const Center(child: Text('No media available'))
           : PageView.builder(
               controller: _pageController,
-              itemCount: 4,
+              itemCount: _sliderMedia.length,
               onPageChanged: (index) {
-                setState(() {
-                  _currentPage = index;
-                });
+                if (!mounted) return;
+                setState(() => _currentPage = index);
                 _startSliderTimer();
               },
               itemBuilder: (context, index) {
                 final media = _sliderMedia[index];
-                if (media['path'].isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'No media available',
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
-                    ),
-                  );
-                }
+
                 if (media['isVideo']) {
+                  final player = _videoPlayers[index];
                   final controller = _videoControllers[index];
-                  if (controller == null || !controller.value.isInitialized) {
-                    return const Center(
-                      child: Text(
-                        'Failed to load video',
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                  if (player == null || controller == null) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.error, color: Colors.red, size: 40),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Video error',
+                            style: TextStyle(color: Colors.grey[600]),
+                          ),
+                        ],
                       ),
                     );
                   }
+
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: VideoPlayer(controller),
+                    child: Video(
+                      controller: controller,
+                      controls: NoVideoControls,
+                      aspectRatio: 1366 / 720, // From ffmpeg output
+                      fit: BoxFit.cover,
+                    ),
                   );
                 } else {
                   return ClipRRect(
@@ -1034,12 +1104,9 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                     child: Image.file(
                       File(media['path']),
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const Center(
-                        child: Text(
-                          'Error loading image',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      ),
+                      errorBuilder: (context, error, stackTrace) {
+                        return Center(child: Icon(Icons.broken_image, size: 40));
+                      },
                     ),
                   );
                 }
@@ -1060,11 +1127,19 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     _popupTimer?.cancel();
     _sliderTimer?.cancel();
     _pageController?.dispose();
-    for (var controller in _videoControllers) {
-      controller?.dispose();
+
+    // Dispose all video players
+    for (var player in _videoPlayers) {
+      try {
+        player?.dispose();
+      } catch (e) {
+        print('Error disposing player: $e');
+      }
     }
+    _videoPlayers.clear();
+    _videoControllers.clear();
+
     _isDisposed = true;
-    _isLayoutComplete = false;
     _barcodeFocusNode.dispose();
     _barcodeController.dispose();
 

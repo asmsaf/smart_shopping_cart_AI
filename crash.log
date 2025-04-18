@@ -1,0 +1,635 @@
+[  +62 ms] Unable to locate an Android SDK.
+[  +19 ms] executing: uname -m
+[   +7 ms] Exit code 0 from: uname -m
+[        ] aarch64
+[ +205 ms] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[   +2 ms] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[  +17 ms] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[  +27 ms] Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!
+[ +396 ms] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[   +1 ms] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[   +1 ms] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[   +1 ms] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[   +3 ms] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[  +11 ms] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[   +1 ms] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[ +227 ms] Skipping pub get: version match.
+[  +82 ms] Found plugin audioplayers at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers-6.4.0/
+[  +15 ms] Found plugin audioplayers_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_android-5.2.0/
+[  +11 ms] Found plugin audioplayers_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_darwin-6.2.0/
+[  +13 ms] Found plugin audioplayers_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_linux-4.2.0/
+[  +16 ms] Found plugin audioplayers_web at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_web-5.1.0/
+[  +13 ms] Found plugin audioplayers_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_windows-4.2.0/
+[  +60 ms] Found plugin connectivity_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/connectivity_plus-6.1.3/
+[  +60 ms] Found plugin device_info_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/device_info_plus-11.3.3/
+[  +39 ms] Found plugin flutter_blue_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.35.3/
+[  +11 ms] Found plugin flutter_blue_plus_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_android-3.0.0/
+[   +7 ms] Found plugin flutter_blue_plus_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_darwin-3.0.0/
+[  +10 ms] Found plugin flutter_blue_plus_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_linux-3.0.0/
+[  +20 ms] Found plugin flutter_blue_plus_web at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_web-3.0.0/
+[ +137 ms] Found plugin media_kit_video at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/media_kit_video-1.3.0/
+[  +18 ms] Found plugin package_info_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/package_info_plus-8.3.0/
+[  +21 ms] Found plugin path_provider at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider-2.1.5/
+[   +4 ms] Found plugin path_provider_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_android-2.2.16/
+[   +6 ms] Found plugin path_provider_foundation at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.4.1/
+[   +7 ms] Found plugin path_provider_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_linux-2.2.1/
+[   +8 ms] Found plugin path_provider_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_windows-2.3.0/
+[  +46 ms] Found plugin screen_brightness_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_brightness_android-2.1.1/
+[  +12 ms] Found plugin screen_retriever at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever-0.2.0/
+[   +8 ms] Found plugin screen_retriever_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_linux-0.2.0/
+[   +7 ms] Found plugin screen_retriever_macos at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_macos-0.2.0/
+[   +8 ms] Found plugin screen_retriever_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_windows-0.2.0/
+[  +16 ms] Found plugin sqflite at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite-2.4.2/
+[   +6 ms] Found plugin sqflite_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite_android-2.4.1/
+[  +16 ms] Found plugin sqflite_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite_darwin-2.4.2/
+[  +58 ms] Found plugin virtual_keyboard_custom_layout_onex at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/virtual_keyboard_custom_layout_onex-2.0.2/
+[  +14 ms] Found plugin volume_controller at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/volume_controller-3.3.3/
+[   +9 ms] Found plugin wakelock_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/wakelock_plus-1.3.1/
+[  +21 ms] Found plugin window_manager at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.4.3/
+[ +134 ms] Found plugin audioplayers at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers-6.4.0/
+[   +5 ms] Found plugin audioplayers_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_android-5.2.0/
+[   +4 ms] Found plugin audioplayers_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_darwin-6.2.0/
+[   +3 ms] Found plugin audioplayers_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_linux-4.2.0/
+[   +7 ms] Found plugin audioplayers_web at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_web-5.1.0/
+[   +4 ms] Found plugin audioplayers_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_windows-4.2.0/
+[  +34 ms] Found plugin connectivity_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/connectivity_plus-6.1.3/
+[  +29 ms] Found plugin device_info_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/device_info_plus-11.3.3/
+[  +23 ms] Found plugin flutter_blue_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.35.3/
+[  +12 ms] Found plugin flutter_blue_plus_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_android-3.0.0/
+[   +5 ms] Found plugin flutter_blue_plus_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_darwin-3.0.0/
+[   +7 ms] Found plugin flutter_blue_plus_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_linux-3.0.0/
+[   +9 ms] Found plugin flutter_blue_plus_web at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_web-3.0.0/
+[  +67 ms] Found plugin media_kit_video at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/media_kit_video-1.3.0/
+[  +19 ms] Found plugin package_info_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/package_info_plus-8.3.0/
+[  +12 ms] Found plugin path_provider at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider-2.1.5/
+[   +5 ms] Found plugin path_provider_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_android-2.2.16/
+[  +21 ms] Found plugin path_provider_foundation at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.4.1/
+[   +7 ms] Found plugin path_provider_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_linux-2.2.1/
+[  +16 ms] Found plugin path_provider_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_windows-2.3.0/
+[  +39 ms] Found plugin screen_brightness_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_brightness_android-2.1.1/
+[   +7 ms] Found plugin screen_retriever at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever-0.2.0/
+[   +9 ms] Found plugin screen_retriever_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_linux-0.2.0/
+[   +3 ms] Found plugin screen_retriever_macos at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_macos-0.2.0/
+[  +19 ms] Found plugin screen_retriever_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_windows-0.2.0/
+[  +11 ms] Found plugin sqflite at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite-2.4.2/
+[   +8 ms] Found plugin sqflite_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite_android-2.4.1/
+[  +16 ms] Found plugin sqflite_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite_darwin-2.4.2/
+[  +84 ms] Found plugin virtual_keyboard_custom_layout_onex at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/virtual_keyboard_custom_layout_onex-2.0.2/
+[  +14 ms] Found plugin volume_controller at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/volume_controller-3.3.3/
+[   +8 ms] Found plugin wakelock_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/wakelock_plus-1.3.1/
+[  +25 ms] Found plugin window_manager at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.4.3/
+[ +574 ms] Initializing file store
+[  +28 ms] Skipping target: gen_localizations
+[   +9 ms] gen_dart_plugin_registrant: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: /home/asmsaf/smart_shopping_cart/.dart_tool/package_config_subset,/home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/dart_plugin_registrant.dart}
+[  +39 ms] Found plugin audioplayers at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers-6.4.0/
+[   +4 ms] Found plugin audioplayers_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_android-5.2.0/
+[   +5 ms] Found plugin audioplayers_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_darwin-6.2.0/
+[   +4 ms] Found plugin audioplayers_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_linux-4.2.0/
+[   +8 ms] Found plugin audioplayers_web at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_web-5.1.0/
+[   +6 ms] Found plugin audioplayers_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/audioplayers_windows-4.2.0/
+[  +33 ms] Found plugin connectivity_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/connectivity_plus-6.1.3/
+[  +41 ms] Found plugin device_info_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/device_info_plus-11.3.3/
+[  +41 ms] Found plugin flutter_blue_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus-1.35.3/
+[  +10 ms] Found plugin flutter_blue_plus_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_android-3.0.0/
+[  +10 ms] Found plugin flutter_blue_plus_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_darwin-3.0.0/
+[  +11 ms] Found plugin flutter_blue_plus_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_linux-3.0.0/
+[  +10 ms] Found plugin flutter_blue_plus_web at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/flutter_blue_plus_web-3.0.0/
+[  +44 ms] Found plugin media_kit_video at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/media_kit_video-1.3.0/
+[   +9 ms] Found plugin package_info_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/package_info_plus-8.3.0/
+[   +8 ms] Found plugin path_provider at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider-2.1.5/
+[   +3 ms] Found plugin path_provider_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_android-2.2.16/
+[   +2 ms] Found plugin path_provider_foundation at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_foundation-2.4.1/
+[   +4 ms] Found plugin path_provider_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_linux-2.2.1/
+[   +5 ms] Found plugin path_provider_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/path_provider_windows-2.3.0/
+[  +20 ms] Found plugin screen_brightness_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_brightness_android-2.1.1/
+[   +4 ms] Found plugin screen_retriever at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever-0.2.0/
+[   +2 ms] Found plugin screen_retriever_linux at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_linux-0.2.0/
+[   +2 ms] Found plugin screen_retriever_macos at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_macos-0.2.0/
+[   +5 ms] Found plugin screen_retriever_windows at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/screen_retriever_windows-0.2.0/
+[   +8 ms] Found plugin sqflite at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite-2.4.2/
+[   +3 ms] Found plugin sqflite_android at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite_android-2.4.1/
+[  +16 ms] Found plugin sqflite_darwin at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/sqflite_darwin-2.4.2/
+[  +29 ms] Found plugin virtual_keyboard_custom_layout_onex at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/virtual_keyboard_custom_layout_onex-2.0.2/
+[   +7 ms] Found plugin volume_controller at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/volume_controller-3.3.3/
+[   +5 ms] Found plugin wakelock_plus at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/wakelock_plus-1.3.1/
+[  +20 ms] Found plugin window_manager at /home/asmsaf/.pub-cache/hosted/pub.flutter-io.cn/window_manager-0.4.3/
+[  +52 ms] gen_dart_plugin_registrant: Complete
+[   +4 ms] Skipping target: _composite
+[   +5 ms] complete
+[  +13 ms] Launching lib/main.dart on Linux in debug mode...
+[  +11 ms] /home/asmsaf/flutter/bin/cache/dart-sdk/bin/dartaotruntime /home/asmsaf/flutter/bin/cache/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root /home/asmsaf/flutter/bin/cache/artifacts/engine/common/flutter_patched_sdk/ --incremental --target=flutter --experimental-emit-debug-metadata --output-dill /tmp/flutter_tools.GXBCDC/flutter_tool.AZZZJU/app.dill --packages /home/asmsaf/smart_shopping_cart/.dart_tool/package_config.json -Ddart.vm.profile=false -Ddart.vm.product=false --enable-asserts --track-widget-creation --filesystem-scheme org-dartlang-root --initialize-from-dill build/cache.dill.track.dill --source file:///home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/dart_plugin_registrant.dart --source package:flutter/src/dart_plugin_registrant.dart -Dflutter.dart_plugin_registrant=file:///home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/dart_plugin_registrant.dart --verbosity=error --enable-experiment=alternative-invalidation-strategy
+[  +65 ms] Building Linux application...
+[  +20 ms] <- compile package:smart_shopping_cart/main.dart
+[   +6 ms] executing: [build/linux/arm64/debug/] cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -DFLUTTER_TARGET_PLATFORM=linux-arm64 /home/asmsaf/smart_shopping_cart/linux
+[+1306 ms] media_kit: WARNING: package:media_kit_libs_*** not found.
+[   +7 ms] -- Configuring done
+[ +159 ms] -- Generating done
+[  +51 ms] -- Build files have been written to: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug
+[ +119 ms] executing: ninja -C build/linux/arm64/debug install
+[  +80 ms] ninja: Entering directory `build/linux/arm64/debug'
+[+41470 ms] [1/14] Generating /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/libflutter_linux_gtk.so, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_basic_message_channel.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_binary_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_binary_messenger.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_dart_project.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_engine.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_json_message_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_json_method_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_message_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_method_call.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_method_channel.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_method_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_method_response.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_plugin_registrar.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_plugin_registry.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_standard_message_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_standard_method_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_string_codec.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_value.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/fl_view.h, /home/asmsaf/smart_shopping_cart/linux/flutter/ephemeral/flutter_linux/flutter_linux.h, _phony_
+[   +1 ms] [  +64 ms] Unable to locate an Android SDK.
+[        ] [  +25 ms] executing: uname -m
+[   +1 ms] [   +4 ms] Exit code 0 from: uname -m
+[        ] [        ] aarch64
+[   +1 ms] [  +93 ms] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[   +1 ms] [        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[   +1 ms] [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] [   +6 ms] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[        ] [  +17 ms] Flutter assets will be downloaded from https://storage.flutter-io.cn. Make sure you trust this source!
+[        ] [ +319 ms] Artifact Instance of 'MaterialFonts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'GradleWrapper' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] [   +1 ms] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] [   +2 ms] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[   +1 ms] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[   +2 ms] [        ] Artifact Instance of 'FontSubsetArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'PubDependencies' is not required, skipping update.
+[        ] [ +181 ms] Initializing file store
+[   +2 ms] [  +46 ms] Done initializing file store
+[        ] [ +267 ms] Skipping target: gen_localizations
+[        ] [  +50 ms] Skipping target: gen_dart_plugin_registrant
+[        ] [+2423 ms] Skipping target: unpack_linux
+[        ] [+4718 ms] kernel_snapshot_program: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: /home/asmsaf/smart_shopping_cart/lib/invoice_list.dart}
+[   +4 ms] [  +69 ms] /home/asmsaf/flutter/bin/cache/dart-sdk/bin/dartaotruntime /home/asmsaf/flutter/bin/cache/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root /home/asmsaf/flutter/bin/cache/artifacts/engine/common/flutter_patched_sdk/ --target=flutter --no-print-incremental-dependencies -Ddart.vm.profile=false -Ddart.vm.product=false --enable-asserts --track-widget-creation --no-link-platform --packages /home/asmsaf/smart_shopping_cart/.dart_tool/package_config.json --output-dill /home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/b920e37d968d1c614de6fb7df37d20c9/app.dill --depfile /home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/b920e37d968d1c614de6fb7df37d20c9/kernel_snapshot_program.d --incremental --initialize-from-dill /home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/b920e37d968d1c614de6fb7df37d20c9/app.dill --source file:///home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/dart_plugin_registrant.dart --source package:flutter/src/dart_plugin_registrant.dart -Dflutter.dart_plugin_registrant=file:///home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/dart_plugin_registrant.dart --verbosity=error package:smart_shopping_cart/main.dart
+[   +1 ms] [+19818 ms] kernel_snapshot_program: Complete
+[        ] [+1767 ms] Skipping target: dart_build
+[        ] [   +4 ms] Skipping target: install_code_assets
+[   +1 ms] [+3065 ms] debug_bundle_linux-arm64_assets: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: /home/asmsaf/smart_shopping_cart/.dart_tool/flutter_build/b920e37d968d1c614de6fb7df37d20c9/app.dill}
+[   +3 ms] [+3040 ms] shaderc command: [/home/asmsaf/flutter/bin/cache/artifacts/engine/linux-arm64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=/home/asmsaf/smart_shopping_cart/build/flutter_assets/shaders/ink_sparkle.frag, --spirv=/home/asmsaf/smart_shopping_cart/build/flutter_assets/shaders/ink_sparkle.frag.spirv, --input=/home/asmsaf/flutter/packages/flutter/lib/src/material/shaders/ink_sparkle.frag, --input-type=frag, --include=/home/asmsaf/flutter/packages/flutter/lib/src/material/shaders, --include=/home/asmsaf/flutter/bin/cache/artifacts/engine/linux-arm64/shader_lib]
+[        ] [+1699 ms] debug_bundle_linux-arm64_assets: Complete
+[        ] [ +802 ms] Persisting file store
+[        ] [  +36 ms] Done persisting file store
+[        ] [  +53 ms] build succeeded.
+[        ] [  +32 ms] "flutter assemble" took 38,463ms.
+[        ] [ +217 ms] Running 1 shutdown hook
+[        ] [  +12 ms] Shutdown hooks complete
+[        ] [ +258 ms] exiting with code 0
+[+3571 ms] [2/5] Building CXX object runner/CMakeFiles/smart_shopping_cart.dir/__/flutter/generated_plugin_registrant.cc.o
+[  +28 ms] [3/5] Building CXX object runner/CMakeFiles/smart_shopping_cart.dir/my_application.cc.o
+[ +564 ms] [4/5] Linking CXX executable intermediates_do_not_run/smart_shopping_cart
+[        ] [4/5] Install the project...
+[ +157 ms] -- Install configuration: "Debug"
+[  +26 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/smart_shopping_cart
+[        ] -- Set runtime path of "/home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/smart_shopping_cart" to "$ORIGIN/lib"
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/icudtl.dat
+[  +14 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/lib/libflutter_linux_gtk.so
+[ +766 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/lib/libaudioplayers_linux_plugin.so
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/lib/libmedia_kit_video_plugin.so
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/lib/libscreen_retriever_linux_plugin.so
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/lib/libwindow_manager_plugin.so
+[        ] -- Up-to-date: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/lib
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/NativeAssetsManifest.json
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/AssetManifest.json
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/AssetManifest.bin
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/cupertino_icons
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/cupertino_icons/assets
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/wakelock_plus
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/wakelock_plus/assets
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/wakelock_plus/assets/no_sleep.js
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ec.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/nr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/la.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/aq.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gd.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/fk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ae.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/th.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/zm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/es.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/me.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bh.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ck.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ma.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bd.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ye.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bl.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/om.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/vn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/un.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/jo.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ve.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/je.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/et.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/fi.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ug.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/hk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gy.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/nf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/do.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sb.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/de.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ga.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bt.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gq.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/vg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/yt.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/vi.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/eg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/jp.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mx.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/az.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kn.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/as.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/fr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tt.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gl.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/um.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/es-ga.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ke.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/st.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ms.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ni.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/md.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mq.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gb.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/km.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sy.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bw.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/am.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ne.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ht.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/wf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pt.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gp.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/zw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cv.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/se.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/is.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/br.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/eh.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gb-wls.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/xx.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/no.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ac.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/to.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/al.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/np.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/dg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cp.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/td.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/so.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cl.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gu.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lt.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ch.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/py.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/dj.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tl.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gh.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/dk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/za.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ru.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ic.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/io.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/us.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ls.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/fo.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ml.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gb-sct.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bb.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bj.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ki.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/il.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/hr.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kh.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bm.si
+[   +3 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/co.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/au.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/vu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ta.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sl.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/re.si
+[   +5 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mt.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/eu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/er.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sx.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mo.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cx.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/by.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/hm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sh.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ng.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/at.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/es-ct.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pn.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/nz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gs.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ba.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/fj.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/hn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/si.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/nu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ci.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ad.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sj.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gt.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kg.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sd.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ea.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mv.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ax.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/jm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ph.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/nc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ss.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/dm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/nl.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cd.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bi.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cefta.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/id.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pl.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ir.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ly.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/vc.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kr.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cy.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/dz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/xk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ar.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ie.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/aw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mh.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tv.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gb-nir.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/li.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mp.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/im.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/qa.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/it.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ca.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lb.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/na.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/cr.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ai.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gi.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/iq.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/af.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bf.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ky.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/hu.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ag.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kp.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ps.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/uz.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lk.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/lv.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bo.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/be.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sv.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ws.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ao.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/fm.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gb-eng.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/uy.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/kz.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/rw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ro.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bn.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/rs.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pa.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ee.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ge.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/gw.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/my.si
+[   +2 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/sa.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/tj.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bs.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bv.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/ua.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/bq.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/va.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/pe.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/mm.si
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/country_flags/res/si/in.si
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/media_kit
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/media_kit/assets
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/media_kit/assets/web
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/packages/media_kit/assets/web/hls1.4.10.js
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/langs
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/langs/es.json
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/langs/en.json
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/langs/de.json
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/shaders
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/shaders/ink_sparkle.frag
+[   +1 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/version.json
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/kernel_blob.bin
+[  +15 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/fonts
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/fonts/MaterialIcons-Regular.otf
+[   +3 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/NOTICES.Z
+[   +3 ms] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/images
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/images/logo.png
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/images/SplashBackground.png
+[        ] -- Installing: /home/asmsaf/smart_shopping_cart/build/linux/arm64/debug/bundle/data/flutter_assets/FontManifest.json
+[  +89 ms] Building Linux application... (completed in 48.7s)
+[  +66 ms] ✓ Built build/linux/arm64/debug/bundle/smart_shopping_cart
+[+1475 ms] media_kit: WARNING: package:media_kit_libs_*** not found.
+[  +74 ms] VM Service URL on device: http://127.0.0.1:38425/e82HjzeHD8Y=/
+[  +14 ms] Caching compiled dill
+[+2009 ms] Connecting to service protocol: http://127.0.0.1:38425/e82HjzeHD8Y=/
+[ +613 ms] Launching a Dart Developer Service (DDS) instance at http://127.0.0.1:0, connecting to VM service at http://127.0.0.1:38425/e82HjzeHD8Y=/.
+[+1175 ms] flutter: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+[ +134 ms] Successfully connected to service protocol: http://127.0.0.1:38425/e82HjzeHD8Y=/
+[  +16 ms] DevFS: Creating new filesystem on the device (null)
+[  +77 ms] DevFS: Created new filesystem on the device (file:///tmp/smart_shopping_cartEVKKSW/smart_shopping_cart/)
+[  +10 ms] Updating assets
+[ +638 ms] Syncing files to device Linux...
+[   +4 ms] Compiling dart to kernel with 0 updated files
+[        ] Processing bundle.
+[   +2 ms] <- recompile package:smart_shopping_cart/main.dart 1ba90e86-99c0-47e5-9540-6ce714e46943
+[        ] <- 1ba90e86-99c0-47e5-9540-6ce714e46943
+[  +16 ms] Bundle processing done.
+[ +218 ms] Updating files.
+[        ] Pending asset builds completed. Writing dirty entries.
+[        ] DevFS: Sync finished
+[   +9 ms] Syncing files to device Linux... (completed in 244ms)
+[   +1 ms] Synced 0.0MB.
+[   +2 ms] <- accept
+[   +4 ms] Connected to _flutterView/0x55562a986eb0.
+[  +86 ms] Flutter run key commands.
+[   +2 ms] r Hot reload. 🔥🔥🔥
+[   +1 ms] R Hot restart.
+[        ] h List all available interactive commands.
+[        ] d Detach (terminate "flutter run" but leave application running).
+[        ] c Clear the screen
+[        ] q Quit (terminate the application on the device).
+[   +1 ms] A Dart VM Service on Linux is available at: http://127.0.0.1:36821/5k8iVMER4CE=/
+[+1734 ms] The Flutter DevTools debugger and profiler on Linux is available at: http://127.0.0.1:9101?uri=http://127.0.0.1:36821/5k8iVMER4CE=/
+[        ] flutter: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+[  +36 ms] flutter: Starting continuous cart tracking
+[        ] flutter: Database FFI initialized successfully
+[        ] flutter: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+[        ] flutter: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+[ +142 ms] flutter: Local cart info initialized: {code: 3, cartCode: fa7a791cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+[   +2 ms] flutter: Checking network connectivity to api.aptinet.com:3002
+[   +6 ms] flutter: Local cart info initialized: {code: 3, cartCode: fa7a791cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+[        ] flutter: Checking network connectivity to api.aptinet.com:3002
+[ +828 ms] flutter: Network connection established on attempt 1
+[        ] flutter: Resetting offline mode to false
+[  +32 ms] flutter: Network connection established on attempt 1
+[        ] flutter: Network is available, proceeding with server sync
+[        ] flutter: Resetting offline mode to false
+[+1590 ms] flutter: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+[        ]   Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+[        ]   Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+[ +652 ms] flutter: Store-cart relation already exists: fa7a791cb2e9a5ee -> 1
+[   +1 ms] flutter: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2,languageCode=0,loyaltyCode=0
+[   +3 ms] flutter: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+[   +1 ms] flutter: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+[   +2 ms] flutter: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+[        ] flutter: Sync with server successful
+[+1219 ms] flutter: Retrieved storeCode from server: 11
+[        ] flutter: Logo already exists at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+[   +3 ms] flutter: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+[   +1 ms] flutter: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+[   +3 ms] flutter: Setting locale to: en from server
+[   +1 ms] flutter: Retrieved storeCode from server: 11
+[   +2 ms] flutter: Logo already exists at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+[   +1 ms] flutter: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+[        ] flutter: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+[ +586 ms] flutter: Server verification response status: 200
+[        ] flutter: Database initialized: true
+[ +494 ms] flutter: Server verification response status: 200
+[        ] flutter: Cart verification successful
+[        ] flutter: Database initialized: true
+[ +627 ms] flutter: Starting network connectivity monitoring
+[  +33 ms] flutter: Setting locale to: en
+[ +222 ms] flutter: Checking network connectivity to api.aptinet.com:3002
+[  +43 ms] flutter: Connectivity changed: ConnectivityResult.wifi
+[   +1 ms] flutter: Checking network connectivity to api.aptinet.com:3002
+[        ] flutter: Connectivity changed: ConnectivityResult.wifi
+[  +59 ms] flutter: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+[   +3 ms] flutter: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+[ +118 ms] flutter: Local database already has data. Skipping initial sync.
+[   +2 ms] flutter: Local database already has data. Skipping initial sync.
+[ +577 ms] flutter: Network connection established on attempt 1
+[   +1 ms] flutter: Resetting offline mode to false
+[   +1 ms] flutter: Network connection established on attempt 1
+[        ] flutter: Resetting offline mode to false
+[        ] flutter: Network connected and internet available
+[ +433 ms] flutter: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+[        ] flutter: Navigating to MainAppScreen
+[ +283 ms] flutter: Battery capacity file not found.
+[   +4 ms] flutter: Inactivity timer reset at 2025-04-18 13:36:41.349130 from MainAppScreen
+[   +1 ms] flutter: Starting network connectivity monitoring
+[  +82 ms] flutter: Server already running
+[   +4 ms] flutter: Checking network connectivity to api.aptinet.com:3002
+[   +4 ms] flutter: Connectivity changed: ConnectivityResult.wifi
+[   +1 ms] flutter: Checking network connectivity to api.aptinet.com:3002
+[ +970 ms] flutter: Inactivity timer reset at 2025-04-18 13:36:42.613503 from MainAppScreen
+[  +52 ms] flutter: Inactivity timer reset at 2025-04-18 13:36:42.683365 from MainAppScreen
+[+1285 ms] flutter: UDP socket bound to 0.0.0.0:8080
+[ +467 ms] flutter: No existing libcamera-vid processes found
+[   +9 ms] flutter: Network connection established on attempt 1
+[        ] flutter: Resetting offline mode to false
+[   +5 ms] flutter: Inactivity timer reset at 2025-04-18 13:36:43.714307 from MainAppScreen
+[        ] flutter: Inactivity timer reset at 2025-04-18 13:36:43.991937 from MainAppScreen
+[  +27 ms] flutter: Started libcamera-vid with camera 0
+[   +2 ms] flutter: Setting up timer with cameraSwitchTime: 8 seconds
+[ +150 ms] flutter: Updated cameraSwitchTime from DB: 15
+[        ] flutter: Setting up timer with cameraSwitchTime: 15 seconds
+[   +8 ms] flutter: Found 4 media files: [/home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/cover_image_1663804495.png.760x400_q85_crop_upscale-2020960994.png, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/coke-sale-target1-2209827508.jpg, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/104349-666197708_tiny.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/122508-725502916_tiny.mp4]
+[        ] flutter: Network connection established on attempt 1
+[        ] flutter: Resetting offline mode to false
+[        ] flutter: Network connected and internet available
+[  +44 ms] Non-C locale detected. This is not supported.
+[        ] Call 'setlocale(LC_NUMERIC, "C");' in your code.
+[ +100 ms] Service protocol connection closed.
+[   +1 ms] Lost connection to device.
+[   +5 ms] DevFS: Deleting filesystem on the device (file:///tmp/smart_shopping_cartEVKKSW/smart_shopping_cart/)
+[   +8 ms] DevFS: Deleted filesystem on the device (file:///tmp/smart_shopping_cartEVKKSW/smart_shopping_cart/)
+[  +25 ms] "flutter run" took 71,846ms.
+[ +376 ms] Running 3 shutdown hooks
+[  +53 ms] Shutdown hooks complete
+[ +263 ms] exiting with code 0
