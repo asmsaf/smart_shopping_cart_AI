@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'dart:math';
@@ -13,7 +14,7 @@ class BluetoothService {
   late Map<String, Offset> beaconPositions; // Will be loaded from external JSON
   bool _isConnecting = false;
   List<String> _connectedDevices = [];
-  final StreamController<List<String>> _connectedDevicesController = StreamController<List<String>>.broadcast();
+  StreamController<List<String>> _connectedDevicesController = StreamController<List<String>>.broadcast();
 
   // Stream to listen for connected devices
   Stream<List<String>> get connectedDevices => _connectedDevicesController.stream;

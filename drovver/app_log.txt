@@ -13478,3 +13478,1668 @@ s: initialSync=true, dbInit=true, license=true
 xit
 er 2C:CF:67:AA:FB:99 Pairable: yes
                                      
+2025-04-21 15:01:34.697377 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 15:01:35.674289 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 15:01:35.748977 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 15:01:35.941148 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 15:01:36.358914 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 15:01:36.795513 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 15:01:37.508260 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 15:01:39.127096 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 15:01:39.133115 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:39.134167 - LogLevel.info: Sync with server successful
+2025-04-21 15:01:39.883983 - LogLevel.info: Setting locale to: en from server
+2025-04-21 15:01:39.894080 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 15:01:40.607110 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 15:01:40.672015 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 15:01:41.464708 - LogLevel.info: Setting locale to: en
+2025-04-21 15:01:41.749875 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-21 15:01:41.914136 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 15:01:42.045873 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 15:01:42.116333 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 15:01:43.049683 - LogLevel.info: Navigating to MapScreen
+iness: initialSync=true, dbInit=true, license=true
+2025-04-21 15:01:43.559701 - LogLevel.error: Error loading offer products: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, no such column: y, SQL logic error (code 1)
+  Causing statement (at position 49): SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL}) DatabaseException(SqliteException(1): while preparing statement, no such column: y, SQL logic error (code 1)
+  Causing statement (at position 49): SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL) sql 'SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 15:01:44.072774 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:45.071865 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:46.071866 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:47.071885 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:48.071834 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:49.071864 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:50.071874 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:51.071835 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:52.071834 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:53.071904 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:54.071880 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:55.071846 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:56.071880 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:57.072102 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:58.071886 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:01:59.072128 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:00.072094 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:00.945134 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 15:02:01.073452 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:02.071877 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:03.072097 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:04.071879 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:05.071918 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:06.071867 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:07.072037 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:08.072022 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:09.072073 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:10.072071 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:11.071892 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:12.072040 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:13.072041 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:14.071895 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:15.072041 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:16.071978 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:17.072344 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:18.072062 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:19.071885 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:20.072024 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:21.072025 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:22.071863 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:23.071887 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:24.072472 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:25.072059 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:26.072063 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:27.071897 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:28.071864 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:29.071882 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:30.072060 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:31.071871 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:32.071915 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:33.072043 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:34.072039 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:35.071991 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:36.071871 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:37.072071 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:38.071907 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:39.071822 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:40.071817 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:41.071899 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:42.059128 - LogLevel.info: Starting periodic sync...
+2025-04-21 15:02:42.072276 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:42.748238 - LogLevel.info: No updated products to sync
+2025-04-21 15:02:42.760210 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 15:02:43.071846 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:43.357514 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 15:02:44.072983 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:45.073457 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:46.076710 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:47.072054 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:48.071889 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:49.071900 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:50.072041 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:51.072069 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:52.072078 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:53.072111 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:54.071877 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:55.071856 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:56.071876 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:57.072546 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:58.075093 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:02:59.072015 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:00.071873 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:01.071859 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:02.072047 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:03.071862 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:04.073723 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:05.072038 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:06.071884 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:07.071992 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:08.071860 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:09.072202 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:10.072294 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:11.072098 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:12.086125 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:13.072029 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:14.072108 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:15.071867 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:16.075786 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:17.072022 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:18.072791 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:19.072306 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:20.072018 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:21.072045 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:22.072030 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:23.072039 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:24.072085 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:25.071970 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:26.072063 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:27.071988 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:28.072024 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:29.071843 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:30.071862 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:31.072 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:32.071887 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:33.071977 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:34.071866 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:35.071866 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:36.071865 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:37.072022 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:38.072039 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:39.072295 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:40.072857 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:41.072086 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:42.057008 - LogLevel.info: Starting periodic sync...
+2025-04-21 15:03:42.072028 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:42.673706 - LogLevel.info: No updated products to sync
+2025-04-21 15:03:42.675227 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 15:03:43.072044 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:43.280143 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 15:03:44.072397 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:45.071948 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:46.072031 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:47.072034 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:48.075098 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:49.072 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:50.071878 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:51.072130 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:52.071888 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:53.072065 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:54.071868 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:55.071856 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:56.071869 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:57.071998 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:58.072033 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:03:59.072093 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:00.071948 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:01.072149 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:02.072055 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:03.072020 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:04.072022 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:05.074894 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:06.072095 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:07.071915 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:08.072031 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:09.071997 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:10.072028 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:11.071874 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:12.071903 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:13.071993 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:14.071865 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:15.071864 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:16.071815 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:17.071823 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:18.071845 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:19.071826 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:20.071864 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:21.071855 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:22.071874 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:23.071895 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:24.071883 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:25.071846 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:26.072031 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:27.072028 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:28.072011 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:29.071995 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:30.072262 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:31.072029 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:32.071874 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:33.071826 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:34.072004 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:35.071855 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:36.071857 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:37.071832 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:38.071864 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:39.071895 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:40.071821 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:41.071871 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:42.074204 - LogLevel.info: Starting periodic sync...
+ cart fa7a791cb2e9a5ee
+2025-04-21 15:04:43.071876 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:43.215941 - LogLevel.info: No updated products to sync
+2025-04-21 15:04:43.216921 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 15:04:44.071853 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:45.072134 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:46.072044 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:47.072504 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 15:04:47.107517 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 15:58:16.798975 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 15:58:17.668481 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 15:58:17.747966 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 15:58:17.848679 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 15:58:18.221703 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 15:58:18.671867 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 15:58:19.482361 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 15:58:20.093130 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 15:58:20.097525 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 15:58:20.099432 - LogLevel.info: Sync with server successful
+2025-04-21 15:58:21.178067 - LogLevel.info: Setting locale to: en from server
+2025-04-21 15:58:21.184139 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 15:58:23.050567 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 15:58:23.114075 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 15:58:23.822652 - LogLevel.info: Setting locale to: en
+2025-04-21 15:58:24.170715 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-21 15:58:24.223243 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 15:58:24.324858 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 15:58:24.471534 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-21 15:58:25.327668 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-21 15:58:25.412658 - LogLevel.info: Inactivity timer reset at 2025-04-21 15:52025-04-21 15:58:25.729810 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 15:58:25.891700 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 15:58:26.174110 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 15:58:27.510112 - LogLevel.info: Server output:  * Serving Flask app 'server'
+ * Debug mode: on
+
+2025-04-21 15:58:27.627910 - LogLevel.error: Server error: WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+
+2025-04-21 15:58:27.631349 - LogLevel.error: Server error:  * Restarting with stat
+
+2025-04-21 15:58:28.427846 - LogLevel.info: Server is ready
+27.0.0.1 - - [21/Apr/2025 15:58:28] "GET /ads HTTP/1.1" 200 -
+
+2025-04-21 15:58:29.817812 - LogLevel.info: Inactivity timer reset at 2025-04-21 15:58:29.817727 from MainAppScreen
+2025-04-21 15:58:29.878330 - LogLevel.info: Inactivity timer reset at 2025-04-21 15:58:29.878242 from MainAppScreen
+2025-04-21 15:58:30.378331 - LogLevel.info: Inactivity timer reset at 2025-04-21 15:58:30.378194 from MainAppScreen
+2025-04-21 15:58:42.990411 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 15:59:24.376911 - LogLevel.info: Starting periodic sync...
+2025-04-21 15:59:25.953716 - LogLevel.info: No updated products to sync
+2025-04-21 15:59:26.068875 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 15:59:29.126215 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 15:59:59.915420 - LogLevel.info: Inactivity timer reset at 2025-04-21 15:59:59.915339 from MainAppScreen
+2025-04-21 16:00:24.330065 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:00:25.006304 - LogLevel.info: No updated products to sync
+2025-04-21 16:00:25.009609 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:00:25.672343 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 16:02:53.358346 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 16:02:54.345646 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 16:02:54.437122 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 16:02:54.564320 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 16:02:55.143596 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 16:02:55.448558 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 16:02:56.143304 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 16:02:58.339672 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 16:02:58.352729 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 16:02:58.356374 - LogLevel.info: Sync with server successful
+2025-04-21 16:02:58.996808 - LogLevel.info: Setting locale to: en from server
+2025-04-21 16:02:59.010290 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 16:02:59.609914 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 16:02:59.703958 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 16:03:00.795205 - LogLevel.info: Setting locale to: en
+2025-04-21 16:03:01.176214 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-21 16:03:01.334014 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 16:03:01.500286 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 16:03:01.540727 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:03:02.503502 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-21 16:03:02.580989 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:02025-04-21 16:03:02.834192 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 16:03:02.936894 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 16:03:03.223127 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:03:04.199851 - LogLevel.info: Server output:  * Serving Flask app 'server'
+ * Debug mode: on
+
+2025-04-21 16:03:04.274152 - LogLevel.error: Server error: WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+ * Restarting with stat
+
+2025-04-21 16:03:05.030869 - LogLevel.info: Server is ready
+27.0.0.1 - - [21/Apr/2025 16:03:05] "GET /ads HTTP/1.1" 200 -
+
+2025-04-21 16:03:06.409274 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:03:06.409155 from MainAppScreen
+2025-04-21 16:03:06.487068 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:03:06.486861 from MainAppScreen
+2025-04-21 16:03:06.899442 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:03:06.899334 from MainAppScreen
+2025-04-21 16:03:19.568162 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 16:03:39.936495 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:03:39.936360 from MainAppScreen
+2025-04-21 16:03:46.796186 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:03:46.796027 from MainAppScreen
+2025-04-21 16:04:01.538103 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:04:02.253923 - LogLevel.info: No updated products to sync
+2025-04-21 16:04:02.280636 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:04:02.877369 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 16:04:14.293557 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 16:04:15.277117 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 16:04:15.367741 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 16:04:15.454036 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 16:04:15.860682 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 16:04:16.149340 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 16:04:16.837317 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 16:04:17.452790 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 16:04:17.460395 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 16:04:17.462203 - LogLevel.info: Sync with server successful
+2025-04-21 16:04:18.109214 - LogLevel.info: Setting locale to: en from server
+2025-04-21 16:04:18.118157 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 16:04:18.714824 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 16:04:18.785505 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 16:04:19.578654 - LogLevel.info: Setting locale to: en
+2025-04-21 16:04:19.786592 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-21 16:04:19.894580 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 16:04:20.012697 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 16:04:20.092622 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:04:21.016418 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-21 16:04:21.054780 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:02025-04-21 16:04:21.204381 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 16:04:21.244992 - LogLevel.info: Server already running
+2025-04-21 16:04:21.347949 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 16:04:21.655310 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:04:25.933240 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:25.933061 from MainAppScreen
+2025-04-21 16:04:26.204743 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:26.204657 from MainAppScreen
+2025-04-21 16:04:26.629749 - LogLevel.error: Error loading offer products: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, no such column: y, SQL logic error (code 1)
+  Causing statement (at position 49): SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL}) DatabaseException(SqliteException(1): while preparing statement, no such column: y, SQL logic error (code 1)
+  Causing statement (at position 49): SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL) sql 'SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 16:04:27.125409 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 16:04:28.124599 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 16:04:31.613781 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:31.613687 from MainAppScreen
+2025-04-21 16:04:31.730890 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:31.730793 from MainAppScreen
+2025-04-21 16:04:31.930157 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:31.930047 from MainAppScreen
+2025-04-21 16:04:37.563661 - LogLevel.debug: Audio duration: 0:00:00.000000
+2025-04-21 16:04:37.668891 - LogLevel.debug: Current position: 0:00:00.000000
+2025-04-21 16:04:37.868657 - LogLevel.info: Audio source set successfully: /home/asmsaf/smart_shopping_cart/drovver/audio/customer_not_found_en.mp3
+2025-04-21 16:04:37.935824 - LogLevel.debug: Available audio devices: [107	alsa_output.platform-107c706400.hdmi.hdmi-stereo	PipeWire	s32le 2ch 48000Hz	RUNNING, ]
+2025-04-21 16:04:40.452256 - LogLevel.error: Error stopping beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 16:04:40.682999 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:40.682913 from MainAppScreen
+2025-04-21 16:04:40.781007 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:40.780910 from MainAppScreen
+2025-04-21 16:04:42.602180 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:42.602063 from MainAppScreen
+2025-04-21 16:04:42.711772 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:42.711659 from MainAppScreen
+2025-04-21 16:04:43.936771 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:43.936563 from MainAppScreen
+2025-04-21 16:04:43.982324 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:43.982235 from MainAppScreen
+2025-04-21 16:04:44.080237 - LogLevel.info: Network connectivity monitoring stopped
+02025-04-21 16:04:44.084610 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 16:04:44.096610 - LogLevel.info: Server already running
+2025-04-21 16:04:44.146594 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 16:04:44.216119 - LogLevel.debug: Player state: PlayerState.stopped
+2025-04-21 16:04:44.247840 - LogLevel.debug: Player state: PlayerState.disposed
+2025-04-21 16:04:44.429613 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:04:44.768449 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:44.768359 from MainAppScreen
+2025-04-21 16:04:45.619385 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:45.619306 from MainAppScreen
+2025-04-21 16:04:45.712908 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:45.712825 from MainAppScreen
+2025-04-21 16:04:46.544649 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:46.544312 from MainAppScreen
+2025-04-21 16:04:46.709460 - LogLevel.warning: Battery capacity file not found.
+ped
+04:46.623359 from MainAppScreen
+2025-04-21 16:04:46.747540 - LogLevel.info: Server already running
+2025-04-21 16:04:46.806741 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 16:04:47.091302 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:04:47.116628 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:47.116519 from MainAppScreen
+2025-04-21 16:04:48.373312 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:48.373207 from MainAppScreen
+2025-04-21 16:04:48.377139 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:48.377036 from MainAppScreen
+2025-04-21 16:04:48.427600 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:48.427368 from MainAppScreen
+2025-04-21 16:04:48.485387 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:48.485195 from MainAppScreen
+2025-04-21 16:04:51.807372 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:51.807236 from MainAppScreen
+2025-04-21 16:04:51.858726 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:04:51.858497 from MainAppScreen
+2025-04-21 16:04:51.916629 - LogLevel.info: Navigating to MapScreen
+t 2025-04-21 16:04:51.916012 from MainAppScreen
+2025-04-21 16:04:52.135882 - LogLevel.error: Error loading offer products: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, no such column: y, SQL logic error (code 1)
+  Causing statement (at position 49): SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL}) DatabaseException(SqliteException(1): while preparing statement, no such column: y, SQL logic error (code 1)
+  Causing statement (at position 49): SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL) sql 'SELECT * FROM tblProduct WHERE x IS NOT NULL AND y IS NOT NULL' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 16:04:52.948513 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 16:04:53.945512 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 16:04:54.945455 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 16:04:55.945435 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 16:05:20.016999 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:05:20.703475 - LogLevel.info: No updated products to sync
+2025-04-21 16:05:20.720861 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:05:21.367327 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 16:06:20.016672 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:06:20.631029 - LogLevel.info: No updated products to sync
+2025-04-21 16:06:20.632792 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:06:22.838939 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 16:07:20.017645 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:07:20.687976 - LogLevel.info: No updated products to sync
+2025-04-21 16:07:20.689971 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:07:21.401193 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-21 16:08:20.016682 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:08:20.774524 - LogLevel.info: No updated products to sync
+2025-04-21 16:08:20.777102 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:08:22.258486 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 16:09:15.251444 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 16:09:16.223919 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 16:09:16.440708 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 16:09:16.596385 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 16:09:18.051187 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 16:09:18.360329 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 16:09:19.280014 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 16:09:20.001196 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 16:09:20.024109 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 16:09:20.030752 - LogLevel.info: Sync with server successful
+2025-04-21 16:09:20.737076 - LogLevel.info: Setting locale to: en from server
+2025-04-21 16:09:20.752439 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 16:09:22.846758 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 16:09:23.030596 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 16:09:24.570803 - LogLevel.info: Setting locale to: en
+2025-04-21 16:09:25.169653 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-21 16:09:25.300724 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 16:09:25.643639 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 16:09:25.662112 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 16:09:26.668652 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-21 16:09:26.789374 - LogLevel.info: Inactivity timer reset at 2025-04-21 16:09:26.789179 from MainAppScreen
+2025-04-21 16:09:27.156608 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 16:09:27.279548 - LogLevel.info: Server already running
+2025-04-21 16:09:27.440169 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 16:09:27.732140 - LogLevel.info: Network connection established on attempt 1
+2025-04-21 16:09:41.648879 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 16:10:25.679979 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:10:26.348895 - LogLevel.info: No updated products to sync
+2025-04-21 16:10:26.371286 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:10:27.002049 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 16:11:25.984702 - LogLevel.info: Starting periodic sync...
+2025-04-21 16:11:27.080169 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 16:11:29.065272 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 23:24:10.148243 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 23:24:11.113921 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 23:24:11.179233 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 23:24:11.267700 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 23:24:11.625593 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 23:24:12.019236 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 23:24:12.832240 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 23:24:13.444351 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 23:24:13.449169 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 23:24:13.451093 - LogLevel.info: Sync with server successful
+2025-04-21 23:24:14.077070 - LogLevel.info: Setting locale to: en from server
+2025-04-21 23:24:14.082046 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 23:24:14.672580 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 23:24:14.736758 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 23:24:15.461757 - LogLevel.info: Setting locale to: en
+2025-04-21 23:24:15.697145 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-21 23:24:15.808724 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 23:24:15.894007 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 23:24:16.019919 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 23:24:16.896741 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-21 23:24:16.945768 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:22025-04-21 23:24:17.091239 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 23:24:17.158292 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 23:24:17.438612 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 23:24:19.188307 - LogLevel.error: Server availability check failed: ClientException with SocketException: Connection refused (OS Error: Connection refused, errno = 111), address = localhost, port = 35154, uri=http://localhost:5000/ads
+2025-04-21 23:24:20.484130 - LogLevel.info: Server output:  * Serving Flask app 'server'
+ * Debug mode: on
+
+2025-04-21 23:24:20.519039 - LogLevel.error: Server error: WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+
+2025-04-21 23:24:20.536029 - LogLevel.error: Server error:  * Restarting with stat
+
+2025-04-21 23:24:20.871805 - LogLevel.error: Server error:  * Debugger is active!
+
+2025-04-21 23:24:20.876762 - LogLevel.error: Server error:  * Debugger PIN: 823-397-538
+
+2025-04-21 23:24:23.050553 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:24:23.050481 from MainAppScreen
+2025-04-21 23:24:23.280586 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:24:23.280487 from MainAppScreen
+2025-04-21 23:24:24.193737 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:24:25.192779 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:24:27.200214 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:24:27.200055 from MainAppScreen
+2025-04-21 23:24:27.297409 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:24:27.297306 from MainAppScreen
+2025-04-21 23:24:27.536369 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:24:27.536283 from MainAppScreen
+2025-04-21 23:24:37.375295 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 23:24:57.252732 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:24:57.252583 from MainAppScreen
+2025-04-21 23:25:15.951312 - LogLevel.info: Starting periodic sync...
+2025-04-21 23:25:16.714561 - LogLevel.info: No updated products to sync
+2025-04-21 23:25:16.749633 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 23:25:18.765384 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 23:46:33.454311 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-21 23:46:34.430063 - LogLevel.info: Database FFI initialized successfully
+2025-04-21 23:46:34.498666 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-21 23:46:34.650710 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-21 23:46:35.137392 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-21 23:46:35.543270 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-21 23:46:36.286292 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-21 23:46:36.926103 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-21 23:46:36.932281 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:36.934959 - LogLevel.info: Sync with server successful
+2025-04-21 23:46:37.551054 - LogLevel.info: Setting locale to: en from server
+2025-04-21 23:46:37.555600 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-21 23:46:38.147251 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-21 23:46:38.210344 - LogLevel.info: Starting network connectivity monitoring
+2025-04-21 23:46:38.951001 - LogLevel.info: Setting locale to: en
+2025-04-21 23:46:39.006644 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 23:46:39.198311 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-04-21 23:46:39.295092 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-21 23:46:39.384388 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-21 23:46:39.444385 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 23:46:40.387695 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-21 23:46:40.439085 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:42025-04-21 23:46:40.681964 - LogLevel.warning: Battery capacity file not found.
+2025-04-21 23:46:40.742344 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-21 23:46:41.057146 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-21 23:46:42.750814 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:46:42.750711 from MainAppScreen
+2025-04-21 23:46:42.904853 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:46:42.904761 from MainAppScreen
+2025-04-21 23:46:43.832488 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:44.830763 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:45.830779 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:46.831037 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:47.830798 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:48.830825 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:49.830888 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:50.830888 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:51.830806 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:52.831930 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:53.830754 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:54.830906 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:55.830902 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:56.836305 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:57.831257 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:58.835719 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:46:59.588705 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-21 23:46:59.832876 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:00.830939 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:01.837923 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:02.830957 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:03.831175 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:04.830932 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:05.831138 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:06.830904 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:07.831009 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:08.831038 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:09.830776 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:10.830767 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:11.831051 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:12.830980 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:13.831078 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:14.831050 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:15.830853 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:16.837034 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:17.830894 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:18.830882 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:19.830852 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:20.830750 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:21.835006 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-21 23:47:22.666640 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:47:22.666549 from MainAppScreen
+2025-04-21 23:47:22.794160 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:47:22.794015 from MainAppScreen
+2025-04-21 23:47:23.224186 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:47:23.224039 from MainAppScreen
+2025-04-21 23:47:37.850334 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:47:37.850245 from MainAppScreen
+2025-04-21 23:47:39.425498 - LogLevel.info: Starting periodic sync...
+2025-04-21 23:47:40.114901 - LogLevel.info: No updated products to sync
+2025-04-21 23:47:40.123147 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-21 23:47:40.958517 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-21 23:48:11.594211 - LogLevel.info: Inactivity timer reset at 2025-04-21 23:48:11.594127 from MainAppScreen
+2025-04-22 00:04:06.842014 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-22 00:04:07.816459 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 00:04:07.881489 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 00:04:07.971260 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 00:04:08.341472 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 00:04:08.757180 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 00:04:09.425676 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 00:04:11.417910 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 00:04:11.423800 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:11.426372 - LogLevel.info: Sync with server successful
+2025-04-22 00:04:12.132330 - LogLevel.info: Setting locale to: en from server
+2025-04-22 00:04:12.138058 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 00:04:12.726369 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 00:04:12.809471 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 00:04:13.523093 - LogLevel.info: Setting locale to: en
+2025-04-22 00:04:13.745004 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 00:04:13.851299 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 00:04:13.943314 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 00:04:14.049595 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 00:04:14.945653 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 00:04:14.990593 - LogLevel.info: Inactivity timer reset at 2025-04-22 00:02025-04-22 00:04:15.133679 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 00:04:15.189415 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 00:04:15.270246 - LogLevel.info: Server already running
+2025-04-22 00:04:15.573459 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 00:04:19.580757 - LogLevel.info: Inactivity timer reset at 2025-04-22 00:04:19.580681 from MainAppScreen
+2025-04-22 00:04:19.703499 - LogLevel.info: Navigating to MapScreen
+t 2025-04-22 00:04:19.702941 from MainAppScreen
+2025-04-22 00:04:19.796930 - LogLevel.info: Inactivity timer reset at 2025-04-22 00:04:19.796840 from MainAppScreen
+2025-04-22 00:04:20.724316 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:21.722846 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:22.722984 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:23.722925 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:24.722981 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:25.723003 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:26.722999 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:27.722848 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:28.722997 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:29.722846 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:30.722958 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:31.722953 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:32.722952 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:32.967440 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-22 00:04:33.722883 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:34.722955 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:35.722879 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:36.722941 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:37.722897 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:38.722946 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:39.722899 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:40.723008 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:41.722925 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:42.723024 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:43.722875 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:44.722952 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:04:45.722857 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:21:05.670583 - LogLevel.error: Beacon positions file not found at /home/asmsaf/drovver/beacon_positions.json
+2025-04-22 00:21:06.650459 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 00:21:06.719890 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 00:21:06.814372 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 00:21:07.182241 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 00:21:07.593052 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 00:21:08.342981 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 00:21:08.962617 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 00:21:08.967342 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 00:21:08.969180 - LogLevel.info: Sync with server successful
+2025-04-22 00:21:09.627727 - LogLevel.info: Setting locale to: en from server
+2025-04-22 00:21:09.634240 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 00:21:10.229949 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 00:21:10.309809 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 00:21:11.037553 - LogLevel.info: Setting locale to: en
+2025-04-22 00:21:11.254912 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 00:21:11.358088 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 00:21:11.455418 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 00:21:11.555335 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 00:21:12.458658 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 00:21:12.509633 - LogLevel.info: Inactivity timer reset at 2025-04-22 00:22025-04-22 00:21:12.652243 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 00:21:12.726725 - LogLevel.info: Server already running
+2025-04-22 00:21:12.814283 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 00:21:13.108774 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 00:21:31.810531 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-22 00:22:11.460376 - LogLevel.info: Starting periodic sync...
+2025-04-22 00:22:12.084595 - LogLevel.info: No updated products to sync
+2025-04-22 00:22:12.088445 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 00:22:12.693246 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-22 00:22:54.790449 - LogLevel.info: Loaded 11 beacon positions from /home/asmsaf/drovver/json/beacon_positions.json
+2025-04-22 00:22:55.744823 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 00:22:55.808990 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 00:22:55.892030 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 00:22:56.245151 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 00:22:56.534165 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 00:22:57.194635 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 00:22:57.807077 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 00:22:57.813739 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 00:22:57.814976 - LogLevel.info: Sync with server successful
+2025-04-22 00:22:58.436769 - LogLevel.info: Setting locale to: en from server
+2025-04-22 00:22:58.442829 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 00:22:59.044212 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 00:22:59.104137 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 00:22:59.811959 - LogLevel.info: Setting locale to: en
+2025-04-22 00:22:59.861356 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 00:23:00.111138 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-04-22 00:23:00.398268 - LogLevel.info: Network connected and internet available
+ 1
+art/drovver/images/logo11.png
+2025-04-22 00:23:00.558419 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 00:23:01.599805 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 00:23:01.677469 - LogLevel.info: Inactivity timer reset at 2025-04-22 00:22025-04-22 00:23:02.119025 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 00:23:02.135082 - LogLevel.info: Server already running
+2025-04-22 00:23:02.234204 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 00:23:02.587053 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 00:23:20.893699 - LogLevel.error: Error starting beacon scan: org.freedesktop.DBus.Error.TimedOut: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms)
+2025-04-22 00:23:40.263322 - LogLevel.info: Inactivity timer reset at 2025-04-22 00:23:40.263179 from MainAppScreen
+2025-04-22 00:23:41.164649 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:42.164583 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:43.164573 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:44.163189 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:45.165489 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:46.163279 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:47.163652 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:48.167382 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:49.163723 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:50.163227 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:51.162880 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 00:23:52.163244 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:53.163124 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:54.163970 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:55.164480 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:56.163180 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:57.163267 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:58.163840 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 00:23:59.167159 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:00.163199 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:00.576470 - LogLevel.info: Starting periodic sync...
+2025-04-22 00:24:01.163670 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:01.202283 - LogLevel.info: No updated products to sync
+2025-04-22 00:24:01.206399 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 00:24:02.150054 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 00:24:02.164166 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:03.163314 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:04.163094 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:05.163279 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:06.168338 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 00:24:07.163223 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:08.163044 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:09.163186 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:10.163181 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:11.163181 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:12.164789 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:13.163292 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:14.163153 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:15.163207 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:16.163358 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:17.163222 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:18.163101 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:19.163114 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:20.163163 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:21.164376 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:22.163343 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:23.163401 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:24.163018 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:25.163346 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:26.163179 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 00:24:27.163376 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:31.983324 - LogLevel.info: Loaded 11 beacon positions from /home/asmsaf/drovver/json/beacon_positions.json
+2025-04-22 01:20:32.942330 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 01:20:33.022234 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 01:20:33.143809 - LogLevel.info: Started BLE discovery
+2025-04-22 01:20:33.147058 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 01:20:33.601571 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 01:20:34.008734 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 01:20:34.721053 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 01:20:35.446593 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 01:20:35.469041 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:35.476183 - LogLevel.info: Sync with server successful
+2025-04-22 01:20:36.181038 - LogLevel.info: Setting locale to: en from server
+2025-04-22 01:20:36.190795 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 01:20:36.785632 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 01:20:36.869826 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 01:20:37.711357 - LogLevel.info: Setting locale to: en
+2025-04-22 01:20:38.076433 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 01:20:38.111830 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 01:20:38.360592 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+itial sync.
+2025-04-22 01:20:39.360857 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 01:20:39.415427 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:22025-04-22 01:20:39.590696 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 01:20:39.709944 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 01:20:39.991190 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:20:40.862691 - LogLevel.info: Server output:  * Serving Flask app 'server'
+ * Debug mode: on
+
+2025-04-22 01:20:40.927970 - LogLevel.error: Server error:  * Restarting with stat
+
+pment server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+
+2025-04-22 01:20:41.010794 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:20:41.010682 from MainAppScreen
+2025-04-22 01:20:41.123193 - LogLevel.info: Navigating to MapScreen
+t 2025-04-22 01:20:41.122776 from MainAppScreen
+2025-04-22 01:20:41.251230 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:20:41.251095 from MainAppScreen
+2025-04-22 01:20:41.308550 - LogLevel.error: Server error:  * Debugger is active!
+ * Debugger PIN: 823-397-538
+
+2025-04-22 01:20:41.674517 - LogLevel.error: Server error: 127.0.0.1 - - [22/Apr/2025 01:20:41] "GET /ads HTTP/1.1" 200 -
+
+2025-04-22 01:20:41.678800 - LogLevel.info: Server is ready
+2025-04-22 01:20:42.156066 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:43.145187 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:44.145212 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:45.147951 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:46.145585 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:47.145434 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:48.145263 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:49.147240 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:50.146455 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:51.145387 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:52.146236 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:53.145373 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:54.145377 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:20:55.145347 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:12.084549 - LogLevel.info: Loaded 11 beacon positions from /home/asmsaf/drovver/json/beacon_positions.json
+2025-04-22 01:32:13.026113 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 01:32:13.135926 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 01:32:13.269054 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 01:32:13.319656 - LogLevel.info: Started BLE discovery
+2025-04-22 01:32:15.668675 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 01:32:16.321239 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 01:32:17.310253 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 01:32:18.057295 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 01:32:18.062090 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:18.064559 - LogLevel.info: Sync with server successful
+2025-04-22 01:32:18.350751 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:18.718989 - LogLevel.info: Setting locale to: en from server
+2025-04-22 01:32:18.726281 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 01:32:20.007356 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 01:32:20.141643 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 01:32:21.102633 - LogLevel.info: Setting locale to: en
+2025-04-22 01:32:21.909893 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 01:32:22.339640 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 01:32:22.497525 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:32:22.551956 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 01:32:23.347382 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:23.556048 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 01:32:23.955620 - LogLevel.warning: Battery capacity file not found.
+ 01:32:23.644720 from MainAppScreen
+2025-04-22 01:32:24.291246 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 01:32:24.477263 - LogLevel.info: Server already running
+2025-04-22 01:32:24.841510 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:32:28.979905 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:32:28.979798 from MainAppScreen
+2025-04-22 01:32:29.450942 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:29.622370 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:30.620965 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:31.650059 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:32.651682 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:33.673927 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:34.207120 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:35.110505 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:35.988221 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:36.621081 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:38.747264 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:39.098666 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:40.824889 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:41.711643 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:42.930558 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:43.706325 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:44.013468 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:44.621161 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:47.655694 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:48.621062 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:48.854511 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:50.074731 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:50.621007 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:51.621024 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:52.620836 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:53.621089 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:53.731922 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:54.621273 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:55.672220 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:56.777818 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:57.974085 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:32:58.621091 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:32:58.760201 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:32:59.642379 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:00.788528 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:01.732738 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:02.903615 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:03.634978 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:04.878924 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:05.652107 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:06.666154 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:07.656125 - LogLevel.info: Detected beacons: 0
+r cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:09.656800 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+9a5ee
+2025-04-22 01:33:09.662419 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:10.620936 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:11.621063 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:12.621664 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:14.126021 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:14.620962 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:16.017936 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:17.290408 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:17.703960 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:19.215420 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:20.198472 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+9a5ee
+2025-04-22 01:33:20.801285 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:21.657345 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:23.008035 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:23.624399 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:23.982031 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:33:24.466317 - LogLevel.info: No updated products to sync
+2025-04-22 01:33:24.601147 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:33:24.819913 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:25.691812 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:28.150775 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:29.557452 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+9a5ee
+2025-04-22 01:33:29.873860 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:30.675695 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:31.677527 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:33.834427 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:34.026179 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:33:34.990723 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:35.851632 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:37.013862 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:37.621998 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:38.604634 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:33:38.621368 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:39.655250 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:41.835004 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:42.645524 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:33:43.621030 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:43.677555 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:33:44.664353 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:45.621048 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:46.621076 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:47.620999 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:48.377626 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:33:48.684175 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:50.572576 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:50.621058 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:51.691791 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:52.635851 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:53.694951 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+5ee
+e
+2025-04-22 01:33:54.808781 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:55.897696 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:56.862580 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:57.653632 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:33:58.620944 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:00.170415 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:00.814566 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:02.496311 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:02.621123 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:03.515828 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:03.944157 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:34:04.626219 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:05.634696 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:07.623380 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:34:08.620974 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:08.742864 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:10.400346 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:10.989218 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:12.068317 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:12.836203 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:13.482096 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:14.031213 - LogLevel.info: Detected beacons: 0
+r cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:34:14.621096 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:15.620854 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:34:16.666847 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:17.621036 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:19.005964 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+9a5ee
+2025-04-22 01:34:19.624538 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:20.621046 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:21.621073 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:22.713632 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:23.852321 - LogLevel.info: Detected beacons: 0
+h type: DBusObjectPath
+5ee
+e
+2025-04-22 01:34:25.311763 - LogLevel.info: No updated products to sync
+: fa7a791cb2e9a5ee
+e
+2025-04-22 01:34:25.743143 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+/api/check_for_updates
+2025-04-22 01:34:26.621005 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:28.013697 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:28.553864 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:28.917275 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:29.621030 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:30.690372 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:32.208064 - LogLevel.info: Detected beacons: 0
+r cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:34:32.621016 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:33.369966 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:33.680846 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:34.645719 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:35.625779 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:38.351176 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:34:38.362539 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:38.469686 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:34:38.469545 from MainAppScreen
+2025-04-22 01:34:39.211211 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:34:39.211056 from MainAppScreen
+2025-04-22 01:34:40.459966 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:34:40.459888 from MainAppScreen
+2025-04-22 01:34:43.328275 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:48.329445 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:53.329311 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:34:58.329898 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:03.330354 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:08.325786 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:08.325562 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:13.327881 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:18.326781 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:22.612003 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:35:23.327479 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:25.750652 - LogLevel.info: No updated products to sync
+2025-04-22 01:35:25.751841 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:35:27.713678 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:35:28.328631 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:33.328569 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:38.326310 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:43.326025 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:48.327219 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:53.325696 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:35:58.330033 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:03.327258 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:04.649610 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:04.649485 from MainAppScreen
+2025-04-22 01:36:08.325044 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:13.326094 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:18.326811 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:18.593319 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:18.593248 from MainAppScreen
+2025-04-22 01:36:22.611965 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:36:23.208939 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:36:23.326384 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:23.815340 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:36:25.289278 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:25.289209 from MainAppScreen
+2025-04-22 01:36:25.413062 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:25.412986 from MainAppScreen
+2025-04-22 01:36:26.071082 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:26.071016 from MainAppScreen
+2025-04-22 01:36:28.372232 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:33.334843 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:36.910521 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:36.910380 from MainAppScreen
+2025-04-22 01:36:37.271729 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:37.271649 from MainAppScreen
+2025-04-22 01:36:38.334112 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:36:39.011988 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:39.011898 from MainAppScreen
+2025-04-22 01:36:39.084979 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:36:39.084866 from MainAppScreen
+2025-04-22 01:38:40.845278 - LogLevel.info: Loaded 11 beacon positions from /home/asmsaf/drovver/json/beacon_positions.json
+2025-04-22 01:38:41.730125 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 01:38:41.816961 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 01:38:41.931140 - LogLevel.info: Started BLE discovery
+2025-04-22 01:38:41.933482 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 01:38:42.635443 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 01:38:42.918572 - LogLevel.info: Resetting offline mode to false
+n attempt 1
+ sync
+2025-04-22 01:38:43.687599 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 01:38:44.322434 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 01:38:44.335926 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 01:38:44.341956 - LogLevel.info: Sync with server successful
+2025-04-22 01:38:44.960941 - LogLevel.info: Setting locale to: en from server
+2025-04-22 01:38:44.966031 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 01:38:45.558704 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 01:38:45.642234 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 01:38:46.628137 - LogLevel.info: Setting locale to: en
+2025-04-22 01:38:46.959333 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 01:38:47.050328 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:38:47.100703 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 01:38:47.246382 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 01:38:47.312500 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:38:48.249766 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 01:38:48.291218 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:32025-04-22 01:38:48.469861 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 01:38:48.534851 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 01:38:48.546069 - LogLevel.info: Server already running
+2025-04-22 01:38:48.825506 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:38:51.949227 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:38:56.941352 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:01.945150 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:06.955406 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:11.963914 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:16.939036 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:21.939512 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:26.981755 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:31.940608 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:36.947674 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:41.954242 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:46.973880 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:47.263737 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:39:47.920918 - LogLevel.info: No updated products to sync
+2025-04-22 01:39:47.931138 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:39:48.569870 - LogLevel.info: No new version available
+uccessfully
+ info
+2025-04-22 01:39:51.978932 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:39:56.957866 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:40:01.944467 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:40:06.953009 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:40:11.969213 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:40:13.031027 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:40:13.030918 from MainAppScreen
+2025-04-22 01:40:13.778087 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:40:14.781753 - LogLevel.warning: No beacons detected for cart fa7a791cb2e9a5ee
+2025-04-22 01:40:15.777193 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:40:16.776898 - LogLevel.info: Updating position for cartId: fa7a791cb2e9a5ee
+e
+2025-04-22 01:40:16.949491 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:40:17.777724 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:40:18.882917 - LogLevel.info: Detected beacons: 0
+ed for cart fa7a791cb2e9a5ee
+2025-04-22 01:40:22.021547 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:43:40.971357 - LogLevel.info: Loaded 11 beacon positions from /home/asmsaf/drovver/json/beacon_positions.json
+2025-04-22 01:43:41.800398 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 01:43:42.278962 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 01:43:42.618436 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 01:43:43.500792 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 01:43:44.187841 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 01:43:44.913361 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 01:43:45.574303 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 01:43:45.586314 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 01:43:45.589529 - LogLevel.info: Sync with server successful
+2025-04-22 01:43:46.218517 - LogLevel.info: Setting locale to: en from server
+2025-04-22 01:43:46.234694 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 01:43:46.835830 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 01:43:47.327092 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 01:43:48.756217 - LogLevel.info: Setting locale to: en
+type: DBusObjectPath
+2025-04-22 01:43:49.228572 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 01:43:49.514345 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 01:43:49.773293 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-22 01:43:49.834608 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 01:43:50.843878 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 01:43:50.969544 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:42025-04-22 01:43:51.365190 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 01:43:51.902328 - LogLevel.info: Server already running
+2025-04-22 01:43:51.981704 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 01:43:52.277083 - LogLevel.info: Network connection established on attempt 1
+2025-04-22 01:43:52.645750 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:43:58.585540 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:02.999244 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:07.670961 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:13.151625 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:18.041406 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:24.871609 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:27.726789 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:33.854276 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:37.918413 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:42.804645 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:47.798185 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:50.401882 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:44:52.590469 - LogLevel.info: No updated products to sync
+2025-04-22 01:44:52.683938 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:44:53.234518 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:44:54.203085 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:44:57.900459 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:02.974439 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:08.221482 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:13.294326 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:18.794877 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:22.903331 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:28.374906 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:32.767632 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:39.038979 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:43.717772 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:48.505865 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:49.840853 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:45:53.736927 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:45:54.504828 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:45:57.634581 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:45:58.177247 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:45:58.177104 from MainAppScreen
+2025-04-22 01:45:59.615876 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:45:59.615736 from MainAppScreen
+2025-04-22 01:46:02.853465 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:08.678862 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:13.830407 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:18.313548 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:23.442744 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:28.588829 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+28.597798 from MainAppScreen
+2025-04-22 01:46:29.415649 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:46:29.415536 from MainAppScreen
+2025-04-22 01:46:33.290139 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:37.791554 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:42.621641 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:47.628297 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:49.840899 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:46:50.509213 - LogLevel.info: No updated products to sync
+2025-04-22 01:46:50.510268 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:46:52.622850 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:46:55.852018 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:49:36.795785 - LogLevel.info: Loaded 11 beacon positions from /home/asmsaf/drovver/json/beacon_positions.json
+2025-04-22 01:49:37.699303 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 01:49:37.770165 - LogLevel.info: Raspberry Pi Serial Number: fa7a791cb2e9a5ee
+2025-04-22 01:49:37.883048 - LogLevel.info: Started BLE discovery
+2025-04-22 01:49:37.884692 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 01:49:38.306564 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 01:49:38.595443 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 01:49:39.280932 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 01:49:39.894729 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 01:49:39.904321 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 01:49:39.909009 - LogLevel.info: Sync with server successful
+2025-04-22 01:49:40.540236 - LogLevel.info: Setting locale to: en from server
+2025-04-22 01:49:40.544869 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 01:49:41.137112 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 01:49:41.207820 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 01:49:42.089924 - LogLevel.info: Setting locale to: en
+2025-04-22 01:49:42.433587 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 01:49:42.484299 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 01:49:42.588433 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 01:49:42.716545 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:49:42.897222 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:49:43.591571 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 01:49:43.630421 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:42025-04-22 01:49:43.799377 - LogLevel.warning: Battery capacity file not found.
+2025-04-22 01:49:43.888709 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 01:49:45.053874 - LogLevel.info: Server output:  * Serving Flask app 'server'
+ * Debug mode: on
+
+2025-04-22 01:49:45.121945 - LogLevel.error: Server error: WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+Press CTRL+C to quit
+
+2025-04-22 01:49:45.138404 - LogLevel.error: Server error:  * Restarting with stat
+
+2025-04-22 01:49:45.550511 - LogLevel.error: Server error:  * Debugger is active!
+
+2025-04-22 01:49:45.551094 - LogLevel.error: Server error:  * Debugger PIN: 823-397-538
+
+2025-04-22 01:49:45.875950 - LogLevel.info: Server is ready
+27.0.0.1 - - [22/Apr/2025 01:49:45] "GET /ads HTTP/1.1" 200 -
+
+2025-04-22 01:49:46.619153 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:46.619049 from MainAppScreen
+2025-04-22 01:49:47.216332 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:47.216238 from MainAppScreen
+2025-04-22 01:49:47.419990 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:47.419897 from MainAppScreen
+2025-04-22 01:49:47.773705 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:47.773593 from MainAppScreen
+2025-04-22 01:49:47.890602 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:49:48.585168 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:48.585088 from MainAppScreen
+2025-04-22 01:49:48.621887 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 01:49:48.752122 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:48.752036 from MainAppScreen
+2025-04-22 01:49:49.137968 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:49.137887 from MainAppScreen
+2025-04-22 01:49:49.154322 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:49.154183 from MainAppScreen
+2025-04-22 01:49:49.177153 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:49.177073 from MainAppScreen
+2025-04-22 01:49:49.214331 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:49.214200 from MainAppScreen
+2025-04-22 01:49:49.784093 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:49:49.784009 from MainAppScreen
+2025-04-22 01:49:52.891583 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:49:57.896170 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:02.892361 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:07.888578 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:12.911531 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:17.904325 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:22.896920 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:27.903317 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:32.899717 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:37.892811 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:42.596857 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:50:42.902634 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:43.211788 - LogLevel.info: No updated products to sync
+2025-04-22 01:50:43.228239 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:50:43.831037 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:50:47.889186 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:52.902077 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:50:57.899138 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:02.898040 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:07.891596 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:12.892107 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:17.895709 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:22.898886 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:27.889415 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:32.912506 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:37.117572 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:51:37.117410 from MainAppScreen
+2025-04-22 01:51:37.925625 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:42.595068 - LogLevel.info: Starting periodic sync...
+2025-04-22 01:51:42.897957 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:51:43.205870 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:51:43.205658 from MainAppScreen
+2025-04-22 01:51:43.249041 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-22 01:51:43.708480 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:51:43.708248 from MainAppScreen
+2025-04-22 01:51:43.845010 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-22 01:51:44.029651 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:51:44.029460 from MainAppScreen
+2025-04-22 01:51:44.506420 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:51:44.506264 from MainAppScreen
+2025-04-22 01:51:52.887412 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+52.067783 from MainAppScreen
+2025-04-22 01:51:53.061059 - LogLevel.info: Inactivity timer reset at 2025-04-22 01:51:53.060901 from MainAppScreen
+2025-04-22 01:51:57.886559 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:52:02.889354 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 01:52:07.889198 - LogLevel.warning: Invalid objectPath type: DBusObjectPath
+2025-04-22 02:12:20.109306 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-22 02:12:21.198396 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 02:12:21.823330 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 02:12:22.509119 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 02:12:22.925214 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 02:12:23.735226 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 02:12:24.360030 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 02:12:24.371287 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 02:12:24.375738 - LogLevel.info: Sync with server successful
+2025-04-22 02:12:25.026062 - LogLevel.info: Setting locale to: en from server
+2025-04-22 02:12:25.029558 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-22 02:12:25.036028 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 02:12:25.635666 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 02:12:25.747180 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 02:12:27.825058 - LogLevel.info: Setting locale to: en
+2025-04-22 02:12:27.890334 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 02:12:28.506654 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-04-22 02:12:28.581830 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 02:12:28.703196 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 02:12:29.707983 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 02:12:29.761097 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:12:29.761007 from MainAppScreen
+2025-04-22 02:12:30.113536 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 02:12:30.297714 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 02:12:32.682051 - LogLevel.info: Network connection established on attempt 1
+2025-04-22 02:15:31.225324 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-22 02:15:32.230906 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 02:15:32.677258 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 02:15:34.278864 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 02:15:34.640154 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 02:15:35.450248 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 02:15:36.098680 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 02:15:36.104622 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 02:15:36.106172 - LogLevel.info: Sync with server successful
+2025-04-22 02:15:36.758194 - LogLevel.info: Setting locale to: en from server
+2025-04-22 02:15:36.763590 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-22 02:15:36.771774 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 02:15:37.368618 - LogLevel.info: Cart verification successful
+status: 200
+2025-04-22 02:15:37.633753 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 02:15:40.049205 - LogLevel.info: Setting locale to: en
+2025-04-22 02:15:40.770539 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-22 02:15:40.932133 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 02:15:41.096354 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 02:15:42.074304 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 02:15:42.106892 - LogLevel.info: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+2025-04-22 02:15:42.180637 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:15:42.180496 from MainAppScreen
+2025-04-22 02:15:42.702043 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 02:15:43.463132 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 02:15:44.546152 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:15:44.546071 from MainAppScreen
+2025-04-22 02:15:48.632369 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:15:48.632190 from MainAppScreen
+2025-04-22 02:26:24.741062 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-22 02:26:27.242351 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 02:26:28.771388 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 02:26:30.355873 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 02:26:30.963426 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 02:26:32.200793 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 02:40:08.564348 - LogLevel.error: Beacon positions file not found at /home/asmsaf/smart_shopping_cart/drovver/beacon_positions.json
+2025-04-22 02:40:09.536970 - LogLevel.info: Database FFI initialized successfully
+2025-04-22 02:40:09.883767 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-22 02:40:10.691775 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-22 02:40:11.115538 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-22 02:40:11.840860 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-22 02:40:12.474116 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-22 02:40:12.482365 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-22 02:40:12.484431 - LogLevel.info: Sync with server successful
+2025-04-22 02:40:13.097453 - LogLevel.info: Setting locale to: en from server
+2025-04-22 02:40:13.100604 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-22 02:40:13.106719 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-22 02:40:13.694379 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-22 02:40:13.776016 - LogLevel.info: Starting network connectivity monitoring
+2025-04-22 02:40:14.667065 - LogLevel.info: Setting locale to: en
+2025-04-22 02:40:14.921014 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 02:40:15.006678 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-04-22 02:40:15.094084 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-22 02:40:15.201193 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-22 02:40:15.257428 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-04-22 02:40:16.205017 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-22 02:40:16.240274 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:16.240084 from MainAppScreen
+2025-04-22 02:40:16.557864 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-22 02:40:17.604438 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-22 02:40:17.953154 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:17.953062 from MainAppScreen
+2025-04-22 02:40:18.466794 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:18.466641 from MainAppScreen
+2025-04-22 02:40:40.386298 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:40.374330 from MainAppScreen
+2025-04-22 02:40:41.002526 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:41.002460 from MainAppScreen
+2025-04-22 02:40:43.464031 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:43.463941 from MainAppScreen
+2025-04-22 02:40:44.008919 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:44.008833 from MainAppScreen
+2025-04-22 02:40:44.298750 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:44.298598 from MainAppScreen
+2025-04-22 02:40:45.010960 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:45.010890 from MainAppScreen
+2025-04-22 02:40:45.061495 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:45.061383 from MainAppScreen
+2025-04-22 02:40:45.691934 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:45.691848 from MainAppScreen
+2025-04-22 02:40:46.678744 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:46.678676 from MainAppScreen
+2025-04-22 02:40:48.471084 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:48.470998 from MainAppScreen
+2025-04-22 02:40:48.622456 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:48.622382 from MainAppScreen
+2025-04-22 02:40:49.011141 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:49.011063 from MainAppScreen
+2025-04-22 02:40:49.092459 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:49.092372 from MainAppScreen
+2025-04-22 02:40:49.252265 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:49.252186 from MainAppScreen
+2025-04-22 02:40:50.590767 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:50.590687 from MainAppScreen
+2025-04-22 02:40:50.852120 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:50.852035 from MainAppScreen
+2025-04-22 02:40:51.132402 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:51.132314 from MainAppScreen
+2025-04-22 02:40:52.696913 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:52.696838 from MainAppScreen
+2025-04-22 02:40:53.907586 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:53.907510 from MainAppScreen
+2025-04-22 02:40:54.473014 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:54.472941 from MainAppScreen
+2025-04-22 02:40:54.729225 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:54.729141 from MainAppScreen
+2025-04-22 02:40:55.957548 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:55.957486 from MainAppScreen
+2025-04-22 02:40:56.200480 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:56.200398 from MainAppScreen
+2025-04-22 02:40:57.793051 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:57.792959 from MainAppScreen
+2025-04-22 02:40:59.270897 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:59.270782 from MainAppScreen
+2025-04-22 02:40:59.444085 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:59.443990 from MainAppScreen
+2025-04-22 02:40:59.508231 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:59.508132 from MainAppScreen
+2025-04-22 02:40:59.575349 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:40:59.575262 from MainAppScreen
+2025-04-22 02:41:15.394758 - LogLevel.info: Periodic sync completed successfully
+itializationError: Field 'bluetoothService' has not been initialized.
+2025-04-22 02:41:21.641142 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:21.641031 from MainAppScreen
+2025-04-22 02:41:22.382275 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:22.382157 from MainAppScreen
+2025-04-22 02:41:40.725630 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:40.725460 from MainAppScreen
+2025-04-22 02:41:43.626899 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:43.626804 from MainAppScreen
+2025-04-22 02:41:44.693077 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:44.692985 from MainAppScreen
+2025-04-22 02:41:52.146012 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:52.145921 from MainAppScreen
+2025-04-22 02:41:53.321195 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:53.321107 from MainAppScreen
+2025-04-22 02:41:53.826607 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:53.826517 from MainAppScreen
+2025-04-22 02:41:59.279127 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:41:59.279001 from MainAppScreen
+2025-04-22 02:42:00.166986 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:00.166909 from MainAppScreen
+2025-04-22 02:42:00.318899 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:00.318816 from MainAppScreen
+2025-04-22 02:42:00.388586 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:00.388509 from MainAppScreen
+2025-04-22 02:42:10.323623 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.323533 from MainAppScreen
+2025-04-22 02:42:10.361329 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.361199 from MainAppScreen
+2025-04-22 02:42:10.413762 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.413671 from MainAppScreen
+2025-04-22 02:42:10.482301 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.482204 from MainAppScreen
+2025-04-22 02:42:10.512440 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.512288 from MainAppScreen
+2025-04-22 02:42:10.544272 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.544175 from MainAppScreen
+2025-04-22 02:42:10.558468 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.558381 from MainAppScreen
+2025-04-22 02:42:10.579468 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.579360 from MainAppScreen
+2025-04-22 02:42:10.587277 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.586951 from MainAppScreen
+2025-04-22 02:42:10.618393 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:10.618298 from MainAppScreen
+2025-04-22 02:42:11.278063 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:11.277838 from MainAppScreen
+2025-04-22 02:42:11.529125 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:11.529040 from MainAppScreen
+2025-04-22 02:42:11.605237 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:11.605133 from MainAppScreen
+2025-04-22 02:42:12.021414 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:12.021336 from MainAppScreen
+2025-04-22 02:42:12.043483 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:12.043416 from MainAppScreen
+2025-04-22 02:42:12.987868 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:12.987781 from MainAppScreen
+2025-04-22 02:42:15.274530 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:15.274333 from MainAppScreen
+Service' has not been initialized.
+2025-04-22 02:42:15.475286 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:15.475262 from MainAppScreen
+2025-04-22 02:42:16.588457 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:16.588338 from MainAppScreen
+2025-04-22 02:42:16.862359 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:16.862266 from MainAppScreen
+2025-04-22 02:42:17.255869 - LogLevel.info: Inactivity timer reset at 2025-04-22 02:42:17.255796 from MainAppScreen

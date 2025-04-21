@@ -1,0 +1,13 @@
+__init__.py
+camera_server.py
+gstreamer_server.py
+hx711.py
+server.py
+setup.py
+stream_server.py
+test_gpio.py
+test_load_cell.py
+HX711.egg-info/PKG-INFO
+HX711.egg-info/SOURCES.txt
+HX711.egg-info/dependency_links.txt
+HX711.egg-info/top_level.txt

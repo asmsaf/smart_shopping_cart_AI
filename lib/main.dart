@@ -12,6 +12,7 @@ import 'dart:io';
 import 'network_connectivity_service.dart';
 import 'version_manager.dart';
 import 'bluetooth_service.dart';
+import 'package:flutter/foundation.dart';
 
   // Add this import for jsonEncode/jsonDecode
 
@@ -39,8 +40,8 @@ final VersionManager versionManager = VersionManager(
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final loggingService = LoggingService();
-  bluetoothService = BluetoothService(log: loggingService);
+  final log = LoggingService();
+  final bluetoothService = BluetoothService(log: log);
 
   // Optional: Wait for beacon positions to load before proceeding
   await Future.delayed(Duration(seconds: 1)); // Simple delay (not ideal)
@@ -531,8 +532,8 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _isCartVerified = false;
   bool _dbInitError = false;
   File? _logoFile;
-  final bool _checkingForUpdates = false;
-  final double _downloadProgress = 0.0;
+  bool _checkingForUpdates = false;
+  double _downloadProgress = 0.0;
   bool _isLoadingData = false;
   final String _loadingMessage = '';
   final bool _minimumDelayCompleted = false;
@@ -601,7 +602,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
       log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
     } else {
-      
       log.log('No updated products to sync', level: LogLevel.info);
     }
     // Check and download new app version silently

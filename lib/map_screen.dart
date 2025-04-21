@@ -5,7 +5,7 @@ import 'logging_service.dart';
 class MapScreen extends StatefulWidget {
   final BluetoothService bluetoothService;
 
-  const MapScreen({required this.bluetoothService, super.key});
+  const MapScreen({required this.bluetoothService, Key? key}) : super(key: key);
 
   @override
   _MapScreenState createState() => _MapScreenState();
@@ -68,7 +68,7 @@ class _MapScreenState extends State<MapScreen> {
                 ),
               ),
             );
-          }),
+          }).toList(),
         ],
       ),
     );
