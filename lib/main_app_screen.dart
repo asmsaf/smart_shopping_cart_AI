@@ -19,15 +19,19 @@ import 'database_helper.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'map_screen.dart'; // Import the MapScreen
+import 'bluetooth_service.dart';
 
 class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
-  const MainAppScreen({
-    super.key,
+  final BluetoothService bluetoothService;
+  
+ const MainAppScreen({
     required this.apiService,
     required this.versionManager,
-  });
+    required this.bluetoothService,
+    Key? key,
+  }) : super(key: key);
   @override
   _MainAppScreenState createState() => _MainAppScreenState();
 }
@@ -279,14 +283,13 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
   void _navigateToMapScreen() {
     _resetInactivityTimer();
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => MapScreen(
-          bluetoothService: globals.bluetoothService, // Use global BluetoothService
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MapScreen(bluetoothService: widget.bluetoothService),
         ),
-      ),
-    );
-  }
+      );
+      }
 
   void _showDataErrorDialog() {
     showDialog(
@@ -619,7 +622,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 locale: locale,
-                home: MainAppScreen(apiService: widget.apiService, versionManager: widget.versionManager),
+                home: MainAppScreen(apiService: widget.apiService, versionManager: widget.versionManager,bluetoothService: widget.bluetoothService  ,),
               ),
             ),
             (route) => false,

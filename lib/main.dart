@@ -12,13 +12,14 @@ import 'dart:io';
 import 'network_connectivity_service.dart';
 import 'version_manager.dart';
 import 'bluetooth_service.dart';
-import 'package:flutter/foundation.dart';
+//import 'package:flutter/foundation.dart';
+
 
   // Add this import for jsonEncode/jsonDecode
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
-late BluetoothService bluetoothService;
+//late BluetoothService bluetoothService;
 // TODO: Replace with your actual server URL
 String ip_server="api.aptinet.com";
 final ApiService apiService = ApiService(baseUrl: 'http://$ip_server:3002',baseUrlApi: 'http://$ip_server:3002');
@@ -33,15 +34,19 @@ bool _isDatabaseInitialized = false;
 bool isLicenseValid = false;
 late NetworkConnectivityService _networkService;
 final LoggingService log = LoggingService();
+final BluetoothService bluetoothService = BluetoothService(log: LoggingService());
 final VersionManager versionManager = VersionManager(
   apiService: apiService, // Pass apiService
-  dbHelper: dbHelper, // Pass dbHelper
+  dbHelper: dbHelper, 
+  bluetoothService:bluetoothService// Pass dbHelper
 );
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final log = LoggingService();
-  final bluetoothService = BluetoothService(log: log);
+  
+
 
   // Optional: Wait for beacon positions to load before proceeding
   await Future.delayed(Duration(seconds: 1)); // Simple delay (not ideal)
@@ -284,7 +289,7 @@ Future<bool> initializeDatabase() async {
 }*/
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({Key? key}) : super(key: key);
   static MyApp? _instance;  // Add this to keep track of the instance
   _MyAppState? get _state => _instance?._state;
   
@@ -520,7 +525,8 @@ Future<List<Locale>> _getSupportedLocales() async {
   }
 }*/
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({Key? key}) : super(key: key);
+
 
   @override
   _SplashScreenState createState() => _SplashScreenState();
@@ -846,6 +852,7 @@ void _navigateToMainAppScreenIfReady() {
           pageBuilder: (_, __, ___) => MainAppScreen(
             apiService: apiService,
             versionManager: versionManager,
+            bluetoothService: bluetoothService,
           ),
           transitionDuration: Duration.zero,
         ),
