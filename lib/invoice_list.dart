@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -7,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'database_helper.dart';
+import 'bluetooth_service.dart';
 
 String cartSerialNumber = "";
 int storeCode = 0;
@@ -17,7 +17,9 @@ final DatabaseHelper dbHelper = DatabaseHelper();
 class InvoiceList extends StatefulWidget {
   final Map<String, dynamic>? customerInfo;
   final VoidCallback? resetInactivityTimer;
-  const InvoiceList({super.key, this.customerInfo, this.resetInactivityTimer});
+  final BluetoothService bluetoothService;
+
+  const InvoiceList({super.key, this.customerInfo, this.resetInactivityTimer,required this.bluetoothService});
 
   @override
   _InvoiceListState createState() => _InvoiceListState();
@@ -29,6 +31,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
   final List<Map<String, dynamic>> _products = [];
+  List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
   int _currentCameraIndex = 0;
@@ -43,7 +46,9 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   String _currentInvoiceCode = '';
   bool _invoiceInitialized = false;
   bool _showProductPopup = false;
+  bool _showMapPopup = false; // Boolean for map popup state
   Map<String, dynamic>? _currentScannedProduct;
+  Map<String, dynamic>? _currentMapProduct;
   Timer? _popupTimer;
   double _discountAmount = 0.0;
 
@@ -64,7 +69,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   void initState() {
     super.initState();
     try {
-      MediaKit.ensureInitialized(); // Initialize media_kit
+      MediaKit.ensureInitialized();
     } catch (e, stackTrace) {
       print('Error initializing media_kit: $e');
       print('Stack trace: $stackTrace');
@@ -106,6 +111,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     _getInfoNeeded();
     _startUdpStream();
     _loadSliderMedia();
+    _fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
         widget.resetInactivityTimer?.call();
@@ -113,131 +119,144 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         _focusBarcodeField();
       }
     });
+    widget.bluetoothService.startCartTracking();
   }
 
- Future<void> _loadSliderMedia() async {
-  try {
-    final appDir = Directory.current.path;
-    final directory = Directory('$appDir/drovver/images/specialOffers');
-
-    if (!await directory.exists()) {
-      print('Directory does not exist: ${directory.path}');
-      setState(() {
-        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-      });
-      return;
-    }
-
-    final files = await directory
-        .list()
-        .where((file) => file is File)
-        .cast<File>()
-        .toList();
-
-    List<Map<String, dynamic>> media = files
-        .where((file) {
-          final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
-          return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
-        })
-        .map((file) => {
-              'path': file.path,
-              'isVideo': file.path.toLowerCase().endsWith('.mp4'),
-            })
-        .toList();
-
-    print('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}');
-
-    if (media.isEmpty) {
-      media = List.generate(7, (_) => {'path': '', 'isVideo': false});
-    } else if (media.length < 7) {
-      final needed = 7 - media.length;
-      for (int i = 0; i < needed; i++) {
-        media.add(media[i % media.length]);
+  Future<void> _fetchOfferProducts() async {
+    try {
+      final products = await dbHelper.getOfferProducts();
+      if (mounted && !_isDisposed) {
+        setState(() {
+          _offerProducts = products;
+        });
       }
-    } else if (media.length > 7) {
-      media = media.sublist(0, 7);
+    } catch (e) {
+      print('Error fetching offer products: $e');
     }
+  }
 
-    for (var player in _videoPlayers) {
-      try {
-        await player?.dispose();
-      } catch (e) {
-        print('Error disposing player: $e');
+  Future<void> _loadSliderMedia() async {
+    try {
+      final appDir = Directory.current.path;
+      final directory = Directory('$appDir/drovver/images/specialOffers');
+
+      if (!await directory.exists()) {
+        print('Directory does not exist: ${directory.path}');
+        setState(() {
+          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+        });
+        return;
       }
-    }
 
-    _videoPlayers = List.generate(7, (_) => null);
-    _videoControllers = List.generate(7, (_) => null);
+      final files = await directory
+          .list()
+          .where((file) => file is File)
+          .cast<File>()
+          .toList();
 
-    for (int i = 0; i < media.length; i++) {
-      if (media[i]['isVideo']) {
+      List<Map<String, dynamic>> media = files
+          .where((file) {
+            final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
+            return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
+          })
+          .map((file) => {
+                'path': file.path,
+                'isVideo': file.path.toLowerCase().endsWith('.mp4'),
+              })
+          .toList();
+
+      print('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}');
+
+      if (media.isEmpty) {
+        media = List.generate(7, (_) => {'path': '', 'isVideo': false});
+      } else if (media.length < 7) {
+        final needed = 7 - media.length;
+        for (int i = 0; i < needed; i++) {
+          media.add(media[i % media.length]);
+        }
+      } else if (media.length > 7) {
+        media = media.sublist(0, 7);
+      }
+
+      for (var player in _videoPlayers) {
         try {
-          final player = Player();
-          final controller = VideoController(player);
-          final file = File(media[i]['path']);
-          if (!await file.exists()) {
-            print('Video file does not exist: ${media[i]['path']}');
-            media[i] = {'path': '', 'isVideo': false};
-            continue;
-          }
-          await player.open(Media(media[i]['path']));
-          print('Successfully initialized video: ${media[i]['path']}');
-          player.stream.error.listen((error) {
-            print('Error playing video ${media[i]['path']}: $error');
-            if (mounted) {
-              setState(() {
-                media[i] = {'path': '', 'isVideo': false};
-                _videoPlayers[i] = null;
-                _videoControllers[i] = null;
-              });
-            }
-          });
-          player.stream.playing.listen((playing) {
-            if (playing) {
-              print('Video is playing: ${media[i]['path']}');
-            }
-          });
-          player.stream.completed.listen((_) {
-            print('Video completed: ${media[i]['path']}');
-          });
-          _videoPlayers[i] = player;
-          _videoControllers[i] = controller;
-        } catch (e, stackTrace) {
-          print('Error initializing video ${media[i]['path']}: $e');
-          print('Stack trace: $stackTrace');
-          media[i] = {'path': '', 'isVideo': false};
+          await player?.dispose();
+        } catch (e) {
+          print('Error disposing player: $e');
         }
       }
-    }
 
-    if (mounted) {
-      setState(() {
-        _sliderMedia = media;
-      });
-    }
+      _videoPlayers = List.generate(7, (_) => null);
+      _videoControllers = List.generate(7, (_) => null);
 
-    _pageController ??= PageController(initialPage: 0);
-    _currentPage = 0;
-    _startSliderTimer();
-  } catch (e, stackTrace) {
-    print('Error loading slider media: $e');
-    print('Stack trace: $stackTrace');
-    if (mounted) {
-      setState(() {
-        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-        _videoPlayers = List.generate(7, (_) => null);
-        _videoControllers = List.generate(7, (_) => null);
-      });
+      for (int i = 0; i < media.length; i++) {
+        if (media[i]['isVideo']) {
+          try {
+            final player = Player();
+            final controller = VideoController(player);
+            final file = File(media[i]['path']);
+            if (!await file.exists()) {
+              print('Video file does not exist: ${media[i]['path']}');
+              media[i] = {'path': '', 'isVideo': false};
+              continue;
+            }
+            await player.open(Media(media[i]['path']));
+            print('Successfully initialized video: ${media[i]['path']}');
+            player.stream.error.listen((error) {
+              print('Error playing video ${media[i]['path']}: $error');
+              if (mounted) {
+                setState(() {
+                  media[i] = {'path': '', 'isVideo': false};
+                  _videoPlayers[i] = null;
+                  _videoControllers[i] = null;
+                });
+              }
+            });
+            player.stream.playing.listen((playing) {
+              if (playing) {
+                print('Video is playing: ${media[i]['path']}');
+              }
+            });
+            player.stream.completed.listen((_) {
+              print('Video completed: ${media[i]['path']}');
+            });
+            _videoPlayers[i] = player;
+            _videoControllers[i] = controller;
+          } catch (e, stackTrace) {
+            print('Error initializing video ${media[i]['path']}: $e');
+            print('Stack trace: $stackTrace');
+            media[i] = {'path': '', 'isVideo': false};
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _sliderMedia = media;
+        });
+      }
+
+      _pageController ??= PageController(initialPage: 0);
+      _currentPage = 0;
+      _startSliderTimer();
+    } catch (e, stackTrace) {
+      print('Error loading slider media: $e');
+      print('Stack trace: $stackTrace');
+      if (mounted) {
+        setState(() {
+          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+          _videoPlayers = List.generate(7, (_) => null);
+          _videoControllers = List.generate(7, (_) => null);
+        });
+      }
     }
   }
-}
 
   void _startSliderTimer() {
     if (!mounted) return;
 
     _sliderTimer?.cancel();
 
-    // Handle videos with media_kit
     for (int i = 0; i < _videoPlayers.length; i++) {
       final player = _videoPlayers[i];
       if (player != null) {
@@ -494,6 +513,40 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     });
   }
 
+  void _showMapPopupDialog(Map<String, dynamic> product) {
+    if (_isDisposed || !mounted) return;
+
+    if (product['productX'] == null || product['productY'] == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Location data not available for ${product['name']}')),
+      );
+      return;
+    }
+
+    setState(() {
+      _showMapPopup = true;
+      _currentMapProduct = product;
+    });
+
+    _popupAnimationController.reset();
+    _popupAnimationController.forward();
+
+    _popupTimer?.cancel();
+    _popupTimer = Timer(const Duration(seconds: 10), () {
+      if (mounted && !_isDisposed) {
+        _popupAnimationController.reverse().then((_) {
+          if (mounted && !_isDisposed) {
+            setState(() {
+              _showMapPopup = false;
+              _currentMapProduct = null;
+            });
+          }
+        });
+      }
+    });
+  }
+
+
   void _addProduct(Map<String, dynamic> product) async {
     if (_isDisposed || !mounted) return;
 
@@ -635,10 +688,8 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   void _onBarcodeSubmitted(String barcode) async {
     if (_isDisposed || !mounted || barcode.isEmpty) return;
 
-    // Clean the barcode by removing all non-numeric characters
     String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
 
-    // If the cleaned barcode is empty, show an error and return
     if (cleanedBarcode.isEmpty) {
       setState(() => _isScanning = false);
       await showDialog(
@@ -983,6 +1034,106 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     );
   }
 
+  Widget _buildMapPopup() {
+    final product = _currentMapProduct!;
+    final cartPosition = widget.bluetoothService.cartPositions[cartSerialNumber];
+    final cartX = cartPosition?.x ?? 0.0;
+    final cartY = cartPosition?.y ?? 0.0;
+
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: () {
+              _popupAnimationController.reverse().then((_) {
+                if (mounted) {
+                  setState(() {
+                    _showMapPopup = false;
+                    _currentMapProduct = null;
+                  });
+                }
+              });
+            },
+            child: Container(color: Colors.black.withOpacity(0.6)),
+          ),
+          Center(
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
+                child: FadeTransition(
+                  opacity: _opacityAnimation,
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      width: 500,
+                      height: 400,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Center(
+                              child: Text(
+                                '${product['name']} Location',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Expanded(
+                            child: CustomPaint(
+                              painter: MapPainter(
+                                product['productX'],
+                                product['productY'],
+                                cartX,
+                                cartY,
+                              ),
+                              child: Image.file(
+                                File('images/floor_plan.png'),
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Center(
+                                    child: Text(
+                                      'Failed to load floor plan',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildNutritionRowImproved(
       String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
     return Container(
@@ -1093,7 +1244,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                     child: Video(
                       controller: controller,
                       controls: NoVideoControls,
-                      aspectRatio: 1366 / 720, // From ffmpeg output
+                      aspectRatio: 1366 / 720,
                       fit: BoxFit.cover,
                     ),
                   );
@@ -1122,12 +1273,12 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    widget.bluetoothService.stopCartTracking(); // Stop tracking when disposing
     _popupAnimationController.dispose();
     _popupTimer?.cancel();
     _sliderTimer?.cancel();
     _pageController?.dispose();
 
-    // Dispose all video players
     for (var player in _videoPlayers) {
       try {
         player?.dispose();
@@ -1260,29 +1411,63 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                                       ),
                                     ),
                                     Expanded(
-                                      child: ListView.builder(
-                                        itemCount: 5,
-                                        itemBuilder: (context, index) {
-                                          return ListTile(
-                                            leading: CircleAvatar(
-                                              backgroundColor: Colors.amber,
-                                              child: Text('${index + 1}'),
-                                            ),
-                                            title: Text('Daily Offer ${index + 1}'),
-                                            subtitle: Text('\$${(index + 1) * 5.99}'),
-                                            trailing: IconButton(
-                                              icon: const Icon(Icons.add_shopping_cart),
-                                              onPressed: () {
-                                                _addProduct({
-                                                  'id': 100 + index,
-                                                  'name': 'Daily Offer ${index + 1}',
-                                                  'price': (index + 1) * 5.99,
-                                                });
+                                      child: _offerProducts.isEmpty
+                                          ? const Center(child: Text('No offers available'))
+                                          : ListView.builder(
+                                              itemCount: _offerProducts.length,
+                                              itemBuilder: (context, index) {
+                                                final product = _offerProducts[index];
+                                                final image = product['image'];
+                                                return Card(
+                                                  margin: const EdgeInsets.symmetric(
+                                                      vertical: 5, horizontal: 10),
+                                                  elevation: 2,
+                                                  child: ListTile(
+                                                    leading: image != null && image.isNotEmpty
+                                                        ? Container(
+                                                            width: 50,
+                                                            height: 50,
+                                                            decoration: BoxDecoration(
+                                                              borderRadius: BorderRadius.circular(8),
+                                                              image: DecorationImage(
+                                                                image: FileImage(File(image)),
+                                                                fit: BoxFit.cover,
+                                                              ),
+                                                            ),
+                                                          )
+                                                        : Container(
+                                                            width: 50,
+                                                            height: 50,
+                                                            decoration: BoxDecoration(
+                                                              color: Colors.grey.shade200,
+                                                              borderRadius: BorderRadius.circular(8),
+                                                            ),
+                                                            child: Center(
+                                                              child: Text(
+                                                                product['name']?.substring(0, 1) ??
+                                                                    '?',
+                                                                style: const TextStyle(fontSize: 24),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                    title: Text(product['name'] ?? 'Unnamed Product'),
+                                                    subtitle: Text(
+                                                      '\$${product['finalPrice']?.toStringAsFixed(2) ?? '0.00'}',
+                                                    ),
+                                                    trailing: Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        
+                                                        IconButton(
+                                                           icon: const Icon(Icons.add_shopping_cart),
+                                                          onPressed: () => _showMapPopupDialog(product),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                );
                                               },
                                             ),
-                                          );
-                                        },
-                                      ),
                                     ),
                                   ],
                                 ),
@@ -1468,6 +1653,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                 if (_isLayoutComplete) _buildBarcodeField(),
                 if (_showProductPopup && _currentScannedProduct != null)
                   _buildProductInfoPopup(),
+                if (_showMapPopup && _currentMapProduct != null) _buildMapPopup(),
               ],
             ),
           ),
@@ -1475,4 +1661,73 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       },
     );
   }
+}
+
+
+class MapPainter extends CustomPainter {
+  final int productX;
+  final int productY;
+  final double cartX;
+  final double cartY;
+
+  MapPainter(this.productX, this.productY, this.cartX, this.cartY);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Assume floor_plan.png is 1000x500 pixels for 20x10 meters
+    // 1 meter = 50 pixels (1000/20 for x, 500/10 for y)
+    const double scaleX = 50.0; // Pixels per meter (x)
+    const double scaleY = 50.0; // Pixels per meter (y)
+
+    // Draw product marker (red circle)
+    final productPaint = Paint()
+      ..color = Colors.red
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(
+      Offset(productX * scaleX, productY * scaleY),
+      10,
+      productPaint,
+    );
+
+    // Draw product label
+    final productTextPainter = TextPainter(
+      text: TextSpan(
+        text: 'Product',
+        style: TextStyle(color: Colors.black, fontSize: 12),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    productTextPainter.paint(
+      canvas,
+      Offset(productX * scaleX + 15, productY * scaleY - 5),
+    );
+
+    // Draw cart marker (blue circle) if position is valid
+    if (cartX >= 0 && cartY >= 0) {
+      final cartPaint = Paint()
+        ..color = Colors.blue
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(
+        Offset(cartX * scaleX, cartY * scaleY),
+        10,
+        cartPaint,
+      );
+
+      // Draw cart label
+      final cartTextPainter = TextPainter(
+        text: TextSpan(
+          text: 'Cart',
+          style: TextStyle(color: Colors.black, fontSize: 12),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      cartTextPainter.paint(
+        canvas,
+        Offset(cartX * scaleX + 15, cartY * scaleY - 5),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

@@ -14,304 +14,478 @@ class MapScreen extends StatefulWidget {
   _MapScreenState createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   late LoggingService log;
   ui.Image? _floorPlanImage;
   bool _isLoading = true;
-  Timer? _refreshTimer;
-  double _mapScale = 0.65;
   late TransformationController _transformationController;
-  // Store dimensions in meters (20m width x 10m height)
+
+  // Animation controllers
+  late AnimationController _cartAnimationController;
+  Map<String, Animation<Offset>> _cartAnimations = {};
+  Map<String, CartPosition> _previousCartPositions = {};
+
+  // Store dimensions
   static const double storeWidthMeters = 20.0;
   static const double storeHeightMeters = 10.0;
-  
-  // Map image dimensions in pixels (2000px width x 1000px height)
   static const double imageWidthPixels = 2000.0;
   static const double imageHeightPixels = 1000.0;
+
+  // Scale factors
+  double _baseScale = 0.65;
+  double _currentViewerScale = 1.0;
+
+  // Stream subscription
+  StreamSubscription<Map<String, CartPosition>>? _positionSubscription;
+  Map<String, double> _cartToBeaconDistances = {};
+  Map<String, String> _nearestBeacons = {};
+  Timer? _refreshTimer;
+  DateTime? _lastUpdatedTime;
+  bool _autoRefreshEnabled = true;
 
   @override
   void initState() {
     super.initState();
     log = LoggingService();
     _loadFloorPlan();
+
+    // Initialize animation controller
+    _cartAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+
+    // Ensure bluetooth service is actively tracking
     widget.bluetoothService.startCartTracking();
-     // Initialize the transformation controller
+
+    // Listen for position updates
+    _positionSubscription = widget.bluetoothService.positionUpdates.listen(
+      (positions) {
+        if (mounted) {
+          setState(() {
+            _updateCartAnimations(positions);
+            _lastUpdatedTime = DateTime.now();
+            log.log('Received position update: $positions', level: LogLevel.debug);
+          });
+        }
+      },
+      onError: (error) {
+        log.log('Position update error: $error', level: LogLevel.error);
+      },
+    );
+
     _transformationController = TransformationController();
-    //_setInitialScale(1); // Set the initial scale here
+    _transformationController.addListener(_updateCurrentScale);
+
+    // Start auto-refresh timer
+    _startAutoRefresh();
+  }
+
+  void _startAutoRefresh() {
+    _refreshTimer?.cancel();
+    if (_autoRefreshEnabled) {
+      _refreshTimer = Timer.periodic(Duration(seconds: 1), (timer) {
+        if (mounted) {
+          final now = DateTime.now();
+          final lastUpdate = _lastUpdatedTime;
+
+          if (lastUpdate == null || now.difference(lastUpdate).inSeconds > 10) {
+            widget.bluetoothService.stopCartTracking();
+            Future.delayed(Duration(milliseconds: 500), () {
+              widget.bluetoothService.startCartTracking();
+              log.log('Auto-restarted cart tracking', level: LogLevel.info);
+            });
+          }
+
+          setState(() {});
+        }
+      });
+    }
+  }
+
+  void _updateCartAnimations(Map<String, CartPosition> currentPositions) {
+    Map<String, CartPosition> newPositions = {};
+
+    currentPositions.forEach((cartId, currentPosition) {
+      // Compute nearest beacon and distance
+      var nearestBeaconInfo = widget.bluetoothService.getNearestBeacon(cartId);
+      _nearestBeacons[cartId] = nearestBeaconInfo['beaconId'] ?? 'unknown';
+      _cartToBeaconDistances[cartId] = nearestBeaconInfo['distance'] ?? double.infinity;
+
+      // Validate position
+      double x = currentPosition.x.clamp(0.0, storeWidthMeters);
+      double y = currentPosition.y.clamp(0.0, storeHeightMeters);
+      newPositions[cartId] = CartPosition(cartId: cartId, x: x, y: y);
+
+      // Set up animation
+      if (_previousCartPositions.containsKey(cartId)) {
+        final previousPosition = _previousCartPositions[cartId]!;
+        final tween = Tween<Offset>(
+          begin: Offset(
+              previousPosition.x.clamp(0.0, storeWidthMeters), previousPosition.y.clamp(0.0, storeHeightMeters)),
+          end: Offset(x, y),
+        );
+
+        _cartAnimations[cartId] = tween.animate(
+          CurvedAnimation(
+            parent: _cartAnimationController,
+            curve: Curves.easeInOut,
+          ),
+        );
+      } else {
+        _cartAnimations[cartId] = AlwaysStoppedAnimation(Offset(x, y));
+      }
+    });
+
+    // Update previous positions
+    _previousCartPositions = Map.from(newPositions);
+
+    // Trigger animation
+    _cartAnimationController
+      ..reset()
+      ..forward();
+  }
+
+  void _updateCurrentScale() {
+    final matrix = _transformationController.value;
+    final scale = matrix.getMaxScaleOnAxis();
+    setState(() {
+      _currentViewerScale = scale;
+    });
+  }
+
+  void _manualRefresh() {
+    widget.bluetoothService.stopCartTracking();
+    Future.delayed(Duration(milliseconds: 500), () {
+      widget.bluetoothService.startCartTracking();
+      log.log('Manually restarted cart tracking', level: LogLevel.info);
+      setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
+    _positionSubscription?.cancel();
     widget.bluetoothService.stopCartTracking();
-    _transformationController.dispose(); // Dispose the controller
+    _transformationController.dispose();
+    _cartAnimationController.dispose();
     super.dispose();
   }
- void _setInitialScale(double scale) {
-    final matrix = Matrix4.identity()
-      ..scale(scale, scale); // Apply the desired scale
-    _transformationController.value = matrix;
-  }
+
   Future<void> _loadFloorPlan() async {
     try {
       final appDir = Directory.current.path;
       final String floorPlanPath = '$appDir/drovver/images/floor_plan.png';
       final file = File(floorPlanPath);
-      
+
       if (await file.exists()) {
         final bytes = await file.readAsBytes();
         final codec = await ui.instantiateImageCodec(bytes);
         final frameInfo = await codec.getNextFrame();
-        
+
         setState(() {
           _floorPlanImage = frameInfo.image;
           _isLoading = false;
         });
       } else {
+        log.log('Floor plan not found at $floorPlanPath', level: LogLevel.error);
         setState(() => _isLoading = false);
       }
     } catch (e) {
+      log.log('Error loading floor plan: $e', level: LogLevel.error);
       setState(() => _isLoading = false);
     }
   }
 
- 
-Offset _convertToImageCoordinates(double xMeters, double yMeters) {
-  // Scale factor: 100 pixels per meter, adjusted for current map scale
-  final double scaleFactor = 100.0 * _mapScale;
-  // Convert meters to pixels
-  final xPx = xMeters * scaleFactor;
-  final yPx = yMeters * scaleFactor;
-  return Offset(xPx, yPx);
-}
+  Offset _convertToImageCoordinates(double xMeters, double yMeters) {
+    final double scaleFactor = imageWidthPixels / storeWidthMeters * _baseScale;
+    final xPx = xMeters * scaleFactor;
+    final yPx = yMeters * scaleFactor;
+    return Offset(xPx, yPx);
+  }
 
-void _debugPositions() {
-  final screenSize = MediaQuery.of(context).size;
-  final carts = widget.bluetoothService.getCartPositions();
-  final beacons = widget.bluetoothService.beaconPositions;
-  
-  print('===== DEBUGGING POSITIONS =====');
-  print('Screen dimensions: ${screenSize.width} x ${screenSize.height}');
-  print('Map image dimensions: $imageWidthPixels x $imageHeightPixels');
-  print('InteractiveViewer scale: $_mapScale');
-  
-  beacons.forEach((id, pos) {
-    final pxPos = _convertToImageCoordinates(pos.dx, pos.dy);
-    print('BEACON $id: Raw position (${pos.dx}m, ${pos.dy}m) → '
-         'Pixel position (${pxPos.dx}px, ${pxPos.dy}px)');
-  });
-  
-  carts.values.forEach((cart) {
-    final pxPos = _convertToImageCoordinates(cart.x, cart.y);
-    print('CART ${cart.cartId}: Raw position (${cart.x}m, ${cart.y}m) → '
-         'Pixel position (${pxPos.dx}px, ${pxPos.dy}px)');
-  });
-}
   @override
- @override
-Widget build(BuildContext context) {
-  final carts = widget.bluetoothService.getCartPositions();
-  final beacons = widget.bluetoothService.beaconPositions;
-  
-  // Call our debug function
-  _debugPositions();
+  Widget build(BuildContext context) {
+    final beacons = widget.bluetoothService.beaconPositions;
 
-  return Scaffold(
-    appBar: AppBar(
-      title: Text('Store Map (20m × 10m)'),
-      actions: [
-        IconButton(
-          icon: Icon(Icons.refresh),
-          onPressed: () => setState(() {}),
-        ),
-        // Add this to debug beacon positions
-        IconButton(
-          icon: Icon(Icons.bug_report),
-          onPressed: () {
-            // Print in-depth beacon information
-            beacons.forEach((id, pos) {
-              print('BEACON CONFIG: $id = (${pos.dx}, ${pos.dy})');
-            });
-          },
-        ),
-      ],
-    ),
-    body: _isLoading 
-      ? Center(child: CircularProgressIndicator())
-      : Column(
-          children: [
-            Expanded(
-              child: InteractiveViewer(
-                boundaryMargin: EdgeInsets.all(200),
-                minScale: 0.1,
-                maxScale: 1.0,
-                transformationController: _transformationController, // Use the controller here
-                  onInteractionUpdate: (details) {
-                    setState(() {
-                      _mapScale = details.scale;
-                    });
-                  }, // Start more zoomed out
-                child: Container(
-                    width: imageWidthPixels,
-                    height: imageHeightPixels,
-                    color: Colors.grey[200],
-                    child: Stack(
-                      children: [
-                        // Floor plan background
-                        if (_floorPlanImage != null)
-                          SizedBox(
-                            width: imageWidthPixels,
-                            height: imageHeightPixels,
-                            child: CustomPaint(
-                              painter: FloorPlanPainter(_floorPlanImage!),
-                              size: Size(imageWidthPixels, imageHeightPixels),
-                            ),
-                          )
-                        else
-                          Center(child: Text('No floor plan available')),
-                        // Draw gridlines
-                        /*CustomPaint(
-                          painter: GridPainter(scale: _mapScale),
-                          size: Size(imageWidthPixels, imageHeightPixels),
-                        ),*/
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Store Map (20m × 10m)'),
+        actions: [
+          IconButton(
+            icon: Icon(_autoRefreshEnabled ? Icons.timer : Icons.timer_off),
+            tooltip: _autoRefreshEnabled ? 'Disable Auto-refresh' : 'Enable Auto-refresh',
+            onPressed: () {
+              setState(() {
+                _autoRefreshEnabled = !_autoRefreshEnabled;
+                if (_autoRefreshEnabled) {
+                  _startAutoRefresh();
+                } else {
+                  _refreshTimer?.cancel();
+                }
+              });
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Manual Refresh',
+            onPressed: _manualRefresh,
+          ),
+          IconButton(
+            icon: const Icon(Icons.bug_report),
+            onPressed: _debugPositions,
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Expanded(
+                  child: InteractiveViewer(
+                    boundaryMargin: const EdgeInsets.all(200),
+                    minScale: 0.1,
+                    maxScale: 4.0,
+                    transformationController: _transformationController,
+                    child: Container(
+                      width: imageWidthPixels,
+                      height: imageHeightPixels,
+                      color: Colors.grey[200],
+                      child: Stack(
+                        children: [
+                          if (_floorPlanImage != null)
+                            SizedBox(
+                              width: imageWidthPixels,
+                              height: imageHeightPixels,
+                              child: CustomPaint(
+                                painter: FloorPlanPainter(_floorPlanImage!),
+                                size: Size(imageWidthPixels, imageHeightPixels),
+                              ),
+                            )
+                          else
+                            const Center(child: Text('No floor plan available')),
 
-                      // Beacon markers - Make them larger and more visible
-                      for (final beacon in beacons.entries)
-                        Positioned(
-                          left: _convertToImageCoordinates(beacon.value.dx, beacon.value.dy).dx - 5,
-                          top: _convertToImageCoordinates(beacon.value.dx, beacon.value.dy).dy - 5,
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.8),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black45,
-                                  blurRadius: 5,
-                                  spreadRadius: 2,
+                          // Beacon markers
+                          for (final beacon in beacons.entries)
+                            Positioned(
+                              left: _convertToImageCoordinates(beacon.value.dx, beacon.value.dy).dx - 25,
+                              top: _convertToImageCoordinates(beacon.value.dx, beacon.value.dy).dy - 25,
+                              child: Transform.scale(
+                                scale: 1 / _currentViewerScale,
+                                child: Container(
+                                  width: 50,
+                                  height: 50,
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withOpacity(0.8),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black45,
+                                        blurRadius: 5,
+                                        spreadRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          'B',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${beacon.key.substring(beacon.key.length - 4)}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'B',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${beacon.key.substring(beacon.key.length - 4)}',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
                               ),
                             ),
-                          ),
-                        ),
 
-                      // Cart markers
-                      for (final cart in carts.values)
-                        Positioned(
-                          left: _convertToImageCoordinates(cart.x, cart.y).dx - 20,
-                          top: _convertToImageCoordinates(cart.x, cart.y).dy - 20,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.8),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black45,
-                                  blurRadius: 5,
-                                  spreadRadius: 2,
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.shopping_cart, color: Colors.white, size: 16),
-                                  Text(
-                                    'C${cart.cartId.substring(cart.cartId.length - 4)}',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                          // Animated cart markers
+                          for (final entry in _cartAnimations.entries)
+                            AnimatedBuilder(
+                              animation: entry.value,
+                              builder: (context, child) {
+                                final position = entry.value.value;
+                                final String cartId = entry.key;
+                                final double? distance = _cartToBeaconDistances[cartId];
+                                final String? nearestBeaconId = _nearestBeacons[cartId];
+                                final String distanceStr = distance != null ? distance.toStringAsFixed(2) : "?";
+                                final String beaconIdShort = nearestBeaconId != null &&
+                                        nearestBeaconId.length > 4
+                                    ? nearestBeaconId.substring(nearestBeaconId.length - 4)
+                                    : "?";
+
+                                return Positioned(
+                                  left: _convertToImageCoordinates(position.dx, position.dy).dx - 20,
+                                  top: _convertToImageCoordinates(position.dx, position.dy).dy - 20,
+                                  child: Transform.scale(
+                                    scale: 1 / _currentViewerScale,
+                                    child: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.withOpacity(0.8),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black45,
+                                            blurRadius: 5,
+                                            spreadRadius: 2,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(Icons.shopping_cart, color: Colors.white, size: 16),
+                                            Text(
+                                              'C${cartId.substring(cartId.length - 4)}',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
-                          ),
+
+                          // Lines to nearest beacons
+                          for (final entry in _cartAnimations.entries)
+                            AnimatedBuilder(
+                              animation: entry.value,
+                              builder: (context, child) {
+                                final cartPos = entry.value.value;
+                                final String cartId = entry.key;
+                                final nearestBeaconId = _nearestBeacons[cartId];
+                                if (nearestBeaconId == null ||
+                                    !widget.bluetoothService.beaconPositions.containsKey(nearestBeaconId)) {
+                                  return Container();
+                                }
+
+                                final beaconPos = widget.bluetoothService.beaconPositions[nearestBeaconId]!;
+                                final cartPxPos = _convertToImageCoordinates(cartPos.dx, cartPos.dy);
+                                final beaconPxPos = _convertToImageCoordinates(beaconPos.dx, beaconPos.dy);
+
+                                return CustomPaint(
+                                  size: Size(imageWidthPixels, imageHeightPixels),
+                                  painter: LinePainter(
+                                    startPoint: cartPxPos,
+                                    endPoint: beaconPxPos,
+                                    distance: _cartToBeaconDistances[cartId] ?? 0,
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  color: Colors.grey[200],
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _legendItem(Icons.shopping_cart, Colors.blue, 'Carts (${_cartAnimations.length})'),
+                          _legendItem(Icons.circle, Colors.green, 'Beacons (${beacons.length})'),
+                          _legendItem(Icons.linear_scale, Colors.red, 'Distance to nearest'),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (_cartAnimations.isNotEmpty && _cartAnimations.keys.first != null)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Cart: (${_cartAnimations.values.first.value.dx.toStringAsFixed(1)}m, '
+                              '${_cartAnimations.values.first.value.dy.toStringAsFixed(1)}m) | ',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            Text(
+                              'Nearest B: ${_nearestBeacons[_cartAnimations.keys.first]?.substring(_nearestBeacons[_cartAnimations.keys.first]!.length - 4) ?? "?"} | ',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            Text(
+                              'Distance: ${_cartToBeaconDistances[_cartAnimations.keys.first]?.toStringAsFixed(2) ?? "?"}m',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                          ],
                         ),
+                      const SizedBox(height: 4),
+                      Text("Current zoom: ${_currentViewerScale.toStringAsFixed(2)}x"),
                     ],
                   ),
                 ),
-              ),
+              ],
             ),
-            // Position legend and controls
-            Container(
-              padding: EdgeInsets.all(8),
-              color: Colors.grey[200],
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _legendItem(Icons.shopping_cart, Colors.blue, 'Carts (${carts.length})'),
-                      _legendItem(Icons.circle, Colors.green, 'Beacons (${beacons.length})'),
-                      if (carts.isNotEmpty)
-                        Text(
-                          'Cart: (${carts.values.first.x.toStringAsFixed(1)}m, ${carts.values.first.y.toStringAsFixed(1)}m)',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  // Add debugging information about beacons
-                  Text("Beacons loaded: ${beacons.length}"),
-                  beacons.isNotEmpty 
-                      ? Text("First beacon: ${beacons.entries.first.key} at (${beacons.entries.first.value.dx}m, ${beacons.entries.first.value.dy}m)")
-                      : Text("No beacons found in configuration"),
-                ],
-              ),
-            ),
-          ],
-        ),
-  );
-}
+    );
+  }
 
   Widget _legendItem(IconData icon, Color color, String label) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, color: color, size: 16),
-        SizedBox(width: 4),
+        const SizedBox(width: 4),
         Text(label),
       ],
     );
+  }
+
+  void _debugPositions() {
+    final beacons = widget.bluetoothService.beaconPositions;
+
+    debugPrint('===== DEBUGGING POSITIONS =====');
+    debugPrint('Screen dimensions: ${MediaQuery.of(context).size}');
+    debugPrint('Map image dimensions: $imageWidthPixels x $imageHeightPixels');
+    debugPrint('Current viewer scale: $_currentViewerScale');
+    debugPrint('Base scale: $_baseScale');
+
+    beacons.forEach((id, pos) {
+      final pxPos = _convertToImageCoordinates(pos.dx, pos.dy);
+      debugPrint('BEACON $id: Raw position (${pos.dx}m, ${pos.dy}m) → '
+          'Pixel position (${pxPos.dx}px, ${pxPos.dy}px)');
+    });
+
+    _previousCartPositions.forEach((id, cart) {
+      final pxPos = _convertToImageCoordinates(cart.x, cart.y);
+      debugPrint('CART $id: Raw position (${cart.x}m, ${cart.y}m) → '
+          'Pixel position (${pxPos.dx}px, ${pxPos.dy}px)');
+    });
   }
 }
 
 class FloorPlanPainter extends CustomPainter {
   final ui.Image image;
-  
+
   FloorPlanPainter(this.image);
-  
+
   @override
   void paint(Canvas canvas, Size size) {
     paintImage(
@@ -321,66 +495,54 @@ class FloorPlanPainter extends CustomPainter {
       fit: BoxFit.fill,
     );
   }
-  
+
   @override
   bool shouldRepaint(CustomPainter oldDelegate) => false;
 }
-// Add this class for a grid to help with positioning
-class GridPainter extends CustomPainter {
-  final double scale;
 
-  GridPainter({this.scale = 1.0});
+class LinePainter extends CustomPainter {
+  final Offset startPoint;
+  final Offset endPoint;
+  final double distance;
+
+  LinePainter({
+    required this.startPoint,
+    required this.endPoint,
+    required this.distance,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.grey.withOpacity(0.3)
-      ..strokeWidth = 1;
+      ..color = Colors.red.withOpacity(0.7)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
 
-    // Draw grid lines every 1 meter (adjusted for scale)
-    for (int i = 0; i <= 20; i++) {
-      // Vertical lines
-      canvas.drawLine(
-        Offset(i * 100.0 * scale, 0),
-        Offset(i * 100.0 * scale, size.height * scale),
-        paint,
-      );
+    canvas.drawLine(startPoint, endPoint, paint);
 
-      // Add labels for vertical lines
-      if (i % 5 == 0) {
-        TextPainter textPainter = TextPainter(
-          text: TextSpan(
-            text: '${i}m',
-            style: TextStyle(color: Colors.black54, fontSize: 14 * scale),
-          ),
-          textDirection: TextDirection.ltr,
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(i * 100.0 * scale, 10 * scale));
-      }
-    }
+    final textSpan = TextSpan(
+      text: '${distance.toStringAsFixed(2)}m',
+      style: TextStyle(
+        color: Colors.black,
+        fontSize: 14,
+        fontWeight: FontWeight.bold,
+        backgroundColor: Colors.white.withOpacity(0.7),
+      ),
+    );
 
-    for (int i = 0; i <= 10; i++) {
-      // Horizontal lines
-      canvas.drawLine(
-        Offset(0, i * 100.0 * scale),
-        Offset(size.width * scale, i * 100.0 * scale),
-        paint,
-      );
+    final textPainter = TextPainter(
+      text: textSpan,
+      textDirection: TextDirection.ltr,
+    );
 
-      // Add labels for horizontal lines
-      if (i % 5 == 0) {
-        TextPainter textPainter = TextPainter(
-          text: TextSpan(
-            text: '${i}m',
-            style: TextStyle(color: Colors.black54, fontSize: 14 * scale),
-          ),
-          textDirection: TextDirection.ltr,
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(10 * scale, i * 100.0 * scale));
-      }
-    }
+    textPainter.layout();
+
+    final midPoint = Offset(
+      (startPoint.dx + endPoint.dx) / 2,
+      (startPoint.dy + endPoint.dy) / 2,
+    );
+
+    textPainter.paint(canvas, midPoint - Offset(textPainter.width / 2, textPainter.height / 2));
   }
 
   @override

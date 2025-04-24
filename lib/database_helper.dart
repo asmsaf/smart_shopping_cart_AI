@@ -102,7 +102,12 @@ Future<void> createProductTable() async {
       offers INTEGER NOT NULL,
       plu INTEGER NOT NULL,
       tax INTEGER NOT NULL,
-      last_updated TEXT NOT NULL  -- Ensure this column is defined as NOT NULL
+      last_updated TEXT NOT NULL,
+      aisle INTEGER,
+      shelve INTEGER,
+      productX INTEGER,
+      productY INTEGER
+
     )
   ''');
 }
@@ -542,6 +547,11 @@ Future<void> createProductTable() async {
           'image': '$appDir/drovver/images/products/${product['barcode']}.png', // Default image path
           'tax': product['tax'] ?? 0, // Include tax if needed
           'weight': product['mean_weight'] ?? 0.0, // Include weight if needed
+          'aisle': product['aisle'] ?? 0,
+          'shelve': product['shelve'] ?? 0,
+          'productX': product['productX'] ?? 0,
+          'productY': product['productY'] ?? 0,
+
         };
       } else {
         log.log('No product found for barcode: $barcode', level: LogLevel.info);
@@ -626,6 +636,39 @@ Future<bool> isProductInUnpaidInvoice(int productId) async {
     limit: 1,
   );
   return result.isNotEmpty;
+}
+///////////////////////////////////////offer///////////////////////////////////////////
+Future<List<Map<String, dynamic>>> getOfferProducts() async {
+  final db = await database;
+  try {
+    final List<Map<String, dynamic>> results = await db.query(
+      'tblproduct',
+      where: 'offers = ?',
+      whereArgs: [1],
+    );
+
+    final appDir = Directory.current.path;
+    // Map results to include image path
+    return results.map((product) {
+      return {
+        'id': product['id'],
+        'name': product['name'],
+        'barcode': product['barcode'],
+        'price': product['price'],
+        'final_price': product['final_price'],
+        'description': product['description'],
+        'image': '$appDir/drovver/images/products/${product['barcode']}.png',
+        'aisle': product['aisle'],
+        'shelve': product['shelve'],
+        'productX': product['productX'],
+        'productY': product['productY'],
+      };
+    }).toList();
+  } catch (e) {
+    log.log('Error fetching offer products: $e', level: LogLevel.error);
+    print('Error fetching offer products: $e');
+    return [];
+  }
 }
 
 }

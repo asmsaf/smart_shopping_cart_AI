@@ -2,86 +2,154 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'dart:math';
-import 'package:smart_shopping_cart/logging_service.dart' as custom_log; // Alias for logging
-import 'dart:ui'; // Import for Offset
+import 'logging_service.dart' as custom_log;
 import 'main.dart' as globals;
 
+
 class BluetoothService {
-  Map<String, CartPosition> cartPositions = {}; // Map of cart ID to position
+  Map<String, CartPosition> cartPositions = {};
   final custom_log.LoggingService log;
-  late Map<String, Offset> beaconPositions; // Will be loaded from external JSON
+  late Map<String, Offset> beaconPositions;
   bool _isConnecting = false;
   Map<String, int> cartLastSeen = {};
   List<String> _connectedDevices = [];
-  StreamController<List<String>> _connectedDevicesController = StreamController<List<String>>.broadcast();
-
-  // Stream to listen for connected devices
-  Stream<List<String>> get connectedDevices => _connectedDevicesController.stream;
-
+  StreamController<List<String>> _connectedDevicesController =
+      StreamController<List<String>>.broadcast();
   StreamSubscription<List<ScanResult>>? _scanSubscription;
   bool isScanning = false;
+  DateTime? _lastScanResultTime;
 
-  // Define the external path to the JSON file
- 
+  // RSSI history for filtering
+  Map<String, List<int>> rssiHistory = {};
+  final int maxRssiHistorySize = 10;
+
   String get _beaconFilePath => '${Directory.current.path}/drovver/json/beacon_positions.json';
 
+  final StreamController<Map<String, CartPosition>> _positionUpdatesController =
+      StreamController<Map<String, CartPosition>>.broadcast();
+
+  Stream<Map<String, CartPosition>> get positionUpdates => _positionUpdatesController.stream;
+
   BluetoothService({required this.log}) {
-    _loadBeaconPositions(); // Load positions when the service is created
+    _loadBeaconPositions();
   }
 
-  // Load beacon positions from external JSON file
   Future<void> _loadBeaconPositions() async {
-  try {
-    final file = File(_beaconFilePath);
-    if (await file.exists()) {
-      final jsonString = await file.readAsString();
-      log.log('Beacon positions JSON: $jsonString', level: custom_log.LogLevel.info);
-      
-      final Map<String, dynamic> jsonMap = jsonDecode(jsonString);
-      beaconPositions = jsonMap.map((key, value) {
-        return MapEntry(key, Offset(value['x'].toDouble(), value['y'].toDouble()));
-      });
-      
-      log.log('Loaded ${beaconPositions.length} beacon positions from $_beaconFilePath', 
-              level: custom_log.LogLevel.info);
-      
-      // Log all loaded beacon positions
-      beaconPositions.forEach((key, value) {
-        log.log('Beacon $key position: (${value.dx}, ${value.dy})',
-               level: custom_log.LogLevel.info);
-      });
-    } else {
-      log.log('Beacon positions file not found at $_beaconFilePath', 
-              level: custom_log.LogLevel.error);
-      beaconPositions = {}; // Fallback to empty map
-    }
-  } catch (e) {
-    log.log('Error loading beacon positions: $e', level: custom_log.LogLevel.error);
-    beaconPositions = {}; // Fallback to empty map on error
-  }
-}
+    try {
+      final file = File(_beaconFilePath);
+      if (await file.exists()) {
+        final jsonString = await file.readAsString();
+        final Map<String, dynamic> jsonMap = jsonDecode(jsonString);
+        beaconPositions = jsonMap.map((key, value) {
+          return MapEntry(key, Offset(value['x'].toDouble(), value['y'].toDouble()));
+        });
 
-  // Start continuous scanning for beacons
+        log.log('Loaded ${beaconPositions.length} beacon positions', level: custom_log.LogLevel.info);
+        beaconPositions.forEach((key, value) {
+          log.log('Beacon $key position: (${value.dx}, ${value.dy})',
+              level: custom_log.LogLevel.debug);
+        });
+      } else {
+        log.log('Beacon positions file not found', level: custom_log.LogLevel.error);
+        beaconPositions = {};
+      }
+    } catch (e) {
+      log.log('Error loading beacon positions: $e', level: custom_log.LogLevel.error);
+      beaconPositions = {};
+    }
+  }
+
   void startCartTracking() async {
     if (isScanning) return;
     isScanning = true;
-    log.log('Starting continuous cart tracking', level: custom_log.LogLevel.info);
+    _lastScanResultTime = DateTime.now();
+    log.log('Starting cart tracking', level: custom_log.LogLevel.info);
 
     try {
-      await FlutterBluePlus.startScan();
-      _scanSubscription = FlutterBluePlus.scanResults.listen((results) {
-        updateCartPositions(results);
+      // Stop any existing scan
+      if (await FlutterBluePlus.isScanning.first) {
+        await FlutterBluePlus.stopScan();
+        log.log('Stopped existing scan', level: custom_log.LogLevel.debug);
+      }
+
+      // Start initial scan
+      await _startScan();
+
+      // Set up periodic scan restart and monitoring
+      Timer.periodic(Duration(seconds: 6), (timer) async {
+        if (!isScanning) {
+          timer.cancel();
+          log.log('Stopped periodic scan timer', level: custom_log.LogLevel.info);
+          return;
+        }
+
+        // Check if scan results are stale
+        if (_lastScanResultTime != null &&
+            DateTime.now().difference(_lastScanResultTime!).inSeconds > 10) {
+          log.log('No scan results for 10 seconds, restarting scan',
+              level: custom_log.LogLevel.warning);
+          await _restartScan();
+        } else {
+          // Restart scan to ensure continuous operation
+          await _restartScan();
+        }
       });
+
+      // Listen to scan results
+      _scanSubscription = FlutterBluePlus.scanResults.listen(
+        (results) {
+          _lastScanResultTime = DateTime.now();
+          log.log('Received ${results.length} scan results at ${_lastScanResultTime}',
+              level: custom_log.LogLevel.debug);
+          updateCartPositions(results);
+        },
+        onError: (e) {
+          log.log('Scan error: $e', level: custom_log.LogLevel.error);
+          _restartScanWithDelay();
+        },
+      );
     } catch (e) {
       log.log('Error starting scan: $e', level: custom_log.LogLevel.error);
       isScanning = false;
+      _restartScanWithDelay();
     }
   }
 
-  // Stop scanning
+  Future<void> _startScan() async {
+    try {
+      await FlutterBluePlus.startScan(timeout: Duration(seconds: 5));
+      log.log('Started BLE scan', level: custom_log.LogLevel.debug);
+    } catch (e) {
+      log.log('Error starting scan: $e', level: custom_log.LogLevel.error);
+    }
+  }
+
+  Future<void> _restartScan() async {
+    try {
+      if (await FlutterBluePlus.isScanning.first) {
+        await FlutterBluePlus.stopScan();
+        log.log('Stopped scan for restart', level: custom_log.LogLevel.debug);
+      }
+      await FlutterBluePlus.startScan(timeout: Duration(seconds: 5));
+      log.log('Restarted BLE scan', level: custom_log.LogLevel.debug);
+    } catch (e) {
+      log.log('Error restarting scan: $e', level: custom_log.LogLevel.error);
+      _restartScanWithDelay();
+    }
+  }
+
+  void _restartScanWithDelay() {
+    Future.delayed(Duration(seconds: 2), () async {
+      if (isScanning) {
+        await _restartScan();
+      }
+    });
+  }
+
   void stopCartTracking() async {
     if (!isScanning) return;
     isScanning = false;
@@ -91,552 +159,535 @@ class BluetoothService {
     log.log('Stopped cart tracking', level: custom_log.LogLevel.info);
   }
 
-  // Estimate distance from RSSI (simplified)
- // More accurate distance estimation with calibration parameters
-double estimateDistance(int rssi, {int? txPower, String? beaconId}) {
-  // Calibration data for specific beacons
-  final beaconCalibration = {
-    // Example: 'beacon1': {'txPower': -59, 'pathLoss': 2.2, 'offset': 0.0}
-  };
-  
-  // Use beacon-specific calibration if available
-  final calibration = beaconCalibration[beaconId] ?? {};
-  final effectiveTxPower = calibration['txPower'] ?? txPower ?? -59;
-  final pathLoss = calibration['pathLoss'] ?? 2.2;
-  final offset = calibration['offset'] ?? 0.0;
-  
-  // Filter extreme RSSI values
-  final filteredRssi = rssi.clamp(-100, -30).toDouble();
-  
-  // Calculate distance with calibration
-  final distance = pow(10, (effectiveTxPower - filteredRssi) / (10 * pathLoss)).toDouble();
-  
-  return (distance + offset).clamp(0.5, 25.0);
-}
+  double estimateDistance(int rssi, {int? txPower, String? beaconId}) {
+    log.log('Estimating distance for RSSI: $rssi, Beacon: $beaconId',
+        level: custom_log.LogLevel.debug);
 
-// Store RSSI readings history for each beacon to filter noise
-Map<String, List<int>> rssiHistory = {};
-final int maxRssiHistorySize = 5;  // Keep last 5 readings
+    // Calibration data for specific beacons
+    final beaconCalibration = {
+      '48:87:2D:7A:D5:4E': {'txPower': -56, 'pathLoss': 2.2, 'offset': 0.0},
+      '48:87:2D:7A:D5:D7': {'txPower': -56, 'pathLoss': 2.2, 'offset': 0.0},
+    };
 
-  // Update cart positions based on scan results
+    final calibration = beaconCalibration[beaconId] ?? {};
+    final effectiveTxPower = calibration['txPower'] ?? txPower ?? -65;
+    final pathLoss = calibration['pathLoss'] ?? 2.2;
+    final offset = calibration['offset'] ?? 0.5;
+
+    final filteredRssi = rssi.clamp(-95, -35).toDouble();
+    final distance = pow(10, (effectiveTxPower - filteredRssi + offset) / (10 * pathLoss)).toDouble();
+
+    final clampedDistance = distance.clamp(0.3, 15.0);
+    log.log('Calculated distance: $clampedDistance meters for RSSI: $rssi',
+        level: custom_log.LogLevel.debug);
+    return clampedDistance;
+  }
+
+  Map<String, dynamic> getNearestBeacon(String cartId) {
+    CartPosition? cartPos = cartPositions[cartId];
+    if (cartPos == null || beaconPositions.isEmpty) {
+      return {'beaconId': 'unknown', 'distance': double.infinity};
+    }
+
+    String nearestBeaconId = '';
+    double minDistance = double.infinity;
+
+    for (var entry in beaconPositions.entries) {
+      String beaconId = entry.key;
+      Offset beaconPos = entry.value;
+
+      double dx = cartPos.x - beaconPos.dx;
+      double dy = cartPos.y - beaconPos.dy;
+      double distance = sqrt(dx * dx + dy * dy);
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearestBeaconId = beaconId;
+      }
+    }
+
+    return {
+      'beaconId': nearestBeaconId,
+      'distance': minDistance,
+      'beaconPos': beaconPositions[nearestBeaconId]
+    };
+  }
+
+  void applyPositionCorrection(String cartId, double correctionX, double correctionY) {
+    if (cartPositions.containsKey(cartId)) {
+      double newX = (cartPositions[cartId]!.x + correctionX).clamp(0.0, 20.0);
+      double newY = (cartPositions[cartId]!.y + correctionY).clamp(0.0, 10.0);
+      cartPositions[cartId] = CartPosition(cartId: cartId, x: newX, y: newY);
+      _positionUpdatesController.add(Map.from(cartPositions));
+    }
+  }
+
   void updateCartPositions(List<ScanResult> results) {
-  // Group scan results by cart ID
+  log.log('updateCartPositions called with ${results.length} results',
+      level: custom_log.LogLevel.info);
+
   Map<String, List<Map<String, dynamic>>> cartBeaconData = {};
   String cartId = globals.cartSerialNumber ?? 'this-cart';
-  
-  // Update RSSI history and filter noise
+
+  // Process beacon data for the cart
   for (var result in results) {
     String deviceId = result.device.id.id;
     Offset? beaconPos = beaconPositions[deviceId];
-    
-    // Skip if we don't recognize this beacon
     if (beaconPos == null) continue;
-    
-    // Update RSSI history for this beacon
+
+    // Update RSSI history for better filtering
     String historyKey = '$cartId-$deviceId';
     rssiHistory.putIfAbsent(historyKey, () => []);
     rssiHistory[historyKey]!.add(result.rssi);
     
-    // Keep only the most recent readings
+    // Limit history size
     if (rssiHistory[historyKey]!.length > maxRssiHistorySize) {
       rssiHistory[historyKey]!.removeAt(0);
     }
-    
-    // Calculate median RSSI to reduce noise
-    List<int> sortedRssi = List.from(rssiHistory[historyKey]!)..sort();
-    int medianRssi = sortedRssi[sortedRssi.length ~/ 2];
-    
-    // Estimate distance using the filtered RSSI
-    double distance = estimateDistance(medianRssi, beaconId: deviceId);
-    
-    // Store beacon data for this cart
-    cartBeaconData.putIfAbsent(cartId, () => []);
-    cartBeaconData[cartId]!.add({
-      "beaconId": deviceId,
-      "x": beaconPos.dx,
-      "y": beaconPos.dy,
-      "d": distance,
-      "rssi": medianRssi
-    });
+
+    // Apply improved filtering - exponential moving average with momentum
+    if (rssiHistory[historyKey]!.length >= 3) {
+      // Sort RSSI values and remove potential outliers
+      List<int> sortedRssi = List.from(rssiHistory[historyKey]!)..sort();
+      
+      // Remove extreme values if we have enough samples
+      if (sortedRssi.length > 5) {
+        sortedRssi = sortedRssi.sublist(1, sortedRssi.length - 1);
+      }
+      
+      // Calculate EMA with improved parameters
+      double alpha = 0.3; // Smoothing factor
+      double emaRssi = sortedRssi.fold(0.0, (prev, rssi) => alpha * rssi + (1 - alpha) * prev) / sortedRssi.length;
+      
+      // Calculate distance with the filtered RSSI
+      double distance = estimateDistance(emaRssi.toInt(), beaconId: deviceId);
+      
+      // Add to cart beacon data for position calculation
+      cartBeaconData.putIfAbsent(cartId, () => []);
+      cartBeaconData[cartId]!.add({
+        "beaconId": deviceId,
+        "x": beaconPos.dx,
+        "y": beaconPos.dy,
+        "d": distance,
+        "rssi": emaRssi
+      });
+    }
   }
-  
-  // Calculate position for the cart
+
+  // Process each cart's beacon data to calculate positions
   cartBeaconData.forEach((cartId, beacons) {
-    // Sort beacons by signal strength (strongest first)
-    beacons.sort((a, b) => (b["rssi"] as int).compareTo(a["rssi"] as int));
-    
-    // Need at least 2 beacons for positioning
-    if (beacons.length >= 2) {
-      // Improved position calculation
+    // Update cart's last seen timestamp
+    cartLastSeen[cartId] = DateTime.now().millisecondsSinceEpoch;
+
+    if (beacons.isNotEmpty) {
       try {
-        Offset? newPosition = calculateBetterPosition(beacons, cartId);
+        // Calculate position using the new unified approach
+        Offset? newPosition = calculatePosition(beacons, cartId);
+        
         if (newPosition != null) {
-          // Apply smoothing with previous position if available
+          // Clamp position to store boundaries
+          double x = newPosition.dx.clamp(0.0, 20.0);
+          double y = newPosition.dy.clamp(0.0, 10.0);
+
+          // Apply smoothing with existing position
           if (cartPositions.containsKey(cartId)) {
             CartPosition prev = cartPositions[cartId]!;
             double alpha = 0.3; // Smoothing factor
-            double x = alpha * newPosition.dx + (1 - alpha) * prev.x;
-            double y = alpha * newPosition.dy + (1 - alpha) * prev.y;
-            cartPositions[cartId] = CartPosition(cartId: cartId, x: x, y: y);
-          } else {
-            cartPositions[cartId] = CartPosition(
-              cartId: cartId, 
-              x: newPosition.dx, 
-              y: newPosition.dy
-            );
+            x = alpha * x + (1 - alpha) * prev.x;
+            y = alpha * y + (1 - alpha) * prev.y;
           }
-          
-          log.log('Updated position for $cartId: (${cartPositions[cartId]!.x.toStringAsFixed(2)}, ${cartPositions[cartId]!.y.toStringAsFixed(2)})',
-              level: custom_log.LogLevel.info);
+
+          // Update the cart position
+          cartPositions[cartId] = CartPosition(cartId: cartId, x: x, y: y);
+
+          log.log(
+              'Updated position for $cartId: (${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)})',
+              level: custom_log.LogLevel.debug);
         }
       } catch (e) {
-        log.log('Error calculating position: $e', level: custom_log.LogLevel.error);
+        log.log('Position calculation error: $e', level: custom_log.LogLevel.error);
       }
     }
   });
-}
-Offset? calculateBetterPosition(List<Map<String, dynamic>> beacons, String cartId) {
-  // Handle the case with exactly 2 beacons (most common for your setup)
-  if (beacons.length == 2) {
-    return twoBeaconPosition(beacons, cartId);
-  } 
-  // Handle more beacons if available
-  else if (beacons.length > 2) {
-    return multiBeaconPosition(beacons, cartId);
-  }
-  // Fall back to single beacon rough estimate
-  else if (beacons.length == 1) {
-    var beacon = beacons[0];
-    // Simple approach - assume we're at distance d from the beacon
-    // at a random angle (or use historical angle if available)
-    double distance = beacon["d"];
-    double angle;
-    
-    // Try to use previous position to estimate angle
-    if (cartPositions.containsKey(cartId)) {
-      var prev = cartPositions[cartId]!;
-      double beaconX = beacon["x"];
-      double beaconY = beacon["y"];
-      angle = atan2(prev.y - beaconY, prev.x - beaconX);
-    } else {
-      // Random angle if no history
-      angle = Random().nextDouble() * 2 * pi;
+
+  // Clean up stale cart positions (not seen for more than 30 seconds)
+  final currentTime = DateTime.now().millisecondsSinceEpoch;
+  final staleThreshold = 30000; // 30 seconds
+  
+  cartLastSeen.forEach((id, lastSeenTime) {
+    if (currentTime - lastSeenTime > staleThreshold) {
+      cartPositions.remove(id);
+      log.log('Removed stale cart position for $id', level: custom_log.LogLevel.info);
     }
-    
-    return Offset(
-      beacon["x"] + distance * cos(angle),
-      beacon["y"] + distance * sin(angle)
-    );
+  });
+
+  // Broadcast position updates if we have positions
+  if (cartPositions.isNotEmpty) {
+    log.log(
+        'POSITION UPDATE: ${cartPositions.entries.map((e) => "${e.key}: (${e.value.x.toStringAsFixed(2)}, ${e.value.y.toStringAsFixed(2)})").join(', ')}',
+        level: custom_log.LogLevel.info);
+    _positionUpdatesController.add(Map.from(cartPositions));
   }
-  
-  return null; // No beacons available
-}
-// Specialized algorithm for exactly two beacons
-Offset twoBeaconPosition(List<Map<String, dynamic>> beacons, String cartId) {
-  var b1 = beacons[0];
-  var b2 = beacons[1];
-  
-  double x1 = b1["x"];
-  double y1 = b1["y"];
-  double r1 = b1["d"];
-  
-  double x2 = b2["x"];
-  double y2 = b2["y"];
-  double r2 = b2["d"];
-  
-  // Get previous position if available
-  CartPosition? prev = cartPositions[cartId];
-  
-  // Calculate the distance between beacons
-  double beaconDistance = sqrt(pow(x2 - x1, 2).toDouble() + pow(y2 - y1, 2).toDouble());
-  
-  // Check for impossible geometry
-  if (beaconDistance > r1 + r2) {
-    // Circles don't intersect - they're too far apart
-    // Use a point along the line connecting the beacons
-    double ratio = r1 / (r1 + r2);
-    double x = x1 + (x2 - x1) * ratio;
-    double y = y1 + (y2 - y1) * ratio;
-    
-    // If we have a previous position, blend it with the new estimate
-    if (prev != null) {
-      return Offset(
-        0.5 * x + 0.5 * prev.x,
-        0.5 * y + 0.5 * prev.y
-      );
-    }
-    return Offset(x, y);
-  }
-  else if (beaconDistance < (r1 - r2).abs()) {
-    // One circle is inside the other - use a weighted position
-    double weight1 = 1.0 / r1;
-    double weight2 = 1.0 / r2;
-    double totalWeight = weight1 + weight2;
-    
-    double x = (x1 * weight1 + x2 * weight2) / totalWeight;
-    double y = (y1 * weight1 + y2 * weight2) / totalWeight;
-    
-    // Blend with previous position if available
-    if (prev != null) {
-      return Offset(
-        0.5 * x + 0.5 * prev.x,
-        0.5 * y + 0.5 * prev.y
-      );
-    }
-    return Offset(x, y);
-  }
-  
-  // Standard case - circles intersect at two points
-  // Find the two intersection points using the circle equation
-  double a = (pow(r1, 2).toDouble() - pow(r2, 2).toDouble() + pow(beaconDistance, 2).toDouble()) / 
-            (2 * beaconDistance);
-  
-  // Check if the equation is solvable
-  if (pow(r1, 2).toDouble() < pow(a, 2).toDouble()) {
-    // Fall back to weighted position
-    double weight1 = 1.0 / r1;
-    double weight2 = 1.0 / r2;
-    double totalWeight = weight1 + weight2;
-    
-    double x = (x1 * weight1 + x2 * weight2) / totalWeight;
-    double y = (y1 * weight1 + y2 * weight2) / totalWeight;
-    
-    return Offset(x, y);
-  }
-  
-  double h = sqrt(pow(r1, 2).toDouble() - pow(a, 2).toDouble());
-  
-  // Find the point that is distance a from b1 along the line from b1 to b2
-  double x3 = x1 + a * (x2 - x1) / beaconDistance;
-  double y3 = y1 + a * (y2 - y1) / beaconDistance;
-  
-  // Find the two possible intersection points
-  double x4_1 = x3 + h * (y2 - y1) / beaconDistance;
-  double y4_1 = y3 - h * (x2 - x1) / beaconDistance;
-  
-  double x4_2 = x3 - h * (y2 - y1) / beaconDistance;
-  double y4_2 = y3 + h * (x2 - x1) / beaconDistance;
-  
-  // Choose the right intersection point
-  // If we have previous position, choose the closest one
-  if (prev != null) {
-    double dist1 = pow(x4_1 - prev.x, 2).toDouble() + pow(y4_1 - prev.y, 2).toDouble();
-    double dist2 = pow(x4_2 - prev.x, 2).toDouble() + pow(y4_2 - prev.y, 2).toDouble();
-    
-    if (dist1 < dist2) {
-      return Offset(x4_1, y4_1);
-    } else {
-      return Offset(x4_2, y4_2);
-    }
-  }
-  
-  // Without previous position, choose the point that makes more sense
-  // (e.g., inside store boundaries if you have that info)
-  // For now, just pick the first point
-  return Offset(x4_1, y4_1);
 }
 
-// Algorithm for 3+ beacons using least squares
-Offset multiBeaconPosition(List<Map<String, dynamic>> beacons, String cartId) {
-  // Initialize matrices for least squares calculation
-  List<List<double>> A = [];
-  List<double> b = [];
-  
-  // Take first beacon as reference
-  double x1 = beacons[0]["x"];
-  double y1 = beacons[0]["y"];
-  double r1 = beacons[0]["d"];
-  
-  for (int i = 1; i < beacons.length; i++) {
-    double xi = beacons[i]["x"];
-    double yi = beacons[i]["y"];
-    double ri = beacons[i]["d"];
-    
-    A.add([2 * (xi - x1), 2 * (yi - y1)]);
-    b.add(pow(xi, 2).toDouble() - pow(x1, 2).toDouble() + 
-          pow(yi, 2).toDouble() - pow(y1, 2).toDouble() + 
-          pow(r1, 2).toDouble() - pow(ri, 2).toDouble());
-  }
-  
-  // For 2x2 matrix, directly solve
-  if (A.length == 2 && A[0].length == 2) {
-    double det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
-    if (det.abs() > 1e-6) {
-      double invDet = 1.0 / det;
-      double x = (A[1][1] * b[0] - A[0][1] * b[1]) * invDet;
-      double y = (A[0][0] * b[1] - A[1][0] * b[0]) * invDet;
-      return Offset(x, y);
-    }
-  }
-  
-  // Get previous position
-  CartPosition? prev = cartPositions[cartId];
-  if (prev != null) {
-    // Weighted average of beacon positions
-    double totalWeight = 0;
-    double weightedX = 0;
-    double weightedY = 0;
-    
-    for (var beacon in beacons) {
-      double dist = beacon["d"];
-      double weight = 1.0 / max(0.5, dist);
-      
-      weightedX += beacon["x"] * weight;
-      weightedY += beacon["y"] * weight;
-      totalWeight += weight;
-    }
-    
-    double x = weightedX / totalWeight;
-    double y = weightedY / totalWeight;
-    
-    // Blend with previous position
-    return Offset(
-      0.6 * x + 0.4 * prev.x,
-      0.6 * y + 0.4 * prev.y
-    );
-  }
-  
-  // Fallback to weighted centroid
-  double totalWeight = 0;
-  double weightedX = 0;
-  double weightedY = 0;
-  
-  for (var beacon in beacons) {
-    double dist = beacon["d"];
-    double weight = 1.0 / max(0.5, pow(dist, 2).toDouble());
-    
-    weightedX += beacon["x"] * weight;
-    weightedY += beacon["y"] * weight;
-    totalWeight += weight;
-  }
-  
-  return Offset(weightedX / totalWeight, weightedY / totalWeight);
-}
-  // Simplified trilateration (centroid method)
-  // Fixed version of calculatePosition method
-Offset? calculatePosition(List<Map<String, dynamic>> beacons) {
-  if (beacons.length < 2) {
-    // Need at least 2 beacons for reasonable positioning
-    if (beacons.length == 1) {
-      // Very rough estimate with just one beacon
-      Map<String, dynamic> beacon = beacons.first;
-      double angle = Random().nextDouble() * 2 * pi; // Random angle
-      double x = beacon["x"] + beacon["d"] * cos(angle);
-      double y = beacon["y"] + beacon["d"] * sin(angle);
-      return Offset(x, y);
-    }
+  Offset? calculatePosition(List<Map<String, dynamic>> beacons, String cartId) {
+  if (beacons.isEmpty) {
     return null;
   }
 
-  // With 2+ beacons, we can do proper trilateration
-  String cartId = beacons.first["cartId"] as String;
-  CartPosition? previousPosition = cartPositions[cartId];
-  
-  if (beacons.length == 2) {
-    // Two-beacon positioning using circle intersection
-    var b1 = beacons[0];
-    var b2 = beacons[1];
-    
-    double x1 = b1["x"];
-    double y1 = b1["y"];
-    double r1 = b1["d"];
-    
-    double x2 = b2["x"];
-    double y2 = b2["y"];
-    double r2 = b2["d"];
-    
-    // Distance between beacon centers
-    double d = sqrt(pow(x2 - x1, 2).toDouble() + pow(y2 - y1, 2).toDouble());
-    
-    // Check if circles are separate, contained, or intersecting
-    if (d > r1 + r2 || d < (r1 - r2).abs()) {
-      // Circles don't intersect properly, use previous position with adjustment
-      if (previousPosition != null) {
-        return Offset(previousPosition.x, previousPosition.y);
-      } else {
-        // Best guess: point on line between beacons
-        double ratio = r1 / (r1 + r2);
-        double x = x1 + (x2 - x1) * ratio;
-        double y = y1 + (y2 - y1) * ratio;
-        return Offset(x, y);
-      }
-    }
-    
-    // Calculate intersection points
-    double a = (pow(r1, 2).toDouble() - pow(r2, 2).toDouble() + pow(d, 2).toDouble()) / (2 * d);
-    double h = sqrt(pow(r1, 2).toDouble() - pow(a, 2).toDouble());
-    
-    // Find point P2 (midpoint)
-    double x3 = x1 + a * (x2 - x1) / d;
-    double y3 = y1 + a * (y2 - y1) / d;
-    
-    // Find both intersection points
-    double x4_1 = x3 + h * (y2 - y1) / d;
-    double y4_1 = y3 - h * (x2 - x1) / d;
-    
-    double x4_2 = x3 - h * (y2 - y1) / d;
-    double y4_2 = y3 + h * (x2 - x1) / d;
-    
-    // Choose the most likely intersection point
-    Offset point1 = Offset(x4_1, y4_1);
-    Offset point2 = Offset(x4_2, y4_2);
-    
-    // If we have previous position, choose the point closest to it
-    if (previousPosition != null) {
-      Offset prevPoint = Offset(previousPosition.x, previousPosition.y);
-      double dist1 = (point1 - prevPoint).distance;
-      double dist2 = (point2 - prevPoint).distance;
-      
-      return dist1 < dist2 ? point1 : point2;
-    } else {
-      // Otherwise pick a point based on environment (e.g., within store boundaries)
-      // For simplicity, just return the first point
-      return point1;
-    }
+  // Sort beacons by signal strength (strongest first)
+  beacons.sort((a, b) => (b["rssi"] as double).compareTo(a["rssi"] as double));
+
+  // Get previous position if available
+  CartPosition? prev = cartPositions[cartId];
+
+  // Different positioning strategies depending on available data
+  if (beacons.length >= 3) {
+    // Trilateral positioning with 3+ beacons
+    return multiBeaconPositioning(beacons, prev);
+  } else if (beacons.length == 2) {
+    // Two beacon positioning
+    return twoBeaconPositioning(beacons, prev);
   } else {
-    // 3+ beacons: Use least squares trilateration
-    // This is more accurate with more beacons
+    // Single beacon positioning
+    return singleBeaconPositioning(beacons[0], prev);
+  }
+}
+Offset singleBeaconPositioning(Map<String, dynamic> beacon, CartPosition? prev) {
+  double distance = beacon["d"];
+  double x = beacon["x"];
+  double y = beacon["y"];
+  double angle;
+
+  if (prev != null) {
+    // Use previous position to infer direction
+    angle = atan2(prev.y - y, prev.x - x);
     
-    // Initialize matrices for least squares calculation
+    // Add small random variation to avoid getting stuck
+    angle += (Random().nextDouble() - 0.5) * 0.2;
+  } else {
+    // If no previous position, use random angle
+    angle = Random().nextDouble() * 2 * pi;
+  }
+
+  // Calculate new position from beacon using polar coordinates
+  double newX = x + distance * cos(angle);
+  double newY = y + distance * sin(angle);
+  
+  // Clamp to store boundaries
+  newX = newX.clamp(0.0, 20.0);
+  newY = newY.clamp(0.0, 10.0);
+  
+  return Offset(newX, newY);
+}
+
+// Two beacon positioning with better intersection handling
+Offset twoBeaconPositioning(List<Map<String, dynamic>> beacons, CartPosition? prev) {
+  var b1 = beacons[0];
+  var b2 = beacons[1];
+
+  double x1 = b1["x"];
+  double y1 = b1["y"];
+  double r1 = b1["d"];
+
+  double x2 = b2["x"];
+  double y2 = b2["y"];
+  double r2 = b2["d"];
+
+  // Distance between beacons
+  double beaconDistance = sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2));
+
+  // Check for edge cases: non-intersecting or contained circles
+  if (beaconDistance > r1 + r2 || beaconDistance < (r1 - r2).abs()) {
+    // Weighted average based on distance reliability
+    double weight1 = 1.0 / max(0.5, r1);
+    double weight2 = 1.0 / max(0.5, r2);
+    double totalWeight = weight1 + weight2;
+
+    double x = (x1 * weight1 + x2 * weight2) / totalWeight;
+    double y = (y1 * weight1 + y2 * weight2) / totalWeight;
+
+    // Apply smoothing with previous position if available
+    if (prev != null) {
+      double alpha = 0.6; // Smoothing factor (higher = more weight to new position)
+      x = alpha * x + (1 - alpha) * prev.x;
+      y = alpha * y + (1 - alpha) * prev.y;
+    }
+    
+    // Clamp to store boundaries
+    x = x.clamp(0.0, 20.0);
+    y = y.clamp(0.0, 10.0);
+    
+    return Offset(x, y);
+  }
+
+  // Calculate circle intersection points
+  double a = (pow(r1, 2) - pow(r2, 2) + pow(beaconDistance, 2)) / (2 * beaconDistance);
+  double h = sqrt(max(0.0, pow(r1, 2) - pow(a, 2)));
+
+  // Find the intersection point coordinates
+  double x3 = x1 + a * (x2 - x1) / beaconDistance;
+  double y3 = y1 + a * (y2 - y1) / beaconDistance;
+
+  // Calculate the two possible intersection points
+  double x4_1 = x3 + h * (y2 - y1) / beaconDistance;
+  double y4_1 = y3 - h * (x2 - x1) / beaconDistance;
+
+  double x4_2 = x3 - h * (y2 - y1) / beaconDistance;
+  double y4_2 = y3 + h * (x2 - x1) / beaconDistance;
+
+  // Choose the most plausible intersection point
+  Offset selectedPosition;
+  
+  if (prev != null) {
+    // Choose the point closest to previous position
+    double dist1 = sqrt(pow(x4_1 - prev.x, 2) + pow(y4_1 - prev.y, 2));
+    double dist2 = sqrt(pow(x4_2 - prev.x, 2) + pow(y4_2 - prev.y, 2));
+    
+    if (dist1 < dist2) {
+      selectedPosition = Offset(x4_1, y4_1);
+    } else {
+      selectedPosition = Offset(x4_2, y4_2);
+    }
+    
+    // Apply slight smoothing
+    double alpha = 0.7; // Higher weight to the new position for responsiveness
+    double smoothX = alpha * selectedPosition.dx + (1 - alpha) * prev.x;
+    double smoothY = alpha * selectedPosition.dy + (1 - alpha) * prev.y;
+    selectedPosition = Offset(smoothX, smoothY);
+  } else {
+    // Choose the point within store boundaries if possible
+    bool p1In = x4_1 >= 0 && x4_1 <= 20 && y4_1 >= 0 && y4_1 <= 10;
+    bool p2In = x4_2 >= 0 && x4_2 <= 20 && y4_2 >= 0 && y4_2 <= 10;
+
+    if (p1In && !p2In) {
+      selectedPosition = Offset(x4_1, y4_1);
+    } else if (!p1In && p2In) {
+      selectedPosition = Offset(x4_2, y4_2);
+    } else if (p1In && p2In) {
+      // Both are in bounds, choose one at random for now
+      selectedPosition = Random().nextBool() ? Offset(x4_1, y4_1) : Offset(x4_2, y4_2);
+    } else {
+      // Neither is in bounds, use weighted average
+      double weight1 = 1.0 / max(0.5, r1);
+      double weight2 = 1.0 / max(0.5, r2);
+      double totalWeight = weight1 + weight2;
+      
+      double x = (x1 * weight1 + x2 * weight2) / totalWeight;
+      double y = (y1 * weight1 + y2 * weight2) / totalWeight;
+      
+      selectedPosition = Offset(x.clamp(0.0, 20.0), y.clamp(0.0, 10.0));
+    }
+  }
+  
+  return selectedPosition;
+}
+
+// Multi-beacon positioning with more robust matrix solving
+Offset multiBeaconPositioning(List<Map<String, dynamic>> beacons, CartPosition? prev) {
+  try {
+    // Use the modified multilateration approach for 3+ beacons
     List<List<double>> A = [];
     List<double> b = [];
-    
-    // Take first beacon as reference
+
     double x1 = beacons[0]["x"];
     double y1 = beacons[0]["y"];
     double r1 = beacons[0]["d"];
-    
+
     for (int i = 1; i < beacons.length; i++) {
       double xi = beacons[i]["x"];
       double yi = beacons[i]["y"];
       double ri = beacons[i]["d"];
-      
+
       A.add([2 * (xi - x1), 2 * (yi - y1)]);
-      b.add(pow(xi, 2).toDouble() - pow(x1, 2).toDouble() + 
-            pow(yi, 2).toDouble() - pow(y1, 2).toDouble() + 
-            pow(r1, 2).toDouble() - pow(ri, 2).toDouble());
+      b.add((pow(xi, 2) - pow(x1, 2) + pow(yi, 2) - pow(y1, 2) + pow(r1, 2) - pow(ri, 2)).toDouble());
     }
-    
-    // Solve using pseudoinverse (A^T * A)^-1 * A^T * b
+
+    // Solve the system of equations
     List<double> position = solveLinearEquation(A, b);
     
+    // Check if we got a valid solution
     if (position.length == 2) {
-      double x = position[0];
-      double y = position[1];
+      double x = position[0].clamp(0.0, 20.0);
+      double y = position[1].clamp(0.0, 10.0);
       
-      // Apply Kalman filtering if we have previous position
-      if (previousPosition != null) {
-        // Determine trust factor based on measurement quality
-        double trustFactor = min(0.7, 0.5 + beacons.length * 0.05);
-        
-        x = trustFactor * x + (1 - trustFactor) * previousPosition.x;
-        y = trustFactor * y + (1 - trustFactor) * previousPosition.y;
+      // Apply smoothing with previous position if available
+      if (prev != null) {
+        double alpha = 0.5; // Equal weight to new and previous positions
+        x = alpha * x + (1 - alpha) * prev.x;
+        y = alpha * y + (1 - alpha) * prev.y;
       }
       
       return Offset(x, y);
     }
+  } catch (e) {
+    log.log('Error in multilateration: $e', level: custom_log.LogLevel.error);
   }
-  
-  // Fallback: weighted centroid (less accurate)
+
+  // Fallback to improved weighted centroid if matrix solution fails
+  return weightedCentroidPositioning(beacons, prev);
+}
+Offset weightedCentroidPositioning(List<Map<String, dynamic>> beacons, CartPosition? prev) {
   double totalWeight = 0;
   double weightedX = 0;
   double weightedY = 0;
 
+  // Enhanced weight calculation giving higher weight to closer beacons
   for (var beacon in beacons) {
-    // Use inverse square for weighting
-    double distance = beacon["d"] as double;
-    double weight = 1.0 / max(0.5, pow(distance, 2).toDouble()); 
+    double dist = beacon["d"];
+    double rssi = beacon["rssi"];
     
-    weightedX += (beacon["x"] as double) * weight;
-    weightedY += (beacon["y"] as double) * weight;
+    // Weight is higher for closer beacons and stronger signals
+    double weight = 1.0 / max(0.5, pow(dist, 1.8));
+    
+    // Adjust weight by signal strength quality
+    if (rssi > -65) {
+      weight *= 1.5; // Boost weight for very strong signals
+    } else if (rssi < -80) {
+      weight *= 0.7; // Reduce weight for weak signals
+    }
+
+    weightedX += beacon["x"] * weight;
+    weightedY += beacon["y"] * weight;
     totalWeight += weight;
   }
 
-  // Calculate the weighted average position
+  // Calculate the weighted position
   double x = weightedX / totalWeight;
   double y = weightedY / totalWeight;
   
-  // Apply filtering if the cart was previously tracked
-  if (previousPosition != null) {
-    x = 0.6 * x + 0.4 * previousPosition.x;
-    y = 0.6 * y + 0.4 * previousPosition.y;
+  // Apply smoothing with previous position if available
+  if (prev != null) {
+    double alpha = 0.4; // More weight to previous position for stability
+    x = alpha * x + (1 - alpha) * prev.x;
+    y = alpha * y + (1 - alpha) * prev.y;
   }
+  
+  // Clamp to store boundaries
+  x = x.clamp(0.0, 20.0);
+  y = y.clamp(0.0, 10.0);
   
   return Offset(x, y);
 }
 
-List<double> solveLinearEquation(List<List<double>> A, List<double> b) {
-  try {
-    // Calculate A^T (transpose)
-    List<List<double>> AT = List.generate(A[0].length, (i) => 
-      List.generate(A.length, (j) => A[j][i]));
-    
-    // Calculate A^T * A
-    List<List<double>> ATA = List.generate(AT.length, (i) => 
-      List.generate(A[0].length, (j) {
-        double sum = 0;
-        for (int k = 0; k < A.length; k++) {
-          sum += AT[i][k] * A[k][j];
-        }
-        return sum;
-      }));
-    
-    // Calculate (A^T * A)^-1
-    List<List<double>> invATA = inverse2x2Matrix(ATA);
-    if (invATA.isEmpty) return [];
-    
-    // Calculate (A^T * A)^-1 * A^T
-    List<List<double>> invATA_AT = List.generate(invATA.length, (i) => 
-      List.generate(AT[0].length, (j) {
-        double sum = 0;
-        for (int k = 0; k < AT.length; k++) {
-          sum += invATA[i][k] * AT[k][j];
-        }
-        return sum;
-      }));
-    
-    // Calculate (A^T * A)^-1 * A^T * b
-    List<double> x = List.generate(invATA_AT.length, (i) {
-      double sum = 0;
-      for (int j = 0; j < b.length; j++) {
-        sum += invATA_AT[i][j] * b[j];
-      }
-      return sum;
-    });
-    
-    return x;
-  } catch (e) {
-    return []; // Return empty list on error
-  }
-}
-// Helper method to calculate inverse of 2x2 matrix
-List<List<double>> inverse2x2Matrix(List<List<double>> matrix) {
-  if (matrix.length != 2 || matrix[0].length != 2) {
-    return []; // Return empty for non-2x2 matrix
-  }
-  
-  double a = matrix[0][0];
-  double b = matrix[0][1];
-  double c = matrix[1][0];
-  double d = matrix[1][1];
-  
-  double det = a * d - b * c;
-  if (det.abs() < 1e-10) {
-    // Singular matrix
-    return [];
-  }
-  
-  double invDet = 1.0 / det;
-  return [
-    [d * invDet, -b * invDet],
-    [-c * invDet, a * invDet]
-  ];
-}
 
-  // Getter for cart positions
+  Offset twoBeaconPosition(List<Map<String, dynamic>> beacons, String cartId) {
+    var b1 = beacons[0];
+    var b2 = beacons[1];
+
+    double x1 = b1["x"];
+    double y1 = b1["y"];
+    double r1 = b1["d"];
+
+    double x2 = b2["x"];
+    double y2 = b2["y"];
+    double r2 = b2["d"];
+
+    CartPosition? prev = cartPositions[cartId];
+    double beaconDistance = sqrt(pow(x2 - x1, 2) + pow(y2 - y1, 2));
+
+    // Handle non-intersecting or contained circles
+    if (beaconDistance > r1 + r2 || beaconDistance < (r1 - r2).abs()) {
+      double weight1 = 1.0 / max(0.3, r1);
+      double weight2 = 1.0 / max(0.3, r2);
+      double totalWeight = weight1 + weight2;
+
+      double x = (x1 * weight1 + x2 * weight2) / totalWeight;
+      double y = (y1 * weight1 + y2 * weight2) / totalWeight;
+
+      if (prev != null) {
+        x = 0.6 * x + 0.4 * prev.x;
+        y = 0.6 * y + 0.4 * prev.y;
+      }
+      return Offset(x, y);
+    }
+
+    // Calculate intersection points
+    double a = (pow(r1, 2) - pow(r2, 2) + pow(beaconDistance, 2)) / (2 * beaconDistance);
+    double h = sqrt(pow(r1, 2) - pow(a, 2));
+
+    double x3 = x1 + a * (x2 - x1) / beaconDistance;
+    double y3 = y1 + a * (y2 - y1) / beaconDistance;
+
+    double x4_1 = x3 + h * (y2 - y1) / beaconDistance;
+    double y4_1 = y3 - h * (x2 - x1) / beaconDistance;
+
+    double x4_2 = x3 - h * (y2 - y1) / beaconDistance;
+    double y4_2 = y3 + h * (x2 - x1) / beaconDistance;
+
+    // Choose point based on previous position or store boundaries
+    if (prev != null) {
+      double dist1 = (pow(x4_1 - prev.x, 2) + pow(y4_1 - prev.y, 2)).toDouble();
+      double dist2 = (pow(x4_2 - prev.x, 2) + pow(y4_2 - prev.y, 2)).toDouble();
+      return dist1 < dist2 ? Offset(x4_1, y4_1) : Offset(x4_2, y4_2);
+    }
+
+    bool p1In = x4_1 >= 0 && x4_1 <= 20 && y4_1 >= 0 && y4_1 <= 10;
+    bool p2In = x4_2 >= 0 && x4_2 <= 20 && y4_2 >= 0 && y4_2 <= 10;
+
+    return p1In ? Offset(x4_1, y4_1) : Offset(x4_2, y4_2);
+  }
+
+  List<double> solveLinearEquation(List<List<double>> A, List<double> b) {
+    try {
+      List<List<double>> AT = List.generate(
+          A[0].length, (i) => List.generate(A.length, (j) => A[j][i]));
+
+      List<List<double>> ATA = List.generate(AT.length, (i) => List.generate(A[0].length, (j) {
+            double sum = 0;
+            for (int k = 0; k < A.length; k++) {
+              sum += AT[i][k] * A[k][j];
+            }
+            return sum;
+          }));
+
+      List<List<double>> invATA = inverse2x2Matrix(ATA);
+      if (invATA.isEmpty) return [];
+
+      List<List<double>> invATA_AT = List.generate(
+          invATA.length,
+          (i) => List.generate(AT[0].length, (j) {
+                double sum = 0;
+                for (int k = 0; k < AT.length; k++) {
+                  sum += invATA[i][k] * AT[k][j];
+                }
+                return sum;
+              }));
+
+      List<double> x = List.generate(invATA_AT.length, (i) {
+        double sum = 0;
+        for (int j = 0; j < b.length; j++) {
+          sum += invATA_AT[i][j] * b[j];
+        }
+        return sum;
+      });
+
+      return x;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  List<List<double>> inverse2x2Matrix(List<List<double>> matrix) {
+    if (matrix.length != 2 || matrix[0].length != 2) return [];
+
+    double a = matrix[0][0];
+    double b = matrix[0][1];
+    double c = matrix[1][0];
+    double d = matrix[1][1];
+
+    double det = a * d - b * c;
+    if (det.abs() < 1e-10) return [];
+
+    double invDet = 1.0 / det;
+    return [
+      [d * invDet, -b * invDet],
+      [-c * invDet, a * invDet]
+    ];
+  }
+
   Map<String, CartPosition> getCartPositions() => cartPositions;
 
-  // Start Bluetooth connections in background
   Future<void> startBackgroundConnections(List<String> macAddresses) async {
     if (_isConnecting) return;
     _isConnecting = true;
@@ -659,7 +710,6 @@ List<List<double>> inverse2x2Matrix(List<List<double>> matrix) {
     });
   }
 
-  // Check if a device is already paired
   Future<bool> isDeviceAlreadyPaired(String macAddress) async {
     try {
       ProcessResult result = await Process.run('bluetoothctl', ['info', macAddress]);
@@ -671,12 +721,10 @@ List<List<double>> inverse2x2Matrix(List<List<double>> matrix) {
     }
   }
 
-  // Check if a device is connected
   bool isDeviceConnected(String macAddress) {
     return _connectedDevices.contains(macAddress);
   }
 
-  // Directly connect to already paired devices
   Future<void> connectToPairedDevices(List<String> macAddresses) async {
     if (_isConnecting) return;
     _isConnecting = true;
@@ -699,14 +747,13 @@ List<List<double>> inverse2x2Matrix(List<List<double>> matrix) {
     });
   }
 
-  // Close resources
   void dispose() {
     _connectedDevicesController.close();
+    _positionUpdatesController.close();
     stopCartTracking();
   }
 }
 
-// Background worker function
 Future<Map<String, dynamic>> _connectDevicesInBackground(Map<String, dynamic> params) async {
   List<String> macAddresses = List<String>.from(params['macAddresses']);
   List<String> logs = List<String>.from(params['logMessages']);
@@ -737,7 +784,6 @@ Future<Map<String, dynamic>> _connectDevicesInBackground(Map<String, dynamic> pa
   };
 }
 
-// Background worker for connecting to already paired devices
 Future<Map<String, dynamic>> _connectPairedDevicesInBackground(Map<String, dynamic> params) async {
   List<String> macAddresses = List<String>.from(params['macAddresses']);
   List<String> logs = List<String>.from(params['logMessages']);
@@ -759,7 +805,6 @@ Future<Map<String, dynamic>> _connectPairedDevicesInBackground(Map<String, dynam
   };
 }
 
-// Check if a device is already paired
 Future<bool> _isDevicePaired(String mac, List<String> logs) async {
   try {
     ProcessResult result = await Process.run('bluetoothctl', ['info', mac]);
@@ -771,7 +816,6 @@ Future<bool> _isDevicePaired(String mac, List<String> logs) async {
   }
 }
 
-// Set up Bluetooth for operations
 Future<void> _setupBluetooth(List<String> logs) async {
   Process? process;
 
@@ -798,7 +842,6 @@ Future<void> _setupBluetooth(List<String> logs) async {
   }
 }
 
-// Connect to an already paired device
 Future<bool> _connectToDevice(String mac, List<String> logs) async {
   Process? process;
   bool isConnected = false;

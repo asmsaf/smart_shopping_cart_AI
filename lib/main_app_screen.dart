@@ -276,6 +276,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
         builder: (context) => InvoiceList(
           customerInfo: customerInfo,
           resetInactivityTimer: _resetInactivityTimer,
+          bluetoothService: widget.bluetoothService,
         ),
       ),
     );
