@@ -827,5 +827,27 @@ Future<int?> getStoreLoyaltyCode(String codeCart) async {
     }
   }
   ///////////////////////////////////////////////////////////end checkLogo update///////////////////////////////////////////////////////
+  Future<bool> updateCartPosition({
+  required String cartSerialNumber,
+  required double x,
+  required double y,
+    }) async {
+      try {
+        final response = await http.post(
+          Uri.parse('$baseUrl/api/carts/position'),
+          body: jsonEncode({
+            'cartSerialNumber': cartSerialNumber,
+            'x': x,
+            'y': y,
+            'timestamp': DateTime.now().toIso8601String(),
+          }),
+          headers: {'Content-Type': 'application/json'},
+        );
 
+        return response.statusCode == 200;
+      } catch (e) {
+        print('Error updating cart position: $e');
+        return false;
+      }
+    }
 }

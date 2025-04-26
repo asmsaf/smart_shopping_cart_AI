@@ -14,12 +14,10 @@ class VersionManager {
   final DatabaseHelper dbHelper;
   static const String UPDATE_FLAG_FILE = '.update_ready';
   static const String STAGING_SUFFIX = '.staging';
-  final BluetoothService bluetoothService;
 
   VersionManager({
     required this.apiService,
     required this.dbHelper,
-    required this.bluetoothService, 
   });
 
   // Check for any pending updates that were previously downloaded
@@ -821,7 +819,7 @@ Future<bool> downloadAndPrepareUpdate(
                     pageBuilder: (_, __, ___) => MainAppScreen(
                       apiService: apiService, // Use this.apiService
                       versionManager: this, // Use this.versionManager
-                      bluetoothService:bluetoothService,
+                  
                     ),
                   ),
                 );

@@ -19,24 +19,24 @@ import 'database_helper.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'map_screen.dart'; // Import the MapScreen
-import 'bluetooth_service.dart';
+import 'package:smart_shopping_cart/bluetooth_service.dart';
 
 class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
-  final BluetoothService bluetoothService;
   
  const MainAppScreen({
     required this.apiService,
     required this.versionManager,
-    required this.bluetoothService,
-    Key? key,
-  }) : super(key: key);
+
+    super.key,
+  });
   @override
   _MainAppScreenState createState() => _MainAppScreenState();
 }
 
 class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateMixin {
+  final BluetoothService _bluetoothService = BluetoothService();
   final AudioPlayer _audioPlayer = AudioPlayer();
   final LoggingService log = LoggingService();
   final DatabaseHelper dbHelper = DatabaseHelper();
@@ -58,6 +58,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   @override
   void initState() {
     super.initState();
+    _bluetoothService.startCartTracking();
     _networkMonitor = NetworkConnectivityService(
       apiService: widget.apiService,
       onNetworkAvailable: _handleNetworkAvailable,
@@ -276,7 +277,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
         builder: (context) => InvoiceList(
           customerInfo: customerInfo,
           resetInactivityTimer: _resetInactivityTimer,
-          bluetoothService: widget.bluetoothService,
+          bluetoothService: _bluetoothService,
         ),
       ),
     );
@@ -287,7 +288,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => MapScreen(bluetoothService: widget.bluetoothService),
+          builder: (context) => MapScreen(),
         ),
       );
       }
@@ -337,7 +338,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       final volumePercentage = volume.round().toString();
       await Process.run(
         'amixer',
-        ['-D', 'pulse', 'sset', 'Master', '${volumePercentage}%'],
+        ['-D', 'pulse', 'sset', 'Master', '$volumePercentage%'],
         runInShell: true,
       );
       setState(() {
@@ -364,11 +365,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
   Future<void> _playAudio(String audioKey) async {
     try {
-      final connectionCheck = await Process.run('bluetoothctl', ['info', 'C3:E1:D0:93:62:BC']);
-      if (!connectionCheck.stdout.toString().contains('Connected: yes')) {
-        print('Bluetooth speaker not connected');
-        return;
-      }
+      
       final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
       if (audioFileName.isEmpty) {
         print('No audio path for key: $audioKey');
@@ -482,6 +479,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     _rotationController.dispose();
     _inactivityTimer?.cancel();
     _networkMonitor.stopMonitoring();
+    _bluetoothService.stopCartTracking();
     _stopFlaskServer();
     super.dispose();
   }
@@ -623,7 +621,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 locale: locale,
-                home: MainAppScreen(apiService: widget.apiService, versionManager: widget.versionManager,bluetoothService: widget.bluetoothService  ,),
+                home: MainAppScreen(apiService: widget.apiService, versionManager: widget.versionManager),
               ),
             ),
             (route) => false,

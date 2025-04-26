@@ -7,12 +7,15 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'database_helper.dart';
 import 'api_service.dart';
+import 'cart_position_service.dart';
 import 'dart:async';
 import 'dart:io';
 import 'network_connectivity_service.dart';
 import 'version_manager.dart';
-import 'bluetooth_service.dart';
+import 'package:path/path.dart' as path;
+import 'package:http/http.dart' as http;
 //import 'package:flutter/foundation.dart';
+
 
 
   // Add this import for jsonEncode/jsonDecode
@@ -34,14 +37,42 @@ bool _isDatabaseInitialized = false;
 bool isLicenseValid = false;
 late NetworkConnectivityService _networkService;
 final LoggingService log = LoggingService();
-final BluetoothService bluetoothService = BluetoothService(log: LoggingService());
 final VersionManager versionManager = VersionManager(
   apiService: apiService, // Pass apiService
-  dbHelper: dbHelper, 
-  bluetoothService:bluetoothService// Pass dbHelper
+  dbHelper: dbHelper
 );
 
-
+Future<void> _startPythonBeaconScanner() async {
+  try {
+    final appDir = Directory.current.path;
+    final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
+    
+    if (await pythonScript.exists()) {
+      log.log('Starting Python beacon scanner...', level: LogLevel.info);
+      Process.run('python3', [pythonScript.path]);
+    } else {
+      log.log('Python script not found at ${pythonScript.path}', level: LogLevel.error);
+    }
+  } catch (e) {
+    log.log('Error starting Python beacon scanner: $e', level: LogLevel.error);
+  }
+}
+Future<void> setBluetooth_Advertising_Data() async {
+ try {
+  
+    // Run a Python script on the Raspberry Pi to start advertising
+    final appDir = Directory.current.path;
+    final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
+    
+    if (await pythonScript.exists()) {
+      Process.run('python3', [pythonScript.path]);
+     // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+     }
+    
+  } catch (e) {
+    log.log('Error starting cart advertising: $e', level: LogLevel.error);
+  }
+}
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final log = LoggingService();
@@ -50,7 +81,6 @@ void main() async {
 
   // Optional: Wait for beacon positions to load before proceeding
   await Future.delayed(Duration(seconds: 1)); // Simple delay (not ideal)
-  bluetoothService.startCartTracking();
   // Initialize database FFI for Linuexit
   
   try {
@@ -70,11 +100,16 @@ void main() async {
     cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
     print('Using fallback serial number: $cartSerialNumber');
   }
-
+  
   await windowManager.ensureInitialized();
   await windowManager.setFullScreen(true);
-
-  // Initialize database and check cart info
+  await setBluetooth_Advertising_Data();
+ // Create and initialize position service
+  final positionService = CartPositionService(
+    apiService: apiService,
+    dbHelper: dbHelper,
+    cartSerialNumber: cartSerialNumber ?? 'default-cart',
+  );
   try {
     _isDatabaseInitialized = await initializeDatabase();
     log.log('Database initialized: $_isDatabaseInitialized',level: LogLevel.info);
@@ -583,11 +618,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _syncData() async {
   try {
     
-    List<String> macAddresses = [
-      "C3:E1:D0:93:62:BC",
-      // Add other devices as needed
-    ];
-    bluetoothService.startBackgroundConnections(macAddresses);
+  
   
     
     // Get the last sync timestamp
@@ -852,7 +883,6 @@ void _navigateToMainAppScreenIfReady() {
           pageBuilder: (_, __, ___) => MainAppScreen(
             apiService: apiService,
             versionManager: versionManager,
-            bluetoothService: bluetoothService,
           ),
           transitionDuration: Duration.zero,
         ),

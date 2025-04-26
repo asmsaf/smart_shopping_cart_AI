@@ -7,6 +7,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'database_helper.dart';
 import 'bluetooth_service.dart';
+import 'dart:ui' as ui;
+import 'logging_service.dart';
 
 String cartSerialNumber = "";
 int storeCode = 0;
@@ -17,9 +19,14 @@ final DatabaseHelper dbHelper = DatabaseHelper();
 class InvoiceList extends StatefulWidget {
   final Map<String, dynamic>? customerInfo;
   final VoidCallback? resetInactivityTimer;
-  final BluetoothService bluetoothService;
+  final BluetoothService bluetoothService; // Added required parameter
 
-  const InvoiceList({super.key, this.customerInfo, this.resetInactivityTimer,required this.bluetoothService});
+  const InvoiceList({
+    super.key,
+    this.customerInfo,
+    this.resetInactivityTimer,
+    required this.bluetoothService, // Make BluetoothService required
+  });
 
   @override
   _InvoiceListState createState() => _InvoiceListState();
@@ -46,7 +53,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   String _currentInvoiceCode = '';
   bool _invoiceInitialized = false;
   bool _showProductPopup = false;
-  bool _showMapPopup = false; // Boolean for map popup state
+  bool _showMapPopup = false;
   Map<String, dynamic>? _currentScannedProduct;
   Map<String, dynamic>? _currentMapProduct;
   Timer? _popupTimer;
@@ -65,19 +72,26 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   List<Player?> _videoPlayers = [];
   List<VideoController?> _videoControllers = [];
 
+  // Map-related variables
+  Future<ui.Image?>? _floorPlanFuture;
+  CartPosition? _lastKnownCartPosition;
+  StreamSubscription<Map<String, CartPosition>>? _positionSubscription;
+  Timer? _positionUpdateTimer;
+
+  final LoggingService log = LoggingService();
+
   @override
   void initState() {
     super.initState();
     try {
       MediaKit.ensureInitialized();
     } catch (e, stackTrace) {
-      print('Error initializing media_kit: $e');
-      print('Stack trace: $stackTrace');
+      log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
     }
 
     _popupAnimationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 7000),
+      duration: const Duration(seconds: 7),
     );
 
     _slideAnimation = Tween<Offset>(
@@ -106,7 +120,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
     _cleanupExistingCameraProcesses();
     if (widget.customerInfo != null) {
-      print('Customer: ${widget.customerInfo}');
+      log.log('Customer: ${widget.customerInfo}', level: LogLevel.info);
     }
     _getInfoNeeded();
     _startUdpStream();
@@ -119,7 +133,25 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         _focusBarcodeField();
       }
     });
+
+    // Start Bluetooth tracking and listen for position updates
     widget.bluetoothService.startCartTracking();
+    _positionSubscription = widget.bluetoothService.positionUpdates.listen(
+      (positions) {
+        if (mounted && !_isDisposed) {
+          final cartPosition = positions[cartSerialNumber];
+          if (cartPosition != null && cartPosition.x > 0 && cartPosition.y > 0) {
+            setState(() {
+              _lastKnownCartPosition = cartPosition;
+              log.log('Updated cart position: (${cartPosition.x}, ${cartPosition.y})', level: LogLevel.debug);
+            });
+          }
+        }
+      },
+      onError: (error) {
+        log.log('Position update error: $error', level: LogLevel.error);
+      },
+    );
   }
 
   Future<void> _fetchOfferProducts() async {
@@ -131,7 +163,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         });
       }
     } catch (e) {
-      print('Error fetching offer products: $e');
+      log.log('Error fetching offer products: $e', level: LogLevel.error);
     }
   }
 
@@ -141,7 +173,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       final directory = Directory('$appDir/drovver/images/specialOffers');
 
       if (!await directory.exists()) {
-        print('Directory does not exist: ${directory.path}');
+        log.log('Directory does not exist: ${directory.path}', level: LogLevel.warning);
         setState(() {
           _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
         });
@@ -165,7 +197,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
               })
           .toList();
 
-      print('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}');
+      log.log('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
 
       if (media.isEmpty) {
         media = List.generate(7, (_) => {'path': '', 'isVideo': false});
@@ -182,7 +214,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         try {
           await player?.dispose();
         } catch (e) {
-          print('Error disposing player: $e');
+          log.log('Error disposing player: $e', level: LogLevel.error);
         }
       }
 
@@ -196,14 +228,14 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
             final controller = VideoController(player);
             final file = File(media[i]['path']);
             if (!await file.exists()) {
-              print('Video file does not exist: ${media[i]['path']}');
+              log.log('Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
               media[i] = {'path': '', 'isVideo': false};
               continue;
             }
             await player.open(Media(media[i]['path']));
-            print('Successfully initialized video: ${media[i]['path']}');
+            log.log('Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
             player.stream.error.listen((error) {
-              print('Error playing video ${media[i]['path']}: $error');
+              log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
               if (mounted) {
                 setState(() {
                   media[i] = {'path': '', 'isVideo': false};
@@ -214,17 +246,16 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
             });
             player.stream.playing.listen((playing) {
               if (playing) {
-                print('Video is playing: ${media[i]['path']}');
+                log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
               }
             });
             player.stream.completed.listen((_) {
-              print('Video completed: ${media[i]['path']}');
+              log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
             });
             _videoPlayers[i] = player;
             _videoControllers[i] = controller;
           } catch (e, stackTrace) {
-            print('Error initializing video ${media[i]['path']}: $e');
-            print('Stack trace: $stackTrace');
+            log.log('Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
             media[i] = {'path': '', 'isVideo': false};
           }
         }
@@ -240,8 +271,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       _currentPage = 0;
       _startSliderTimer();
     } catch (e, stackTrace) {
-      print('Error loading slider media: $e');
-      print('Stack trace: $stackTrace');
+      log.log('Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
       if (mounted) {
         setState(() {
           _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
@@ -267,8 +297,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
             player.pause();
           }
         } catch (e, stackTrace) {
-          print('Error controlling player for video ${_sliderMedia[i]['path']}: $e');
-          print('Stack trace: $stackTrace');
+          log.log('Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
         }
       }
     }
@@ -284,7 +313,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     try {
       setState(() {
         _currentPage = (_currentPage + 1) % 7;
-        print('Advancing to page $_currentPage');
+        log.log('Advancing to page $_currentPage', level: LogLevel.debug);
       });
       _pageController!.animateToPage(
         _currentPage,
@@ -294,8 +323,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         _startSliderTimer();
       });
     } catch (e, stackTrace) {
-      print('Error advancing slider: $e');
-      print('Stack trace: $stackTrace');
+      log.log('Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
     }
   }
 
@@ -305,7 +333,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       await dbHelper.clearUnpaidItems();
       _currentInvoiceCode = await dbHelper.generateInvoiceCode();
       _invoiceInitialized = true;
-      print('Initialized new invoice with code: $_currentInvoiceCode');
+      log.log('Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
     }
   }
 
@@ -313,20 +341,20 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     try {
       final result = await Process.run('killall', ['libcamera-vid']);
       if (result.exitCode == 0) {
-        print('Killed existing libcamera-vid processes on page entry');
+        log.log('Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
         await Future.delayed(const Duration(seconds: 2));
       } else {
-        print('No existing libcamera-vid processes found');
+        log.log('No existing libcamera-vid processes found', level: LogLevel.info);
       }
     } catch (e) {
-      print('Error when cleaning up existing processes: $e');
+      log.log('Error when cleaning up existing processes: $e', level: LogLevel.error);
     }
   }
 
   Future<void> _startUdpStream() async {
     try {
       _udpSocket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
-      print('UDP socket bound to 0.0.0.0:8080');
+      log.log('UDP socket bound to 0.0.0.0:8080', level: LogLevel.info);
 
       await _startCamera(_currentCameraIndex);
 
@@ -334,7 +362,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         if (event == RawSocketEvent.read) {
           Datagram? dg = _udpSocket!.receive();
           if (dg != null) {
-            print('Received UDP packet: ${dg.data.length} bytes from camera $_currentCameraIndex');
+            log.log('Received UDP packet: ${dg.data.length} bytes from camera $_currentCameraIndex', level: LogLevel.debug);
             List<int> buffer = dg.data;
             int start = -1;
             int end = -1;
@@ -347,16 +375,16 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
             }
             if (start != -1 && end != -1 && end > start) {
               final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-              print('Detected JPEG frame: ${frame.length} bytes from camera $_currentCameraIndex');
+              log.log('Detected JPEG frame: ${frame.length} bytes from camera $_currentCameraIndex', level: LogLevel.debug);
               setState(() {
                 _currentFrame = frame;
-                print('Frame set for display: ${frame.length} bytes');
+                log.log('Frame set for display: ${frame.length} bytes', level: LogLevel.debug);
               });
             } else {
-              print('No complete JPEG frame found in buffer (size: ${buffer.length}, start: $start, end: $end)');
+              log.log('No complete JPEG frame found in buffer (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
             }
           } else {
-            print('Received null datagram from UDP socket');
+            log.log('Received null datagram from UDP socket', level: LogLevel.warning);
           }
         }
       });
@@ -364,7 +392,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       _updateSwitchTimer();
       setState(() => _isStreaming = true);
     } catch (e) {
-      print('UDP streaming error: $e');
+      log.log('UDP streaming error: $e', level: LogLevel.error);
       setState(() => _isStreaming = false);
     }
   }
@@ -373,14 +401,14 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     try {
       if (_libcameraProcess != null) {
         _libcameraProcess!.kill(ProcessSignal.sigkill);
-        print('Previous libcamera-vid stopped');
+        log.log('Previous libcamera-vid stopped', level: LogLevel.info);
         await Future.delayed(const Duration(seconds: 2));
         _libcameraProcess = null;
       }
 
       final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
       if (psResult.stdout.toString().contains('libcamera-vid')) {
-        print('Found lingering libcamera-vid process, killing it');
+        log.log('Found lingering libcamera-vid process, killing it', level: LogLevel.info);
         await Process.run('killall', ['libcamera-vid']);
         await Future.delayed(const Duration(seconds: 1));
       }
@@ -400,24 +428,24 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       );
 
       _libcameraProcess!.stdout.transform(utf8.decoder).listen((data) {
-        print('libcamera-vid output (camera $cameraIndex): $data');
+        log.log('libcamera-vid output (camera $cameraIndex): $data', level: LogLevel.debug);
       });
 
       _libcameraProcess!.stderr.transform(utf8.decoder).listen((data) {
-        print('libcamera-vid error (camera $cameraIndex): $data');
+        log.log('libcamera-vid error (camera $cameraIndex): $data', level: LogLevel.error);
       });
 
-      print('Started libcamera-vid with camera $cameraIndex');
+      log.log('Started libcamera-vid with camera $cameraIndex', level: LogLevel.info);
     } catch (e) {
-      print('Error starting libcamera-vid for camera $cameraIndex: $e');
+      log.log('Error starting libcamera-vid for camera $cameraIndex: $e', level: LogLevel.error);
     }
   }
 
   void _updateSwitchTimer() {
     _switchTimer?.cancel();
-    print('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds');
+    log.log('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds', level: LogLevel.info);
     _switchTimer = Timer.periodic(Duration(seconds: cameraSwitchTime), (timer) {
-      print('Timer triggered: Switching camera');
+      log.log('Timer triggered: Switching camera', level: LogLevel.debug);
       _switchCamera();
     });
   }
@@ -425,7 +453,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   void _switchCamera() {
     setState(() {
       _currentCameraIndex = (_currentCameraIndex == 0) ? 1 : 0;
-      print('Switched to camera $_currentCameraIndex');
+      log.log('Switched to camera $_currentCameraIndex', level: LogLevel.info);
     });
     _startCamera(_currentCameraIndex);
   }
@@ -441,14 +469,14 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
           tax = storeDetails['tax'];
           weightUnitCode = storeDetails['weightUnitCode'];
           cameraSwitchTime = storeDetails['cameraSwitchTime'];
-          print('Updated cameraSwitchTime from DB: $cameraSwitchTime');
+          log.log('Updated cameraSwitchTime from DB: $cameraSwitchTime', level: LogLevel.info);
           _updateSwitchTimer();
         });
       } else {
-        print("Store details not found.");
+        log.log("Store details not found.", level: LogLevel.warning);
       }
     } catch (e) {
-      print("Error fetching store details: $e");
+      log.log("Error fetching store details: $e", level: LogLevel.error);
     }
   }
 
@@ -481,7 +509,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   }
 
   void _showProductInfoPopup(Map<String, dynamic> product) {
-    print("Showing product popup for: ${product['name']}");
+    log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
 
     if (_isDisposed || !mounted) return;
 
@@ -491,14 +519,14 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     });
 
     _popupAnimationController.reset();
-    print("Starting popup animation with duration: ${_popupAnimationController.duration!.inMilliseconds}ms");
+    log.log("Starting popup animation with duration: ${_popupAnimationController.duration!.inMilliseconds}ms", level: LogLevel.debug);
     _popupAnimationController.forward().then((_) {
-      print("Popup animation completed");
+      log.log("Popup animation completed", level: LogLevel.debug);
     });
 
     _popupTimer?.cancel();
     _popupTimer = Timer(const Duration(seconds: 10), () {
-      print("Timer complete - hiding popup");
+      log.log("Timer complete - hiding popup", level: LogLevel.debug);
       if (mounted && !_isDisposed) {
         _popupAnimationController.reverse().then((_) {
           if (mounted && !_isDisposed) {
@@ -506,47 +534,47 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
               _showProductPopup = false;
               _currentScannedProduct = null;
             });
-            print("Popup hidden");
+            log.log("Popup hidden", level: LogLevel.info);
           }
         });
       }
     });
   }
 
-  void _showMapPopupDialog(Map<String, dynamic> product) {
-    if (_isDisposed || !mounted) return;
+  
+void _showMapPopupDialog(Map<String, dynamic> product) {
+  log.log("Showing map popup for product: ${product['name']}", level: LogLevel.info);
 
-    if (product['productX'] == null || product['productY'] == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Location data not available for ${product['name']}')),
-      );
-      return;
+  // Ensure we have valid` product coordinates
+  final productX = product['productX']?.toDouble() ?? 0.0;
+  final productY = product['productY']?.toDouble() ?? 0.0;
+  
+  if (productX <= 0 || productY <= 0) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Product location data not available')),
+    );
+    return;
+  }
+
+  setState(() {
+    _currentMapProduct = product;
+    _showMapPopup = true;
+    _floorPlanFuture = _loadFloorPlanImage();
+  });
+
+  // Start Bluetooth tracking if not already active
+  widget.bluetoothService.startCartTracking();
+
+  // Start position updates
+  _positionUpdateTimer?.cancel();
+  _positionUpdateTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+    if (_showMapPopup && mounted) {
+      setState(() {}); // Force rebuild to update cart position
     }
+  });
 
-    setState(() {
-      _showMapPopup = true;
-      _currentMapProduct = product;
-    });
-
-    _popupAnimationController.reset();
-    _popupAnimationController.forward();
-
-    _popupTimer?.cancel();
-    _popupTimer = Timer(const Duration(seconds: 10), () {
-      if (mounted && !_isDisposed) {
-        _popupAnimationController.reverse().then((_) {
-          if (mounted && !_isDisposed) {
-            setState(() {
-              _showMapPopup = false;
-              _currentMapProduct = null;
-            });
-          }
-        });
-      }
-    });
-  }
-
-
+  _popupAnimationController.forward();
+}
   void _addProduct(Map<String, dynamic> product) async {
     if (_isDisposed || !mounted) return;
 
@@ -557,7 +585,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
     if (isProductUnpaid) {
       await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
-      print('Removed existing unpaid entry for product $id');
+      log.log('Removed existing unpaid entry for product $id', level: LogLevel.info);
     }
 
     final price = product['price'] ?? 0.0;
@@ -594,9 +622,9 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
     try {
       await dbHelper.addToInvoice(_currentInvoiceCode, id);
-      print('Added product $id to invoice $_currentInvoiceCode');
+      log.log('Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
     } catch (e) {
-      print('Error adding to invoice: $e');
+      log.log('Error adding to invoice: $e', level: LogLevel.error);
     }
   }
 
@@ -610,9 +638,9 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
     try {
       await dbHelper.removeFromInvoice(_currentInvoiceCode, productId);
-      print('Removed product $productId from invoice $_currentInvoiceCode');
+      log.log('Removed product $productId from invoice $_currentInvoiceCode', level: LogLevel.info);
     } catch (e) {
-      print('Error removing from invoice: $e');
+      log.log('Error removing from invoice: $e', level: LogLevel.error);
     }
   }
 
@@ -635,7 +663,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                 Navigator.pop(context);
                 try {
                   await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
-                  print('Invoice $_currentInvoiceCode marked as paid');
+                  log.log('Invoice $_currentInvoiceCode marked as paid', level: LogLevel.info);
 
                   _invoiceInitialized = false;
                   _currentInvoiceCode = '';
@@ -780,7 +808,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
           FocusScope.of(context).requestFocus(_barcodeFocusNode);
         }
       } catch (e) {
-        print('Error focusing barcode field: $e');
+        log.log('Error focusing barcode field: $e', level: LogLevel.error);
       }
     });
   }
@@ -809,7 +837,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     final product = _currentScannedProduct!;
     final image = product['image'];
 
-    print("Building product popup widget with animation value: ${_popupAnimationController.value}");
+    log.log("Building product popup widget with animation value: ${_popupAnimationController.value}", level: LogLevel.debug);
 
     return Positioned(
       top: 0,
@@ -826,6 +854,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                     _showProductPopup = false;
                     _currentScannedProduct = null;
                   });
+                  log.log("Product popup dismissed", level: LogLevel.info);
                 }
               });
             },
@@ -1035,60 +1064,73 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   }
 
   Widget _buildMapPopup() {
-    final product = _currentMapProduct!;
-    final cartPosition = widget.bluetoothService.cartPositions[cartSerialNumber];
-    final cartX = cartPosition?.x ?? 0.0;
-    final cartY = cartPosition?.y ?? 0.0;
+  final product = _currentMapProduct!;
+  final productX = product['productX']?.toDouble() ?? 0.0;
+  final productY = product['productY']?.toDouble() ?? 0.0;
+  final aisle = product['aisle']?.toString() ?? 'Unknown';
+  final shelf = product['shelve']?.toString() ?? 'Unknown';
 
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: Stack(
-        children: [
-          GestureDetector(
-            onTap: () {
-              _popupAnimationController.reverse().then((_) {
-                if (mounted) {
-                  setState(() {
-                    _showMapPopup = false;
-                    _currentMapProduct = null;
-                  });
-                }
-              });
-            },
-            child: Container(color: Colors.black.withOpacity(0.6)),
-          ),
-          Center(
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: FadeTransition(
-                  opacity: _opacityAnimation,
-                  child: Material(
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: 500,
-                      height: 400,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.7),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Center(
-                              child: Text(
+  // Get latest cart position
+  final cartPosition = widget.bluetoothService.cartPositions[cartSerialNumber];
+  if (cartPosition != null && cartPosition.x > 0 && cartPosition.y > 0) {
+    _lastKnownCartPosition = cartPosition;
+  }
+
+  return Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    child: Stack(
+      children: [
+        // Dimmed background
+        GestureDetector(
+          onTap: () {
+            _popupAnimationController.reverse().then((_) {
+              if (mounted) {
+                setState(() {
+                  _showMapPopup = false;
+                  _currentMapProduct = null;
+                  _positionUpdateTimer?.cancel();
+                });
+              }
+            });
+          },
+          child: Container(color: Colors.black.withOpacity(0.6)),
+        ),
+        
+        // Map popup content
+        Center(
+          child: SlideTransition(
+            position: _slideAnimation,
+            child: ScaleTransition(
+              scale: _scaleAnimation,
+              child: FadeTransition(
+                opacity: _opacityAnimation,
+                child: Material(
+                  elevation: 8,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    width: 1000,
+                    height: 750,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Header with product info
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
                                 '${product['name']} Location',
                                 style: const TextStyle(
                                   fontSize: 20,
@@ -1096,42 +1138,407 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                                   color: Colors.white,
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Expanded(
-                            child: CustomPaint(
-                              painter: MapPainter(
-                                product['productX'],
-                                product['productY'],
-                                cartX,
-                                cartY,
+                              const SizedBox(height: 4),
+                              Text(
+                                'Aisle: $aisle | Shelf: $shelf',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
                               ),
-                              child: Image.file(
-                                File('images/floor_plan.png'),
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Center(
-                                    child: Text(
-                                      'Failed to load floor plan',
-                                      style: TextStyle(color: Colors.red),
-                                    ),
-                                  );
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Map container
+                        Expanded(
+                          child: FutureBuilder<ui.Image?>(
+                            future: _floorPlanFuture,
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState == ConnectionState.waiting) {
+                                return Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const CircularProgressIndicator(),
+                                      const SizedBox(height: 16),
+                                      const Text('Loading floor plan...'),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Product: (${productX.toStringAsFixed(1)}m, ${productY.toStringAsFixed(1)}m)',
+                                        style: const TextStyle(fontSize: 14),
+                                      ),
+                                      if (_lastKnownCartPosition != null)
+                                        Text(
+                                          'Cart: (${_lastKnownCartPosition!.x.toStringAsFixed(1)}m, ${_lastKnownCartPosition!.y.toStringAsFixed(1)}m)',
+                                          style: const TextStyle(fontSize: 14),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              }
+
+                              if (snapshot.hasError || snapshot.data == null) {
+                                return _buildFallbackMap(productX, productY, aisle, shelf);
+                              }
+
+                              return _buildFloorPlanMap(
+                                      snapshot.data!,
+                                      productX,
+                                      productY,
+                                      aisle,
+                                      shelf,
+                                      product['name'], // Pass the product name
+                                    );
+                            },
+                          ),
+                        ),
+                        
+                        // Legend and close button
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                          margin: const EdgeInsets.only(top: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _buildLegendItem(Colors.red, 'Product'),
+                                  const SizedBox(width: 24),
+                                  _buildLegendItem(Colors.blue, 'Your Cart'),
+                                  //const SizedBox(width: 24),
+                                  //_buildLegendItem(Colors.green, 'Aisle $aisle'),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              ElevatedButton(
+                                onPressed: () {
+                                  _popupAnimationController.reverse().then((_) {
+                                    if (mounted) {
+                                      setState(() {
+                                        _showMapPopup = false;
+                                        _currentMapProduct = null;
+                                        _positionUpdateTimer?.cancel();
+                                      });
+                                    }
+                                  });
                                 },
+                                child: const Text('Close Map'),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildFloorPlanMap(
+  ui.Image floorPlanImage,
+  double productX,
+  double productY,
+  String aisle,
+  String shelf,
+  String productName,
+) {
+  // Constants for store and image dimensions
+  const double storeWidthMeters = 20.0;
+  const double storeHeightMeters = 10.0;
+  const double imageWidthPixels = 2000.0 * 0.69; // 1300 pixels
+  const double imageHeightPixels = 1000.0 * 0.75; // 650 pixels
+
+  // Calculate aspect ratio adjustments (matching FloorPlanPainter)
+  const canvasWidth = 970.0; // Approximate container width from _buildMapPopup
+  const canvasHeight = 721.0; // Approximate container height
+  final imageRatio = floorPlanImage.width / floorPlanImage.height;
+  final canvasRatio = canvasWidth / canvasHeight;
+
+  double destWidth, destHeight, offsetX, offsetY;
+  if (canvasRatio > imageRatio) {
+    // Canvas wider than image
+    destHeight = canvasHeight;
+    destWidth = destHeight * imageRatio;
+    offsetX = (canvasWidth - destWidth) / 2;
+    offsetY = 0;
+  } else {
+    // Canvas taller than image
+    destWidth = canvasWidth;
+    destHeight = destWidth / imageRatio;
+    offsetX = 0;
+    offsetY = (canvasHeight - destHeight) / 2;
+  }
+
+  // Convert meters to pixels, accounting for image scaling and offset
+  double _convertX(double xMeters) => (xMeters / storeWidthMeters) * destWidth + offsetX;
+  double _convertY(double yMeters) => (yMeters / storeHeightMeters) * destHeight + offsetY;
+
+  // Validate product coordinates
+  if (productX < 0 || productX > storeWidthMeters || productY < 0 || productY > storeHeightMeters) {
+    log.log('Invalid product coordinates: ($productX, $productY)', level: LogLevel.error);
+    return const Center(child: Text('Invalid product location'));
+  }
+
+  // Current cart position (if available)
+  final cartX = _lastKnownCartPosition?.x ?? -1;
+  final cartY = _lastKnownCartPosition?.y ?? -1;
+
+  return Container(
+    width: double.infinity,
+    height: double.infinity,
+    decoration: BoxDecoration(
+      color: Colors.grey[200],
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.grey.shade300),
+    ),
+    child: Stack(
+      clipBehavior: Clip.none, // Prevent clipping of markers near edges
+      children: [
+        // Floor plan background
+        Positioned.(
+          child: CustomPaint(
+            painter: FloorPlanPainter(floorPlanImage),
+          ),
+        ),
+
+        // Aisle highlight
+        /*Positioned(
+          left: offsetX,
+          //top: _convertY(0),
+          child: Container(
+            //width: destWidth/2,
+            height: 30,
+            decoration: BoxDecoration(
+              color: Colors.green.withOpacity(0.3),
+              border: Border.all(color: Colors.green, width: 2),
+            ),
+            child: Center(
+              child: Text(
+                'Aisle $aisle',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(
+                      blurRadius: 5,
+                      color: Colors.black,
+                      offset: Offset(2, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),*/
+
+        // Product marker
+        Positioned(
+          left: _convertX(productX) - 20,
+          top: _convertY(productY) - 20,
+          child: _buildMapMarker(
+            icon: Icons.local_offer,
+            color: Colors.red,
+            label: '$productName\nShelf: $shelf',
+          ),
+        ),
+
+        // Cart marker (if position is valid)
+        if (cartX > 0 && cartY > 0)
+          Positioned(
+            left: _convertX(cartX) - 20,
+            top: _convertY(cartY) - 20,
+            child: _buildMapMarker(
+              icon: Icons.shopping_cart,
+              color: Colors.blue,
+              label: 'Your Cart',
+            ),
+          ),
+
+        // Distance indicator if both positions are valid
+        if (cartX > 0 && cartY > 0)
+          CustomPaint(
+            size: Size(canvasWidth, canvasHeight),
+            painter: DistanceLinePainter(
+              productPos: Offset(_convertX(productX), _convertY(productY)),
+              cartPos: Offset(_convertX(cartX), _convertY(cartY)),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+Widget _buildFallbackMap(double productX, double productY, String aisle, String shelf) {
+  return Container(
+    width: double.infinity,
+    height: double.infinity,
+    decoration: BoxDecoration(
+      color: Colors.grey[200],
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.grey.shade300),
+    ),
+    child: Stack(
+      children: [
+        // Grid background
+        Positioned.fill(
+          child: CustomPaint(
+            painter: GridPainter(),
+          ),
+        ),
+
+        // Product marker
+        Positioned(
+          left: (productX / 20) * 800 - 20,
+          top: (productY / 10) * 600 - 20,
+          child: _buildMapMarker(
+            icon: Icons.local_offer,
+            color: Colors.red,
+            label: 'Aisle: $aisle\nShelf: $shelf',
+          ),
+        ),
+
+        // Cart marker (if position is valid)
+        if (_lastKnownCartPosition != null)
+          Positioned(
+            left: (_lastKnownCartPosition!.x / 20) * 800 - 20,
+            top: (_lastKnownCartPosition!.y / 10) * 600 - 20,
+            child: _buildMapMarker(
+              icon: Icons.shopping_cart,
+              color: Colors.blue,
+              label: 'Your Cart',
+            ),
+          ),
+
+        // Center message
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.map_outlined, size: 48, color: Colors.grey.shade600),
+              const SizedBox(height: 16),
+              const Text(
+                'Floor Plan Not Available',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Using coordinate grid (meters)',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildMapMarker({
+  required IconData icon,
+  required Color color,
+  String label = '',
+}) {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.8),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black45,
+              blurRadius: 5,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Center(
+          child: Icon(
+            icon,
+            color: Colors.white,
+            size: 24,
+          ),
+        ),
       ),
-    );
+      if (label.isNotEmpty)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          margin: const EdgeInsets.only(top: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
+        ),
+    ],
+  );
+}
+
+Widget _buildLegendItem(Color color, String text) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Text(text, style: const TextStyle(fontSize: 14)),
+    ],
+  );
+}
+  Future<ui.Image?> _loadFloorPlanImage() async {
+    try {
+      final appDir = Directory.current.path;
+      final String floorPlanPath = '$appDir/drovver/images/floor_plan.png';
+      final file = File(floorPlanPath);
+
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frameInfo = await codec.getNextFrame();
+        log.log('Floor plan loaded successfully from $floorPlanPath', level: LogLevel.info);
+        return frameInfo.image;
+      } else {
+        log.log('Floor plan not found at $floorPlanPath', level: LogLevel.error);
+        return null;
+      }
+    } catch (e) {
+      log.log('Error loading floor plan: $e', level: LogLevel.error);
+      return null;
+    }
   }
 
   Widget _buildNutritionRowImproved(
@@ -1273,7 +1680,9 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
   @override
   void dispose() {
-    widget.bluetoothService.stopCartTracking(); // Stop tracking when disposing
+    _positionUpdateTimer?.cancel();
+    _positionSubscription?.cancel();
+    widget.bluetoothService.stopCartTracking();
     _popupAnimationController.dispose();
     _popupTimer?.cancel();
     _sliderTimer?.cancel();
@@ -1283,7 +1692,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       try {
         player?.dispose();
       } catch (e) {
-        print('Error disposing player: $e');
+        log.log('Error disposing player: $e', level: LogLevel.error);
       }
     }
     _videoPlayers.clear();
@@ -1301,7 +1710,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     try {
       Process.runSync('killall', ['libcamera-vid']);
     } catch (e) {
-      print('Error during killall: $e');
+      log.log('Error during killall: $e', level: LogLevel.error);
     }
 
     _udpSocket?.close();
@@ -1457,9 +1866,8 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
                                                     trailing: Row(
                                                       mainAxisSize: MainAxisSize.min,
                                                       children: [
-                                                        
                                                         IconButton(
-                                                           icon: const Icon(Icons.add_shopping_cart),
+                                                          icon: const Icon(Icons.map_rounded),
                                                           onPressed: () => _showMapPopupDialog(product),
                                                         ),
                                                       ],
@@ -1663,69 +2071,161 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   }
 }
 
+class FloorPlanPainter extends CustomPainter {
+  final ui.Image image;
 
-class MapPainter extends CustomPainter {
-  final int productX;
-  final int productY;
-  final double cartX;
-  final double cartY;
-
-  MapPainter(this.productX, this.productY, this.cartX, this.cartY);
+  FloorPlanPainter(this.image);
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Assume floor_plan.png is 1000x500 pixels for 20x10 meters
-    // 1 meter = 50 pixels (1000/20 for x, 500/10 for y)
-    const double scaleX = 50.0; // Pixels per meter (x)
-    const double scaleY = 50.0; // Pixels per meter (y)
+    // Calculate aspect ratio preserving dimensions
+    final imageRatio = image.width / image.height;
+    final canvasRatio = size.width / size.height;
 
-    // Draw product marker (red circle)
-    final productPaint = Paint()
-      ..color = Colors.red
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(
-      Offset(productX * scaleX, productY * scaleY),
-      10,
-      productPaint,
+    Rect destRect;
+    if (canvasRatio > imageRatio) {
+      // Canvas is wider than image
+      final height = size.height;
+      final width = height * imageRatio;
+      destRect = Rect.fromLTWH(
+        (size.width - width) / 2,
+        0,
+        width,
+        height,
+      );
+    } else {
+      // Canvas is taller than image
+      final width = size.width;
+      final height = width / imageRatio;
+      destRect = Rect.fromLTWH(
+        0,
+        (size.height - height) / 2,
+        width,
+        height,
+      );
+    }
+
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      destRect,
+      Paint(),
     );
+  }
 
-    // Draw product label
-    final productTextPainter = TextPainter(
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
+}
+
+class GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.grey.withOpacity(0.3)
+      ..strokeWidth = 1;
+
+    const storeWidthMeters = 20.0;
+    const storeHeightMeters = 10.0;
+    const imageWidthPixels = 2000.0 * 0.65;
+    const imageHeightPixels = 1000.0 * 0.65;
+
+    final pixelsPerMeterX = imageWidthPixels / storeWidthMeters;
+    final pixelsPerMeterY = imageHeightPixels / storeHeightMeters;
+
+    for (int x = 0; x <= storeWidthMeters; x++) {
+      final xPos = x * pixelsPerMeterX;
+      canvas.drawLine(
+        Offset(xPos, 0),
+        Offset(xPos, size.height),
+        paint,
+      );
+
+      if (x % 5 == 0) {
+        final textPainter = TextPainter(
+          text: TextSpan(
+            text: '${x}m',
+            style: TextStyle(color: Colors.black87, fontSize: 10),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        textPainter.paint(canvas, Offset(xPos + 2, 2));
+      }
+    }
+
+    for (int y = 0; y <= storeHeightMeters; y++) {
+      final yPos = y * pixelsPerMeterY;
+      canvas.drawLine(
+        Offset(0, yPos),
+        Offset(size.width, yPos),
+        paint,
+      );
+
+      if (y % 5 == 0) {
+        final textPainter = TextPainter(
+          text: TextSpan(
+            text: '${y}m',
+            style: TextStyle(color: Colors.black87, fontSize: 10),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        textPainter.paint(canvas, Offset(2, yPos + 2));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+class DistanceLinePainter extends CustomPainter {
+  final Offset productPos;
+  final Offset cartPos;
+
+  DistanceLinePainter({required this.productPos, required this.cartPos});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.purple.withOpacity(0.5)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    // Draw line between cart and product
+    canvas.drawLine(cartPos, productPos, paint);
+
+    // Calculate distance
+    final distance = (productPos - cartPos).distance;
+    final distanceMeters = (distance / 100 * 2).toStringAsFixed(1); // Simplified conversion
+
+    // Draw distance text
+    final textPainter = TextPainter(
       text: TextSpan(
-        text: 'Product',
-        style: TextStyle(color: Colors.black, fontSize: 12),
+        text: '${distanceMeters}m',
+        style: const TextStyle(
+          color: Colors.purple,
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          shadows: [
+            Shadow(
+              color: Colors.white,
+              blurRadius: 2,
+              offset: Offset(1, 1),
+            ),
+          ],
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    productTextPainter.paint(
-      canvas,
-      Offset(productX * scaleX + 15, productY * scaleY - 5),
+
+    // Position text at midpoint
+    final midpoint = Offset(
+      (cartPos.dx + productPos.dx) / 2,
+      (cartPos.dy + productPos.dy) / 2,
     );
 
-    // Draw cart marker (blue circle) if position is valid
-    if (cartX >= 0 && cartY >= 0) {
-      final cartPaint = Paint()
-        ..color = Colors.blue
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(
-        Offset(cartX * scaleX, cartY * scaleY),
-        10,
-        cartPaint,
-      );
-
-      // Draw cart label
-      final cartTextPainter = TextPainter(
-        text: TextSpan(
-          text: 'Cart',
-          style: TextStyle(color: Colors.black, fontSize: 12),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      cartTextPainter.paint(
-        canvas,
-        Offset(cartX * scaleX + 15, cartY * scaleY - 5),
-      );
-    }
+    textPainter.paint(
+      canvas,
+      midpoint - Offset(textPainter.width / 2, textPainter.height / 2),
+    );
   }
 
   @override
