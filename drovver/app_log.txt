@@ -36218,3 +36218,479 @@ om camera 0
 er 0:00:10.000000: Future not completed
 2025-04-27 16:47:13.281261 - LogLevel.info: Inactivity timer reset at 2025-04-27 16:47:13.281173 from MainAppScreen
 2025-04-27 16:47:15.520103 - LogLevel.info: Checking for updates: http:/2025-04-27 16:47:15.878871 - LogLevel.info: Started libcamera-vid with camera 0
+2025-04-30 21:40:05.788202 - LogLevel.info: Database FFI initialized successfully
+2025-04-30 21:40:15.113205 - LogLevel.info: Database FFI initialized successfully
+2025-04-30 21:40:17.505342 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-30 21:40:33.718624 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-30 21:40:34.141907 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-30 21:40:35.121474 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-30 21:40:36.871472 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-30 21:40:36.877199 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-30 21:40:36.879816 - LogLevel.info: Sync with server successful
+2025-04-30 21:40:37.893809 - LogLevel.info: Setting locale to: en from server
+2025-04-30 21:40:37.897097 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-30 21:40:37.906470 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-30 21:40:38.880448 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-30 21:40:39.224774 - LogLevel.info: Starting network connectivity monitoring
+2025-04-30 21:40:40.574212 - LogLevel.info: Setting locale to: en
+2025-04-30 21:40:41.918274 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-30 21:40:42.133157 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-30 21:40:42.463425 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-30 21:40:42.759454 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-30 21:40:43.514079 - LogLevel.info: Inactivity timer reset at 2025-04-30 21:40:43.513993 from MainAppScreen
+ue
+2025-04-30 21:40:44.098477 - LogLevel.warning: Product positions file not found, using defaults
+(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-04-30 21:40:44.515087 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-30 21:40:44.970472 - LogLevel.info: Network connected and internet available
+ 1
+4.916885 from MainAppScreen
+2025-04-30 21:40:44.986244 - LogLevel.info: Inactivity timer reset at 2025-04-30 21:40:44.986101 from MainAppScreen
+2025-04-30 21:40:45.166997 - LogLevel.info: UDP socket bound to 0.0.0.0:8080
+-30 21:40:45.162433 from MainAppScreen
+2025-04-30 21:43:57.758560 - LogLevel.debug: No qualifying offer products within 1.5 meters
+2025-04-30 23:51:23.722821 - LogLevel.info: Database FFI initialized successfully
+2025-04-30 23:51:23.861590 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-30 23:51:28.599413 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-30 23:51:28.905837 - LogLevel.info: Network is available, proceeding with server sync
+2025-04-30 23:51:29.640836 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-30 23:51:31.621310 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-30 23:51:31.627681 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-30 23:51:31.632328 - LogLevel.info: Sync with server successful
+2025-04-30 23:51:32.286722 - LogLevel.info: Setting locale to: en from server
+2025-04-30 23:51:32.289883 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-30 23:51:32.294590 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-30 23:51:32.956974 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-04-30 23:51:33.061352 - LogLevel.info: Starting network connectivity monitoring
+2025-04-30 23:51:34.066352 - LogLevel.info: Setting locale to: en
+2025-04-30 23:51:34.504799 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-30 23:51:34.540021 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-30 23:51:34.712523 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-30 23:51:34.785703 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-30 23:51:35.718126 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-04-30 23:51:36.192294 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-04-30 23:51:36.480616 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-30 23:51:36.792145 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-30 23:52:11.386001 - LogLevel.info: Inactivity timer reset at 2025-04-30 23:52:11.385830 from MainAppScreen
+2025-04-30 23:52:12.144233 - LogLevel.info: UDP socket bound to 0.0.0.0:8080
+-30 23:52:12.129089 from MainAppScreen
+2025-04-30 23:52:13.698146 - LogLevel.info: No existing libcamera-vid processes found
+ete2025-04-30 23:52:41.381231 - LogLevel.debug: Product Product_2: distance=190.02368273454758, productX=190.0, productY=3.0
+
+2025-04-30 23:53:16.686504 - LogLevel.debug: No qualifying offer products within 1.5 meters
+ productX=190.0, productY=3.0
+
+2025-04-30 23:54:04.120745 - LogLevel.info: Found 7 media files: [/home/asmsaf/smart_shopping_cart/drovver/images/specialOf2025-04-30 23:54:38.292905 - LogLevel.info: Previous libcamera-vid stopped
+era
+n 1.5 meters
+ productX=190.0, productY=3.0
+
+ecialOffers/1291_advertising_melbourne_central_MelbourneFederationSquare2H264720p5000br.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/coke-sale-target1-2209827508.jpg, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/1159707_bollard_advertising_vertical_video_22072102Birmingham 2HDVertical008720p5000br.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/104349-666197708_tiny.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/122508-725502916_tiny.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/mixkit-center-of-the-street-in-times-square-4443-hd-ready.mp4]
+091] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a to CFE device /dev/media1 and ISP device /dev/media2 using PiSP variant BCM2712_D0
+[0:16:56.385056552] [11091] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:720 [0mlibpisp version v1.1.0 e7974a156008 27-01-2025 (21:50:51)
+[0:16:56.386860629] [11091] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:473 [0mNo static properties available for 'imx708_wide_noir'
+[0:16:56.386904684] [11091] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:475 [0mPlease consider updating the camera sensor properties database
+[0:16:56.399721737] [11091] [1;33m WARN [1;37mCameraSensor [1;34mcamera_sensor_legacy.cpp:501 [0;32m'imx708_wide_noir': [0mNo sensor delays found in static properties. Assuming unverified defaults.
+[0:16:56.400852775] [11091] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a to CFE device /dev/media4 and ISP device /dev/media3 using PiSP variant BCM2712_D0
+Mode selection for 1280:720:12:P(15)
+    SRGGB10_CSI2P,1536x864/120.135 - Score: 1100
+    SRGGB10_CSI2P,2304x1296/56.0255 - Score: 1400
+    SRGGB10_CSI2P,4608x2592/14.3536 - Score: 3592.83
+Stream configuration adjusted
+[0:16:56.406935857] [11079] [1;32m INFO [1;37mCamera [1;34mcamera.cpp:1202 [0mconfiguring streams: (0) 1280x720-YUV420 (1) 1536x864-BGGR_PISP_COMP1
+[0:16:56.407065339] [11091] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1484 [0mSensor: /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a - Selected sensor format: 1536x864-SBGGR10_1X10 - Selected CFE format: 1536x864-PC1B
+
+2025-04-30 23:54:38.720361 - LogLevel.debug: No qualifying offer products within 1.5 meters
+ productX=70.0, productY=100.0
+2025-04-30 23:54:38.804671 - LogLevel.info: Started libcamera-vid with camera 1
+2025-04-30 23:54:44.618173 - LogLevel.info: Database FFI initialized successfully
+2025-04-30 23:54:44.761623 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-04-30 23:54:48.653340 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-04-30 23:54:48.952990 - LogLevel.info: Resetting offline mode to false
+ with server sync
+2025-04-30 23:54:49.795029 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-04-30 23:54:53.624789 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-04-30 23:54:53.630534 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-04-30 23:54:53.632582 - LogLevel.info: Sync with server successful
+2025-04-30 23:54:54.257245 - LogLevel.info: Setting locale to: en from server
+2025-04-30 23:54:54.261129 - LogLevel.info: Retrieved storeCode from server: 11
+2025-04-30 23:54:54.266283 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-04-30 23:54:54.887009 - LogLevel.info: Cart verification successful
+status: 200
+2025-04-30 23:54:54.984950 - LogLevel.info: Starting network connectivity monitoring
+2025-04-30 23:54:55.937720 - LogLevel.info: Setting locale to: en
+2025-04-30 23:54:56.243518 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-04-30 23:54:56.294829 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-04-30 23:54:56.435562 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-04-30 23:54:56.526424 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-30 23:54:57.440687 - LogLevel.info: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+2025-04-30 23:54:57.673334 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-04-30 23:54:57.859585 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-04-30 23:55:03.155932 - LogLevel.info: Network connected and internet available
+ 1
+2025-04-30 23:55:56.443786 - LogLevel.info: Starting periodic sync...
+2025-04-30 23:55:57.056603 - LogLevel.info: No updated products to sync
+2025-04-30 23:55:57.059899 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-30 23:55:59.281872 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-30 23:56:56.443265 - LogLevel.info: Starting periodic sync...
+2025-04-30 23:56:57.157093 - LogLevel.info: No updated products to sync
+2025-04-30 23:56:57.159038 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-30 23:56:57.772200 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-30 23:57:56.443307 - LogLevel.info: Starting periodic sync...
+2025-04-30 23:57:57.058675 - LogLevel.info: No updated products to sync
+2025-04-30 23:57:57.059490 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-30 23:57:58.403027 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-30 23:58:56.443351 - LogLevel.info: Starting periodic sync...
+2025-04-30 23:58:57.038022 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-04-30 23:58:58.472825 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-04-30 23:59:07.863787 - LogLevel.info: Inactivity timer reset at 2025-04-30 23:59:07.863663 from MainAppScreen
+2025-04-30 23:59:07.944399 - LogLevel.info: Inactivity timer reset at 2025-04-30 23:59:07.944148 from MainAppScreen
+2025-04-30 23:59:08.164147 - LogLevel.info: UDP socket bound to 0.0.0.0:8080
+-30 23:59:08.160473 from MainAppScreen
+2025-04-30 23:59:15.389707 - LogLevel.debug: Product Product_2: distance=190.02368273454758, produ2025-04-30 23:59:15.450292025-04-30 23:59:23.546921 - LogLevel.info: Previous li2025-04-30 23:59:23.575735 - LogLevel.debu2025-04-30 23:59:23.581722025-04-30 23:59:23.596372025-04-30 23:59:23.674338 - LogLevel.info: Setting up timer with cameraSwitchTime: 15 seconds
+lOffers/cover_image_1663804495.png.760x400_q85_crop_upscale-2020960994.png, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/1291_advertising_melbourne_central_MelbourneFederationSquare2H264720p5000br.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/coke-sale-target1-2209827508.jpg, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/1159707_bollard_advertising_vertical_video_22072102Birmingham 2HDVertical008720p5000br.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/104349-666197708_tiny.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/122508-725502916_tiny.mp4, /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/mixkit-center-of-the-street-in-times-square-4443-hd-ready.mp4]
+RPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a to CFE device /dev/media1 and ISP device /dev/media2 using PiSP variant BCM2712_D0
+[0:23:05.075681415] [11919] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:720 [0mlibpisp version v1.1.0 e7974a156008 27-01-2025 (21:50:51)
+[0:23:05.076651972] [11919] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:473 [0mNo static properties available for 'imx708_wide_noir'
+[0:23:05.080081478] [11919] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:475 [0mPlease consider updating the camera sensor properties database
+[0:23:05.100741808] [11919] [1;33m WARN [1;37mCameraSensor [1;34mcamera_sensor_legacy.cpp:501 [0;32m'imx708_wide_noir': [0mNo sensor delays found in static properties. Assuming unverified defaults.
+[0:23:05.101483050] [11919] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a to CFE device /dev/media4 and ISP device /dev/media3 using PiSP variant BCM2712_D0
+Mode selection for 1280:720:12:P(15)
+    SRGGB10_CSI2P,1536x864/120.135 - Score: 1100
+    SRGGB10_CSI2P,2304x1296/56.0255 - Score: 1400
+    SRGGB10_CSI2P,4608x2592/14.3536 - Score: 3592.83
+Stream configuration adjusted
+[0:23:05.115653962] [11916] [1;32m INFO [1;37mCamera [1;34mcamera.cpp:1202 [0mconfiguring streams: (0) 1280x720-YUV420 (1) 1536x864-BGGR_PISP_COMP1
+[0:23:05.115843221] [11919] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1484 [0mSensor: /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a - Selected sensor format: 1536x864-SBGGR10_1X10 - Selected CFE format: 1536x864-PC1B
+
+2025-04-30 23:59:23.837912 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.017301 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.092303 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.154321 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.220024 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.287068 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.385721 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.436451 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.488491 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.549298 - LogLevel.debug: Video completed: /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/1291_advertising_melbourne_central_MelbourneFederationSquare2H264720p5000br.mp4
+
+0p5000br.mp4
+2025-04-30 23:59:24.630660 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.695285 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.751926 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.811450 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.884461 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:24.937072 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:25.033626 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:25.079848 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-04-30 23:59:25.171647 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+08720p5000br.mp4
+
+0p5000br.mp4
+2025-05-01 00:00:04.188427 - LogLevel.error: Error playing video /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/1159707_bollard_advertising_vertical_video_22072102Birmingham 2HDVertical008720p5000br.mp4: Could not o2025-05-01 00:00:10.071044 - LogLevel.info: Starting periodic sync...
+g camera
+, not mounted, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:10.305611 - LogLevel.info: Started libcamera-vid with camera 0
+2025-05-01 00:00:10.351307 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:10.468443 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:10.654128 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:10.834820 - LogLevel.debug: Video completed: /home/asmsaf/smart_shopping_cart/drovver/images/specialOffers/104349-666197708_tiny.mp4
+
+708_tiny.mp4
+pi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:22.053266 - LogLevel.info: No updated products to sync
+isposed, not mounted, or another popup active
+ffers/104349-666197708_tiny.mp4
+p4: Could not open codec.
+/6264940500493adv.jpg
+2025-05-01 00:00:22.105007 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+e
+[1;37mCamera [1;34mcamera_manager.cpp:327 [0mlibcamera v0.4.0+53-29156679
+[0:24:00.858467756] [12170] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:720 [0mlibpisp version v1.1.0 e7974a156008 27-01-2025 (21:50:51)
+[0:24:00.863499172] [12170] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:473 [0mNo static properties available for 'imx708_noir'
+[0:24:00.863545913] [12170] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:475 [0mPlease consider updating the camera sensor properties database
+[0:24:00.910902176] [12170] [1;33m WARN [1;37mCameraSensor [1;34mcamera_sensor_legacy.cpp:501 [0;32m'imx708_noir': [0mNo sensor delays found in static properties. Assuming unverified defaults.
+[0:24:00.915186980] [12170] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a to CFE device /dev/media1 and ISP device /dev/media2 using PiSP variant BCM2712_D0
+[0:24:00.915323276] [12170] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:720 [0mlibpisp version v1.1.0 e7974a156008 27-01-2025 (21:50:51)
+[0:24:00.917710484] [12170] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:473 [0mNo static properties available for 'imx708_wide_noir'
+[0:24:00.917755762] [12170] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:475 [0mPlease consider updating the camera sensor properties database
+[0:24:00.935238013] [12170] [1;33m WARN [1;37mCameraSensor [1;34mcamera_sensor_legacy.cpp:501 [0;32m'imx708_wide_noir': [0mNo sensor delays found in static properties. Assuming unverified defaults.
+[0:24:00.941168467] [12170] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a to CFE device /dev/media4 and ISP device /dev/media3 using PiSP variant BCM2712_D0
+Mode selection for 1280:720:12:P(15)
+    SRGGB10_CSI2P,1536x864/120.135 - Score: 1100
+    SRGGB10_CSI2P,2304x1296/56.0255 - Score: 1400
+    SRGGB10_CSI2P,4608x2592/14.3536 - Score: 3592.83
+Stream configuration adjusted
+[0:24:00.952252411] [12141] [1;32m INFO [1;37mCamera [1;34mcamera.cpp:1202 [0mconfiguring streams: (0) 1280x720-YUV420 (1) 1536x864-BGGR_PISP_COMP1
+[0:24:00.952499152] [12170] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1484 [0mSensor: /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a - Selected sensor format: 1536x864-SBGGR10_1X10 - Selected CFE format: 1536x864-PC1B
+
+2025-05-01 00:00:22.252662 - LogLevel.debug: Frame set for display: 29007 bytes
+om camera 0
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:22.290482 - LogLevel.debug: Frame set for display: 29657 bytes
+om camera 0
+2025-05-01 00:00:22.309920 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:22.372636 - LogLevel.debug: Frame set for display: 29717 bytes
+om camera 0
+2025-05-01 00:00:22.409199 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:22.554549 - LogLevel.debug: Frame set for display: 29621 bytes
+om camera 0
+2025-05-01 00:00:22.595384 - LogLevel.debug: Frame set for display: 29684 bytes
+om camera 0
+2025-05-01 00:00:22.733221 - LogLevel.debug: Frame set for display: 29745 bytes
+om camera 0
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:22.797451 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:22.947382 - LogLevel.debug: Video completed: /home/asmsaf/smart_shopping_ca2025-05-01 00:00:22.975835 - LogLevel.debug: Detected JPEG frame: 29611 2025-05-01 00:00:23.2025-05-01 00:00:29.575958 - LogLevel.debug: Frame set for display: 29092025-05-01 00:00:29.584153 - LogLevel.info: Switched to camera 1
+d stopped
+era
+, not mounted, or another p2025-05-01 02025-05-01 00:00:29.693971 - LogLevel.debug: Fetching image: pngUrl=http://api.a2025-05-01 00:00:29.754629 - LogLevel.debug: Frame set for display: 29112 bytes
+om camera 1
+ages/6264940500493adv.jpg
+2025-05-01 00:00:29.776162 - LogLevel.debug: Frame set for display: 29129 bytes
+om camera 1
+2025-05-01 00:00:29.869007 - LogLevel.debug: Frame set for display: 29103 bytes
+om camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:29.884237 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:29.948659 - LogLevel.debug: Frame set for display: 29114 bytes
+om camera 1
+2025-05-01 00:00:29.954855 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:30.034627 - LogLevel.debug: Frame set for display: 29045 bytes
+om camera 1
+2025-05-01 00:00:30.047891 - LogLevel.debug: Frame set for display: 29122 bytes
+om camera 1
+2025-05-01 00:00:30.157527 - LogLevel.debug: Checking advertisement proximity
+rt_shopping_cart/drovver/images/specialOffers/mixkit-center-of-the-street-in-times-square-4443-hd-ready.mp4
+
+hd-ready.mp202025-05-01 00:00:30.174256 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/626494052025-05-01 00:00:30.581730 - LogLevel.error: Error playing video /home/asmsaf/smar2025-05-01 00:00:33.126940 - LogLeve2025-05-01 00:00:33.194016 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/Dro2025-05-01 00:00:33.261107 - LogLevel.debug: Frame set for display: 29108 bytes
+om camera 1
+, or another popup active
+2025-05-01 00:00:33.430983 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/D2025-05-01 00:00:33.517295 - LogLevel.debug: Frame set for display: 29126 bytes
+om camera 1
+500493adv.jpg
+2025-05-01 00:00:33.599189 - LogLevel.debug: Frame set for display: 29100 bytes
+2025-05-01 00:00:33.646351 - LogLevel.2025-05-01 00:00:33.703831 - LogLevel.debug: Detected JPEG frame: 29119 bytes from camera 1
+jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:33.723240 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:33.901820 - LogLevel.debug: Frame set for display: 29144 bytes
+om camera 1
+2025-05-01 00:00:33.954766 - LogLevel.debug: Frame set for display: 29118 bytes
+om camera 1
+2025-05-01 00:00:33.964819 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.037291 - LogLevel.debug: Frame set for display: 29110 bytes
+om camera 1
+2025-05-01 00:00:34.053512 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.129674 - LogLevel.debug: Frame set for display: 29088 bytes
+om camera 1
+, or another popup active
+2025-05-01 00:00:34.135249 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.210267 - LogLevel.debug: Frame set for display: 29190 bytes
+om camera 1
+2025-05-01 00:00:34.218535 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.290056 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.370280 - LogLevel.debug: Frame set for display: 29151 bytes
+om camera 1
+2025-05-01 00:00:34.388472 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.458750 - LogLevel.debug: Frame set for display: 29050 bytes
+om camera 1
+2025-05-01 00:00:34.476286 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.588686 - LogLevel.debug: Frame set for display: 29150 bytes
+om camera 1
+, or another popup active
+2025-05-01 00:00:34.713206 - LogLevel.debug: Frame set for display: 29146 bytes
+om camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.719652 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.787971 - LogLevel.debug: Received UDP packet: 29146 bytes from camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.866731 - LogLevel.debug: Frame set for display: 29144 bytes
+om camera 1
+868] [12351] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:720 [0mlibpisp version v1.1.0 e7974a156008 27-01-2025 (21:50:51)
+[0:24:23.846320927] [12351] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:473 [0mNo static properties available for 'imx708_noir'
+[0:24:23.846414779] [12351] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:475 [0mPlease consider updating the camera sensor properties database
+
+2025-05-01 00:00:34.869385 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.930241 - LogLevel.debug: Frame set for display: 29100 bytes
+om camera 1
+212] [12351] [1;33m WARN [1;37mCameraSensor [1;34mcamera_sensor_legacy.cpp:501 [0;32m'imx708_noir': [0mNo sensor delays found in static properties. Assuming unverified defaults.
+[0:24:23.929440491] [12351] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@88000/imx708@1a to CFE device /dev/media1 and ISP device /dev/media2 using PiSP variant BCM2712_D0
+[0:24:23.929570213] [12351] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:720 [0mlibpisp version v1.1.0 e7974a156008 27-01-2025 (21:50:51)
+[0:24:23.932954793] [12351] [1;31mERROR [1;37mV4L2 [1;34mv4l2_device.cpp:390 [0;32m'imx708_wide_noir': [0mUnable to set controls: Device or resource busy
+[0:24:23.934118869] [12351] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:473 [0mNo static properties available for 'imx708_wide_noir'
+[0:24:23.934149906] [12351] [1;33m WARN [1;37mCameraSensorProperties [1;34mcamera_sensor_properties.cpp:475 [0mPlease consider updating the camera sensor properties database
+[0:24:23.949762506] [12351] [1;33m WARN [1;37mCameraSensor [1;34mcamera_sensor_legacy.cpp:501 [0;32m'imx708_wide_noir': [0mNo sensor delays found in static properties. Assuming unverified defaults.
+[0:24:23.950606970] [12351] [1;32m INFO [1;37mRPI [1;34mpisp.cpp:1179 [0mRegistered camera /base/axi/pcie@1000120000/rp1/i2c@80000/imx708@1a to CFE device /dev/media4 and ISP device /dev/media3 using PiSP variant BCM2712_D0
+[0:24:23.956087405] [12347] [1;32m INFO [1;37mCamera [1;34mcamera.cpp:1008 [0mPipeline handler in use by another process
+
+2025-05-01 00:00:34.937003 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:34.991133 - LogLevel.debug: Frame set for display: 29125 bytes
+om camera 1
+2025-05-01 00:00:35.003911 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:35.085006 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:35.564147 - LogLevel.debug: Frame set for display: 29130 bytes
+om camera 1
+2025-05-01 00:00:36.499672 - LogLevel.debug: Frame set for display: 29185 bytes
+om camera 1
+, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:36.706483 - LogLevel.debug: Frame set for display: 29087 bytes
+om camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:36.707649 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-05-01 00:00:36.721805 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:36.772927 - LogLevel.debug: Frame set for display: 29129 bytes
+om camera 1
+2025-05-01 00:00:36.824907 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:36.899345 - LogLevel.debug: Frame set for display: 29173 bytes
+om camera 1
+2025-05-01 00:00:36.909734 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:36.992744 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.048115 - LogLevel.debug: Frame set for display: 29162 bytes
+om camera 1
+2025-05-01 00:00:37.119887 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.129803 - LogLevel.debug: Frame set for display: 29185 bytes
+om camera 1
+2025-05-01 00:00:37.137124 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.207594 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.261798 - LogLevel.debug: Frame set for display: 29144 bytes
+om camera 1
+2025-05-01 00:00:37.273283 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.350715 - LogLevel.debug: Received UDP packet: 29053 bytes from camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.396268 - LogLevel.debug: Frame set for display: 29041 bytes
+om camera 1
+2025-05-01 00:00:37.448608 - LogLevel.debug: Received UDP packet: 29071 bytes from camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.460661 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.512079 - LogLevel.debug: Frame set for display: 29105 bytes
+om camera 1
+2025-05-01 00:00:37.589323 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.596270 - LogLevel.debug: Frame set for display: 29114 bytes
+om camera 1
+2025-05-01 00:00:37.600324 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.670155 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.749524 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.794939 - LogLevel.debug: Frame set for display: 29127 bytes
+om camera 1
+2025-05-01 00:00:37.801003 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.848958 - LogLevel.debug: Received UDP packet: 29127 bytes from camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.905459 - LogLevel.debug: Received UDP packet: 29145 bytes from camera 1
+2025-05-01 00:00:37.916920 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:37.974248 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.038285 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.074583 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-05-01 00:00:38.083341 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.127589 - LogLevel.debug: Frame set for display: 29114 bytes
+om camera 1
+2025-05-01 00:00:38.134172 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.224287 - LogLevel.debug: Frame set for display: 29073 bytes
+om camera 1
+2025-05-01 00:00:38.266274 - LogLevel.debug: Frame set for display: 29105 bytes
+om camera 1
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.284974 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.342158 - LogLevel.debug: Frame set for display: 29099 bytes
+om camera 1
+2025-05-01 00:00:38.353469 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.406445 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.468604 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.588609 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.597572 - LogLevel.debug: Frame set for display: 29203 bytes
+om camera 1
+2025-05-01 00:00:38.622602 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.675383 - LogLevel.info: Previous libcamera-vid stopped
+era
+
+om camera 1
+2025-05-01 00:00:38.685801 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.744836 - LogLevel.debug: Frame set for display: 29165 bytes
+om camera 0
+2025-05-01 00:00:38.761866 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.818041 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.885168 - LogLevel.debug: Detected JPEG frame: 29154 bytes from camera 0
+2025-05-01 00:00:38.892001 - LogLevel.debug: Frame set for display: 29135 bytes
+om camera 0
+2025-05-01 00:00:38.901233 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.953980 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:38.995292 - LogLevel.debug: Frame set for display: 29132 bytes
+om camera 0
+2025-05-01 00:00:39.001086 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.046032 - LogLevel.debug: Frame set for display: 29130 bytes
+om camera 0
+2025-05-01 00:00:39.050759 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.093267 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-05-01 00:00:39.104548 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.187773 - LogLevel.debug: Frame set for display: 29111 bytes
+om camera 0
+2025-05-01 00:00:39.201411 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.270165 - LogLevel.debug: Frame set for display: 29108 bytes
+om camera 0
+2025-05-01 00:00:39.463401 - LogLevel.debug: Frame set for display: 29159 bytes
+om camera 0
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.484102 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.535235 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/D2025-05-01 00:00:39.717620 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another p2025-05-01 00:00:39.724264 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.798408 - LogLevel.debug: Frame set for display: 29145 bytes
+om camera 0
+2025-05-01 00:00:39.807838 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:39.876701 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:40.006591 - LogLevel.debug: Frame set for display: 29129 bytes
+om camera 0
+2025-05-01 00:00:40.018806 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:40.107413 - LogLevel.debug: Skipping proximity check: disposed, not mounted2025-05-01 00:00:40.168491 - LogLevel.debug: Received UDP packet: 29108 bytes from camera 0
+roApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:40.180808 - LogLevel.debug: Advancing to page 1
+2025-05-01 00:00:40.202048 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:40.298796 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+2025-05-01 00:00:40.438690 - LogLevel.debug: Frame set for display: 29081 bytes
+om camera 0
+2025-05-01 00:00:40.465881 - LogLevel.debug: Fetching image: pngUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.png, jpgUrl=http://api.aptinet.com/DroApi/advImages/6264940500493adv.jpg
+br.mp4
+2025-05-01 00:00:40.561742 - LogLevel.debug: Frame set for display: 29064 bytes
+om camera 0
+rt/drovver/images/specialOffers/1291_advertising_melbourne_central_MelbourneFederationSquare2H264720p5000br.mp4
+2025-05-01 00:00:40.685561 - LogLevel.debug: Detected JPEG frame: 29007 bytes from camera 0
+roApi/advImages/62649405002025-05-01 00:00:40.702510 - LogLevel.debug: Frame set for display: 29046 bytes
+om camera 0

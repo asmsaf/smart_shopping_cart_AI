@@ -11,6 +11,7 @@ import 'dart:ui' as ui;
 import 'logging_service.dart';
 import 'package:http/http.dart' as http;
 import 'dart:math';
+import 'package:cached_network_image/cached_network_image.dart';
 
 String cartSerialNumber = "";
 int storeCode = 0;
@@ -183,7 +184,7 @@ void _checkAdvertisementProximity() {
     return;
   }
 
-  const double proximityThreshold = 1.5;
+  const double proximityThreshold = 2;
   Map<String, dynamic>? closestOffer;
   double minDistance = double.infinity;
 
@@ -236,19 +237,25 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
     return;
   }
 
+  // Stop any ongoing animation
+  _popupAnimationController.stop();
+  _popupAnimationController.reset();
+
   setState(() {
     _showOfferPopup = true;
     _currentOfferProduct = offer;
     log.log('Set _showOfferPopup=true, _currentOfferProduct=${offer['name']}', level: LogLevel.debug);
   });
 
-  _popupAnimationController.reset();
-  _popupAnimationController.forward();
+  // Start the animation
+  _popupAnimationController.forward().then((_) {
+    log.log('Advertisement popup animation completed', level: LogLevel.debug);
+  });
 
-  // Add to dismissed offers with 5-minute timeout
+  // Add to dismissed offers with 3-minute timeout
   final id = offer['id'] as int;
   _dismissedOfferIds.add(id);
-  Timer(const Duration(minutes: 5), () {
+  Timer(const Duration(minutes: 3), () {
     if (mounted && !_isDisposed) {
       setState(() {
         _dismissedOfferIds.remove(id);
@@ -258,116 +265,143 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
   });
 }
 
+
+
 Widget _buildAdvertisementPopup() {
+  // SAFETY CHECKS: Validate state before proceeding
+  if (_currentOfferProduct == null) {
+    log.log('Error: _currentOfferProduct is null', level: LogLevel.error);
+    return const SizedBox.shrink();
+  }
+
   final offer = _currentOfferProduct!;
   final barcode = offer['barcode'] as String?;
-  final productX = offer['productX']?.toDouble() ?? 0.0;
-  final productY = offer['productY']?.toDouble() ?? 0.0;
-  if (barcode == null) {
-    log.log('Error: barcode is null for product ${offer['name']}', level: LogLevel.error);
-    return const Center(child: Text('Invalid product data'));
+
+  // SAFETY: Check barcode validity
+  if (barcode == null || barcode.isEmpty) {
+    log.log('Error: barcode is null or empty for product ${offer['name']}', level: LogLevel.error);
+    _dismissPopupSafely();
+    return const SizedBox.shrink();
   }
-  final imageName = '${barcode}adv';
+
+  final sanitizedBarcode = barcode.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+
+  // SAFETY: Check if sanitized barcode is valid
+  if (sanitizedBarcode.isEmpty) {
+    log.log('Error: sanitized barcode is empty', level: LogLevel.error);
+    _dismissPopupSafely();
+    return const SizedBox.shrink();
+  }
+
+  final imageName = '${sanitizedBarcode}adv';
   final pngUrl = 'http://api.aptinet.com/DroApi/advImages/$imageName.png';
   final jpgUrl = 'http://api.aptinet.com/DroApi/advImages/$imageName.jpg';
-  log.log('Fetching image: pngUrl=$pngUrl, jpgUrl=$jpgUrl', level: LogLevel.debug);
 
-  return Positioned(
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  return Positioned.fill(
     child: Stack(
       children: [
+        // Background overlay with tap to dismiss
         GestureDetector(
-          onTap: () {
-            _popupAnimationController.reverse().then((_) {
-              if (mounted) {
-                setState(() {
-                  _showOfferPopup = false;
-                  _currentOfferProduct = null;
-                });
-                log.log('Advertisement popup dismissed', level: LogLevel.info);
-              }
-            });
-          },
+          onTap: _dismissPopupSafely,
           child: Container(color: Colors.black.withOpacity(0.6)),
         ),
+        // Animated popup content
         Center(
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: ScaleTransition(
-              scale: _scaleAnimation,
-              child: FadeTransition(
-                opacity: _opacityAnimation,
-                child: FutureBuilder<http.Response>(
-                  future: http.get(Uri.parse(pngUrl)),
-                  builder: (context, pngSnapshot) {
-                    if (pngSnapshot.connectionState == ConnectionState.waiting) {
-                      return const CircularProgressIndicator();
-                    }
-
-                    if (pngSnapshot.hasData && pngSnapshot.data!.statusCode == 200) {
-                      log.log('Loaded PNG image successfully: $pngUrl', level: LogLevel.info);
-                      return Image.memory(
-                        pngSnapshot.data!.bodyBytes,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          log.log('Error loading PNG image $pngUrl: $error', level: LogLevel.error);
-                          return const Center(
-                            child: Text(
-                              'Advertisement image not found',
-                              style: TextStyle(color: Colors.white, fontSize: 20),
-                            ),
-                          );
-                        },
-                      );
-                    }
-
-                    log.log('PNG image failed, trying JPG: $jpgUrl', level: LogLevel.debug);
-                    return FutureBuilder<http.Response>(
-                      future: http.get(Uri.parse(jpgUrl)),
-                      builder: (context, jpgSnapshot) {
-                        if (jpgSnapshot.connectionState == ConnectionState.waiting) {
-                          return const CircularProgressIndicator();
-                        }
-
-                        if (jpgSnapshot.hasData && jpgSnapshot.data!.statusCode == 200) {
-                          log.log('Loaded JPG image successfully: $jpgUrl', level: LogLevel.info);
-                          return Image.memory(
-                            jpgSnapshot.data!.bodyBytes,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              log.log('Error loading JPG image $jpgUrl: $error', level: LogLevel.error);
-                              return const Center(
-                                child: Text(
-                                  'Advertisement image not found',
-                                  style: TextStyle(color: Colors.white, fontSize: 20),
-                                ),
-                              );
-                            },
-                          );
-                        }
-
-                        log.log('No image found for $imageName (.png or .jpg)', level: LogLevel.error);
-                        return const Center(
-                          child: Text(
-                            'Advertisement image not found',
-                            style: TextStyle(color: Colors.white, fontSize: 20),
-                          ),
-                        );
-                      },
-                    );
-                  },
+          child: AnimatedBuilder(
+            animation: _popupAnimationController,
+            builder: (context, child) {
+              return SlideTransition(
+                position: _slideAnimation,
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: FadeTransition(
+                    opacity: _opacityAnimation,
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: MediaQuery.of(context).size.width * 0.9,
+                        constraints: BoxConstraints(
+                          maxWidth: 500,
+                          maxHeight: MediaQuery.of(context).size.height * 0.8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: _buildSimpleImage(pngUrl, jpgUrl),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],
     ),
   );
 }
+
+Widget _buildSimpleImage(String pngUrl, String jpgUrl) {
+  return CachedNetworkImage(
+    imageUrl: pngUrl,
+    fit: BoxFit.fitWidth,
+    placeholder: (context, url) => const Center(
+      child: Padding(
+        padding: EdgeInsets.all(40.0),
+        child: CircularProgressIndicator(),
+      ),
+    ),
+    errorWidget: (context, url, error) {
+      log.log('PNG load failed, trying JPG: $error', level: LogLevel.info);
+      return CachedNetworkImage(
+        imageUrl: jpgUrl,
+        fit: BoxFit.fitWidth,
+        placeholder: (context, url) => const Center(
+          child: Padding(
+            padding: EdgeInsets.all(40.0),
+            child: CircularProgressIndicator(),
+          ),
+        ),
+        errorWidget: (context, url, error) {
+          log.log('Both PNG and JPG failed: $error', level: LogLevel.error);
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(20.0),
+              child: Text(
+                'Image not available',
+                style: TextStyle(fontSize: 16),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+// Safe dismissal helper method
+void _dismissPopupSafely() {
+  if (!mounted || _isDisposed) return;
+
+  // Reverse the animation and remove the popup only after completion
+  _popupAnimationController.reverse().then((_) {
+    if (mounted && !_isDisposed) {
+      setState(() {
+        _showOfferPopup = false;
+        _currentOfferProduct = null;
+      });
+      log.log('Advertisement popup dismissed', level: LogLevel.info);
+    }
+  }).catchError((e) {
+    log.log('Animation error during dismissal: $e', level: LogLevel.error);
+  });
+}
+
   // Add this utility method to apply the moving average filter
 void _applyPositionSmoothing(double x, double y) {
   bool shouldUpdate = true;
