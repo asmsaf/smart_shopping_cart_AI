@@ -9,6 +9,8 @@ import 'database_helper.dart';
 import 'bluetooth_service.dart';
 import 'dart:ui' as ui;
 import 'logging_service.dart';
+import 'package:http/http.dart' as http;
+import 'dart:math';
 
 String cartSerialNumber = "";
 int storeCode = 0;
@@ -79,6 +81,27 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   Timer? _positionUpdateTimer;
 
   final LoggingService log = LoggingService();
+  List<dynamic> beacons = [];
+  double cartX = 0.0;
+  double cartY = 0.0;
+  ui.Image? mapImage;
+  bool isLoading = true;
+  String errorMessage = '';
+  final String apiUrl = 'http://localhost:8001/beacons';
+  // Update interval in seconds
+  final int updateInterval = 1;
+  bool isRequesting = false;
+  // Timer for periodic updates
+  Timer? _timer;
+// Add these properties to your class
+final List<double> _recentXValues = [];
+final List<double> _recentYValues = [];
+final int _filterWindow = 5; // Size of the moving average window
+final double _minimumMovementThreshold = 0.5; // Meters
+bool _showOfferPopup = false;
+Map<String, dynamic>? _currentOfferProduct;
+Timer? _proximityCheckTimer;
+final Set<int> _dismissedOfferIds = {};
 
   @override
   void initState() {
@@ -134,26 +157,434 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
       }
     });
 
-    // Start Bluetooth tracking and listen for position updates
-    widget.bluetoothService.startCartTracking();
-    _positionSubscription = widget.bluetoothService.positionUpdates.listen(
-      (positions) {
-        if (mounted && !_isDisposed) {
-          final cartPosition = positions[cartSerialNumber];
-          if (cartPosition != null && cartPosition.x > 0 && cartPosition.y > 0) {
-            setState(() {
-              _lastKnownCartPosition = cartPosition;
-              log.log('Updated cart position: (${cartPosition.x}, ${cartPosition.y})', level: LogLevel.debug);
-            });
-          }
-        }
-      },
-      onError: (error) {
-        log.log('Position update error: $error', level: LogLevel.error);
-      },
-    );
+    //_loadMapImage();
+    _fetchBeaconData();
+    
+   // Set up periodic updates with a more resilient approach
+    _timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
+      // Only request if not already requesting
+      if (!isRequesting) {
+        _fetchBeaconData();
+      } else {
+        print("Skipping request - previous request still in progress");
+      }
+    });
+    // Start proximity check timer
+  _proximityCheckTimer = Timer.periodic(Duration(milliseconds: 500), (timer) {
+    if (!_isDisposed && mounted) {
+      log.log('Checking advertisement proximity', level: LogLevel.debug);
+      _checkAdvertisementProximity();
+    }
+  });
+  }
+void _checkAdvertisementProximity() {
+  if (_isDisposed || !mounted || _showOfferPopup || _showMapPopup || _showProductPopup) {
+    log.log('Skipping proximity check: disposed, not mounted, or another popup active', level: LogLevel.debug);
+    return;
   }
 
+  const double proximityThreshold = 1.5;
+  Map<String, dynamic>? closestOffer;
+  double minDistance = double.infinity;
+
+  log.log('Current cart position: cartX=$cartX, cartY=$cartY', level: LogLevel.debug);
+  log.log('Offer products count: ${_offerProducts.length}', level: LogLevel.debug);
+
+  for (var offer in _offerProducts) {
+    final adv = offer['adv'] as int?;
+    final productX = offer['productX']?.toDouble();
+    final productY = offer['productY']?.toDouble();
+    final barcode = offer['barcode'] as String?;
+    final id = offer['id'] as int;
+    if (adv != 1 || productX == null || productY == null || productX <= 0 || productY <= 0 || barcode == null || _dismissedOfferIds.contains(id)) {
+      log.log(
+        'Skipping product ${offer['name']}: adv=$adv, productX=$productX, productY=$productY, barcode=$barcode, dismissed=${_dismissedOfferIds.contains(id)}',
+        level: LogLevel.debug,
+      );
+      continue;
+    }
+
+    final distance = sqrt(pow(cartX - productX, 2) + pow(cartY - productY, 2));
+    log.log(
+      'Product ${offer['name']}: distance=$distance, productX=$productX, productY=$productY',
+      level: LogLevel.debug,
+    );
+    if (distance < proximityThreshold && distance < minDistance) {
+      minDistance = distance;
+      closestOffer = offer;
+    }
+  }
+
+  if (closestOffer != null) {
+    log.log(
+      'Found closest offer: ${closestOffer['name']}, distance=$minDistance',
+      level: LogLevel.info,
+    );
+    _showAdvertisementPopup(closestOffer);
+  } else {
+    log.log(
+      'No qualifying offer products within $proximityThreshold meters',
+      level: LogLevel.debug,
+    );
+  }
+}
+void _showAdvertisementPopup(Map<String, dynamic> offer) {
+  log.log('Showing advertisement popup for: ${offer['name']}', level: LogLevel.info);
+
+  if (_isDisposed || !mounted) {
+    log.log('Cannot show popup: disposed or not mounted', level: LogLevel.error);
+    return;
+  }
+
+  setState(() {
+    _showOfferPopup = true;
+    _currentOfferProduct = offer;
+    log.log('Set _showOfferPopup=true, _currentOfferProduct=${offer['name']}', level: LogLevel.debug);
+  });
+
+  _popupAnimationController.reset();
+  _popupAnimationController.forward();
+
+  // Add to dismissed offers with 5-minute timeout
+  final id = offer['id'] as int;
+  _dismissedOfferIds.add(id);
+  Timer(const Duration(minutes: 5), () {
+    if (mounted && !_isDisposed) {
+      setState(() {
+        _dismissedOfferIds.remove(id);
+        log.log('Removed offer $id from dismissed list', level: LogLevel.debug);
+      });
+    }
+  });
+}
+
+Widget _buildAdvertisementPopup() {
+  final offer = _currentOfferProduct!;
+  final barcode = offer['barcode'] as String?;
+  final productX = offer['productX']?.toDouble() ?? 0.0;
+  final productY = offer['productY']?.toDouble() ?? 0.0;
+  if (barcode == null) {
+    log.log('Error: barcode is null for product ${offer['name']}', level: LogLevel.error);
+    return const Center(child: Text('Invalid product data'));
+  }
+  final imageName = '${barcode}adv';
+  final pngUrl = 'http://api.aptinet.com/DroApi/advImages/$imageName.png';
+  final jpgUrl = 'http://api.aptinet.com/DroApi/advImages/$imageName.jpg';
+  log.log('Fetching image: pngUrl=$pngUrl, jpgUrl=$jpgUrl', level: LogLevel.debug);
+
+  return Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    child: Stack(
+      children: [
+        GestureDetector(
+          onTap: () {
+            _popupAnimationController.reverse().then((_) {
+              if (mounted) {
+                setState(() {
+                  _showOfferPopup = false;
+                  _currentOfferProduct = null;
+                });
+                log.log('Advertisement popup dismissed', level: LogLevel.info);
+              }
+            });
+          },
+          child: Container(color: Colors.black.withOpacity(0.6)),
+        ),
+        Center(
+          child: SlideTransition(
+            position: _slideAnimation,
+            child: ScaleTransition(
+              scale: _scaleAnimation,
+              child: FadeTransition(
+                opacity: _opacityAnimation,
+                child: FutureBuilder<http.Response>(
+                  future: http.get(Uri.parse(pngUrl)),
+                  builder: (context, pngSnapshot) {
+                    if (pngSnapshot.connectionState == ConnectionState.waiting) {
+                      return const CircularProgressIndicator();
+                    }
+
+                    if (pngSnapshot.hasData && pngSnapshot.data!.statusCode == 200) {
+                      log.log('Loaded PNG image successfully: $pngUrl', level: LogLevel.info);
+                      return Image.memory(
+                        pngSnapshot.data!.bodyBytes,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          log.log('Error loading PNG image $pngUrl: $error', level: LogLevel.error);
+                          return const Center(
+                            child: Text(
+                              'Advertisement image not found',
+                              style: TextStyle(color: Colors.white, fontSize: 20),
+                            ),
+                          );
+                        },
+                      );
+                    }
+
+                    log.log('PNG image failed, trying JPG: $jpgUrl', level: LogLevel.debug);
+                    return FutureBuilder<http.Response>(
+                      future: http.get(Uri.parse(jpgUrl)),
+                      builder: (context, jpgSnapshot) {
+                        if (jpgSnapshot.connectionState == ConnectionState.waiting) {
+                          return const CircularProgressIndicator();
+                        }
+
+                        if (jpgSnapshot.hasData && jpgSnapshot.data!.statusCode == 200) {
+                          log.log('Loaded JPG image successfully: $jpgUrl', level: LogLevel.info);
+                          return Image.memory(
+                            jpgSnapshot.data!.bodyBytes,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              log.log('Error loading JPG image $jpgUrl: $error', level: LogLevel.error);
+                              return const Center(
+                                child: Text(
+                                  'Advertisement image not found',
+                                  style: TextStyle(color: Colors.white, fontSize: 20),
+                                ),
+                              );
+                            },
+                          );
+                        }
+
+                        log.log('No image found for $imageName (.png or .jpg)', level: LogLevel.error);
+                        return const Center(
+                          child: Text(
+                            'Advertisement image not found',
+                            style: TextStyle(color: Colors.white, fontSize: 20),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+  // Add this utility method to apply the moving average filter
+void _applyPositionSmoothing(double x, double y) {
+  bool shouldUpdate = true;
+
+  if (_recentXValues.isNotEmpty && _recentYValues.isNotEmpty) {
+    double lastX = _recentXValues.last;
+    double lastY = _recentYValues.last;
+    double distance = sqrt(pow(x - lastX, 2) + pow(y - lastY, 2));
+    shouldUpdate = distance > _minimumMovementThreshold;
+  }
+
+  if (shouldUpdate) {
+    _recentXValues.add(x);
+    _recentYValues.add(y);
+
+    if (_recentXValues.length > _filterWindow) {
+      _recentXValues.removeAt(0);
+    }
+    if (_recentYValues.length > _filterWindow) {
+      _recentYValues.removeAt(0);
+    }
+
+    double smoothedX = _recentXValues.reduce((a, b) => a + b) / _recentXValues.length;
+    double smoothedY = _recentYValues.reduce((a, b) => a + b) / _recentYValues.length;
+
+    setState(() {
+      cartX = smoothedX;
+      cartY = smoothedY;
+      log.log('Updated cart position: cartX=$cartX, cartY=$cartY', level: LogLevel.info);
+    });
+  }
+}
+   // Fetch beacon data from API
+  Future<void> _fetchBeaconData() async {
+    // Set flag to prevent concurrent requests
+    if (isRequesting) return;
+    
+    setState(() {
+      isRequesting = true;
+    });
+    
+    try {
+      final response = await http.get(Uri.parse(apiUrl));
+        
+      
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        
+        // Check if there's an error message in the response
+        if (data.containsKey('error') && data['error'] != null && data['error'].toString().isNotEmpty) {
+          print("API returned error: ${data['error']}");
+          // We still process beacons if they exist
+          if (data.containsKey('beacons') && data['beacons'].isNotEmpty) {
+            setState(() {
+              beacons = data['beacons'];
+              _calculateCartPosition();
+              errorMessage = ''; // Clear error since we got data
+            });
+          } else {
+            throw Exception(data['error']);
+          }
+        } else {
+          setState(() {
+            beacons = data['beacons'];
+            _calculateCartPosition();
+            errorMessage = '';
+          });
+        }
+      } else {
+        setState(() {
+          errorMessage = 'Server error: ${response.statusCode}';
+        });
+      }
+    } catch (e) {
+      print("Error fetching beacon data: $e");
+      setState(() {
+        // Only show error if we don't have any previous data
+        if (beacons.isEmpty) {
+          errorMessage = 'Connection error: $e';
+        } else {
+          // Use previous position data but show a warning
+          errorMessage = 'Update failed: $e - Using last known position';
+        }
+      });
+    } finally {
+      // Reset request flag
+      setState(() {
+        isRequesting = false;
+      });
+    }
+  }
+  // Calculate cart position using trilateration
+  void _calculateCartPosition() {
+    if (beacons.isEmpty) {
+      setState(() {
+        errorMessage = 'No beacons detected';
+      });
+      return;
+    }
+    
+    if (beacons.length < 2) {
+      // With only one beacon, use that as reference point
+      final beacon = beacons[0];
+      final x = beacon['position']['x'].toDouble();
+      final y = beacon['position']['y'].toDouble();
+      final r = beacon['distance'].toDouble();
+      
+      // Rough estimation - place cart at distance r from beacon
+      // This is not accurate but better than nothing
+      setState(() {
+        cartX = x + r * 0.707; // Arbitrary direction (45 degrees)
+        cartY = y + r * 0.707;
+        errorMessage = 'Limited accuracy: Only one beacon detected';
+      });
+      return;
+    }
+    
+    try {
+      // Get the first two beacons
+      final beacon1 = beacons[0];
+      final beacon2 = beacons[1];
+      
+      // Get beacon positions and distances
+      final x1 = beacon1['position']['x'].toDouble();
+      final y1 = beacon1['position']['y'].toDouble();
+      final r1 = beacon1['distance'].toDouble();
+      
+      final x2 = beacon2['position']['x'].toDouble();
+      final y2 = beacon2['position']['y'].toDouble();
+      final r2 = beacon2['distance'].toDouble();
+      
+      // If we have more beacons, use a more precise algorithm
+      if (beacons.length >= 3) {
+        // Use proper trilateration with 3 beacons
+        final beacon3 = beacons[2];
+        final x3 = beacon3['position']['x'].toDouble();
+        final y3 = beacon3['position']['y'].toDouble();
+        final r3 = beacon3['distance'].toDouble();
+        
+        try {
+          // Calculate position using trilateration
+          final A = 2 * (x2 - x1);
+          final B = 2 * (y2 - y1);
+          final C = r1 * r1 - r2 * r2 - x1 * x1 + x2 * x2 - y1 * y1 + y2 * y2;
+          final D = 2 * (x3 - x2);
+          final E = 2 * (y3 - y2);
+          final F = r2 * r2 - r3 * r3 - x2 * x2 + x3 * x3 - y2 * y2 + y3 * y3;
+          
+          // Check for division by zero
+          final denominator = E * A - B * D;
+          if (denominator.abs() < 0.001) throw Exception('Beacon positions too aligned');
+          
+          // Solve the system of equations
+          final x = (C * E - F * B) / denominator;
+          final y = (C * D - A * F) / (B * D - A * E);
+          
+          // Check if result is reasonable (within bounds)
+          if (x.isFinite && y.isFinite && 
+              x >= 0 && x <= 25 &&  // Assuming map is 25x15 meters
+              y >= 0 && y <= 15) {
+                _applyPositionSmoothing(x, y);
+            setState(() {
+              cartX = x;
+              cartY = y;
+              errorMessage = '';
+            });
+          } else {
+            throw Exception('Calculated position out of bounds');
+          }
+        } catch (e) {
+          print("Trilateration failed: $e, falling back to weighted average");
+          // Fall back to weighted average
+          _calculateWeightedAverage();
+        }
+      } else {
+        _calculateWeightedAverage();
+      }
+    } catch (e) {
+      setState(() {
+        errorMessage = 'Position calculation error: $e';
+      });
+    }
+  }
+
+  void _calculateWeightedAverage() {
+    // Simple weighted average approach
+    double sumX = 0;
+    double sumY = 0;
+    double sumWeights = 0;
+    
+    for (var beacon in beacons) {
+      final x = beacon['position']['x'].toDouble();
+      final y = beacon['position']['y'].toDouble();
+      final r = beacon['distance'].toDouble();
+      
+      // Weight is inverse proportional to distance (closer beacons have more influence)
+      final weight = 1.0 / max(r, 0.1); // Avoid division by zero
+      
+      sumX += x * weight;
+      sumY += y * weight;
+      sumWeights += weight;
+    }
+    
+    if (sumWeights > 0) {
+      _applyPositionSmoothing(sumX / sumWeights, sumY / sumWeights);
+      setState(() {
+        cartX = sumX / sumWeights;
+        cartY = sumY / sumWeights;
+        errorMessage = beacons.length < 3 ? 'Limited accuracy: Using weighted average method' : '';
+      });
+    }
+  }
+
+
+
+
+  /////////////////////////////////////////////////////////////
   Future<void> _fetchOfferProducts() async {
     try {
       final products = await dbHelper.getOfferProducts();
@@ -563,15 +994,15 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
   });
 
   // Start Bluetooth tracking if not already active
-  widget.bluetoothService.startCartTracking();
+  //widget.bluetoothService.startCartTracking();
 
   // Start position updates
-  _positionUpdateTimer?.cancel();
-  _positionUpdateTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-    if (_showMapPopup && mounted) {
-      setState(() {}); // Force rebuild to update cart position
-    }
-  });
+  //_positionUpdateTimer?.cancel();
+  //_positionUpdateTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+  //  if (_showMapPopup && mounted) {
+  //    setState(() {}); // Force rebuild to update cart position
+  //  }
+  //});
 
   _popupAnimationController.forward();
 }
@@ -1069,12 +1500,12 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
   final productY = product['productY']?.toDouble() ?? 0.0;
   final aisle = product['aisle']?.toString() ?? 'Unknown';
   final shelf = product['shelve']?.toString() ?? 'Unknown';
-
+  
   // Get latest cart position
-  final cartPosition = widget.bluetoothService.cartPositions[cartSerialNumber];
+  /*final cartPosition = widget.bluetoothService.cartPositions[cartSerialNumber];
   if (cartPosition != null && cartPosition.x > 0 && cartPosition.y > 0) {
     _lastKnownCartPosition = cartPosition;
-  }
+  }*/
 
   return Positioned(
     top: 0,
@@ -1123,7 +1554,9 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
                       children: [
                         // Header with product info
                         Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16), 
+                          margin: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
                             color: Colors.blue.withOpacity(0.7),
                             borderRadius: BorderRadius.circular(8),
@@ -1169,9 +1602,9 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
                                         'Product: (${productX.toStringAsFixed(1)}m, ${productY.toStringAsFixed(1)}m)',
                                         style: const TextStyle(fontSize: 14),
                                       ),
-                                      if (_lastKnownCartPosition != null)
+                                      if (cartX!=0 && cartY!=0)
                                         Text(
-                                          'Cart: (${_lastKnownCartPosition!.x.toStringAsFixed(1)}m, ${_lastKnownCartPosition!.y.toStringAsFixed(1)}m)',
+                                          'Cart: (${cartX.toStringAsFixed(1)}m, ${cartY.toStringAsFixed(1)}m)',
                                           style: const TextStyle(fontSize: 14),
                                         ),
                                     ],
@@ -1255,14 +1688,14 @@ Widget _buildFloorPlanMap(
   String productName,
 ) {
   // Constants for store and image dimensions
-  const double storeWidthMeters = 20.0;
-  const double storeHeightMeters = 10.0;
-  const double imageWidthPixels = 2000.0 * 0.69; // 1300 pixels
-  const double imageHeightPixels = 1000.0 * 0.75; // 650 pixels
+  const double storeWidthMeters = 200.0;
+  const double storeHeightMeters = 100.0;
+  const double imageWidthPixels = 2000.0 * 0.683; // 1366 pixels
+  const double imageHeightPixels = 1000.0 * 0.768; // 768 pixels
 
   // Calculate aspect ratio adjustments (matching FloorPlanPainter)
-  const canvasWidth = 970.0; // Approximate container width from _buildMapPopup
-  const canvasHeight = 721.0; // Approximate container height
+  const canvasWidth = 1000.0; // Approximate container width from _buildMapPopup
+  const canvasHeight = 750.0; // Approximate container height
   final imageRatio = floorPlanImage.width / floorPlanImage.height;
   final canvasRatio = canvasWidth / canvasHeight;
 
@@ -1282,9 +1715,44 @@ Widget _buildFloorPlanMap(
   }
 
   // Convert meters to pixels, accounting for image scaling and offset
-  double _convertX(double xMeters) => (xMeters / storeWidthMeters) * destWidth + offsetX;
-  double _convertY(double yMeters) => (yMeters / storeHeightMeters) * destHeight + offsetY;
-
+  //double _convertX(double xMeters) => (xMeters / storeWidthMeters) * destWidth + offsetX;
+  double _convertX(double xMeters) {
+    // Apply a calibration offset to account for the 5m discrepancy
+    double calibratedX = xMeters - 15.0;
+    
+    // Clamp to ensure we stay within bounds even after adjustment
+    double clampedX = calibratedX.clamp(0.0, storeWidthMeters);
+    
+    // Convert to pixels using the existing formula
+    double pixelX = (clampedX / storeWidthMeters) * destWidth + offsetX;
+    
+    // Ensure it stays within the visible area
+    return pixelX.clamp(20.0, canvasWidth - 20.0);
+  }
+  double _convertY(double yMeters) {
+    // Apply a calibration offset to account for the 5m discrepancy
+    double calibratedY = yMeters - 30.0;
+    
+    // Clamp to ensure we stay within bounds even after adjustment
+    double clampedY = calibratedY.clamp(0.0, storeHeightMeters);
+    
+    // Convert to pixels using the existing formula
+    double pixelY = (clampedY / storeHeightMeters) * destHeight + offsetY;
+    
+    // Ensure it stays within the visible area
+    return pixelY.clamp(20.0, canvasHeight - 20.0);
+  }
+  //double _convertY(double yMeters) => (yMeters / storeHeightMeters) * destHeight + offsetY;
+ /* double _convertY(double yMeters) {
+    // First, get the basic conversion
+   double standardY = (yMeters / storeHeightMeters) * destHeight + offsetY;
+  
+    // Then apply a correction factor - adjust this value as needed
+   double correctionFactor = 0.7; // Try values between 0.5-0.9 
+  
+    // Apply correction to pull the Y position upward
+   return standardY * correctionFactor;
+  }*/
   // Validate product coordinates
   if (productX < 0 || productX > storeWidthMeters || productY < 0 || productY > storeHeightMeters) {
     log.log('Invalid product coordinates: ($productX, $productY)', level: LogLevel.error);
@@ -1292,8 +1760,8 @@ Widget _buildFloorPlanMap(
   }
 
   // Current cart position (if available)
-  final cartX = _lastKnownCartPosition?.x ?? -1;
-  final cartY = _lastKnownCartPosition?.y ?? -1;
+  //final cartX = _lastKnownCartPosition?.x ?? -1;
+  //final cartY = _lastKnownCartPosition?.y ?? -1;
 
   return Container(
     width: double.infinity,
@@ -1307,7 +1775,7 @@ Widget _buildFloorPlanMap(
       clipBehavior: Clip.none, // Prevent clipping of markers near edges
       children: [
         // Floor plan background
-        Positioned.(
+        Positioned.fill(
           child: CustomPaint(
             painter: FloorPlanPainter(floorPlanImage),
           ),
@@ -1369,13 +1837,19 @@ Widget _buildFloorPlanMap(
 
         // Distance indicator if both positions are valid
         if (cartX > 0 && cartY > 0)
-          CustomPaint(
-            size: Size(canvasWidth, canvasHeight),
-            painter: DistanceLinePainter(
-              productPos: Offset(_convertX(productX), _convertY(productY)),
-              cartPos: Offset(_convertX(cartX), _convertY(cartY)),
-            ),
-          ),
+         CustomPaint(
+                size: Size(canvasWidth, canvasHeight),
+                painter: DistanceLinePainter(
+                  productPos: Offset(_convertX(productX), _convertY(productY)),
+                  cartPos: Offset(_convertX(cartX), _convertY(cartY)),
+                  storeWidthMeters: storeWidthMeters,
+                  storeHeightMeters: storeHeightMeters,
+                  canvasWidth: canvasWidth,
+                  canvasHeight: canvasHeight,
+                  offsetX: offsetX,
+                  offsetY: offsetY,
+                ),
+              ),
       ],
     ),
   );
@@ -1411,10 +1885,10 @@ Widget _buildFallbackMap(double productX, double productY, String aisle, String 
         ),
 
         // Cart marker (if position is valid)
-        if (_lastKnownCartPosition != null)
+        if ( cartX>0 && cartY>0)
           Positioned(
-            left: (_lastKnownCartPosition!.x / 20) * 800 - 20,
-            top: (_lastKnownCartPosition!.y / 10) * 600 - 20,
+            left: (cartX / 20) * 800 - 20,
+            top: (cartY / 10) * 600 - 20,
             child: _buildMapMarker(
               icon: Icons.shopping_cart,
               color: Colors.blue,
@@ -1680,6 +2154,7 @@ Widget _buildLegendItem(Color color, String text) {
 
   @override
   void dispose() {
+    _proximityCheckTimer?.cancel();
     _positionUpdateTimer?.cancel();
     _positionSubscription?.cancel();
     widget.bluetoothService.stopCartTracking();
@@ -1715,7 +2190,7 @@ Widget _buildLegendItem(Color color, String text) {
 
     _udpSocket?.close();
     _switchTimer?.cancel();
-
+    _timer?.cancel();
     super.dispose();
   }
 
@@ -2062,6 +2537,7 @@ Widget _buildLegendItem(Color color, String text) {
                 if (_showProductPopup && _currentScannedProduct != null)
                   _buildProductInfoPopup(),
                 if (_showMapPopup && _currentMapProduct != null) _buildMapPopup(),
+                if (_showOfferPopup && _currentOfferProduct != null) _buildAdvertisementPopup(),
               ],
             ),
           ),
@@ -2176,26 +2652,62 @@ class GridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
 class DistanceLinePainter extends CustomPainter {
   final Offset productPos;
   final Offset cartPos;
-
-  DistanceLinePainter({required this.productPos, required this.cartPos});
-
+  
+  // Add these parameters to properly calculate real-world distance
+  final double storeWidthMeters;
+  final double storeHeightMeters;
+  final double canvasWidth;
+  final double canvasHeight;
+  final double offsetX;
+  final double offsetY;
+  
+  DistanceLinePainter({
+    required this.productPos, 
+    required this.cartPos,
+    required this.storeWidthMeters,
+    required this.storeHeightMeters,
+    required this.canvasWidth,
+    required this.canvasHeight,
+    required this.offsetX,
+    required this.offsetY,
+  });
+  
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = Colors.purple.withOpacity(0.5)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
-
+    
     // Draw line between cart and product
     canvas.drawLine(cartPos, productPos, paint);
-
-    // Calculate distance
-    final distance = (productPos - cartPos).distance;
-    final distanceMeters = (distance / 100 * 2).toStringAsFixed(1); // Simplified conversion
-
+    
+    // Calculate the effective width and height of the image
+    final destWidth = canvasWidth - (offsetX * 2);
+    final destHeight = canvasHeight - (offsetY * 2);
+    
+    // Convert screen pixel distance to meter distance
+    // First convert from screen to scaled coordinates (removing offset)
+    final cartPosScaled = Offset(
+      (cartPos.dx - offsetX) / destWidth * storeWidthMeters,
+      (cartPos.dy - offsetY) / destHeight * storeHeightMeters
+    );
+    
+    final productPosScaled = Offset(
+      (productPos.dx - offsetX) / destWidth * storeWidthMeters,
+      (productPos.dy - offsetY) / destHeight * storeHeightMeters
+    );
+    
+    // Calculate the Euclidean distance in meters
+    final distanceMeters = sqrt(
+      pow(cartPosScaled.dx - productPosScaled.dx, 2) +
+      pow(cartPosScaled.dy - productPosScaled.dy, 2)
+    ).toStringAsFixed(1);
+    
     // Draw distance text
     final textPainter = TextPainter(
       text: TextSpan(
@@ -2215,19 +2727,137 @@ class DistanceLinePainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-
+    
     // Position text at midpoint
     final midpoint = Offset(
       (cartPos.dx + productPos.dx) / 2,
       (cartPos.dy + productPos.dy) / 2,
     );
-
+    
     textPainter.paint(
       canvas,
       midpoint - Offset(textPainter.width / 2, textPainter.height / 2),
     );
   }
-
+  
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+class MapPainter extends CustomPainter {
+  final ui.Image mapImage;
+  final double cartX;
+  final double cartY;
+  final List<dynamic> beacons;
+  
+  MapPainter({
+    required this.mapImage,
+    required this.cartX,
+    required this.cartY,
+    required this.beacons,
+  });
+  
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Define scale factors to map coordinates to screen
+    // Assuming the map coordinates are in meters and we need to scale to screen pixels
+    
+    // Calculate scaling factors
+    final double scaleX = size.width / 25.0;  // Assuming map width is 25 meters
+    final double scaleY = size.height / 15.0; // Assuming map height is 15 meters
+    
+    // Draw the map image as background
+    paintImage(
+      canvas: canvas,
+      rect: Rect.fromLTWH(0, 0, size.width, size.height),
+      image: mapImage,
+      fit: BoxFit.cover,
+    );
+    
+    // Draw beacons
+    final beaconPaint = Paint()
+      ..color = Colors.blue
+      ..style = PaintingStyle.fill;
+      
+    final beaconStrokePaint = Paint()
+      ..color = Colors.black
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    
+    for (var beacon in beacons) {
+      final x = beacon['position']['x'].toDouble() * scaleX;
+      final y = beacon['position']['y'].toDouble() * scaleY;
+      
+      // Draw beacon
+      canvas.drawCircle(Offset(x, y), 6, beaconPaint);
+      canvas.drawCircle(Offset(x, y), 6, beaconStrokePaint);
+      
+      // Draw beacon range circle
+      final rangePaint = Paint()
+        ..color = Colors.blue.withOpacity(0.2)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1;
+      
+      final distance = beacon['distance'].toDouble() * scaleX;
+      canvas.drawCircle(Offset(x, y), distance, rangePaint);
+      
+      // Draw beacon label
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: beacon['position']['name'],
+          style: const TextStyle(
+            color: Colors.black,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(x - textPainter.width / 2, y - 20));
+    }
+    
+    // Draw cart position
+    final cartPaint = Paint()
+      ..color = Colors.red
+      ..style = PaintingStyle.fill;
+    
+    final cartStrokePaint = Paint()
+      ..color = Colors.black
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    
+    // Scale cart coordinates to screen
+    final cartScreenX = cartX * scaleX;
+    final cartScreenY = cartY * scaleY;
+    
+    // Draw cart icon
+    canvas.drawCircle(Offset(cartScreenX, cartScreenY), 10, cartPaint);
+    canvas.drawCircle(Offset(cartScreenX, cartScreenY), 10, cartStrokePaint);
+    
+    // Draw cart label
+    final textPainter = TextPainter(
+      text: const TextSpan(
+        text: "YOU",
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    );
+    textPainter.layout();
+    textPainter.paint(
+      canvas, 
+      Offset(cartScreenX - textPainter.width / 2, cartScreenY - textPainter.height / 2)
+    );
+  }
+  
+  @override
+  bool shouldRepaint(MapPainter oldDelegate) {
+    return oldDelegate.cartX != cartX || 
+           oldDelegate.cartY != cartY || 
+           oldDelegate.beacons != beacons;
+  }
 }

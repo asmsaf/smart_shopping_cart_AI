@@ -106,7 +106,8 @@ Future<void> createProductTable() async {
       aisle INTEGER,
       shelve INTEGER,
       productX INTEGER,
-      productY INTEGER
+      productY INTEGER,
+      adv INTEGER
 
     )
   ''');
@@ -551,6 +552,7 @@ Future<void> createProductTable() async {
           'shelve': product['shelve'] ?? 0,
           'productX': product['productX'] ?? 0,
           'productY': product['productY'] ?? 0,
+          'adv': product['adv'] ?? 0,
 
         };
       } else {
@@ -662,6 +664,7 @@ Future<List<Map<String, dynamic>>> getOfferProducts() async {
         'shelve': product['shelve'],
         'productX': product['productX'],
         'productY': product['productY'],
+        'adv': product['adv'],
       };
     }).toList();
   } catch (e) {

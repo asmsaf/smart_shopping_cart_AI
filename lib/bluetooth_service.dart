@@ -147,7 +147,7 @@ CartPosition? _trilaterateCartPosition(List<dynamic> beacons, String cartId) {
 
   void _startPolling() {
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(Duration(seconds: 2), (_) => _fetchBeaconData());
+    _pollingTimer = Timer.periodic(Duration(seconds: 2), (_) =>_fetchBeaconData());
   }
 
   Future<void> _fetchBeaconData() async {
@@ -223,7 +223,7 @@ CartPosition? _trilaterateCartPosition(List<dynamic> beacons, String cartId) {
       _positionController = StreamController<Map<String, CartPosition>>.broadcast();
     }
     log.log('Starting cart tracking for: ${globals.cartSerialNumber ?? "null"}', level: LogLevel.info);
-    _startPolling();
+    //_startPolling();
   }
 
   void stopCartTracking() {
