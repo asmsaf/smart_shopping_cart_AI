@@ -673,7 +673,28 @@ Future<List<Map<String, dynamic>>> getOfferProducts() async {
     return [];
   }
 }
-
+Stream<Map<String, dynamic>?> getProductStream(String barcode) {
+  return Stream.periodic(const Duration(seconds: 1), (_) async {
+    try {
+      final product = await getProductByBarcode(barcode);
+      if (product != null) {
+        // Add a timestamp to force distinct emissions
+        product['streamTimestamp'] = DateTime.now().millisecondsSinceEpoch;
+      }
+      log.log('Stream emitted product for barcode $barcode: $product', level: LogLevel.debug);
+      return product;
+    } catch (e) {
+      log.log('Error fetching product for stream: $e', level: LogLevel.error);
+      return null;
+    }
+  }).asyncMap((event) => event).distinct((prev, next) {
+    // Consider data different if productX, productY, or timestamp changes
+    if (prev == null || next == null) return prev != next;
+    return prev['productX'] != next['productX'] ||
+           prev['productY'] != next['productY'] ||
+           prev['streamTimestamp'] != next['streamTimestamp'];
+  });
+}
 }
 // Modify your LoggingService to ensure it writes to a persistent file
 /*class LoggingService {
