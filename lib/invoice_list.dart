@@ -41,6 +41,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
   final List<Map<String, dynamic>> _products = [];
+  final List<Map<String, dynamic>> _products_incorrect = [];
   List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
@@ -116,12 +117,15 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   double _totalWeight = 0.0; // Total weight of all products in the basket
   // Weight polling logic
   Timer? _weightPollingTimer;
-  bool _isIncorrectProductDetected = false;
+   Timer? _weightValidationTimer;
+  bool _isIncorrectProductDialogShowing = false;
+  bool _isProductRemovalDialogShowing = false;
+  List<Map<String, dynamic>> _productsPendingRemoval = [];
 
   @override
   void initState() {
     super.initState();
-    //_startWeightPolling();
+    _startWeightPolling();
     _loadObstaclesGrid();
     try {
       MediaKit.ensureInitialized();
@@ -162,10 +166,10 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     if (widget.customerInfo != null) {
       log.log('Customer: ${widget.customerInfo}', level: LogLevel.info);
     }
-    _getInfoNeeded();
-    _startUdpStream();
-    _loadSliderMedia();
-    _fetchOfferProducts();
+    //#_getInfoNeeded();
+    //#_startUdpStream();
+    //#_loadSliderMedia();
+    //#_fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
         widget.resetInactivityTimer?.call();
@@ -175,7 +179,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     });
 
     //_loadMapImage();
-    _fetchBeaconData();
+    //#_fetchBeaconData();
     
    // Set up periodic updates with a more resilient approach
     _timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
@@ -196,14 +200,19 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   }
 
    // Function to calculate total weight
-  void _calculateTotalWeight() {
-    setState(() {
-      _totalWeight += _currentWeight!;
-    });
-    if (_totalWeight >= 40.0) {
-      _showWeightLimitPopup();
-    }
+ void _calculateTotalWeight() {
+  // Calculate the weight difference caused by the new product
+  final weightDifference = (_currentWeight ?? 0.0) - _previousWeight;
+
+  setState(() {
+    _totalWeight += weightDifference;
+    _previousWeight = _currentWeight ?? 0.0; // Update the previous weight
+  });
+
+  if (_totalWeight >= 40.0) {
+    _showWeightLimitPopup();
   }
+}
   
   void _showWeightLimitPopup() {
     showDialog(
@@ -244,17 +253,10 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     setState(() {
 
       _addProduct(product); // Add the product to the invoice list
-      _calculateTotalWeight();
+      //_calculateTotalWeight();
     });
   }
-/*void _startWeightPolling() {
-  Timer.periodic(const Duration(milliseconds: _pollingInterval), (timer) async {
-    if (_currentProduct != null) {
-      await _fetchWeight();
-      _validateWeight();
-    }
-  });
-}*/
+
   Future<void> _fetchWeight() async {
     try {
       final response = await http.get(Uri.parse('http://localhost:8001/weight'));
@@ -1106,116 +1108,358 @@ void _applyPositionSmoothing(double x, double y) {
     log.log("Popup animation completed", level: LogLevel.debug);
   });
 
-  // Start polling the weight
-  _startWeightPolling(product);
+ 
 
   // Set a timer to hide the popup after 10 seconds
   _popupTimer?.cancel();
   _popupTimer = Timer(const Duration(seconds: 10), () {
     log.log("Timer complete - hiding popup", level: LogLevel.debug);
     if (mounted && !_isDisposed) {
-      _stopWeightPolling(); // Stop weight polling
+      _stopWeightValidation(); // Stop weight polling
       _hideProductPopup(); // Hide the popup
     }
   });
 }
 
+double _calculateProductWeight() {
+  return _products.fold(
+    0.0,
+    (sum, product) => sum + (product['weight'] ?? 0.0),
+  );
+}
 
-void _startWeightPolling(Map<String, dynamic> product) {
+bool _isWeightMismatch() {
+  final productWeight = _calculateProductWeight();
+  return (_totalWeight - productWeight).abs() > 0.01;
+}
+
+bool _isWeightPollingPaused = false;
+
+void _startWeightPolling() {
+  if (_isDisposed || !mounted) return;
   _weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
     if (_isDisposed || !mounted) {
       _stopWeightPolling();
       return;
     }
-
     try {
       final response = await http.get(Uri.parse('http://localhost:8001/weight'));
       print("Response status code: ${response.statusCode}");
       print("Response body: ${response.body}");
-
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-
         if (data.containsKey('weight')) {
           // Round the weight to two decimal places
           final measuredWeight = double.parse(data['weight']?.toStringAsFixed(2) ?? '0.0');
           print("Measured weight: $measuredWeight");
+          // Update the UI with the measured weight
+          setState(() {
+            _currentWeight = measuredWeight;
+          });
+          // Log current and total weights
+          print("_currentWeight: $_currentWeight, _totalWeight: $_totalWeight");
 
+           // Check if the incorrect product has been removed
+          if (_isIncorrectProductDialogShowing && (measuredWeight - _previousWeight).abs() <= 0.02) {
+            // Incorrect product removed, reset state
+            setState(() {
+              _isIncorrectProductDialogShowing = false;
+            });
+            Navigator.pop(context); // Dismiss the error dialog
+          }
+          // Check if the total weight has decreased significantly
+          if (!_isProductRemovalDialogShowing && _totalWeight > 0 && measuredWeight < _totalWeight - 0.05) {
+            print("Significant weight decrease detected: $_currentWeight < $_totalWeight");
+            // Product(s) removed from the basket
+            setState(() {
+              _isProductRemovalDialogShowing = true;
+              _isIncorrectProductInBasket = false; // Reset incorrect product state
+            });
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => WillPopScope(
+                onWillPop: () async => false, // Prevent back button from closing dialog
+                child: _buildProductRemovalDialog(),
+              ),
+            );
+          }
+          
+        } else if (data.containsKey('error')) {
+          print("Server error: ${data['error']}");
+        } else {
+          print("Unexpected response format: $data");
+        }
+      } else {
+        print("HTTP error: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Exception: $e");
+    }
+  });
+}
+
+Widget _buildProductRemovalDialog() {
+  return AlertDialog(
+    title: const Text('Product Removed'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'One or more products have been removed from the basket. '
+          'Please scan the barcode of each removed product to confirm its removal.',
+        ),
+        const SizedBox(height: 16),
+        if (_productsPendingRemoval.isEmpty)
+          const Text('No products scanned yet.')
+        else
+          Expanded(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _productsPendingRemoval.length,
+              itemBuilder: (context, index) {
+                final product = _productsPendingRemoval[index];
+                return ListTile(
+                  leading: product['image'] != null && product['image'].isNotEmpty
+                      ? Image.file(File(product['image']))
+                      : const Icon(Icons.image, size: 40),
+                  title: Text(product['name']),
+                  subtitle: Text('\$${product['finalPrice'].toStringAsFixed(2)}'),
+                );
+              },
+            ),
+          ),
+      ],
+    ),
+    actions: [
+      ElevatedButton(
+        onPressed: () {
+          Navigator.pop(context);
+          setState(() {
+            _isProductRemovalDialogShowing = false;
+            _productsPendingRemoval.clear();
+          });
+        },
+        child: const Text('Cancel'),
+      ),
+      ElevatedButton(
+        onPressed: _productsPendingRemoval.isNotEmpty
+            ? () {
+                setState(() {
+                  for (final product in _productsPendingRemoval) {
+                    _totalWeight -= product['weight'];
+                    _products.removeWhere((p) => p['barcode'] == product['barcode']);
+                  }
+                  _isProductRemovalDialogShowing = false;
+                  _productsPendingRemoval.clear();
+                });
+                Navigator.pop(context);
+              }
+            : null,
+        child: const Text('Remove'),
+      ),
+      ElevatedButton(
+        onPressed: () {
+          _focusBarcodeField();
+        },
+        child: const Text('Scan Barcode'),
+      ),
+    ],
+  );
+}
+// Handle barcode submission for product removal
+void _onBarcodeSubmittedForRemoval(String barcode) async {
+  if (_isDisposed || !mounted || barcode.isEmpty) return;
+
+  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+  if (cleanedBarcode.isEmpty) {
+    setState(() => _isScanning = false);
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Invalid Barcode'),
+        content: const Text('The scanned barcode contains no valid numeric data.'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _focusBarcodeField();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+
+  _barcodeController.clear();
+
+  try {
+    setState(() => _isScanning = true);
+    final product = await dbHelper.getProductByBarcode(cleanedBarcode);
+
+    if (_isDisposed || !mounted) return;
+
+    if (product != null) {
+      final index = _products.indexWhere((p) => p['barcode'] == cleanedBarcode);
+      if (index != -1) {
+        // Remove the product from the cart
+        setState(() {
+          _totalWeight -= _products[index]['weight'];
+          _products.removeAt(index);
+        });
+
+        // Check if all removed products have been accounted for
+        if ((_currentWeight ?? 0.00) >= _totalWeight - 0.01) {
+          setState(() {
+            _isProductRemovalDialogShowing = false;
+          });
+          Navigator.of(context).pop(); // Dismiss the dialog
+        }
+      } else {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Product Not Found'),
+            content: Text('Barcode "$cleanedBarcode" not found in the cart.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _focusBarcodeField();
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } else {
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Product Not Found'),
+          content: Text('Barcode "$cleanedBarcode" not in database'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _focusBarcodeField();
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
+  } catch (e) {
+    if (!mounted || _isDisposed) return;
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Error'),
+        content: Text('Failed to check barcode: ${e.toString()}'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _focusBarcodeField();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    if (mounted && !_isDisposed) {
+      setState(() => _isScanning = false);
+      _focusBarcodeField();
+    }
+  }
+}
+
+double _previousWeight = 0.0;
+bool _isIncorrectProductInBasket = false;
+void _startWeightValidation(Map<String, dynamic> product) {
+  // Record the initial weight before placing the new product on the scale
+  double initialWeight = _currentWeight ?? 0.0;
+  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+    if (_isDisposed || !mounted) {
+      _stopWeightValidation();
+      return;
+    }
+    try {
+      final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+      print("Response status code: ${response.statusCode}");
+      print("Response body: ${response.body}");
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data.containsKey('weight')) {
+          // Round the weight to two decimal places
+          final measuredWeight = double.parse(data['weight']?.toStringAsFixed(2) ?? '0.0');
+          print("Measured weight: $measuredWeight");
           // Update the UI with the measured weight
           setState(() {
             _currentWeight = measuredWeight;
           });
 
-          // Check if the product has already been added to the basket
-          final isProductInBasket = _products.any((p) => p['barcode'] == product['barcode']);
+          // Define a tolerance threshold for weight validation
+          const double tolerance = 0.01;
 
-          if (!isProductInBasket) {
-            // Validate the weight against the expected weight (before adding to basket)
-            final expectedWeight = product['weight'];
-            if ((measuredWeight - expectedWeight).abs() <= 0.01) {
-              _addProduct(product); // Add the product to the cart
-              _stopWeightPolling(); // Stop polling
-              _hideProductPopup(); // Hide the popup
-            } else if (!_isIncorrectProductDetected && measuredWeight > 0.01) {
-              // Incorrect product detected before adding to basket
+          // Calculate the expected weight increase
+          final expectedWeightIncrease = product['weight'];
+          final actualWeightIncrease = measuredWeight - initialWeight;
+
+          // Compare the actual weight increase with the expected weight increase
+          if ((actualWeightIncrease - expectedWeightIncrease).abs() <= tolerance) {
+            // Weights match, dismiss the popup and add the product
+            _popupAnimationController.reverse().then((_) {
+              if (mounted && !_isDisposed) {
+                setState(() {
+                  _showProductPopup = false;
+                  _currentScannedProduct = null;
+                });
+              }
+            });
+            _addProduct(product);
+            _stopWeightValidation(); // Stop polling
+            // Restart weight polling after adding the product
+            _startWeightPolling();
+          } else if ((actualWeightIncrease > expectedWeightIncrease + tolerance || actualWeightIncrease < expectedWeightIncrease - tolerance)&& actualWeightIncrease>0.0) {
+            // Incorrect product detected
+            if (!_isIncorrectProductDialogShowing) {
               setState(() {
-                _isIncorrectProductDetected = true;
+                _isIncorrectProductDialogShowing = true;
               });
               showDialog(
                 context: context,
                 barrierDismissible: false,
-                builder: (context) => AlertDialog(
-                  title: const Text('Incorrect Product'),
-                  content: const Text(
-                    'This product is not the scanned product. Please remove it from the basket.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text('OK'),
+                builder: (context) => WillPopScope(
+                  onWillPop: () async => false, // Prevent back button from closing dialog
+                  child: AlertDialog(
+                    title: const Text('Incorrect Product'),
+                    content: const Text(
+                      'The product on the scale does not match the scanned product. '
+                      'Please remove it from the basket.',
                     ),
-                  ],
+                  ),
                 ),
               );
             }
-          } else {
-            // Monitor the scale for incorrect products after adding to basket
-            if (!_isIncorrectProductDetected && measuredWeight > 0.01) {
-              final expectedWeight = product['weight'];
-              if ((measuredWeight - expectedWeight).abs() > 0.01) {
-                setState(() {
-                  _isIncorrectProductDetected = true;
-                });
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Incorrect Product'),
-                    content: const Text(
-                      'The product on the scale does not match the scanned product. Please remove it from the basket.',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
-                        child: const Text('OK'),
-                      ),
-                    ],
-                  ),
-                );
-              }
-            } else {
-              // Wait for the incorrect product to be removed
-              if (measuredWeight < 0.05) {
-                setState(() {
-                  _isIncorrectProductDetected = false;
-                });
-                Navigator.pop(context); // Close the error dialog
-              }
-            }
+          }
+
+          // Check if the incorrect product has been removed
+          if (_isIncorrectProductDialogShowing && (measuredWeight - initialWeight).abs() <= tolerance) {
+            // Incorrect product removed, reset state
+            setState(() {
+              _isIncorrectProductDialogShowing = false;
+            });
+            Navigator.pop(context); // Dismiss the error dialog
           }
         } else if (data.containsKey('error')) {
           print("Server error: ${data['error']}");
@@ -1231,9 +1475,14 @@ void _startWeightPolling(Map<String, dynamic> product) {
   });
 }
 
+void _stopWeightValidation() {
+  _weightValidationTimer?.cancel();
+  _weightValidationTimer = null;
+}
 void _stopWeightPolling() {
   _weightPollingTimer?.cancel();
   _weightPollingTimer = null;
+  _startWeightPolling();
 }
 
 void _hideProductPopup() {
@@ -1249,7 +1498,26 @@ void _hideProductPopup() {
     }
   });
 }
+void _removeProduct(int productId) {
+  if (_isDisposed || !mounted) return;
 
+  // Pause weight polling during removal
+  setState(() => _isWeightPollingPaused = true);
+
+  try {
+    setState(() {
+      _products.removeWhere((p) => p['id'] == productId);
+      final removedProduct = _products.firstWhere((p) => p['id'] == productId);
+      _totalWeight -= removedProduct['weight'];
+      _calculateTotal();
+    });
+
+    // Perform any additional removal logic here
+  } finally {
+    // Resume weight polling after removing the product
+    setState(() => _isWeightPollingPaused = false);
+  }
+}
   
 void _showMapPopupDialog(Map<String, dynamic> product) {
     log.log("Showing map popup for product: ${product['name']}", level: LogLevel.info);
@@ -1529,9 +1797,16 @@ bool _isValidCell(int x, int y, int rows, int cols) {
   return x >= 0 && x < cols && y >= 0 && y < rows;
 }
 
-  void _addProduct(Map<String, dynamic> product) async {
-    if (_isDisposed || !mounted) return;
+  void _addProduct_incorrect(Map<String, dynamic> product) async {
 
+  }
+  void _addProduct(Map<String, dynamic> product) async {
+  if (_isDisposed || !mounted) return;
+
+  // Pause weight polling during validation
+  setState(() => _isWeightPollingPaused = true);
+
+  try {
     await _initializeInvoice();
 
     final id = product['id'];
@@ -1566,12 +1841,13 @@ bool _isValidCell(int x, int y, int rows, int cols) {
           'tax': tax,
           'quantity': 1,
           'total': finalPrice,
-          'weight':product['weight'],
+          'weight': product['weight'],
           'image': product['image'] ?? 'assets/default_product.png',
           'description': product['description'] ?? '',
         });
       }
 
+      _calculateTotalWeight();
       _calculateTotal();
     });
 
@@ -1581,23 +1857,11 @@ bool _isValidCell(int x, int y, int rows, int cols) {
     } catch (e) {
       log.log('Error adding to invoice: $e', level: LogLevel.error);
     }
+  } finally {
+    // Resume weight polling after adding the product
+    setState(() => _isWeightPollingPaused = false);
   }
-
-  void _removeProduct(int productId) async {
-    if (_isDisposed || !mounted) return;
-
-    setState(() {
-      _products.removeWhere((product) => product['id'] == productId);
-      _calculateTotal();
-    });
-
-    try {
-      await dbHelper.removeFromInvoice(_currentInvoiceCode, productId);
-      log.log('Removed product $productId from invoice $_currentInvoiceCode', level: LogLevel.info);
-    } catch (e) {
-      log.log('Error removing from invoice: $e', level: LogLevel.error);
-    }
-  }
+}
 
   void _handleCheckout() async {
     showDialog(
@@ -1724,7 +1988,11 @@ bool _isValidCell(int x, int y, int rows, int cols) {
     if (_isDisposed || !mounted) return;
 
     if (product != null) {
-      _showProductInfoPopup(product); // Show the product popup
+      // Pause weight polling during validation
+      setState(() => _isWeightPollingPaused = true);
+      
+      _showProductInfoPopup(product);
+      _startWeightValidation(product); // Show the product popup
     } else {
       await showDialog(
         context: context,

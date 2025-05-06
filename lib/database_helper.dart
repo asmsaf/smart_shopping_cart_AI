@@ -637,6 +637,7 @@ Future<bool> isProductInUnpaidInvoice(int productId) async {
     whereArgs: [productId, 0],
     limit: 1,
   );
+  
   return result.isNotEmpty;
 }
 ///////////////////////////////////////offer///////////////////////////////////////////
