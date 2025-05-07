@@ -125,6 +125,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
+    _expectedWeight = 0.0;
     _startWeightPolling();
     _loadObstaclesGrid();
     try {
@@ -207,6 +208,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   setState(() {
     _totalWeight += weightDifference;
     _previousWeight = _currentWeight ?? 0.0; // Update the previous weight
+    _expectedWeight = _totalWeight; // Update expected weight when we update total weight
   });
 
   if (_totalWeight >= 40.0) {
@@ -233,46 +235,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     );
   }
 
-
-  void _validateWeight() {
-    if (_currentProduct == null || _currentWeight == null) return;
-
-    final expectedWeight = _currentProduct!['weight'];
-    if ((_currentWeight! - expectedWeight).abs() <= 0.05) {
-      // Weight matches
-      _addProductToInvoice(_currentProduct!);
-      setState(() {
-        _currentProduct = null; // Reset the current product
-      });
-    } else {
-      // Weight does not match
-      _showInvalidProductDialog();
-    }
-  }
-   void _addProductToInvoice(Map<String, dynamic> product) {
-    setState(() {
-
-      _addProduct(product); // Add the product to the invoice list
-      //_calculateTotalWeight();
-    });
-  }
-
-  Future<void> _fetchWeight() async {
-    try {
-      final response = await http.get(Uri.parse('http://localhost:8001/weight'));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          _currentWeight = data['weight']?.toDouble();
-        });
-      } else {
-        print("Failed to fetch weight: ${response.statusCode}");
-      }
-    } catch (e) {
-      print("Error fetching weight: $e");
-    }
-  }
-
+ 
   Future<void> _loadObstaclesGrid() async {
     try {
       final grid = await loadObstaclesGrid();
@@ -1121,19 +1084,9 @@ void _applyPositionSmoothing(double x, double y) {
   });
 }
 
-double _calculateProductWeight() {
-  return _products.fold(
-    0.0,
-    (sum, product) => sum + (product['weight'] ?? 0.0),
-  );
-}
-
-bool _isWeightMismatch() {
-  final productWeight = _calculateProductWeight();
-  return (_totalWeight - productWeight).abs() > 0.01;
-}
-
 bool _isWeightPollingPaused = false;
+bool _isUnscannedProductDialogShowing = false;
+double _expectedWeight = 0.0;
 
 void _startWeightPolling() {
   if (_isDisposed || !mounted) return;
@@ -1157,9 +1110,49 @@ void _startWeightPolling() {
             _currentWeight = measuredWeight;
           });
           // Log current and total weights
-          print("_currentWeight: $_currentWeight, _totalWeight: $_totalWeight");
+          print("_currentWeight: $_currentWeight, _totalWeight: $_totalWeight, _expectedWeight: $_expectedWeight");
 
-           // Check if the incorrect product has been removed
+          // Check if the unscanned product has been removed
+          if (_isUnscannedProductDialogShowing && (measuredWeight - _expectedWeight).abs() <= 0.05) {
+            // Unscanned product removed, reset state and dismiss dialog
+            setState(() {
+              _isUnscannedProductDialogShowing = false;
+            });
+            Navigator.pop(context); // Dismiss the error dialog
+          }
+          
+          // *** NEW CODE: Detect unscanned products ***
+          // If we're not showing any dialog and the measured weight is significantly greater than the expected weight
+          // (which is the total weight of all scanned products + tolerance)
+          if (!_isUnscannedProductDialogShowing && 
+              !_isIncorrectProductDialogShowing && 
+              !_isProductRemovalDialogShowing && 
+              !_showProductPopup && 
+              measuredWeight > _totalWeight + 0.05) {
+            print("Unscanned product detected: measured weight ($measuredWeight) > total weight ($_totalWeight)");
+            // Record the expected weight (current valid weight)
+            _expectedWeight = _totalWeight;
+            // Show the unscanned product dialog
+            setState(() {
+              _isUnscannedProductDialogShowing = true;
+            });
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => WillPopScope(
+                onWillPop: () async => false, // Prevent back button from closing dialog
+                child: AlertDialog(
+                  title: const Text('Unscanned Product Detected'),
+                  content: const Text(
+                    'You cannot place an item in the basket without scanning it. '
+                    'Please remove all unscanned items.',
+                  ),
+                ),
+              ),
+            );
+          }
+
+          // Check if the incorrect product has been removed
           if (_isIncorrectProductDialogShowing && (measuredWeight - _previousWeight).abs() <= 0.02) {
             // Incorrect product removed, reset state
             setState(() {
@@ -1167,6 +1160,7 @@ void _startWeightPolling() {
             });
             Navigator.pop(context); // Dismiss the error dialog
           }
+          
           // Check if the total weight has decreased significantly
           if (!_isProductRemovalDialogShowing && _totalWeight > 0 && measuredWeight < _totalWeight - 0.05) {
             print("Significant weight decrease detected: $_currentWeight < $_totalWeight");
@@ -1797,10 +1791,7 @@ bool _isValidCell(int x, int y, int rows, int cols) {
   return x >= 0 && x < cols && y >= 0 && y < rows;
 }
 
-  void _addProduct_incorrect(Map<String, dynamic> product) async {
-
-  }
-  void _addProduct(Map<String, dynamic> product) async {
+void _addProduct(Map<String, dynamic> product) async {
   if (_isDisposed || !mounted) return;
 
   // Pause weight polling during validation
@@ -1848,6 +1839,7 @@ bool _isValidCell(int x, int y, int rows, int cols) {
       }
 
       _calculateTotalWeight();
+      _expectedWeight = _totalWeight; // Update expected weight when adding products
       _calculateTotal();
     });
 

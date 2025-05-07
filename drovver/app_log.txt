@@ -81517,3 +81517,72 @@ ucts within 2.0 meters
 2025-05-07 00:18:12.637592 - LogLevel.debug: No qualifying offer products within 2.0 meters
 2025-05-07 00:18:13.097450 - LogLevel.debug: No qualifying offer products within 2.0 meters
 .05505
+2025-05-07 01:19:32.553444 - LogLevel.info: Database FFI initialized successfully
+2025-05-07 01:19:32.706602 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-05-07 01:19:33.334446 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+91cb2e9a5ee, startDate: Sun, 06 Apr 2025 10:25:30 GMT, endDate: Mon, 06 Apr 2026 10:25:30 GMT}
+2025-05-07 01:19:33.757545 - LogLevel.info: Network is available, proceeding with server sync
+2025-05-07 01:19:34.525907 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [1, Ali, Faraji, 09183636713] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-05-07 01:19:35.198836 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-05-07 01:19:35.204472 - LogLevel.info: Updated 1 row(s) for cart fa7a791cb2e9a5ee
+2025-05-07 01:19:35.206403 - LogLevel.info: Sync with server successful
+2025-05-07 01:19:35.846134 - LogLevel.info: Setting locale to: en from server
+2025-05-07 01:19:35.849653 - LogLevel.info: Retrieved storeCode from server: 11
+2025-05-07 01:19:35.861466 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go11.png
+g
+2025-05-07 01:19:36.472777 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-05-07 01:19:36.570079 - LogLevel.info: Starting network connectivity monitoring
+2025-05-07 01:19:37.655386 - LogLevel.info: Setting locale to: en
+2025-05-07 01:19:37.913544 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-05-07 01:19:38.097005 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-05-07 01:19:38.232834 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-05-07 01:19:38.288108 - LogLevel.info: Network connected and internet available
+ 1
+2025-05-07 01:19:39.238738 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-05-07 01:19:39.668534 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-05-07 01:19:39.738910 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-05-07 01:19:40.100254 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-05-07 01:20:06.010849 - LogLevel.info: Inactivity timer reset at 2025-05-07 01:20:06.010608 from MainAppScreen
+2025-05-07 01:20:06.068383 - LogLevel.info: Inactivity timer reset at 2025-05-07 01:20:06.068226 from MainAppScreen
+2025-05-07 01:20:06.345653 - LogLevel.warning: Obstacles file not found at /home/asmsaf/smart_shopping_cart/drovver/json/store_grid.json, using default grid
+2025-05-07 01:20:06.824796 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:20:07.178497 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:20:30.914613 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:20:41.027335 - LogLevel.info: Starting periodic sync...
+cts within 2.0 meters
+2025-05-07 01:23:23.067298 - LogLevel.info: Starting periodic sync...
+cts within 2.0 meters
+2025-05-07 01:23:23.266087 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:23:26.051642 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:23:45.445160 - LogLevel.info: Starting periodic sync...
+cts within 2.0 meters
+2025-05-07 01:24:05.121392 - LogLevel.info: No updated products to sync
+s within 2.0 meters
+2025-05-07 01:24:05.144863 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-05-07 01:24:05.168088 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:24:07.441342 - LogLevel.info: No updated products to sync
+s within 2.0 meters
+2025-05-07 01:24:07.443177 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-05-07 01:24:08.347496 - LogLevel.debug: Offer products count: 0
+ucts within 2.0 meters
+2025-05-07 01:24:09.410089 - LogLevel.info: No update available or invalid update info
+ters
+2025-05-07 01:24:13.978890 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:24:17.891737 - LogLevel.debug: No qualifying offer products within 2.0 meters
+2025-05-07 01:24:44.473586 - LogLevel.info: Starting periodic sync...
+cts within 2.0 meters
+2025-05-07 01:36:15.237588 - LogLevel.info: Starting periodic sync...
+cts within 2.0 meters
+2025-05-07 01:44:23.899648 - LogLevel.info: Starting periodic sync...
+cts within 2.0 meters
+.56409
