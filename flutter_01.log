@@ -1,0 +1,68 @@
+Flutter crash report.
+Please report a bug at https://github.com/flutter/flutter/issues.
+
+## command
+
+flutter debug_adapter
+
+## exception
+
+FileSystemException: FileSystemException: writeFrom failed, path = '' (OS Error: Connection reset by peer, errno = 104)
+
+```
+#0      _checkForErrorResponse (dart:io/common.dart:58:9)
+#1      _RandomAccessFile.writeFrom.<anonymous closure> (dart:io/file_impl.dart:1000:7)
+#2      _rootRunUnary (dart:async/zone.dart:1538:47)
+<asynchronous suspension>
+#3      _FileStreamConsumer.addStream.<anonymous closure>.<anonymous closure>.<anonymous closure> (dart:io/file_impl.dart:237:27)
+<asynchronous suspension>
+```
+
+## flutter doctor
+
+```
+[✓] Flutter (Channel master, 3.32.0-1.0.pre.245, on Debian GNU/Linux 12 (bookworm) 6.12.20+rpt-rpi-2712, locale en_GB.UTF-8) [37.0s]
+    • Flutter version 3.32.0-1.0.pre.245 on channel master at /home/asmsaf/flutter
+    • Upstream repository https://github.com/flutter/flutter.git
+    • Framework revision b9e982614b (6 weeks ago), 2025-04-24 21:50:42 -0400
+    • Engine revision b9e982614b
+    • Dart version 3.9.0 (build 3.9.0-52.0.dev)
+    • DevTools version 2.45.0
+
+[✗] Android toolchain - develop for Android devices [398ms]
+    ✗ Unable to locate Android SDK.
+      Install Android Studio from: https://developer.android.com/studio/index.html
+      On first launch it will assist you in installing the Android SDK components.
+      (or visit https://flutter.dev/to/linux-android-setup for detailed instructions).
+      If the Android SDK has been installed to a custom location, please use
+      `flutter config --android-sdk` to update to that location.
+
+
+[✗] Chrome - develop for the web (Cannot find Chrome executable at google-chrome) [24ms]
+    ! Cannot find Chrome. Try setting CHROME_EXECUTABLE to a Chrome executable.
+
+[✓] Linux toolchain - develop for Linux desktop [941ms]
+    • Debian clang version 14.0.6
+    • cmake version 3.25.1
+    • ninja version 1.11.1
+    • pkg-config version 1.8.1
+    ! Unable to access driver information using 'eglinfo'.
+      It is likely available from your distribution (e.g.: apt install mesa-utils)
+
+[!] Android Studio (not installed) [16ms]
+    • Android Studio not found; download from https://developer.android.com/studio/index.html
+      (or visit https://flutter.dev/to/linux-android-setup for detailed instructions).
+
+[✓] VS Code (version unknown) [16ms]
+    • VS Code at /usr/share/code
+    • Flutter extension version 3.113.20250603
+    ✗ Unable to determine VS Code version.
+
+[✓] Connected device (1 available) [630ms]
+    • Linux (desktop) • linux • linux-arm64 • Debian GNU/Linux 12 (bookworm) 6.12.20+rpt-rpi-2712
+
+[✓] Network resources [11.4s]
+    • All expected network resources are available.
+
+! Doctor found issues in 3 categories.
+```

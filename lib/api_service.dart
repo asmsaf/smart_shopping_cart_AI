@@ -850,4 +850,124 @@ Future<int?> getStoreLoyaltyCode(String codeCart) async {
         return false;
       }
     }
+
+
+/////////////////////////////////////////////mean_weight///////////////////////////////
+Future<bool> sendWeightMeasurement({
+      required String cartSerialNumber,
+      required String barcode,
+      required double weight,
+    }) async {
+      try {
+        final response = await http.post(
+          Uri.parse('$baseUrl/api/weight_measurements'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'cartSerialNumber': cartSerialNumber,
+            'barcode': barcode,
+            'weight': weight,
+          }),
+        );
+
+        return response.statusCode == 200;
+      } catch (e) {
+        log.log('Error sending weight measurement: $e', level: LogLevel.error);
+        return false;
+      }
+    }
+    Future<Map<String, dynamic>?> fetchCustomer({String? cellNo, String? loyaltyCode}) async {
+    try {
+      final Map<String, dynamic> body = {};
+      if (cellNo != null && cellNo.isNotEmpty) {
+        body['cellNo'] = cellNo;
+      } else if (loyaltyCode != null && loyaltyCode.isNotEmpty) {
+        body['loyaltyCode'] = loyaltyCode;
+      } else {
+        log.log('No cellNo or loyaltyCode provided', level: LogLevel.error);
+        return null;
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/get_customer'), // Adjust if endpoint name differs
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == false) {
+          log.log('Customer not found: ${data['error']}', level: LogLevel.error);
+          return null;
+        }
+        return data;
+      } else {
+        log.log('Failed to fetch customer: ${response.statusCode}', level: LogLevel.error);
+        return null;
+      }
+    } catch (e) {
+      log.log('Error fetching customer: $e', level: LogLevel.error);
+      return null;
+    }
+  }
+  Future<void> syncManagers(String cartSerialNumber) async {
+    try {
+      // Skip syncing if in offline mode
+      if (_offlineMode) {
+        log.log('Offline mode: Skipping manager data sync', level: LogLevel.info);
+        print('Offline mode: Skipping manager data sync');
+        return;
+      }
+
+      // Fetch storeCode for the cart
+      final db = await dbHelper.database;
+      final result = await db.rawQuery('''
+        SELECT storeCode FROM tblStoreCart WHERE cartCode = ?
+      ''', [cartSerialNumber]);
+      
+      if (result.isEmpty) {
+        log.log('No store found for cart: $cartSerialNumber', level: LogLevel.error);
+        print('No store found for cart: $cartSerialNumber');
+        return;
+      }
+      
+      final storeCode = result.first['storeCode'].toString();
+
+      // Fetch manager data from the server
+      log.log('Fetching managers for storeCode: $storeCode from: $baseUrl/api/managers?storeCode=$storeCode', level: LogLevel.info);
+      print('Fetching managers for storeCode: $storeCode from: $baseUrl/api/managers?storeCode=$storeCode');
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/managers?storeCode=$storeCode'),
+        headers: {'Content-Type': 'application/json'},
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> managers = jsonDecode(response.body);
+
+        // Update local database
+        await db.transaction((txn) async {
+          // Clear existing managers for this store
+          await txn.delete('tblManager', where: 'storeCode = ?', whereArgs: [storeCode]);
+          
+          // Insert new managers
+          for (var manager in managers) {
+            await txn.insert('tblManager', {
+              'code': manager['code'],
+              'barcode': manager['barcode'],
+              'storeCode': manager['storeCode'],
+            });
+          }
+        });
+
+        log.log('Synced ${managers.length} managers for storeCode: $storeCode', level: LogLevel.info);
+        print('Synced ${managers.length} managers for storeCode: $storeCode');
+      } else {
+        log.log('Failed to sync managers: ${response.statusCode}', level: LogLevel.error);
+        print('Failed to sync managers: ${response.statusCode}');
+      }
+    } catch (e) {
+      log.log('Error syncing managers: $e', level: LogLevel.error);
+      print('Error syncing managers: $e');
+    }
+  }
 }

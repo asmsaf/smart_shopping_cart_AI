@@ -53,6 +53,7 @@ dependencies:
   media_kit: ^1.2.0
   media_kit_video: ^1.3.0
   media_kit_libs_video: ^1.0.5
+  numberpicker: ^2.1.2
   
 dev_dependencies:
   flutter_test:
@@ -79,6 +80,7 @@ flutter:
     - langs/en.json
     - langs/es.json
     - langs/de.json
+    - theme/theme_config.json
 
   # To langadd assets to your application, add an assets section, like this:
   # assets:

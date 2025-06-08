@@ -5,12 +5,14 @@ class CustomKeyboard extends StatefulWidget {
   final TextEditingController controller;
   final VoidCallback onDone;
   final Locale locale;
+  final String? doneText;
 
   const CustomKeyboard({
     super.key,
     required this.controller,
     required this.onDone,
     required this.locale,
+    this.doneText,
   });
 
   @override
@@ -18,7 +20,7 @@ class CustomKeyboard extends StatefulWidget {
 }
 
 class _CustomKeyboardState extends State<CustomKeyboard> {
-  bool _isShiftEnabled = false; // Toggle for uppercase/lowercase
+  bool _isShiftEnabled = false;
 
   void _onKeyPress(String value) {
     if (value == '⌫') {
@@ -39,10 +41,9 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
     return RegExp(r'[a-záéíóúñäöüßçğşιηαβγδεζθκλμνξοπρστυφχψωèéòàìù]').hasMatch(value.toLowerCase());
   }
 
-  // Define language-specific key layouts
   List<List<String>> _getKeyboardLayout(Locale locale) {
     switch (locale.languageCode) {
-      case 'fr': // French
+      case 'fr':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -52,7 +53,7 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['+', '=', ',', '/', '\\', '|', '{', '}', '[', ']'],
           ['"', "'", ':', ';', 'é', 'è', 'ê', 'à', 'ù', '.'],
         ];
-      case 'gr': // Greek
+      case 'gr':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ'],
@@ -62,7 +63,7 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['+', '=', ',', '/', '\\', '|', '{', '}', '[', ']'],
           ['"', "'", ':', ';', '΄', '¨', '.', '`', '~'],
         ];
-      case 'es': // Spanish
+      case 'es':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -73,7 +74,7 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['"', "'", ':', ';', '¿', '¡', 'á', 'é', 'í', 'ó'],
           ['ú', '.', '`', '~'],
         ];
-      case 'de': // German
+      case 'de':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p'],
@@ -84,7 +85,7 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['"', "'", ':', ';', 'ä', 'ü', 'ß', '>', '<', '.'],
           ['`', '~'],
         ];
-      case 'tr': // Turkish
+      case 'tr':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'ı', 'o', 'p'],
@@ -95,7 +96,7 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['"', "'", ':', ';', 'ğ', 'ü', 'ç', 'ö', 'İ', '.'],
           ['`', '~'],
         ];
-      case 'zh': // Chinese (simplified Pinyin + some common characters)
+      case 'zh':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -106,9 +107,9 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['"', "'", ':', ';', '你', '我', '他', '是', '在', '.'],
           ['的', '了', '`', '~'],
         ];
-      case 'ar': // Arabic (basic RTL layout)
+      case 'ar':
         return [
-          ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٠'], // Arabic numerals
+          ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٠'],
           ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح'],
           ['ج', 'د', 'ذ', 'ر', 'ز', 'و', 'ة', 'ت', 'ن', 'م'],
           ['Shift', 'ل', 'ب', 'ي', 'س', 'ش', 'ظ', 'ط', '⌫'],
@@ -117,7 +118,7 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['"', "'", ':', ';', '؟', 'ك', 'أ', 'إ', 'آ', '.'],
           ['`', '~'],
         ];
-      case 'it': // Italian
+      case 'it':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
@@ -128,15 +129,12 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
           ['"', "'", ':', ';', 'à', 'è', 'é', 'ì', 'ù', '.'],
           ['`', '~'],
         ];
-      default: // English (fallback)
+      default:
         return [
-          ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
-          ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '@'],
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', '⌫'],
-          ['!', '#', '\$', '%', '&', '*', '(', ')', '-', '_'],
-          ['+', '=', ',', '/', '\\', '|', '{', '}', '[', ']'],
-          ['"', "'", ':', ';', '?', '>', '<', '`', '~', '.'],
+          ['~', '!', '#', '\$', '%', '&','1', '2', '3', '4', '5', '6', '7', '8', '9', '0','(', ')','*'],
+          ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '|', '{', '}', '[', ']', '-', '_','+', '='],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '"', "'", '.', '|', '{', '}', '[', ']', '⌫'],
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ':', ';', '?', '>', '<', '`',',', '/', '\\'],
         ];
     }
   }
@@ -144,95 +142,143 @@ class _CustomKeyboardState extends State<CustomKeyboard> {
   @override
   Widget build(BuildContext context) {
     final keyboardLayout = _getKeyboardLayout(widget.locale);
-    final isRtl = widget.locale.languageCode == 'ar'; // Right-to-left for Arabic
+    final isRtl = widget.locale.languageCode == 'ar';
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    // Calculate key width based on screen width
+    final baseKeyWidth = screenWidth / 25; // Increased divisor for smaller keys
+    final shiftKeyWidth = baseKeyWidth * 1.5; // Shift key slightly wider
+    final spaceKeyWidth = baseKeyWidth * 6; // Space bar width
+    const keyHeight = 55.0; // Fixed height for keys
 
     return GestureDetector(
-      onTap: () {
-        // Absorb taps within the keyboard area
-      },
-      child: Container(
-        width: 700,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+      onTap: () {}, // Absorb taps
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxHeight: 360, // Total height limit
         ),
-        child: Directionality(
-          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr, // RTL for Arabic
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ...keyboardLayout.map((row) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: row.map((key) {
-                      return _buildKey(key, width: key == 'Shift' ? 110 : 50);
-                    }).toList(),
-                  ),
-                );
-              }),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(8), // Reduced padding
+          decoration: BoxDecoration(
+            color: Colors.grey.shade200,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 10,
+                offset: const Offset(0, -2),
+              ),
+            ],
+          ),
+          child: Directionality(
+            textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+            child: SingleChildScrollView(
+              // Allow scrolling if content slightly exceeds
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  ElevatedButton(
-                    onPressed: widget.onDone,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue.shade700,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  // Keyboard rows
+                  ...keyboardLayout.map((row) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6), // Reduced spacing
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: row.map((key) {
+                          return _buildKey(
+                            key,
+                            width: key == 'Shift' ? shiftKeyWidth : baseKeyWidth,
+                            height: keyHeight,
+                          );
+                        }).toList(),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                    );
+                  }),
+                  // Space bar
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildKey(
+                          ' ',
+                          width: spaceKeyWidth,
+                          height: keyHeight,
+                          label: '',
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      AppLocalizations.of(context)?.translate('done') ?? 'Done',
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                  ),
+                  // Done/Search button
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: ElevatedButton(
+                      onPressed: widget.onDone,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue.shade700,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 4,
+                      ),
+                      child: Text(
+                        widget.doneText ??
+                            (AppLocalizations.of(context)?.translate('done') ?? 'Done'),
+                        style: const TextStyle(
+                          fontSize: 15, // Smaller font
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildKey(String value, {double width = 50}) {
+  Widget _buildKey(
+    String value, {
+    required double width,
+    required double height,
+    String? label,
+  }) {
     String displayValue = (_isShiftEnabled && _isLetter(value)) ? value.toUpperCase() : value;
+    if (label != null) {
+      displayValue = label;
+    }
 
-    return GestureDetector(
-      onTap: () => _onKeyPress(value),
-      child: Container(
-        width: width,
-        height: 50,
-        decoration: BoxDecoration(
-          color: value == 'Shift' && _isShiftEnabled ? Colors.blue.shade200 : Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.3),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            displayValue,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: GestureDetector(
+        onTap: () => _onKeyPress(value),
+        child: Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: value == 'Shift' && _isShiftEnabled ? Colors.blue.shade300 : Colors.white,
+            borderRadius: BorderRadius.circular(8), // Slightly smaller radius
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.4),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              displayValue,
+              style: TextStyle(
+                fontSize: value == 'Shift' || value == '⌫' ? width * 0.3 : width * 0.40, // Smaller font
+                fontWeight: FontWeight.normal,
+                color: Colors.black87,
+              ),
             ),
           ),
         ),

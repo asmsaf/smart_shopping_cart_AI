@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:async/async.dart'; // Add this import
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -10,23 +11,34 @@ import 'bluetooth_service.dart';
 import 'dart:ui' as ui;
 import 'logging_service.dart';
 import 'package:http/http.dart' as http;
+import 'custom_numeric_keyboard.dart';
 import 'dart:math';
+import 'package:audioplayers/audioplayers.dart';
+import 'api_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
+import 'package:numberpicker/numberpicker.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'localization.dart';
+import 'main_app_screen.dart' as globals;
+import 'main.dart' as mainglobals;
+import 'them_manager.dart';
+import 'weight_converter.dart';
 
 String cartSerialNumber = "";
 int storeCode = 0;
 double tax = 0.0;
-int weightUnitCode = 0;
+
 final DatabaseHelper dbHelper = DatabaseHelper();
 
 class InvoiceList extends StatefulWidget {
-  final Map<String, dynamic>? customerInfo;
+  final ApiService apiService;
   final VoidCallback? resetInactivityTimer;
   final BluetoothService bluetoothService; // Added required parameter
 
   const InvoiceList({
     super.key,
-    this.customerInfo,
+    required this.apiService,
     this.resetInactivityTimer,
     required this.bluetoothService, // Make BluetoothService required
   });
@@ -37,15 +49,15 @@ class InvoiceList extends StatefulWidget {
 
 class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStateMixin {
   Process? _libcameraProcess;
-  Uint8List? _currentFrame;
+
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
   final List<Map<String, dynamic>> _products = [];
-  final List<Map<String, dynamic>> _products_incorrect = [];
+
   List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
-  int _currentCameraIndex = 0;
+
   Timer? _switchTimer;
   bool _isDisposed = false;
   bool _isLayoutComplete = false;
@@ -78,7 +90,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
 
   // Map-related variables
   Future<ui.Image?>? _floorPlanFuture;
-  CartPosition? _lastKnownCartPosition;
+
   StreamSubscription<Map<String, CartPosition>>? _positionSubscription;
   Timer? _positionUpdateTimer;
 
@@ -111,9 +123,9 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   ui.Image? _floorPlanImage;
   double? _currentWeight;
    // Polling interval for fetching weight (in milliseconds)
-  static const int _pollingInterval = 500;
+ 
   Map<String, dynamic>? _currentProduct;
-  final List<Map<String, dynamic>> _invoiceItems = [];
+
   double _totalWeight = 0.0; // Total weight of all products in the basket
   // Weight polling logic
   Timer? _weightPollingTimer;
@@ -121,10 +133,34 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   bool _isIncorrectProductDialogShowing = false;
   bool _isProductRemovalDialogShowing = false;
   List<Map<String, dynamic>> _productsPendingRemoval = [];
+  List<Map<String, dynamic>> _productsPendingRemovalOriginally = [];
+  List<Map<String, dynamic>> _productsPendingRemovalLast = [];
+  Process? _libcameraProcess1;  // Camera 1 process
+  Process? _libcameraProcess2; // Camera 2 process
+  RawDatagramSocket? _udpSocket1; // Camera 1 socket
+  RawDatagramSocket? _udpSocket2; // Camera 2 socket
+  Uint8List? _currentFrame1; // Camera 1 frame
+  Uint8List? _currentFrame2; // Camera 2 frame
+  OverlayEntry? _unscannedOverlay;
+  OverlayEntry? _incorrectOverlay;
+  final TextEditingController _searchController = TextEditingController();
+  List<Map<String, dynamic>> _searchResults = [];
+  bool _isSearchDialogOpen = false;
+  bool _showKeyboard = false;
+  bool _isValidating = false; // Add this to _InvoiceListState class
+  bool _isLoyaltyScanMode = false;
+  double couponPriceOrigin = 0.0;
+  final FocusNode _dialogBarcodeFocusNode = FocusNode();
+  int _productsPendingRemovalKey = 0;
+  double diffrenceWeightTolerance=0.0;
+  List<Map<String, dynamic>> _candidates = [];
+
 
   @override
   void initState() {
     super.initState();
+     _initializeInvoice();
+    _tareLoadCell();
     _expectedWeight = 0.0;
     _startWeightPolling();
     _loadObstaclesGrid();
@@ -164,13 +200,13 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     ));
 
     _cleanupExistingCameraProcesses();
-    if (widget.customerInfo != null) {
-      log.log('Customer: ${widget.customerInfo}', level: LogLevel.info);
+    if (globals.customerInfo != null) {
+      log.log('Customer: ${globals.customerInfo?["name"]}', level: LogLevel.info);
     }
     //#_getInfoNeeded();
-    //#_startUdpStream();
-    //#_loadSliderMedia();
-    //#_fetchOfferProducts();
+    _startUdpStream();
+    _loadSliderMedia();
+    _fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
         widget.resetInactivityTimer?.call();
@@ -185,8 +221,12 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
    // Set up periodic updates with a more resilient approach
     _timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
       // Only request if not already requesting
+      if (!mounted || _isDisposed) {
+        timer.cancel();
+        return;
+      }
       if (!isRequesting) {
-        _fetchBeaconData();
+        //_fetchBeaconData();
       } else {
         print("Skipping request - previous request still in progress");
       }
@@ -194,49 +234,4130 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     // Start proximity check timer
   _proximityCheckTimer = Timer.periodic(Duration(milliseconds: 500), (timer) {
     if (!_isDisposed && mounted) {
-      log.log('Checking advertisement proximity', level: LogLevel.debug);
+      //log.log('Checking advertisement proximity', level: LogLevel.debug);
       _checkAdvertisementProximity();
     }
   });
+  _searchController.addListener(_onSearchChanged);
+}
+  void _tareLoadCell() async {
+    try {
+      final response = await http.post(Uri.parse('http://localhost:8001/tare'));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['status'] == 'success' || data['status'] == 'partial') {
+          log.log('Load cell tared, current weight: ${data['weight']}', level: LogLevel.info);
+          setState(() {
+            _currentWeight = 0.0;
+            if (_totalWeight == 0.0) _expectedWeight = 0.0;
+          });
+        } else {
+          log.log('Tare failed: ${data['error']}', level: LogLevel.error);
+        }
+      } else {
+        log.log('HTTP error taring load cell: ${response.statusCode}', level: LogLevel.error);
+      }
+    } catch (e) {
+      log.log('Error taring load cell: $e', level: LogLevel.error);
+    }
+  }
+int _isWeightUnique(double weight) {
+  if (weight <= 0) return 3;
+  
+  List<Map<String, dynamic>> matches = [];
+  double tolerance = 0.004; // Increased tolerance to 3g, -4g
+  
+  // Round the target weight to 3 decimal places
+  weight = double.parse(weight.toStringAsFixed(3));
+  
+  for (var product in _products) {
+    final bool isPLU = product['isPlu'] ?? false;
+    double productWeight = product['weight']?.toDouble() ?? 0.0;
+    final int quantity = product['quantity']?.toInt() ?? 1;
+    
+    if (productWeight <= 0) continue;
+    
+    // Round product weight to 3 decimal places
+    productWeight = double.parse(productWeight.toStringAsFixed(3));
+    
+    if (isPLU) {
+      if ((productWeight - weight).abs() <= tolerance) {
+        matches.add({...product, 'matchType': 'PLU'});
+        log.log('Found PLU weight match: ${product['name']}, Weight: $productWeight', level: LogLevel.debug);
+      }
+    } else {
+      for (int i = 1; i <= quantity; i++) {
+        double totalWeight = double.parse((productWeight * i).toStringAsFixed(3));
+        if ((totalWeight - weight).abs() <= tolerance) {
+          matches.add({...product, 'matchType': 'nonPLU', 'quantity': i});
+          log.log('Found non-PLU weight match: ${product['name']} x$i, Weight: $totalWeight', level: LogLevel.debug);
+        }
+      }
+    }
+  }
+  
+  // Log all matches for debugging
+  if (matches.length > 1) {
+    
+    log.log('Multiple matches found for weight $weight:', level: LogLevel.debug);
+    for (var match in matches) {
+      log.log('Match: ${match['name']}, Type: ${match['matchType']}, Weight: ${match['weight']}', level: LogLevel.debug);
+    }
+  }
+  
+  return matches.length ;
+}
+
+
+    // Function to calculate total weight
+  void _calculateTotalWeight() {
+    double calculatedWeight = 0.0;
+    for (var product in _products) {
+      final weight = product['weight']?.toDouble() ?? 0.0;
+      final quantity = product['quantity']?.toDouble() ?? 1.0;
+      calculatedWeight += weight * quantity;
+      log.log('Product: ${product['name']}, weight=$weight, qty=$quantity, contribution=${weight * quantity}', level: LogLevel.debug);
+    }
+
+    setState(() {
+      _totalWeight = double.parse(calculatedWeight.toStringAsFixed(3));
+      // Only sync expected weight with current weight if valid and no discrepancies
+      if (_currentWeight != null && _currentWeight! >= 0 && (_currentWeight! - _totalWeight).abs() <= 0.005+0.0000001) {
+        _expectedWeight = _currentWeight!;
+      } else {
+        _expectedWeight = _totalWeight;
+      }
+      _previousWeight = _currentWeight ?? _totalWeight;
+    });
+
+    log.log(
+      'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
+      level: LogLevel.debug,
+    );
+
+    if (_totalWeight >= 40.0) {
+      _showWeightLimitPopup();
+    }
+  }
+    
+    void _showWeightLimitPopup() {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Weight Limit Exceeded'),
+          content: const Text('The cart cannot continue as the total weight has reached or exceeded 40 kg. Please remove some items.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
+  void _showProductInfoPopup(Map<String, dynamic> product) {
+    widget.resetInactivityTimer?.call();
+    log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
+    if (_isDisposed || !mounted || _isValidating) return;
+     // Cancel any existing popup timer
+    _popupTimer?.cancel();
+    _popupTimer = null;
+    setState(() {
+      _showProductPopup = true;
+      _currentScannedProduct = product;
+    });
+
+    _popupAnimationController.reset();
+    log.log("Starting popup animation with duration: ${_popupAnimationController.duration!.inMilliseconds}ms", level: LogLevel.debug);
+    _popupAnimationController.forward().then((_) {
+      log.log("Popup animation completed", level: LogLevel.debug);
+    });
+
+  
+
+    // Set a timer to hide the popup after 10 seconds
+    _popupTimer?.cancel();
+    _popupTimer = Timer(const Duration(seconds: 10), () {
+      log.log("Timer complete - hiding popup", level: LogLevel.debug);
+      if (mounted && !_isDisposed) {
+        _hideProductPopup(); // Hide the popup
+        _barcodeFocusNode.requestFocus();
+        if (!_isIncorrectProductDialogShowing) {
+          _stopWeightValidation();
+          //_startWeightPolling();
+        }
+      }
+    });
+    _startWeightValidation(product);
   }
 
-   // Function to calculate total weight
- void _calculateTotalWeight() {
-  // Calculate the weight difference caused by the new product
-  final weightDifference = (_currentWeight ?? 0.0) - _previousWeight;
+  bool _isWeightPollingPaused = false;
+  bool _isUnscannedProductDialogShowing = false;
+  double _expectedWeight = 0.0;
+  // Add these variables to your state
+  double _weightBeforeRemoval = 0.0;
+ 
+  Timer? _dialogDebounceTimer;
+  double _previousWeight = 0.0;
+  bool _isIncorrectProductInBasket = false;
+  final int _productAddCooldownMs = 5000;
+  DateTime? _lastProductAddTime;
+  bool _isProductAddCooldown = false;
+  void _startWeightValidation(Map<String, dynamic> product) {
+    if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
+      log.log(
+        'Validation skipped: disposed=$_isDisposed, mounted=$mounted, validating=$_isValidating, cooldown=$_isProductAddCooldown',
+        level: LogLevel.warning,
+      );
+      if (_isProductAddCooldown) {
+        _showCooldownMessage();
+      }
+      return;
+    }
 
-  setState(() {
-    _totalWeight += weightDifference;
-    _previousWeight = _currentWeight ?? 0.0; // Update the previous weight
-    _expectedWeight = _totalWeight; // Update expected weight when we update total weight
-  });
+    setState(() {
+      _isValidating = true;
+      _isWeightPollingPaused = true;
+    });
 
-  if (_totalWeight >= 40.0) {
-    _showWeightLimitPopup();
+    // Record the initial weight
+    double initialWeight = _currentWeight ?? 0.0;
+    
+    // Create measurement history lists for stabilization detection
+    List<double> measurementHistory = [];
+    final int stabilityHistorySize = 5;
+    final double stabilityThreshold = 0.002;
+    bool isStable = false;
+    bool productAdded = false;
+
+    _weightValidationTimer?.cancel();
+    _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+      if (productAdded || _isDisposed || !mounted) {
+        _stopWeightValidation();
+        return;
+      }
+
+      try {
+        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+        if (_isDisposed || !mounted) {
+          _stopWeightValidation();
+          return;
+        }
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          if (data.containsKey('weight')) {
+            final rawMeasuredWeight = double.tryParse(data['weight']?.toString() ?? '0.0') ?? 0.0;
+            
+            measurementHistory.add(rawMeasuredWeight);
+            if (measurementHistory.length > stabilityHistorySize) {
+              measurementHistory.removeAt(0);
+            }
+            
+            if (measurementHistory.length >= stabilityHistorySize) {
+              double maxDiff = 0.0;
+              for (int i = 1; i < measurementHistory.length; i++) {
+                double diff = (measurementHistory[i] - measurementHistory[i-1]).abs();
+                maxDiff = max(maxDiff, diff);
+              }
+              
+              isStable = maxDiff < stabilityThreshold;
+              
+              log.log(
+                'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Weight validation - Raw: $rawMeasuredWeight, Smoothed: ${measurementHistory.reduce((a, b) => a + b) / measurementHistory.length}, Stable: $isStable, MaxDiff: $maxDiff',
+                level: LogLevel.debug,
+              );
+              
+              if (isStable) {
+                double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+                measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
+                
+                setState(() {
+                  _currentWeight = measuredWeight;
+                  
+                });
+                
+                const double tolerance = 0.005;
+                final expectedWeightIncrease = product['weight']?.toDouble() ?? 0.0;
+                final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
+               
+                if ((actualWeightIncrease - expectedWeightIncrease).abs() <= 
+                    tolerance+0.0000001+diffrenceWeightTolerance
+                    && !productAdded && expectedWeightIncrease > 0.0) {
+                  productAdded = true;
+                  
+                  // Set cooldown
+                  setState(() {
+                    _isProductAddCooldown = true;
+                    _lastProductAddTime = DateTime.now();
+                  });
+                  
+                  Timer(Duration(milliseconds: _productAddCooldownMs), () {
+                    if (mounted) {
+                      setState(() {
+                        _isProductAddCooldown = false;
+                      });
+                    }
+                  });
+                  
+                  _popupAnimationController.reverse().then((_) {
+                    if (mounted && !_isDisposed) {
+                      setState(() {
+                        _showProductPopup = false;
+                        _currentScannedProduct = null;
+                        _isIncorrectProductDialogShowing = false;
+                      });
+                      if (_incorrectOverlay != null) {
+                        _incorrectOverlay?.remove();
+                        _incorrectOverlay = null;
+                        log.log('Closed incorrect product dialog', level: LogLevel.info);
+                      }
+                    }
+                  });
+                  
+                  _addProduct(product);
+                  _currentProduct = product;
+                  
+                  _stopWeightValidation();
+                } else if (actualWeightIncrease > 0.005 &&
+                    (actualWeightIncrease - expectedWeightIncrease).abs() >= tolerance+0.0000001+diffrenceWeightTolerance) {
+                   
+                  if (!_isIncorrectProductDialogShowing) {
+                    setState(() {
+                      _isIncorrectProductDialogShowing = true;
+                    });
+                     
+                    _incorrectOverlay?.remove();
+                    _incorrectOverlay = OverlayEntry(
+                      builder: (context) => _IncorrectProductPanel(
+                        product:product,
+                        imageData: _currentFrame1,
+                        onClose: () {
+                          if (_isDisposed || !mounted) return;
+                          setState(() => _isIncorrectProductDialogShowing = false);
+                          _incorrectOverlay?.remove();
+                          _incorrectOverlay = null;
+                          log.log('Incorrect product panel closed manually', level: LogLevel.info);
+                        },
+                      ),
+                    );
+                    Overlay.of(context).insert(_incorrectOverlay!);
+                   
+                    log.log('Showed incorrect product panel', level: LogLevel.info);
+                  }
+                }
+                
+                if (_isIncorrectProductDialogShowing &&
+                    ((measuredWeight - _totalWeight).abs() <= 0.005+0.0000001+diffrenceWeightTolerance 
+                    //|| (measuredWeight < _totalWeight + 0.005+0.0000001)
+                    )) 
+                {
+                  
+                  setState(() {
+                    _isIncorrectProductDialogShowing = false;
+                    _showProductPopup = false;
+                    _currentScannedProduct = null;
+                  });
+                  if (_incorrectOverlay != null) {
+                    _incorrectOverlay?.remove();
+                    _incorrectOverlay = null;
+                    log.log('Closed incorrect product dialog after removal', level: LogLevel.info);
+                  }
+                  _stopWeightValidation();
+                }
+              }
+            }
+          } else {
+            log.log('Server error: ${data['error']}', level: LogLevel.error);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode}', level: LogLevel.error);
+        }
+      } catch (e) {
+        log.log('Exception in weight validation: $e', level: LogLevel.error);
+      }
+    });
+  }
+  DateTime? _lastStableUpdateTime;
+  void _startWeightPolling() {
+    if (_isDisposed || !mounted) return;
+    if (_weightPollingTimer != null) {
+    print('Warning: Attempting to start polling while timer exists'); // Debug log
+    _weightPollingTimer?.cancel();
+    _weightPollingTimer = null;
+  }
+
+    // Create measurement history lists for stabilization detection
+    List<double> measurementHistory = [];
+    final int stabilityHistorySize = 5; // Number of readings to determine stability
+    final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
+    bool isStable = false;
+    double? lastStableWeight;
+    
+    _weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+      if (_isDisposed || !mounted || _isWeightPollingPaused) {
+        timer.cancel();
+        return;
+      }
+      if (_isDisposed || !mounted || _isWeightPollingPaused) {
+        _weightPollingTimer?.cancel();
+        return;
+      }
+
+      try {
+        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          final rawMeasuredWeight = double.tryParse(data['weight']?.toString() ?? '0.0') ?? 0.0;
+
+          // Add to measurement history
+          measurementHistory.add(rawMeasuredWeight);
+          if (measurementHistory.length > stabilityHistorySize) {
+            measurementHistory.removeAt(0);
+          }
+          
+          // Calculate smoothed weight (simple average of recent readings)
+          double smoothedWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+          smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
+
+          // Check if readings are stable (only when we have enough history)
+          if (measurementHistory.length >= stabilityHistorySize) {
+            double maxDiff = 0.0;
+            for (int i = 1; i < measurementHistory.length; i++) {
+              double diff = (measurementHistory[i] - measurementHistory[i-1]).abs();
+              maxDiff = max(maxDiff, diff);
+            }
+            
+            isStable = maxDiff < stabilityThreshold;
+            
+            // Log stability information
+            // Log stability information
+            //log.log(
+              //'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
+            //  level: LogLevel.debug,
+            //);
+            log.log(
+              'BBBBBBBB diffrenceWeightTolerance: $diffrenceWeightTolerance',
+              level: LogLevel.debug,
+            );
+          }
+          
+          // Only update the weight and check conditions if:
+          // 1. Weight is stable now, OR
+          // 2. We haven't had a stable reading in a while (>= 3 seconds)
+          bool forceUpdate = lastStableWeight == null || 
+                            DateTime.now().difference(_lastStableUpdateTime ?? DateTime.now()).inSeconds >= 3;
+          
+          if (isStable && forceUpdate) {
+            if (isStable) {
+              lastStableWeight = smoothedWeight;
+              _lastStableUpdateTime = DateTime.now();
+            }
+            
+            if (_isDisposed || !mounted) return;
+
+            setState(() {
+              _currentWeight = smoothedWeight;
+            });
+
+            log.log(
+              'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC  _currentWeight: $_currentWeight, _totalWeight: $_totalWeight, _expectedWeight: $_expectedWeight, _weightBeforeRemoval: $_weightBeforeRemoval',
+              level: LogLevel.debug,
+            );
+
+            // Check if unscanned product has been removed
+            if (_isUnscannedProductDialogShowing && ((_currentWeight ?? 0.0) - _expectedWeight).abs() <= 0.002+diffrenceWeightTolerance) {
+              if (_isDisposed || !mounted) return;
+              setState(() {
+                _isUnscannedProductDialogShowing = false;
+                _expectedWeight = _totalWeight;
+              });
+              if (_unscannedOverlay!=null) {
+              _unscannedOverlay?.remove();
+              _unscannedOverlay = null;
+
+                log.log('Closed unscanned product dialog', level: LogLevel.info);
+              }
+            }
+
+            // Detect unscanned products
+            if (!_isUnscannedProductDialogShowing &&
+                !_isIncorrectProductDialogShowing &&
+                !_isProductRemovalDialogShowing &&
+                !_isRemovalDialogShowing &&
+                !_showProductPopup &&
+                (_currentWeight  ?? 0.0) > _totalWeight + 0.003+diffrenceWeightTolerance) {
+              log.log(
+                'Unscanned product detected: measured weight ($_currentWeight) > total weight ($_totalWeight)',
+                level: LogLevel.warning,
+              );
+              _expectedWeight = _totalWeight;
+              final double _currentPw=_currentProduct?['weight']?.toDouble() ?? 0.0;
+              
+                setState(() {
+                _isUnscannedProductDialogShowing = true;
+                _expectedWeight = _totalWeight; // Set expected weight to current total
+              });  
+
+                  // Remove any existing overlay
+                _unscannedOverlay?.remove();
+                _unscannedOverlay = null;
+                // Show the unscanned product panel
+                _unscannedOverlay = OverlayEntry(
+                  builder: (context) => _UnscannedProductPanel(
+                    imageData: _currentFrame1,
+                    onClose: () {
+                      if (_isDisposed || !mounted) return;
+                      setState(() {
+                        _isUnscannedProductDialogShowing = false;
+                      });
+                      _unscannedOverlay?.remove();
+                      _unscannedOverlay = null;
+                      log.log('Unscanned product panel closed manually', level: LogLevel.info);
+                    },
+                  ),
+                );
+                Overlay.of(context).insert(_unscannedOverlay!);
+                
+            }
+
+            // Check if incorrect product has been removed
+            if (_isIncorrectProductDialogShowing && ((_currentWeight  ?? 0.0) - _totalWeight).abs() <= 0.002+diffrenceWeightTolerance) {
+              if (_isDisposed || !mounted) return;
+              setState(() {
+                _isIncorrectProductDialogShowing = false;
+                _showProductPopup = false;
+                _currentScannedProduct = null;
+              });
+              if (_incorrectOverlay!=null) {
+                _incorrectOverlay?.remove();
+                _incorrectOverlay = null;
+                log.log('Closed incorrect product dialog', level: LogLevel.info);
+              }
+            }
+           
+            // Detect product removal with debounce
+            if (!_isUnscannedProductDialogShowing &&
+                !_isIncorrectProductDialogShowing &&
+                !_isProductRemovalDialogShowing &&
+                !_isRemovalDialogShowing &&
+                !_showProductPopup &&
+                _totalWeight > 0 &&
+                (_currentWeight ?? 0.0) < _totalWeight -0.005 - diffrenceWeightTolerance 
+                //3 - diffrenceWeightTolerance 
+                )
+                 {
+              log.log(
+                'Significant weight decrease detected: $_currentWeight < $_totalWeight',
+                level: LogLevel.warning,
+              );
+
+              // Save initial weight before removal
+              _weightBeforeRemoval = _totalWeight;
+
+              if (_isDisposed || !mounted) return;
+
+              // Debounce dialog trigger
+              _dialogDebounceTimer?.cancel();
+              _dialogDebounceTimer = Timer(const Duration(milliseconds: 500), () {
+                if (_isDisposed || !mounted) return;
+                setState(() {
+                  _isProductRemovalDialogShowing = true;
+                  _isIncorrectProductInBasket = false;
+                  _productsPendingRemoval.clear();
+                });
+                _showSimplifiedRemovalDialog();
+              });
+            }
+
+            // Auto-dismiss removal dialog if product was returned
+            if (_isProductRemovalDialogShowing && ((_currentWeight ?? 0.0) >= _totalWeight - 0.005-diffrenceWeightTolerance)) {
+              log.log(
+                'Products returned to basket: measuredWeight=$_currentWeight, _totalWeight=${_totalWeight - 0.002 - diffrenceWeightTolerance}',
+                level: LogLevel.info,
+              );
+
+              if (_isDisposed || !mounted) return;
+              setState(() {
+                _isProductRemovalDialogShowing = false;
+                _isRemovalDialogShowing = false;
+                _productsPendingRemoval.clear();
+                _weightBeforeRemoval = _totalWeight;
+              });
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+                log.log('Closed product removal dialog', level: LogLevel.info);
+              }
+            }
+          } else {
+            // If weight is not stable, log but don't make decisions
+            log.log('Weight not stable yet, waiting for stability...', level: LogLevel.debug);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode}', level: LogLevel.error);
+          setState(() {
+            _currentWeight = _totalWeight; // Fallback to last known weight
+          });
+        }
+      } catch (e) {
+        log.log('Exception in weight polling: $e', level: LogLevel.error);
+        setState(() {
+          _currentWeight = _totalWeight; // Fallback to last known weight
+        });
+      }
+    });
+  }
+
+  void _showPartialRemovalPopup() {
+  if (_isDisposed || !mounted) {
+    log.log('Partial removal popup not shown: widget disposed', level: LogLevel.info);
+    return;
+  }
+
+  log.log('Showing partial removal popup', level: LogLevel.info);
+
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
+                blurRadius: 10,
+                spreadRadius: 2,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Message
+              Text(
+                AppLocalizations.of(context)?.translate('partial_items_removed') ??
+                    'Partial item(s) removed, return it to basket or call manager for help',
+                style: TextStyle(
+                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.partialDialog.fontSize'),
+                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.partialDialog.fontWeight'),
+                  color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              // OK Button
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: () {
+                  if (_isDisposed || !mounted) return;
+                  Navigator.pop(dialogContext);
+                  log.log('Partial removal popup closed', level: LogLevel.info);
+                },
+                child: Text(
+                  AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                  style: const TextStyle(fontSize: 16, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+  bool _isAllPLU(List<Map<String, dynamic>> combination) {
+    return combination.every((product) => product['isPlu'] == true);
+  }
+  bool _isRemovalDialogShowing = false;
+  bool notpartial =false;
+
+  void _showSimplifiedRemovalDialog() {
+    if (_isDisposed || !mounted || _isRemovalDialogShowing) {
+      log.log('Removal dialog already showing or widget disposed', level: LogLevel.info);
+      return;
+    }
+
+    setState(() {
+      _isRemovalDialogShowing = true;
+    });
+
+    log.log('Showing removal dialog', level: LogLevel.info);
+    final TextEditingController barcodeController = TextEditingController();
+    
+    bool _showKeyboard = false;
+    CancelableOperation? stabilizationOperation;
+    
+    _productsPendingRemoval.clear();
+    _productsPendingRemovalOriginally.clear();
+
+    double weightDifference = double.parse((_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs().toStringAsFixed(3));
+    log.log('Weight difference detected: $weightDifference kg', level: LogLevel.debug);
+
+    // Generate combinations of products (up to 4 products)
+    List<List<Map<String, dynamic>>> generateCombinations(List<Map<String, dynamic>> products, double targetWeight) {
+      List<List<Map<String, dynamic>>> validCombinations = [];
+      Map<String, dynamic>? originalProduct;
+
+      // Helper function to check if products can be combined
+      bool canCombineProducts(List<Map<String, dynamic>> combination) {
+        Map<String, int> usedQuantities = {};
+        
+        for (var product in combination) {
+          String key = product['barcode'] ?? product['name'];
+          int qty = product['removeQuantity'] ?? 1;
+          usedQuantities[key] = (usedQuantities[key] ?? 0) + qty;
+          
+          // Check if we're exceeding the available quantity
+          try {
+            originalProduct = _products.firstWhere(
+              (p) => (p['barcode'] ?? p['name']) == key,
+            );
+          } catch (e) {
+            originalProduct = null;
+          }
+          if (originalProduct == null) return false;
+          
+          int maxQty = originalProduct?['quantity']?.toInt() ?? 1;
+          if (usedQuantities[key]! > maxQty) return false;
+        }
+        
+        return true;
+      }
+      // Helper function to check if all products in combination are PLU
+      bool areAllProductsPLU(List<Map<String, dynamic>> combination) {
+        return combination.every((product) => product['isPlu'] == true);
+      }
+
+      // Try combinations of 2 products
+      for (int i = 0; i < products.length; i++) {
+        for (int j = i + 1; j < products.length; j++) {
+          var combination = [products[i], products[j]];
+          if (canCombineProducts(combination) && areAllProductsPLU(combination)) {
+            
+            double combinedWeight = products[i]['effectiveWeight'] + products[j]['effectiveWeight'];
+            if (combinedWeight <= targetWeight + 0.01) {
+              validCombinations.add(combination);
+            }
+          }
+        }
+      }
+      
+      // Try combinations of 3 products
+      for (int i = 0; i < products.length; i++) {
+        for (int j = i + 1; j < products.length; j++) {
+          for (int k = j + 1; k < products.length; k++) {
+            var combination = [products[i], products[j], products[k]];
+            if (canCombineProducts(combination)  && areAllProductsPLU(combination)) {
+              
+              double combinedWeight = products[i]['effectiveWeight'] + 
+                                    products[j]['effectiveWeight'] + 
+                                    products[k]['effectiveWeight'];
+              if (combinedWeight <= targetWeight + 0.01) {
+                validCombinations.add([products[i], products[j], products[k]]);
+              }
+            }
+          }
+        }
+      }
+      
+      // Try combinations of 4 products
+      for (int i = 0; i < products.length; i++) {
+        for (int j = i + 1; j < products.length; j++) {
+          for (int k = j + 1; k < products.length; k++) {
+            for (int l = k + 1; l < products.length; l++) {
+              var combination = [products[i], products[j], products[k], products[l]];
+              if (canCombineProducts(combination)  && areAllProductsPLU(combination)) {
+               
+                double combinedWeight = products[i]['effectiveWeight'] + 
+                                      products[j]['effectiveWeight'] + 
+                                      products[k]['effectiveWeight'] +
+                                      products[l]['effectiveWeight'];
+                if (combinedWeight <= targetWeight + 0.01) {
+                  validCombinations.add([products[i], products[j], products[k], products[l]]);
+                }
+              }
+            }
+          }
+        }
+      }
+      
+      return validCombinations;
+    }
+
+    List<Map<String, dynamic>> availableProducts = [];
+    void processCombinationSelection(Map<String, dynamic> selectedItem, StateSetter setDialogState) {
+      if (selectedItem['isCombination'] == true) {
+        // Add all products in the combination
+        List<Map<String, dynamic>> combinationProducts = selectedItem['combinationProducts'] ?? [];
+        for (var product in combinationProducts) {
+          _productsPendingRemoval.add(product);
+        }
+        log.log('Added combination: ${selectedItem['name']}', level: LogLevel.debug);
+        // Check if all products in the combination are PLU
+        if (_isAllPLU(combinationProducts)) {
+          setDialogState(() {
+            availableProducts.clear(); // Clear available products
+            _candidates.clear(); // Clear candidates if all are PLU
+          });
+        } else {
+          setDialogState(() {
+            availableProducts.clear(); // Clear available products only
+          });
+        }
+      } else {
+        // Add single product
+        _productsPendingRemoval.add(selectedItem);
+        log.log('Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
+        // Check if the added product is PLU
+        if (selectedItem['isPlu'] == true) {
+          setDialogState(() {
+            availableProducts.clear(); // Clear available products
+            _candidates.clear(); // Clear candidates for PLU product
+          });
+        } else {
+          setDialogState(() {
+            availableProducts.clear(); // Clear available products only
+          });
+        }
+      }
+    }
+
+    // Enhanced function to find all possible combinations
+    List<Map<String, dynamic>> findProductCombinations(double targetWeight) {
+      if (_productsPendingRemoval.isNotEmpty) {
+        return [];
+      }
+
+      List<Map<String, dynamic>> allCandidates = [];
+      
+      log.log('Finding products for weight difference: $targetWeight', level: LogLevel.debug);
+
+      // First check for unique matches (both PLU and non-PLU)
+      for (var product in _products) {
+        final bool isPLU = product['isPlu'] ?? false;
+        final double productWeight = product['weight']?.toDouble() ?? 0.0;
+        final int quantity = product['quantity']?.toInt() ?? 1;
+        
+        if (productWeight <= 0) continue;
+
+        if (isPLU) {
+          double totalWeight = productWeight;
+          totalWeight = double.parse(totalWeight.toStringAsFixed(3));
+          targetWeight = double.parse(targetWeight.toStringAsFixed(3));
+          if((totalWeight - targetWeight).abs()>0.003) notpartial=true;
+          if ((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)==1) {
+            _productsPendingRemoval.add({
+              ...product,
+              'effectiveWeight': totalWeight,
+              'removeQuantity': 1,
+              'maxRemovable': 1,
+            });
+            return [];
+          }
+        } else {
+          for (int i = 1; i <= quantity; i++) {
+            double totalWeight = productWeight * i;
+            totalWeight = double.parse(totalWeight.toStringAsFixed(3));
+            targetWeight = double.parse(targetWeight.toStringAsFixed(3));
+
+            if ((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)==1) {
+              _productsPendingRemoval.add({
+                ...product,
+                'effectiveWeight': totalWeight,
+                'removeQuantity': i,
+                'maxRemovable': quantity,
+              });
+              return [];
+            }else if((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)>1)
+            {
+               _productsPendingRemovalOriginally.add({
+                ...product,
+                'effectiveWeight': totalWeight,
+                'removeQuantity': i,
+                'maxRemovable': quantity,
+              });
+            }
+          }
+        }
+      }
+
+      // If no unique match found, add only PLU products with similar weights to candidates
+      for (var product in _products) {
+        final bool isPLU = product['isPlu'] ?? false;
+        final double productWeight = product['weight']?.toDouble() ?? 0.0;
+        
+        if (productWeight <= 0) continue;
+
+        // Only add PLU products to candidates
+        if (isPLU && (productWeight - targetWeight).abs() <= 0.003) {
+          allCandidates.add({
+            ...product,
+            'effectiveWeight': productWeight,
+            'removeQuantity': 1,
+            'maxRemovable': 1,
+          });
+        }
+      }
+
+      // If no exact non-PLU match and no PLU candidates, prepare for combinations
+      if (allCandidates.isEmpty && targetWeight > 0.05) {
+        // Add all products for combinations
+        for (var product in _products) {
+          final bool isPLU = product['isPlu'] ?? false;
+          final double productWeight = product['weight']?.toDouble() ?? 0.0;
+          final int quantity = product['quantity']?.toInt() ?? 1;
+          
+          if (productWeight <= 0) continue;
+
+          if (isPLU) {
+            if (productWeight <= targetWeight + 0.01) {
+              availableProducts.add({
+                ...product,
+                'effectiveWeight': productWeight,
+                'removeQuantity': 1,
+                'maxRemovable': 1,
+              });
+            }
+          } else {
+            for (int i = 1; i <= quantity; i++) {
+              double totalWeight = productWeight * i;
+              if (totalWeight <= targetWeight + 0.01) {
+                availableProducts.add({
+                  ...product,
+                  'effectiveWeight': totalWeight,
+                  'removeQuantity': i,
+                  'maxRemovable': quantity,
+                  'forCombinationOnly': true,
+                });
+              }
+            }
+          }
+        }
+
+        // Generate combinations
+        List<List<Map<String, dynamic>>> combinations = generateCombinations(availableProducts, targetWeight);
+        
+        // Create a list for combinations with their weights before adding to allCandidates
+        List<Map<String, dynamic>> tempCombinations = [];
+        
+        for (var combination in combinations) {
+          double totalWeight = combination.fold(0.0, (sum, item) => sum + item['effectiveWeight']);
+          if ((totalWeight - targetWeight).abs() <= 0.01 + diffrenceWeightTolerance) {
+            String combinationName = combination.map((p) => "${p['name']} (${p['removeQuantity']})").join(" + ");
+            tempCombinations.add({
+              'name': combinationName,
+              'isCombination': true,
+              'combinationProducts': combination,
+              'weight': totalWeight,
+              'removeQuantity': 1,
+              'tax': combination.any((p) => p['tax'] == 1) ? 1 : 0,
+            });
+          }
+        }
+
+        // Sort combinations by total weight (closest to target weight first)
+        tempCombinations.sort((a, b) {
+          double diffA = (a['weight'] - targetWeight).abs();
+          double diffB = (b['weight'] - targetWeight).abs();
+          return diffA.compareTo(diffB);
+        });
+
+        if (tempCombinations.length == 1 && _isWeightUnique(_totalWeight)>1) {
+          Map<String, dynamic> singleCombination = tempCombinations.first;
+          List<Map<String, dynamic>> combinationProducts = 
+              singleCombination['combinationProducts'] as List<Map<String, dynamic>>;
+          
+          for (var product in combinationProducts) {
+            _productsPendingRemoval.add(product);
+          }
+          log.log('Automatically added single combination: ${singleCombination['name']}', 
+              level: LogLevel.debug);
+          return []; // Return empty list since products are already added to pending
+        }
+        // Add sorted combinations to allCandidates
+        allCandidates.addAll(tempCombinations);
+      }
+
+      return allCandidates;
+    }
+
+    // Initialize candidates
+    setState(() {
+      _candidates = findProductCombinations(weightDifference);
+    });
+    
+    log.log('Found ${_candidates.length} candidates (including combinations)', level: LogLevel.debug);
+
+    barcodeController.clear();
+
+    // Function to refocus the dialog text field
+    void refocusDialogTextField() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_isDisposed && _isRemovalDialogShowing) {
+          _dialogBarcodeFocusNode.requestFocus();
+        }
+      });
+    }
+    
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: ThemeManager.instance.getColor('dialog.removal.container.barrierColor').withOpacity(0.5),
+      transitionDuration: const Duration(milliseconds: 5000),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return ScaleTransition(
+          scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+            CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+          child: FadeTransition(
+            opacity: animation,
+            child: child,
+          ),
+        );
+      },
+      pageBuilder: (context, animation, secondaryAnimation) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_dialogBarcodeFocusNode.canRequestFocus) {
+            _dialogBarcodeFocusNode.requestFocus();
+          }
+        });
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: WillPopScope(
+            onWillPop: () async => false,
+            child: StatefulBuilder(
+              builder: (dialogContext, setDialogState) {
+                final dialogWidth = _showKeyboard ? 900.0 : 800.0;
+                final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
+                // Cancel previous stabilization operation if exists
+                List<double> measurementHistory = [];
+                final int stabilityHistorySize = 5; // Number of readings to determine stability
+                final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
+                bool isStable = false;
+                double? lastStableWeight;
+                stabilizationOperation?.cancel();
+                stabilizationOperation = CancelableOperation.fromFuture(
+                  Future.delayed(const Duration(seconds: 1), () async {
+                    if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
+                      log.log('Widget disposed before weight stabilization check', level: LogLevel.info);
+                      return;
+                    }
+
+                    try {
+                      final newResponse = await http.get(Uri.parse('http://localhost:8001/weight'));
+                      if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
+                      if (newResponse.statusCode == 200) {
+                        final newData = json.decode(newResponse.body);
+                        if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
+                        if (newData.containsKey('weight')) {
+                          final stabilizedWeight = double.parse(newData['weight']?.toStringAsFixed(3) ?? '0.0');
+                          // Add to measurement history
+                          measurementHistory.add(stabilizedWeight);
+                          if (measurementHistory.length > stabilityHistorySize) {
+                            measurementHistory.removeAt(0);
+                          }
+                          // Calculate smoothed weight
+                          double smoothedWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+                          smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
+                          if (measurementHistory.length >= stabilityHistorySize) {
+                            double maxDiff = 0.0;
+                            for (int i = 1; i < measurementHistory.length; i++) {
+                              double diff = (measurementHistory[i] - measurementHistory[i - 1]).abs();
+                              maxDiff = max(maxDiff, diff);
+                            }
+                            
+                            isStable = maxDiff < stabilityThreshold;
+                          }
+                          
+                          if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
+                            log.log('Widget disposed after stabilization check', level: LogLevel.info);
+                            return;
+                          }
+
+                          setState(() {
+                            _currentWeight = smoothedWeight;
+                          });
+
+                          final double updatedWeightDifference = (_weightBeforeRemoval - smoothedWeight).abs();
+
+                          if (updatedWeightDifference > 0.01) {
+                            log.log('Weight stabilized, difference: $updatedWeightDifference', level: LogLevel.debug);
+                            if (_isRemovalDialogShowing && isStable) {
+                              List<Map<String, dynamic>> newCandidates = findProductCombinations(updatedWeightDifference);
+                              setDialogState(() {
+                                _candidates = newCandidates;
+                                log.log('Updated candidates: ${_candidates.length}', level: LogLevel.debug);
+                              });
+                            }
+                          } else {
+                            if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
+                            setState(() {
+                              _isProductRemovalDialogShowing = false;
+                              _isRemovalDialogShowing = false;
+                            });
+                            stabilizationOperation?.cancel();
+                            if (Navigator.canPop(dialogContext)) {
+                              log.log('Dismissed removal dialog due to weight return', level: LogLevel.info);
+                            }
+                          }
+                        }
+                      }
+                    } catch (e) {
+                      log.log('Error fetching stabilized weight: $e', level: LogLevel.error);
+                    }
+                  }),
+                );
+
+                return GestureDetector(
+                  onTap: refocusDialogTextField,
+                  child: Container(
+                    constraints: BoxConstraints(
+                      maxWidth: dialogWidth,
+                      minWidth: 600,
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
+                          blurRadius: 10,
+                          spreadRadius: 2,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header with icon
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.remove_shopping_cart,
+                              color: ThemeManager.instance.getColor('dialog.removal.mainTitle.icon.color'),
+                              size: ThemeManager.instance.getNestedValue('dialog.removal.mainTitle.icon.size', defaultValue: 30.0),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('product_removed') ?? 'Product Removed',
+                                style: TextStyle(
+                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.mainTitle.fontSize'),
+                                  fontWeight: FontWeight.bold,
+                                  color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                 
+                        const SizedBox(height: 20),
+                      // MODIFIED: Horizontal Weight Panel with Refresh Button
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
+                            ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1),
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            // Weight information row
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Expected Weight
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('please_remove_the_whole') ?? 'Please remove the whole item one by one',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.removal_message.fontSize'),
+                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.removal_message.fontWeight'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.sections.removal_message.color'),
+                                      ),
+                                    ),
+                                  
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                                // Current Weight
+                        const SizedBox(height: 20),
+                        // Two-column layout
+                        SizedBox(
+                          height: 400,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Left: Pending Removal List
+                              Expanded(
+                                flex: 2,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
+                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1)
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0)
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('detected_removed_products') ?? 'Detected Removed Products',
+                                        style: TextStyle(
+                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
+                                          fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
+                                          color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
+                                          letterSpacing: ThemeManager.instance.getLetterSpacing('dialog.removal.sections.header.letterSpacing'),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Expanded(
+                                        child: _productsPendingRemoval.isEmpty
+                                            ? Center(
+                                                child: Text(
+                                                  AppLocalizations.of(context)?.translate('no_products_selected') ?? 'No products selected for removal.',
+                                                  style: TextStyle(
+                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.noItemsText.fontSize'),
+                                                    color: ThemeManager.instance.getColor('dialog.removal.sections.noItemsText.color'),
+                                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.noItemsText.fontWeight'),
+                                                  ),
+                                                ),
+                                              )
+                                            : ListView.builder(
+                                                key: ValueKey(_productsPendingRemoval.length),
+                                                shrinkWrap: true,
+                                                itemCount: _productsPendingRemoval.length,
+                                                itemBuilder: (context, index) {
+                                                  final product = _productsPendingRemoval[index];
+                                                  final price = product['price']?.toDouble() ?? 0.0;
+                                                  final finalPrice = product['finalPrice']?.toDouble() ?? price;
+                                                  final tax = product['tax'] ?? 0;
+                                                  final isPLU = product['isPlu'];
+                                                  final image = product['image'];
+                                                  final finalPricePlu = product['finalPricePlu'];
+                                                  final isWeightBased = product['isPerEach'];
+                                                  final quantityplu = product['quantityplu'];
+                                                  final removeQuantity = product['removeQuantity']?.toInt() ?? 1;
+                                                  
+                                                  return Card(
+                                                    margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
+                                                    elevation: ThemeManager.instance.getNestedValue('dialog.removal.productCard.elevation', defaultValue: 2.0),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(
+                                                        ThemeManager.instance.getNestedValue('dialog.removal.productCard.borderRadius', defaultValue: 10.0)
+                                                      ),
+                                                    ),
+                                                    child: Padding(
+                                                      padding: const EdgeInsets.all(8.0),
+                                                      child: Row(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          // Image
+                                                          image != null && image.toString().isNotEmpty
+                                                              ? Container(
+                                                                  width: 50,
+                                                                  height: 50,
+                                                                  decoration: BoxDecoration(
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                    image: DecorationImage(
+                                                                      image: FileImage(File(image.toString())),
+                                                                      fit: BoxFit.cover,
+                                                                    ),
+                                                                  ),
+                                                                )
+                                                              : Container(
+                                                                  width: 50,
+                                                                  height: 50,
+                                                                  decoration: BoxDecoration(
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.background'),
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                  ),
+                                                                  child: Center(
+                                                                    child: Text(
+                                                                      product['name']?.substring(0, 1) ?? '?',
+                                                                      style: TextStyle(
+                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.placeholder.fontSize'),
+                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.color'),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                          const SizedBox(width: 12),
+                                                          // Product details
+                                                          Expanded(
+                                                            child: Column(
+                                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                                              children: [
+                                                                Text(
+                                                                  product['name'] ?? 'Unknown Product',
+                                                                  style: TextStyle(
+                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.name.fontSize'),
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
+                                                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.name.fontWeight'),
+                                                                  ),
+                                                                  maxLines: 2,
+                                                                  overflow: TextOverflow.ellipsis,
+                                                                ),
+                                                                const SizedBox(height: 4),
+                                                                if (price != finalPrice)
+                                                                  Text(
+                                                                    '\$${price.toStringAsFixed(2)}',
+                                                                    style: TextStyle(
+                                                                      decoration: TextDecoration.lineThrough,
+                                                                      fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.strikethrough.fontSize'),
+                                                                      color: ThemeManager.instance.getColor('dialog.removal.productCard.price.strikethrough.color'),
+                                                                    ),
+                                                                  ),
+                                                                Row(
+                                                                  children: [
+                                                                    Text(
+                                                                      isPLU
+                                                                        ? (!isWeightBased
+                                                                            ? (mainglobals.weightUnitCode == 2 
+                                                                                ? '\$${finalPricePlu.toStringAsFixed(2)} per lbs'
+                                                                                : '\$${finalPricePlu.toStringAsFixed(2)} per kg')
+                                                                            : '\$${finalPricePlu.toStringAsFixed(2)} each')
+                                                                        : '\$${finalPrice.toStringAsFixed(2)}',
+                                                                      style: TextStyle(
+                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
+                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.price.regular.color'),
+                                                                      ),
+                                                                    ),
+                                                                    if (tax == 1)
+                                                                      Padding(
+                                                                        padding: const EdgeInsets.only(left: 4.0),
+                                                                        child: Text(
+                                                                          '(A)',
+                                                                          style: TextStyle(
+                                                                            fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.tax.fontSize'),
+                                                                            color: ThemeManager.instance.getColor('dialog.removal.productCard.tax.color'),
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                  ],
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                          // Quantity and total
+                                                          Column(
+                                                            crossAxisAlignment: CrossAxisAlignment.end,
+                                                            children: [
+                                                              Text(
+                                                                isPLU
+                                                                  ? (!isWeightBased
+                                                                      ? ''
+                                                                      : 'Qty: $quantityplu')
+                                                                  : 'Qty: $removeQuantity',
+                                                                style: TextStyle(
+                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
+                                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.quantity.fontWeight'),
+                                                                ),
+                                                              ),
+                                                              const SizedBox(height: 4),
+                                                              Text(
+                                                                 isPLU
+                                                                  ? (!isWeightBased
+                                                                      ? '\$${(finalPrice).toStringAsFixed(2)}'
+                                                                      : '\$${(finalPrice).toStringAsFixed(2)}')
+                                                                  : '\$${(removeQuantity * finalPrice).toStringAsFixed(2)}',
+                                                                
+                                                                style: TextStyle(
+                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.total.fontSize'),
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.total.color'),
+                                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.total.fontWeight'),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              // Right: Candidates and Barcode Input
+                              Expanded(
+                                flex: 3,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
+                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1)
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0)
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('select_products_or_scan') ?? 'Select Products or Scan Barcode',
+                                        style: TextStyle(
+                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
+                                          fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
+                                          color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
+                                          letterSpacing: ThemeManager.instance.getLetterSpacing('dialog.removal.sections.header.letterSpacing'),
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      // Barcode Input
+                                      TextField(
+                                        controller: barcodeController,
+                                        focusNode: _dialogBarcodeFocusNode,
+                                        decoration: InputDecoration(
+                                          labelText: AppLocalizations.of(context)?.translate('barcode') ?? 'Scan or Enter Barcode',
+                                          hintText: AppLocalizations.of(context)?.translate('enter_barcode') ?? 'Scan or enter barcode',
+                                          labelStyle: TextStyle(
+                                            color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.label.color'),
+                                            fontSize: ThemeManager.instance.getFontSize('dialog.removal.barcodeInput.label.fontSize'),
+                                          ),
+                                          hintStyle: TextStyle(
+                                            color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.hint.color'),
+                                            fontSize: ThemeManager.instance.getFontSize('dialog.removal.barcodeInput.hint.fontSize'),
+                                          ),
+                                          filled: true,
+                                          fillColor: ThemeManager.instance.getColor('dialog.removal.barcodeInput.background.color').withOpacity(
+                                            ThemeManager.instance.getNestedValue('dialog.removal.barcodeInput.background.opacity', defaultValue: 0.1)
+                                          ),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              ThemeManager.instance.getNestedValue('dialog.removal.barcodeInput.borderRadius', defaultValue: 12.0)
+                                            ),
+                                            borderSide: BorderSide.none,
+                                          ),
+                                          suffixIcon: IconButton(
+                                            icon: Icon(
+                                              _showKeyboard ? Icons.keyboard_hide : Icons.keyboard,
+                                              color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.icon.color'),
+                                              size: ThemeManager.instance.getNestedValue('dialog.removal.barcodeInput.icon.size', defaultValue: 24.0),
+                                            ),
+                                            onPressed: () {
+                                              setDialogState(() {
+                                                _showKeyboard = !_showKeyboard;
+                                              });
+                                              _dialogBarcodeFocusNode.requestFocus();
+                                            },
+                                          ),
+                                        ),
+                                        style: TextStyle(
+                                          color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.text.color'),
+                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.barcodeInput.text.fontSize'),
+                                        ),
+                                        keyboardType: TextInputType.text,
+                                        onChanged: (value) {
+                                          handleBarcodeInput(value, setDialogState);
+                                        },
+                                        onSubmitted: (barcode) {
+                                          log.log('TextField submitted barcode: $barcode', level: LogLevel.debug);
+                                          if (barcode.isNotEmpty) {
+                                            setState(() {
+                                              _isWeightPollingPaused = true;
+                                            });
+                                            _processBarcodeForRemoval(barcode, setDialogState, _dialogBarcodeFocusNode);
+                                            barcodeController.clear();
+                                            setState(() {
+                                              _isWeightPollingPaused = false;
+                                            });
+                                            _dialogBarcodeFocusNode.requestFocus();
+                                          }
+                                        },
+                                      ),
+                                      if (_showKeyboard) ...[
+                                        const SizedBox(height: 8),
+                                        CustomNumericKeyboard(
+                                          controller: barcodeController,
+                                          onKeyPress: (String value) {
+                                            handleBarcodeInput(barcodeController.text + value, setDialogState);
+                                          },
+                                        ),
+                                      ],
+                                      const SizedBox(height: 8),
+                                      // Candidates List
+                                      Expanded(
+                                        child: _candidates.isEmpty
+                                            ? Center(
+                                                child: Text(
+                                                  _candidates.isEmpty && _productsPendingRemoval.isEmpty && _productsPendingRemovalOriginally.isEmpty && notpartial
+                                                      ? AppLocalizations.of(context)?.translate('please_return_item') ?? 'Please return the removed item to the cart'
+                                                      : '',
+                                                  style: TextStyle(
+                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.noItemsTextRight.fontSize'),
+                                                    color: ThemeManager.instance.getColor('dialog.removal.sections.noItemsTextRight.color'),
+                                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.noItemsTextRight.fontWeight'),
+                                                  ),
+                                                ),
+                                              )
+                                            : ListView.builder(
+                                                shrinkWrap: true,
+                                                itemCount: _candidates.length,
+                                                itemBuilder: (context, index) {
+                                                  final candidate = _candidates[index];
+                                                  final price = candidate['price']?.toDouble() ?? 0.0;
+                                                  final finalPrice = candidate['finalPrice']?.toDouble() ?? price;
+                                                  final finalPricePlu = candidate['finalPricePlu']?.toDouble();
+                                                  final tax = candidate['tax'] ?? 0;
+                                                  final image = candidate['image'];
+                                                  final removeQuantity = candidate['removeQuantity']?.toInt() ?? 1;
+                                                  final isCombination = candidate['isCombination'] ?? false;
+                                                  final isPLU = candidate['isPlu'] ?? false;
+                                                  final quantityplu = candidate['quantityplu'];
+                                                  final isWeightBased = candidate['isPerEach'];
+
+                                                  return Card(
+                                                    margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
+                                                    color: isCombination 
+                                                        ? ThemeManager.instance.getColor('dialog.removal.combinationCard.background')
+                                                        : ThemeManager.instance.getColor('dialog.removal.productCard.background'),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius: BorderRadius.circular(
+                                                        ThemeManager.instance.getNestedValue('dialog.removal.productCard.borderRadius', defaultValue: 10.0)
+                                                      ),
+                                                    ),
+                                                    elevation: ThemeManager.instance.getNestedValue('dialog.removal.productCard.elevation', defaultValue: 2.0),
+                                                    child: ListTile(
+                                                      leading: isCombination
+                                                          ? Container(
+                                                              width: 50,
+                                                              height: 50,
+                                                              decoration: BoxDecoration(
+                                                                color: ThemeManager.instance.getColor('dialog.removal.combinationCard.icon.background'),
+                                                                borderRadius: BorderRadius.circular(8),
+                                                              ),
+                                                              child: Center(
+                                                                child: Icon(
+                                                                  Icons.group_work,
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.combinationCard.icon.color'),
+                                                                  size: ThemeManager.instance.getNestedValue('dialog.removal.combinationCard.icon.size', defaultValue: 24.0),
+                                                                ),
+                                                              ),
+                                                            )
+                                                          : (image != null && image.toString().isNotEmpty
+                                                              ? Container(
+                                                                  width: 50,
+                                                                  height: 50,
+                                                                  decoration: BoxDecoration(
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                    image: DecorationImage(
+                                                                      image: FileImage(File(image.toString())),
+                                                                      fit: BoxFit.cover,
+                                                                    ),
+                                                                  ),
+                                                                )
+                                                              : Container(
+                                                                  width: 50,
+                                                                  height: 50,
+                                                                  decoration: BoxDecoration(
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.background'),
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                  ),
+                                                                  child: Center(
+                                                                    child: Text(
+                                                                      candidate['name']?.substring(0, 1) ?? '?',
+                                                                      style: TextStyle(
+                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.placeholder.fontSize'),
+                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.color'),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                )),
+                                                      title: Text(
+                                                        candidate['name'] ?? 'Unknown Product',
+                                                        style: TextStyle(
+                                                          fontWeight: isCombination 
+                                                              ? ThemeManager.instance.getFontWeight('dialog.removal.combinationCard.name.fontWeight')
+                                                              : ThemeManager.instance.getFontWeight('dialog.removal.productCard.name.fontWeight'),
+                                                          color: isCombination
+                                                              ? ThemeManager.instance.getColor('dialog.removal.combinationCard.name.color')
+                                                              : ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
+                                                          fontSize: ThemeManager.instance.getFontSize(isCombination 
+                                                              ? 'dialog.removal.combinationCard.name.fontSize'
+                                                              : 'dialog.removal.productCard.name.fontSize'),
+                                                        ),
+                                                      ),
+                                                      subtitle: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          if (isCombination)
+                                                            Text(
+                                                              AppLocalizations.of(context)?.translate('product_combination') ?? 'Product Combination',
+                                                              style: TextStyle(
+                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.combinationCard.indicator.fontSize'),
+                                                                fontStyle: FontStyle.italic,
+                                                                color: ThemeManager.instance.getColor('dialog.removal.combinationCard.indicator.color'),
+                                                              ),
+                                                            )
+                                                          else
+                                                            Text(
+                                                              isPLU
+                                                                  ? (!isWeightBased ? 'Weight-based PLU' : 'Quantity-based PLU')
+                                                                  : 'Regular Product',
+                                                              style: TextStyle(
+                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.pluIndicator.fontSize'),
+                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.pluIndicator.color'),
+                                                              ),
+                                                            ),
+                                                          if (!isCombination) ...[
+                                                            if (price != finalPrice)
+                                                              Text(
+                                                                '\$${price.toStringAsFixed(2)}',
+                                                                style: TextStyle(
+                                                                  decoration: TextDecoration.lineThrough,
+                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.strikethrough.fontSize'),
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.price.strikethrough.color'),
+                                                                ),
+                                                              ),
+                                                            Row(
+                                                              children: [
+                                                                Text(
+                                                                  isPLU
+                                                                    ? (!isWeightBased
+                                                                        ? (mainglobals.weightUnitCode == 2 
+                                                                            ? '\$${finalPricePlu.toStringAsFixed(2)} per lbs'
+                                                                            : '\$${finalPricePlu.toStringAsFixed(2)} per kg')
+                                                                        : '\$${finalPricePlu.toStringAsFixed(2)} each')
+                                                                    : '\$${finalPrice.toStringAsFixed(2)}',
+                                                                  style: TextStyle(
+                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.price.regular.color'),
+                                                                  ),
+                                                                ),
+                                                                if (tax == 1)
+                                                                  Padding(
+                                                                    padding: const EdgeInsets.only(left: 4.0),
+                                                                    child: Text(
+                                                                      '(A)',
+                                                                      style: TextStyle(
+                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.tax.fontSize'),
+                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.tax.color'),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                              ],
+                                                            ),
+                                                          ],
+                                                        ],
+                                                      ),
+                                                      trailing: Row(
+                                                        mainAxisSize: MainAxisSize.min,
+                                                        children: [
+                                                          if (!isCombination)
+                                                            Text(
+                                                              isPLU
+                                                                  ? (!isWeightBased ? '' : 'Qty: $quantityplu')
+                                                                  : 'Qty: $removeQuantity',
+                                                              style: TextStyle(
+                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
+                                                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.quantity.fontWeight'),
+                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
+                                                              ),
+                                                            ),
+                                                          const SizedBox(width: 10),
+                                                          if (!isCombination || (isCombination && 
+                                                              (candidate['combinationProducts'] as List<Map<String, dynamic>>)
+                                                              .every((product) => product['isPlu'] == true)))
+                                                            IconButton(
+                                                              icon: Icon(
+                                                                Icons.shopping_cart,
+                                                                color: ThemeManager.instance.getColor('dialog.removal.buttons.add.color'),
+                                                                size: ThemeManager.instance.getNestedValue('dialog.removal.buttons.add.size', defaultValue: 24.0),
+                                                              ),
+                                                              onPressed: () {
+                                                                processCombinationSelection(candidate, setDialogState);
+                                                              },
+                                                            ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        // Actions
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  _isProductRemovalDialogShowing = false;
+                                  _productsPendingRemoval.clear();
+                                  _isWeightPollingPaused = false;
+                                  _candidates.clear(); // Clear candidates on cancel
+                                });
+                                stabilizationOperation?.cancel();
+                                Navigator.pop(dialogContext);
+                                _barcodeFocusNode.requestFocus();
+                              },
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                                style: TextStyle(
+                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.cancel.fontSize'),
+                                  color: ThemeManager.instance.getColor('dialog.removal.buttons.cancel.color'),
+                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.cancel.fontWeight'),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            ElevatedButton(
+                              onPressed: _productsPendingRemoval.isNotEmpty
+                                  ? () {
+                                      setState(() {
+                                        _isWeightPollingPaused = true;
+                                      });
+                                      stabilizationOperation?.cancel();
+                                      _removeScannedProducts();
+                                      _productsPendingRemovalLast = _productsPendingRemoval.map((map) => Map<String, dynamic>.from(map)).toList();
+
+                                      setState(() {
+                                        _isRemovalDialogShowing = false;
+                                        _isProductRemovalDialogShowing = false;
+                                        _candidates.clear(); // Clear candidates on remove
+                                      });
+                                      if (Navigator.canPop(dialogContext)) {
+                                        Navigator.pop(dialogContext);
+                                      }
+                                      setState(() {
+                                        _isWeightPollingPaused = false;
+                                      });
+                                      _focusBarcodeField();
+                                    }
+                                  : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)
+                                  ),
+                                ),
+                                elevation: 5,
+                                shadowColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.shadowColor').withOpacity(0.3),
+                              ),
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('remove') ?? 'Remove',
+                                style: TextStyle(
+                                  color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
+                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
+                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    ).whenComplete(() {
+      stabilizationOperation?.cancel();
+      barcodeController.dispose();
+      _dialogBarcodeFocusNode.dispose();
+      setState(() {
+        _isWeightPollingPaused = false;
+        _isProductRemovalDialogShowing = false;
+        _isRemovalDialogShowing = false;
+        _productsPendingRemoval.clear();
+        _candidates.clear();
+        notpartial=false;
+      });
+      _focusBarcodeField();
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isDisposed && _dialogBarcodeFocusNode.canRequestFocus) {
+        _dialogBarcodeFocusNode.requestFocus();
+      }
+    });
+  }
+
+// Add this function near the top of your _showSimplifiedRemovalDialog method:
+void handleBarcodeInput(String value, StateSetter setDialogState) {
+  // Check if the input matches any product barcode
+  if (value.isNotEmpty) {
+    for (var product in _products) {
+      String productBarcode = product['barcode']?.toString() ?? '';
+      if (productBarcode == value) {
+        setState(() {
+          _isWeightPollingPaused = true;
+        });
+        
+        _processBarcodeForRemoval(value, setDialogState, _dialogBarcodeFocusNode);
+        _barcodeController.clear();
+        setState(() {
+          _isWeightPollingPaused = false;
+        });
+        break;
+      }
+    }
   }
 }
+
+
+
+
+  // Process a barcode for product removal
+  void _processBarcodeForRemoval(String barcode, Function(void Function()) setDialogState, FocusNode dialogFocusNode) async {
+   
+    log.log('Processing barcode: $barcode', level: LogLevel.debug);
+    if (_isDisposed || !mounted || barcode.isEmpty) {
+      log.log('Invalid state: disposed=$_isDisposed, mounted=$mounted, barcode=$barcode', level: LogLevel.warning);
+      return;
+    }
+
+    String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+    bool isManagerBarcode = cleanedBarcode.startsWith('999');
+    if (isManagerBarcode) {
+    log.log('Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
+    _showManagerOverrideDialog();
+    return;
+  }
+    if (cleanedBarcode.isEmpty) {
+      log.log('Empty cleaned barcode', level: LogLevel.warning);
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Invalid Barcode'),
+          content: const Text('The scanned barcode contains no valid numeric data.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && !_isDisposed && dialogFocusNode != null) {
+                    dialogFocusNode.requestFocus();
+                  }
+                });
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    try {
+      log.log('Querying database for barcode: $cleanedBarcode', level: LogLevel.debug);
+      final product = await dbHelper.getProductByBarcode(cleanedBarcode);
+
+      if (_isDisposed || !mounted) {
+        log.log('Aborted: disposed or unmounted', level: LogLevel.warning);
+        return;
+      }
+
+      if (product != null) {
+        final index = _products.indexWhere((p) => p['barcode'] == cleanedBarcode);
+        if (index != -1) {
+          _candidates.clear();
+          final double productWeight = product['weight']?.toDouble() ?? 0.0;
+          final currentQuantity = _products[index]['quantity']?.toInt() ?? 1;
+
+          final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
+
+          setDialogState(() {
+            final pendingIndex = _productsPendingRemoval.indexWhere((p) => p['barcode'] == cleanedBarcode);
+            if (pendingIndex != -1) {
+              //_productsPendingRemoval[pendingIndex]['removeQuantity'] =
+              //    (_productsPendingRemoval[pendingIndex]['removeQuantity'] ?? 1) + 1;
+              if (_productsPendingRemoval[pendingIndex]['removeQuantity'] > currentQuantity) {
+                _productsPendingRemoval[pendingIndex]['removeQuantity'] = currentQuantity;
+              }
+            } else {
+              Map<String, dynamic> productToRemove = Map<String, dynamic>.from(_products[index]);
+              productToRemove['removeQuantity'] = 1;
+              _productsPendingRemoval.add(productToRemove);
+            }
+            _productsPendingRemoval = List.from(_productsPendingRemoval);
+          });
+
+          try {
+            final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+            if (_isDisposed || !mounted) return;
+            if (response.statusCode == 200) {
+              final data = json.decode(response.body);
+              final stabilizedWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
+              setState(() {
+                _currentWeight = stabilizedWeight;
+              });
+
+              final newWeightDifference = (_weightBeforeRemoval - stabilizedWeight).abs();
+              log.log('Updated weight difference: $newWeightDifference', level: LogLevel.debug);
+
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && !_isDisposed && dialogFocusNode != null) {
+                  dialogFocusNode.requestFocus();
+                }
+              });
+            }
+          } catch (e) {
+            log.log('Error fetching weight: $e', level: LogLevel.error);
+          }
+        } else {
+          log.log('Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Product Not Found'),
+              content: Text('Barcode "$cleanedBarcode" not found in the cart.'),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted && !_isDisposed && dialogFocusNode != null) {
+                        dialogFocusNode.requestFocus();
+                      }
+                    });
+                  },
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+      } else {
+        log.log('Barcode $cleanedBarcode not in database', level: LogLevel.warning);
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Product Not Found'),
+            content: Text('Barcode "$cleanedBarcode" not in database.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && !_isDisposed && dialogFocusNode != null) {
+                      dialogFocusNode.requestFocus();
+                    }
+                  });
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (!_isDisposed && mounted) {
+        log.log('Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Error'),
+            content: Text('Failed to process barcode: ${e.toString()}'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && !_isDisposed && dialogFocusNode != null) {
+                      dialogFocusNode.requestFocus();
+                    }
+                  });
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    }
+  }
+
+  bool _isProcessingRemoval = false;
+
+  // Remove the scanned products
+  void _removeScannedProducts() async {
+   
+    if (_productsPendingRemoval.isEmpty || _isProcessingRemoval) {
+      log.log('No products to remove or removal in progress', level: LogLevel.warning);
+      return;
+    }
+    
+    setState(() {
+      _isProcessingRemoval = true;
+      _isWeightPollingPaused = true;
+    });
+    
+    try {
+      // Log initial state
+      log.log('Before removal: products count=${_products.length}, totalWeight=$_totalWeight', level: LogLevel.debug);
+      
+      // Track removal status for debugging
+      bool anyProductRemoved = false;
+      bool anyProductUpdated = false;
+      List<Map<String, dynamic>> removedProducts = [];
+      List<Map<String, dynamic>> updatedProducts = [];
+      
+      // Process each product for removal
+      for (final productToRemove in List.from(_productsPendingRemoval)) {
+        final barcode = productToRemove['barcode'];
+        final id = productToRemove['id'];
+        final removeQuantity = productToRemove['removeQuantity']?.toInt() ?? 1;
+        if (barcode == null || id == null) {
+          log.log('Invalid product data: barcode=$barcode, id=$id', level: LogLevel.error);
+          continue;
+        }
+        log.log('Processing removal: barcode=$barcode, id=$id, removeQty=$removeQuantity', level: LogLevel.debug);
+        
+        // Find the product index - using manual loop to avoid exceptions
+        int productIndex = -1;
+        for (int i = 0; i < _products.length; i++) {
+          if (_products[i]['barcode'] == barcode && _products[i]['id'] == id) {
+            productIndex = i;
+            break;
+          }
+        }
+        
+        if (productIndex != -1) {
+          final currentQuantity = _products[productIndex]['quantity']?.toInt() ?? 1;
+          final newQuantity = currentQuantity - removeQuantity;
+          
+          log.log('Found product at index $productIndex: currentQty=$currentQuantity, newQty=$newQuantity', level: LogLevel.debug);
+          
+          if (newQuantity <= 0) {
+            // Store product info before removal for debugging
+            final removedProduct = Map<String, dynamic>.from(_products[productIndex]);
+            removedProducts.add(removedProduct);
+            
+            // Remove the product
+            _products.removeAt(productIndex);
+
+            await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
+            //double weightBefore = _totalWeight;
+              _calculateTotalWeight();
+              _calculateTotal();
+            //double weightAfter = _totalWeight;
+            anyProductRemoved = true;
+            log.log('Product completely removed: $removedProduct', level: LogLevel.debug);
+          } else {
+            // Update quantity
+            final originalProduct = Map<String, dynamic>.from(_products[productIndex]);
+            
+            _products[productIndex]['quantity'] = newQuantity;
+            _products[productIndex]['total'] = newQuantity * (_products[productIndex]['finalPrice']?.toDouble() ?? 0.0);
+            
+            updatedProducts.add({
+              'index': productIndex,
+              'before': originalProduct,
+              'after': Map<String, dynamic>.from(_products[productIndex])
+            });
+            
+            await dbHelper.updateInvoiceItemQuantity(_currentInvoiceCode, id, newQuantity);
+            _calculateTotalWeight();
+              _calculateTotal();
+            anyProductUpdated = true;
+            log.log('Product quantity updated to $newQuantity', level: LogLevel.debug);
+          }
+        } else {
+          log.log('Product not found for removal: barcode=$barcode, id=$id', level: LogLevel.warning);
+        }
+      }
+      // Fetch latest weight to verify
+      try {
+        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+        if (_isDisposed || !mounted) return;
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          final stabilizedWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
+          setState(() {
+            _currentWeight = stabilizedWeight;
+          });
+
+          final weightDifference = (_totalWeight - stabilizedWeight).abs();
+          log.log('Final weight difference after removal: $weightDifference', level: LogLevel.debug);
+
+          // Clear pending removal and close dialog if weight matches or no products were removed
+          if (weightDifference <= 0.01 || (!anyProductRemoved && !anyProductUpdated)) {
+            setState(() {
+              _productsPendingRemoval.clear();
+              _isProductRemovalDialogShowing = false;
+              _isRemovalDialogShowing = false;
+              _expectedWeight = _totalWeight;
+              _weightBeforeRemoval = _totalWeight;
+              _previousWeight = _totalWeight;
+            });
+          } else {
+            log.log('Weight mismatch after removal, keeping dialog open', level: LogLevel.warning);
+            // Keep dialog open, but allow user to retry
+          }
+        } else {
+          log.log('Failed to fetch weight: status=${response.statusCode}', level: LogLevel.error);
+        }
+      } catch (e) {
+        log.log('Error fetching final weight: $e', level: LogLevel.error);
+        // Keep dialog open to allow retry
+      }
+      // Log the changes that were made
+      log.log('Products removed: $removedProducts', level: LogLevel.debug);
+      log.log('Any product removed: $anyProductRemoved, Any product updated: $anyProductUpdated', level: LogLevel.debug);
+      log.log('Current products after removal: ${_products.map((p) => "${p['barcode']}-${p['id']}: qty=${p['quantity']}").toList()}', level: LogLevel.debug);
+      log.log('About to call _calculateTotalWeight()', level: LogLevel.debug);
+      log.log('After removal: products count=${_products.length}, totalWeight=$_totalWeight', level: LogLevel.debug);
+    } catch (e) {
+      log.log('Error in _removeScannedProducts: $e', level: LogLevel.error);
+    } finally {
+      setState(() {
+        _isProcessingRemoval = false;
+        _isWeightPollingPaused = false;
+      });
+    }
+  }
+
+
+  void _stopWeightValidation() {
+    _weightValidationTimer?.cancel();
+    _weightValidationTimer = null;
+    setState(() {
+      _isValidating = false;
+      _isWeightPollingPaused = false;
+    });
+    _startWeightPolling();
+  }
+  // Show a message that the system is still processing the previous scan
+  void _showCooldownMessage() {
+    // Determine remaining cooldown time
+    int remainingMs = 0;
+    if (_lastProductAddTime != null) {
+      remainingMs = _productAddCooldownMs - 
+        DateTime.now().difference(_lastProductAddTime!).inMilliseconds;
+      remainingMs = max(0, remainingMs);
+    
+    }
+    
+    // Show toast or message to the user
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Please wait ${(remainingMs / 1000).toStringAsFixed(1)} seconds before scanning again'),
+        duration: Duration(milliseconds: min(remainingMs, 2000)),
+        
+      ),
+      
+    );
+    
+    _barcodeFocusNode.requestFocus();
+  }
+  void _stopWeightPolling() {
+    _weightPollingTimer?.cancel();
+    _weightPollingTimer = null;
+    //_startWeightPolling();
+  }
+
+  void _hideProductPopup() {
+    if (_isDisposed || !mounted) return;
+
+    _popupAnimationController.reverse().then((_) {
+      if (mounted && !_isDisposed) {
+        setState(() {
+          _showProductPopup = false;
+          _currentScannedProduct = null;
+        });
+        log.log("Popup hidden", level: LogLevel.info);
+      }
+    });
+  }
+  void _removeProduct(int productId) {
+    if (_isDisposed || !mounted) return;
+
+    // Pause weight polling during removal
+    setState(() => _isWeightPollingPaused = true);
+
+    try {
+      setState(() {
+        _products.removeWhere((p) => p['id'] == productId);
+        final removedProduct = _products.firstWhere((p) => p['id'] == productId);
+        _totalWeight -= removedProduct['weight'];
+        _calculateTotal();
+      });
+
+      // Perform any additional removal logic here
+    } finally {
+      // Resume weight polling after removing the product
+      setState(() => _isWeightPollingPaused = false);
+    }
+  }
+  void _addProduct(Map<String, dynamic> product,[Map<String, dynamic>? productOrigin]) async {
+    if (_isDisposed || !mounted) return;
+
+    // Pause weight polling during validation
+    setState(() => _isWeightPollingPaused = true);
+
+    log.log('Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
+
+    try {
+      final id = product['id'];
+      setState(() {
+    
+      final price = product['price'] ?? 0.0;
+      final finalPrice = product['finalPrice'] ?? price;
+      final tax = product['tax'] ?? 0;
+      final isPlu = product['isPlu'] ?? false;
+      final isPerEach = product['isPerEach']  ?? false;
+      double weight = product['weight'] ;
+      double totalPricePlu = 0.0;
+      double totalPrice =product['total'] ?? 0.0;
+      if(globals.customerInfo==null)
+      {
+        totalPricePlu= totalPrice;
+      }else
+      {
+         totalPricePlu=totalPrice;
+      }
+     
+      double quantityplu= product['quantityplu'] ?? 0.00;
+      
+      
+        bool found = false;
+        
+        if(isPlu)
+        {
+          for (var i = 0; i < _products.length; i++) {
+            if (_products[i]['id'] == id) {
+              if(isPerEach)
+              {
+                _products[i]['quantityplu'] += product['quantityplu'];
+                _products[i]['total'] += totalPricePlu;
+                _products[i]['weight'] += weight;
+                quantityplu = _products[i]['quantityplu'];
+                weight =_products[i]['weight'];
+                totalPricePlu = _products[i]['total'];
+                found = true;
+                break;
+                
+              }else
+              {
+                _products[i]['weight'] += weight;
+                weight= _products[i]['weight'];
+                _products[i]['total'] += totalPricePlu;
+                totalPricePlu=_products[i]['total'];
+                found = true;
+                break;
+              }
+              
+            }
+          }
+          }
+          else {
+            for (var i = 0; i < _products.length; i++) {
+              if (_products[i]['id'] == id) {
+                _products[i]['quantity'] += 1;
+                _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
+                found = true;
+                break;
+              }
+          }
+        }
+      
+        
+        if (!found) {
+          // Calculate the total based on conditions
+          double total;
+          if (isPlu) {
+            // When isPlu=true (regardless of isPerEach)
+            total = totalPricePlu;
+          } else {
+            // When isPlu=false and isPerEach=false
+            total = finalPrice;
+          }
+          _products.add({
+            'id': id,
+            'name': product['name'],
+            'barcode': product['barcode'],
+            'price': price,
+            'finalPrice': finalPrice,
+            'tax': tax,
+            'quantity': 1,
+            'total': total,
+            'weight': weight,
+            'isPlu':isPlu,
+            'isPerEach':isPerEach,
+            'quantityplu':quantityplu,
+            'image': product['image'] ?? 'assets/default_product.png',
+            'description': product['description'] ?? '',
+            'discountPrice': product['discountPrice'],
+            'couponPrice': product['couponPrice'],
+            'loyaltyPrice': product['loyaltyPrice'],
+            'finalPricePlu': product['finalPrice'],
+            'couponPriceOrigin':  couponPriceOrigin ,
+            'barcodeCoupon':product['barcodeCoupon'],
+          });
+        }
+
+        _calculateTotalWeight();
+        _expectedWeight = _totalWeight; // Update expected weight when adding products
+        if (!isPlu)
+          diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
+        _calculateTotal();
+        _stopWeightPolling();
+        _startWeightPolling();
+      });
+
+      try {
+        await dbHelper.addToInvoice(_currentInvoiceCode, id);
+        log.log('Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
+      } catch (e) {
+        log.log('Error adding to invoice: $e', level: LogLevel.error);
+      }
+    } finally {
+      // Resume weight polling after adding the product
+      couponPriceOrigin=0.0;
+      setState(() => _isWeightPollingPaused = false);
+      log.log('Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+    }
+  }
+
+void _showManagerOverrideDialog() {
+  if (_isDisposed || !mounted) {
+    log.log('Manager override dialog not shown: widget disposed', level: LogLevel.info);
+    return;
+  }
+  // Stop polling weight
+  _stopWeightPolling();
+  if (_isUnscannedProductDialogShowing) {
+      _isUnscannedProductDialogShowing = false;
+      if (_unscannedOverlay != null) {
+        _unscannedOverlay?.remove();
+        _unscannedOverlay = null;
+        log.log('Cleared unscanned product dialog via manager override', level: LogLevel.info);
+      }
+    }
+     if (_isIncorrectProductDialogShowing) {
+      _isIncorrectProductDialogShowing = false;
+      if (_incorrectOverlay != null) {
+        _incorrectOverlay?.remove();
+        _incorrectOverlay = null;
+        log.log('Cleared unscanned product dialog via manager override', level: LogLevel.info);
+      }
+    }
+
+  setState(() {
+    _isRemovalDialogShowing = true; // Prevent multiple dialogs
+  });
+
+  log.log('Showing manager override dialog', level: LogLevel.info);
   
-  void _showWeightLimitPopup() {
-    showDialog(
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: ThemeManager.instance.getColor('dialog.removal.container.barrierColor').withOpacity(0.5),
+    transitionDuration: const Duration(milliseconds: 500),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: WillPopScope(
+          onWillPop: () async => false,
+          child: StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              final dialogWidth = _showKeyboard ? 900.0 : 800.0;
+               // Calculate weights for the top panel
+              final expectedWeight = _expectedWeight;
+              final currentWeight = _currentWeight ?? 0.0 - diffrenceWeightTolerance;
+              double weightDifference = currentWeight - expectedWeight - diffrenceWeightTolerance ;
+              if (weightDifference.abs() <= 0.002) {
+                  weightDifference = 0.0;
+                }
+               Color getWeightDifferenceColor() {
+                  if (weightDifference == 0.00 || weightDifference == -0.00) { // Consider very small differences as zero (accounting for floating point precision)
+                    return ThemeManager.instance.getColor('dialog.removal.productCard.weightDifferenceManager.success.color'); // Green for matching weights
+                  } else {
+                    return ThemeManager.instance.getColor('dialog.removal.productCard.weightDifferenceManager.error.color'); // Red for any difference
+                  }
+                }
+              Future<void> refreshWeights() async {
+                try {
+                  log.log('Refreshing weights...', level: LogLevel.debug);
+                  final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+                  if (response.statusCode == 200) {
+                    final data = json.decode(response.body);
+                    if (data.containsKey('weight')) {
+                      final newCurrentWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
+                      final newExpectedWeight = _expectedWeight;
+                       if (mounted && !_isDisposed) {
+                          setState(() {
+                            setDialogState(() {
+                             _currentWeight = newCurrentWeight;
+                            });
+                          });
+                         
+                          log.log(
+                            'Weights refreshed - Expected: ${newExpectedWeight.toStringAsFixed(2)} kg, Current: ${newCurrentWeight.toStringAsFixed(2)} kg, Difference: ${(newCurrentWeight - newExpectedWeight).toStringAsFixed(2)} kg',
+                            level: LogLevel.info
+                          );
+                        
+                      }
+                    }
+                  } else {
+                    log.log('Failed to fetch weight: ${response.statusCode}', level: LogLevel.error);
+                  }
+                } catch (e) {
+                  log.log('Error refreshing weights: $e', level: LogLevel.error);
+                }
+              }
+              return GestureDetector(
+                onTap: () {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && !_isDisposed) {
+                      _barcodeFocusNode.requestFocus();
+                    }
+                  });
+                },
+                child: Container(
+                  constraints: BoxConstraints(
+                    maxWidth: dialogWidth,
+                    minWidth: 600,
+                  ),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                        ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
+                        blurRadius: 10,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header with icon
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.admin_panel_settings,
+                            color: ThemeManager.instance.getColor('dialog.removal.mainTitle.icon.color'),
+                            size: ThemeManager.instance.getNestedValue('dialog.removal.mainTitle.icon.size', defaultValue: 30.0),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('manager_override') ?? 'Manager Override',
+                              style: TextStyle(
+                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.mainTitle.fontSize'),
+                                fontWeight: FontWeight.bold,
+                                color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ),
+                          
+                        ],
+                      ),
+                      
+                      const SizedBox(height: 20),
+                      // MODIFIED: Horizontal Weight Panel with Refresh Button
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
+                            ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1),
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            // Weight information row
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Expected Weight
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('expected_weight') ?? 'Expected Weight',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
+                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse(expectedWeight.toStringAsFixed(3))) : expectedWeight.toStringAsFixed(3) + 'kg'}',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantityManager.fontSize'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.quantityManager.color'),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                // Current Weight
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('current_weight') ?? 'Current Weight',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
+                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse(currentWeight.toStringAsFixed(3))) : currentWeight.toStringAsFixed(3) + 'kg'}',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantityManager.fontSize'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.quantityManager.color'),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                // Weight Difference
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('weight_difference') ?? 'Weight Difference',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.weightDifferenceManagerTitle.fontSize'),
+                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.weightDifferenceManagerTitle.fontWeight'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.weightDifferenceManagerTitle.color'),
+                                      ),
+                                    ),
+                                    Text(
+                                      '${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse(weightDifference.toStringAsFixed(3))) : weightDifference.toStringAsFixed(3) + 'kg'}',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.weightDifferenceManager.fontSize'),
+                                        color: getWeightDifferenceColor(),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                           
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Two-column layout
+                      SizedBox(
+                        height: 400,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Left: Current Cart Products
+                            Expanded(
+                              flex: 3,
+                              child: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
+                                    ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1),
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${AppLocalizations.of(context)?.translate('cart_products') ?? 'Cart Items'} (${_products.length})',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
+                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
+                                        letterSpacing: ThemeManager.instance.getLetterSpacing('dialog.removal.sections.header.letterSpacing'),
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Expanded(
+                                      child: _products.isEmpty
+                                          ? Center(
+                                              child: Text(
+                                                AppLocalizations.of(context)?.translate('no_products_in_cart') ?? 'No products in cart.',
+                                                style: TextStyle(
+                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.noItemsText.fontSize'),
+                                                  color: ThemeManager.instance.getColor('dialog.removal.sections.noItemsText.color'),
+                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.noItemsText.fontWeight'),
+                                                ),
+                                              ),
+                                            )
+                                          : ListView.builder(
+                                              shrinkWrap: true,
+                                              itemCount: _products.length,
+                                              itemBuilder: (context, index) {
+                                                final product = _products[index];
+                                                final price = product['price']?.toDouble() ?? 0.0;
+                                                final finalPrice = product['finalPrice']?.toDouble() ?? price;
+                                                final tax = product['tax'] ?? 0;
+                                                final isPLU = product['isPlu'] ?? false;
+                                                final image = product['image'];
+                                                final isWeightBased = product['isPerEach'] ?? false;
+                                                final quantityplu = product['quantityplu'] ?? 1;
+                                                int quantity = (isPLU && isWeightBased)
+                                                    ? (product['quantityplu']?.toInt() ?? 1)
+                                                    : (product['quantity']?.toInt() ?? 1);
+                                                final bool isPluWeightBased = isPLU && !isWeightBased;
+                                                return Card(
+                                                  margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
+                                                  elevation: ThemeManager.instance.getNestedValue('dialog.removal.productCard.elevation', defaultValue: 2.0),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(
+                                                      ThemeManager.instance.getNestedValue('dialog.removal.productCard.borderRadius', defaultValue: 10.0),
+                                                    ),
+                                                  ),
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(8.0),
+                                                    child: Row(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        // Image
+                                                        image != null && image.toString().isNotEmpty
+                                                            ? Container(
+                                                                width: 50,
+                                                                height: 50,
+                                                                decoration: BoxDecoration(
+                                                                  borderRadius: BorderRadius.circular(8),
+                                                                  image: DecorationImage(
+                                                                    image: FileImage(File(image.toString())),
+                                                                    fit: BoxFit.cover,
+                                                                  ),
+                                                                ),
+                                                              )
+                                                            : Container(
+                                                                width: 50,
+                                                                height: 50,
+                                                                decoration: BoxDecoration(
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.background'),
+                                                                  borderRadius: BorderRadius.circular(8),
+                                                                ),
+                                                                child: Center(
+                                                                  child: Text(
+                                                                    product['name']?.substring(0, 1) ?? '?',
+                                                                    style: TextStyle(
+                                                                      fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.placeholder.fontSize'),
+                                                                      color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.color'),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                        const SizedBox(width: 12),
+                                                        // Product details
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                                            children: [
+                                                              Text(
+                                                                product['name'] ?? 'Unknown Product',
+                                                                style: TextStyle(
+                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.name.fontSize'),
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
+                                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.name.fontWeight'),
+                                                                ),
+                                                                maxLines: 2,
+                                                                overflow: TextOverflow.ellipsis,
+                                                              ),
+                                                              const SizedBox(height: 4),
+                                                              if (price != finalPrice)
+                                                                Text(
+                                                                  '\$${price.toStringAsFixed(2)}',
+                                                                  style: TextStyle(
+                                                                    decoration: TextDecoration.lineThrough,
+                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.strikethrough.fontSize'),
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.price.strikethrough.color'),
+                                                                  ),
+                                                                ),
+                                                              Row(
+                                                                children: [
+                                                                  Text(
+                                                                    isPLU
+                                                                      ? (!isWeightBased
+                                                                          ? (mainglobals.weightUnitCode == 2 
+                                                                              ? '\$${finalPrice.toStringAsFixed(2)} per lbs'
+                                                                              : '\$${finalPrice.toStringAsFixed(2)} per kg')
+                                                                          : '\$${finalPrice.toStringAsFixed(2)} each')
+                                                                      : '\$${finalPrice.toStringAsFixed(2)}',
+                                                                    style: TextStyle(
+                                                                      fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
+                                                                      color: ThemeManager.instance.getColor('dialog.removal.productCard.price.regular.color'),
+                                                                    ),
+                                                                  ),
+                                                                  if (tax == 1)
+                                                                    Padding(
+                                                                      padding: const EdgeInsets.only(left: 4.0),
+                                                                      child: Text(
+                                                                        '(A)',
+                                                                        style: TextStyle(
+                                                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.tax.fontSize'),
+                                                                          color: ThemeManager.instance.getColor('dialog.removal.productCard.tax.color'),
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                ],
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                        // Quantity controls and delete
+                                                        Row(
+                                                          children: [
+                                                            if (isPluWeightBased) ...[
+                                                              Icon(
+                                                                    Icons.scale,
+                                                                    size: 14,
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.weight.icon.color'),
+                                                                  ),
+                                                                  const SizedBox(width: 4),
+                                                                 Text(
+                                                                   mainglobals.weightUnitCode == 2 
+                                                                    ? '${ WeightConverter.formatWeight(double.parse(product['weight']?.toStringAsFixed(3)))}'
+                                                                    : '${product['weight']?.toStringAsFixed(3) ?? '0.000'} kg',
+                                                                  style: TextStyle(
+                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.weight.fontSize'),
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.weight.color'),
+                                                                    fontWeight: FontWeight.w500,
+                                                                  ),
+                                                                ),
+                                                            ]else ...
+                                                            [
+                                                            IconButton(
+                                                              icon: const Icon(Icons.remove),
+                                                              onPressed: quantity <= 1
+                                                                  ? null
+                                                                  : () {
+                                                                     setState(() {
+                                                                        setDialogState(() {
+                                                                          if (isPLU && isWeightBased) {
+                                                                            product['quantityplu'] = quantity - 1;
+                                                                          } else {
+                                                                            product['quantity'] = quantity - 1;
+                                                                          }
+                                                                          _calculateTotalWeight();
+                                                                          _updateTotal();
+                                                                          log.log('Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
+                                                                        });
+                                                                      });
+                                                                      
+                                                                    },
+                                                            ),
+                                                            Text(
+                                                              isPLU
+                                                                  ? (!isWeightBased
+                                                                      ? ''
+                                                                      : '$quantity')
+                                                                  : '$quantity',
+                                                              style: TextStyle(
+                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
+                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
+                                                              ),
+                                                            ),
+                                                            IconButton(
+                                                              icon: const Icon(Icons.add),
+                                                              onPressed: () {
+                                                                setState(() {
+                                                                  setDialogState(() {
+                                                                    if (isPLU && isWeightBased) {
+                                                                      product['quantityplu'] = quantity + 1;
+                                                                    } else {
+                                                                      product['quantity'] = quantity + 1;
+                                                                    }
+                                                                    _calculateTotalWeight();
+                                                                    _updateTotal();
+                                                                    log.log('Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
+                                                                  });
+                                                                });
+                                                              },
+                                                            ),
+                                                            
+                                                          ],
+                                                          IconButton(
+                                                              icon: const Icon(Icons.delete, color: Colors.red),
+                                                              onPressed: () {
+                                                                setState(() {
+                                                                  setDialogState(() {
+                                                                    _productsPendingRemoval.add({
+                                                                      ...product,
+                                                                      'removeQuantity': quantity,
+                                                                      'effectiveWeight': (product['weight']?.toDouble() ?? 0.0) * quantity,
+                                                                    });
+                                                                    _products.removeAt(index);
+                                                                    _calculateTotalWeight();
+                                                                    _updateTotal();
+                                                                    log.log('Removed ${product['name']} from cart', level: LogLevel.debug);
+                                                                  });
+                                                                });
+                                                              },
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            // Right: Removed Products (Read-Only)
+                            Expanded(
+                              flex: 2,
+                              child: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
+                                    ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1),
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('product_removed') ?? 'Removed Products',
+                                      style: TextStyle(
+                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
+                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
+                                        color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
+                                        letterSpacing: ThemeManager.instance.getLetterSpacing('dialog.removal.sections.header.letterSpacing'),
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Expanded(
+                                      child: _productsPendingRemovalLast.isEmpty
+                                          ? Center(
+                                              child: Text(
+                                                AppLocalizations.of(context)?.translate('no_products_removed') ?? 'No products removed.',
+                                                style: TextStyle(
+                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.noItemsText.fontSize'),
+                                                  color: ThemeManager.instance.getColor('dialog.removal.sections.noItemsText.color'),
+                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.noItemsText.fontWeight'),
+                                                ),
+                                              ),
+                                            )
+                                          : ListView.builder(
+                                              key: UniqueKey(), // Ensure list rebuilds correctly
+                                              shrinkWrap: true,
+                                              itemCount: _productsPendingRemovalLast.length,
+                                              itemBuilder: (context, index) {
+                                                final product = _productsPendingRemovalLast[index];
+                                                final price = product['price']?.toDouble() ?? 0.0;
+                                                final finalPrice = product['finalPrice']?.toDouble() ?? price;
+                                                final tax = product['tax'] ?? 0;
+                                                final isPLU = product['isPlu'] ?? false;
+                                                final image = product['image'];
+                                                final isWeightBased = product['isPerEach'] ?? false;
+                                                final quantityplu = product['quantityplu'] ?? 1;
+                                                final removeQuantity = product['removeQuantity']?.toInt() ?? 1;
+
+                                                return Card(
+                                                  margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
+                                                  elevation: ThemeManager.instance.getNestedValue('dialog.removal.productCard.elevation', defaultValue: 2.0),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(
+                                                      ThemeManager.instance.getNestedValue('dialog.removal.productCard.borderRadius', defaultValue: 10.0),
+                                                    ),
+                                                  ),
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(8.0),
+                                                    child: Row(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        // Image
+                                                        image != null && image.toString().isNotEmpty
+                                                            ? Container(
+                                                                width: 50,
+                                                                height: 50,
+                                                                decoration: BoxDecoration(
+                                                                  borderRadius: BorderRadius.circular(8),
+                                                                  image: DecorationImage(
+                                                                    image: FileImage(File(image.toString())),
+                                                                    fit: BoxFit.cover,
+                                                                  ),
+                                                                ),
+                                                              )
+                                                            : Container(
+                                                                width: 50,
+                                                                height: 50,
+                                                                decoration: BoxDecoration(
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.background'),
+                                                                  borderRadius: BorderRadius.circular(8),
+                                                                ),
+                                                                child: Center(
+                                                                  child: Text(
+                                                                    product['name']?.substring(0, 1) ?? '?',
+                                                                    style: TextStyle(
+                                                                      fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.placeholder.fontSize'),
+                                                                      color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.color'),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                        const SizedBox(width: 12),
+                                                        // Product details
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                                            children: [
+                                                              Text(
+                                                                product['name'] ?? 'Unknown Product',
+                                                                style: TextStyle(
+                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.name.fontSize'),
+                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
+                                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.name.fontWeight'),
+                                                                ),
+                                                                maxLines: 2,
+                                                                overflow: TextOverflow.ellipsis,
+                                                              ),
+                                                              const SizedBox(height: 4),
+                                                              if (price != finalPrice)
+                                                                Text(
+                                                                  '\$${price.toStringAsFixed(2)}',
+                                                                  style: TextStyle(
+                                                                    decoration: TextDecoration.lineThrough,
+                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.strikethrough.fontSize'),
+                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.price.strikethrough.color'),
+                                                                  ),
+                                                                ),
+                                                              Row(
+                                                                children: [
+                                                                  Text(
+                                                                    isPLU
+                                                                      ? (!isWeightBased
+                                                                          ? (mainglobals.weightUnitCode == 2 
+                                                                              ? '\$${finalPrice.toStringAsFixed(2)} per lbs'
+                                                                              : '\$${finalPrice.toStringAsFixed(2)} per kg')
+                                                                          : '\$${finalPrice.toStringAsFixed(2)} each')
+                                                                      : '\$${finalPrice.toStringAsFixed(2)}',
+                                                                    style: TextStyle(
+                                                                      fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
+                                                                      color: ThemeManager.instance.getColor('dialog.removal.productCard.price.regular.color'),
+                                                                    ),
+                                                                  ),
+                                                                  if (tax == 1)
+                                                                    Padding(
+                                                                      padding: const EdgeInsets.only(left: 4.0),
+                                                                      child: Text(
+                                                                        '(A)',
+                                                                        style: TextStyle(
+                                                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.tax.fontSize'),
+                                                                          color: ThemeManager.instance.getColor('dialog.removal.productCard.tax.color'),
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                ],
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                        // Quantity and total (read-only)
+                                                        Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                                          children: [
+                                                            Text(
+                                                              isPLU
+                                                                  ? (!isWeightBased
+                                                                      ? ''
+                                                                      : 'Qty: $quantityplu')
+                                                                  : 'Qty: $removeQuantity',
+                                                              style: TextStyle(
+                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
+                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
+                                                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.quantity.fontWeight'),
+                                                              ),
+                                                            ),
+                                                            const SizedBox(height: 4),
+                                                            Text(
+                                                              '\$${(removeQuantity * finalPrice).toStringAsFixed(2)}',
+                                                              style: TextStyle(
+                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.total.fontSize'),
+                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.total.color'),
+                                                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.total.fontWeight'),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Actions
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: refreshWeights,
+                            icon: Icon(
+                              Icons.refresh,
+                              size: ThemeManager.instance.getNestedValue('dialog.removal.buttons.refresh.icon.size', defaultValue: 20.0),
+                              color: ThemeManager.instance.getColor('dialog.removal.buttons.refresh.icon.color'),
+                            ),
+                            label: Text(
+                              AppLocalizations.of(context)?.translate('refresh_weights') ?? 'Refresh Weights',
+                              style: TextStyle(
+                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
+                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                                color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)
+                                ),
+                              ),
+                              elevation: 2,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)),
+                              ),
+                            ),
+                            onPressed: () {
+                              if (_isDisposed || !mounted) return;
+                              bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
+                              setState(() {
+                                _isRemovalDialogShowing = false;
+                                _isProductRemovalDialogShowing = false;
+                              });
+                               _barcodeFocusNode.requestFocus();
+                              _startWeightPolling();
+                             Navigator.pop(dialogContext);
+                              // Check if removal dialog is still in the navigation stack and pop it
+                              if (wasRemovalDialogShowing && Navigator.canPop(context)) {
+                                Navigator.pop(context);
+                                log.log('Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
+                              } else {
+                                log.log('Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
+                              }
+                              log.log('Manager override dialog confirmed', level: LogLevel.info);
+                            },
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('confirm') ?? 'Confirm',
+                             style: TextStyle(
+                                color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
+                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
+                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+void _handleManagerOverride() {
+  log.log('Manager override initiated', level: LogLevel.info);
+
+  setState(() {
+    // Resolve weight discrepancy by accepting current weight
+    if (_currentWeight != null) {
+      _totalWeight = _currentWeight!;
+      _expectedWeight = _currentWeight!;
+      _previousWeight = _currentWeight!;
+      _weightBeforeRemoval = _currentWeight!;
+    }
+
+    // Clear incorrect product dialog
+    if (_isIncorrectProductDialogShowing) {
+      _isIncorrectProductDialogShowing = false;
+      _showProductPopup = false;
+      _currentScannedProduct = null;
+      if (_incorrectOverlay != null) {
+        _incorrectOverlay?.remove();
+        _incorrectOverlay = null;
+        log.log('Cleared incorrect product dialog via manager override', level: LogLevel.info);
+      }
+    }
+
+    // Clear unscanned product dialog
+    if (_isUnscannedProductDialogShowing) {
+      _isUnscannedProductDialogShowing = false;
+      if (_unscannedOverlay != null) {
+        _unscannedOverlay?.remove();
+        _unscannedOverlay = null;
+        log.log('Cleared unscanned product dialog via manager override', level: LogLevel.info);
+      }
+    }
+
+    // Process pending removals
+    if (_productsPendingRemoval.isNotEmpty) {
+      _removeScannedProducts();
+      _productsPendingRemoval.clear();
+      _isProductRemovalDialogShowing = false;
+      _isRemovalDialogShowing = false;
+      log.log('Processed pending removals via manager override', level: LogLevel.info);
+    }
+
+    // Reset validation states
+    _isValidating = false;
+    _isProductAddCooldown = false;
+    _lastProductAddTime = null;
+
+    // Resume weight polling
+    _isWeightPollingPaused = false;
+  });
+
+  // Recalculate totals
+  _calculateTotalWeight();
+  _calculateTotal();
+
+  log.log('Manager override completed', level: LogLevel.info);
+}
+Widget _buildIssueSection({required String title, required bool isActive, required Widget content}) {
+  return Container(
+    padding: EdgeInsets.all(8),
+    decoration: BoxDecoration(
+      color: isActive ? Colors.red.shade50 : Colors.grey.shade100,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: isActive ? Colors.red : Colors.grey.shade300),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: isActive ? Colors.red.shade700 : Colors.grey.shade700,
+          ),
+        ),
+        SizedBox(height: 8),
+        isActive ? content : Text('No issues detected.', style: TextStyle(color: Colors.grey)),
+      ],
+    ),
+  );
+}
+    
+ void _onBarcodeSubmitted(String barcode) async {
+  _barcodeController.clear();
+
+  if (_isLoyaltyScanMode) {
+    widget.apiService.fetchCustomer(loyaltyCode: barcode).then((customer) {
+      setState(() {
+        _isLoyaltyScanMode = false;
+      });
+      if (customer != null && mounted) {
+        globals.customerInfo = customer;
+        Navigator.of(context).pop();
+        _showCustomerInfoDialog();
+        _recalculateProductPrices();
+        _updateTotal();
+        log.log('Customer info updated from barcode: $customer', level: LogLevel.debug);
+      } else {
+        _playAudio('customer_not_found_audio');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Invalid loyalty code',
+            ),
+          ),
+        );
+      }
+    });
+    return;
+  }
+
+  if (_isValidating || _isProductAddCooldown) {
+    log.log(
+      'Scan ignored: validating=$_isValidating, cooldown=$_isProductAddCooldown, barcode=$barcode',
+      level: LogLevel.warning,
+    );
+    if (_isProductAddCooldown) {
+      _showCooldownMessage();
+    }
+    _focusBarcodeField();
+    return;
+  }
+
+  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+  bool isManagerBarcode = cleanedBarcode.startsWith('999');
+  if (isManagerBarcode) {
+    log.log('Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
+    _showManagerOverrideDialog();
+    return;
+  }
+  if (cleanedBarcode.isEmpty) {
+    setState(() => _isScanning = false);
+    await showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Weight Limit Exceeded'),
-        content: const Text('The cart cannot continue as the total weight has reached or exceeded 40 kg. Please remove some items.'),
+        title: const Text('Invalid Barcode'),
+        content: const Text('The scanned barcode contains no valid numeric data.'),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.pop(context);
+              _focusBarcodeField();
             },
             child: const Text('OK'),
           ),
         ],
       ),
     );
+    return;
   }
 
- 
-  Future<void> _loadObstaclesGrid() async {
+  try {
+    setState(() => _isScanning = true);
+
+    log.log('Processing barcode: $cleanedBarcode', level: LogLevel.debug);
+
+    final coupon = await dbHelper.getCouponByBarcode(cleanedBarcode);
+
+    if (_isDisposed || !mounted) {
+      log.log('Aborted: disposed or unmounted', level: LogLevel.warning);
+      return;
+    }
+
+    if (coupon != null) {
+      if (globals.customerInfo == null) {
+        _applyCoupon(coupon);
+        _updateTotal();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.translate('coupon_ignored_customer_exists') ??
+                  'Coupon barcodes are ignored when customer is logged in.',
+            ),
+          ),
+        );
+      }
+      _focusBarcodeField();
+    } else {
+      final product = await dbHelper.getProductByBarcode(cleanedBarcode);
+
+      if (product != null) {
+          double coupon = product['couponPrice'] ?? 0.0;
+          double loyalty = product['loyaltyPrice'] ?? 0.0;
+          couponPriceOrigin = product['couponPrice'];
+          if (globals.customerInfo == null) {
+            coupon = 0.0; // Reset unless coupon barcode is scanned
+            loyalty = 0.0;
+          }
+          product['couponPrice'] = coupon;
+          product['loyaltyPrice'] = loyalty;
+         
+          product['finalPrice'] = _calculateFinalPrice(product['total'] ?? 0.0,
+          product['price'] ?? 0.0,
+          product['discountPrice'] ?? 0.0,
+          coupon,
+          loyalty,
+          product['isPlu'] ?? false,
+          product['isPerEach'] ?? false,
+        );
+        int quantity = product['quantity'] ?? 1;
+        product['total'] = product['finalPrice'] * quantity;
+        setState(() => _isWeightPollingPaused = true);
+        _showProductInfoPopup(product);
+        _startWeightValidation(product);
+      } else {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('Product Not Found'),
+            content: Text('Barcode "$cleanedBarcode" not in database'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _focusBarcodeField();
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+    }
+  } catch (e) {
+    if (!mounted || _isDisposed) return;
+
+    log.log('Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('Error'),
+        content: Text('Failed to check barcode: ${e.toString()}'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _focusBarcodeField();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  } finally {
+    if (mounted && !_isDisposed) {
+      setState(() => _isScanning = false);
+      _focusBarcodeField();
+    }
+  }
+}
+    
+    void _focusBarcodeField() {
+      if (_isDisposed || !mounted) return;
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_isDisposed || !mounted) return;
+        try {
+          if (!_barcodeFocusNode.hasFocus) {
+            FocusScope.of(context).requestFocus(_barcodeFocusNode);
+          }
+        } catch (e) {
+          log.log('Error focusing barcode field: $e', level: LogLevel.error);
+        }
+      });
+    }
+
+    Widget _buildBarcodeField() {
+      return SizedBox(
+        width: 0,
+        height: 0,
+        child: TextField(
+          controller: _barcodeController,
+          focusNode: _barcodeFocusNode,
+          autofocus: true,
+          keyboardType: TextInputType.text,
+          decoration: const InputDecoration(
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+          ),
+          style: const TextStyle(fontSize: 1, color: Colors.transparent),
+          showCursor: false,
+          onSubmitted: (barcode) {
+            widget.resetInactivityTimer?.call();
+            log.log('Inactivity timer reset due to barcode submission', level: LogLevel.debug);
+            _onBarcodeSubmitted(barcode);
+          },
+          onTap: () {
+            widget.resetInactivityTimer?.call();
+            log.log('Inactivity timer reset due to barcode field tap', level: LogLevel.debug);
+          },
+        ),
+      );
+    }
+
+    Widget _buildProductInfoPopup() {
+      final product = _currentScannedProduct!;
+      final image = product['image'];
+
+      //log.log("Building product popup widget with animation value: ${_popupAnimationController.value}", level: LogLevel.debug);
+
+      return Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Stack(
+          children: [
+            GestureDetector(
+              onTap: () {
+                widget.resetInactivityTimer?.call();
+                _popupAnimationController.reverse().then((_) {
+                  if (mounted) {
+                    setState(() {
+                      _showProductPopup = false;
+                      _currentScannedProduct = null;
+                    });
+                    log.log("Product popup dismissed", level: LogLevel.info);
+                  }
+                });
+              },
+              child: Container(color: Colors.black.withOpacity(0.6)),
+            ),
+            Center(
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: FadeTransition(
+                    opacity: _opacityAnimation,
+                    child: Material(
+                      elevation: 8,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        width: 500,
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.9,
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withOpacity(0.7),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    product['name'] ?? 'Product Details',
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Container(
+                                height: 200,
+                                width: 200,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.1),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                  border: Border.all(color: Colors.grey.shade200, width: 2),
+                                  image: image != null && image.isNotEmpty
+                                      ? DecorationImage(
+                                          image: FileImage(File(image)),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null,
+                                ),
+                                child: image == null || image.isEmpty
+                                    ? const Icon(Icons.image, size: 50, color: Colors.grey)
+                                    : null,
+                              ),
+                              const SizedBox(height: 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (product['price'] != product['finalPrice'])
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red.shade50,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Text(
+                                        '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          decoration: TextDecoration.lineThrough,
+                                          color: Colors.red.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  if (product['price'] != product['finalPrice']) const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.shade50,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      '\$${(product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.green.shade700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  product['description']?.isNotEmpty == true
+                                      ? product['description']
+                                      : 'No description available',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.grey.shade200),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.08),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.withOpacity(0.7),
+                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          'Nutrition Information',
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    _buildNutritionRowImproved(
+                                      'Calories',
+                                      product['calories']?.toString() ?? 'N/A',
+                                      Icons.local_fire_department,
+                                      Colors.orange,
+                                    ),
+                                    _buildNutritionRowImproved(
+                                      'Protein',
+                                      product['protein']?.toString() ?? 'N/A',
+                                      Icons.fitness_center,
+                                      Colors.blue,
+                                    ),
+                                    _buildNutritionRowImproved(
+                                      'Carbohydrates',
+                                      product['carbohydrates']?.toString() ?? 'N/A',
+                                      Icons.bakery_dining,
+                                      Colors.amber,
+                                    ),
+                                    _buildNutritionRowImproved(
+                                      'Sugar',
+                                      product['sugar']?.toString() ?? 'N/A',
+                                      Icons.cake,
+                                      Colors.red,
+                                    ),
+                                    _buildNutritionRowImproved(
+                                      'Fat',
+                                      product['fat']?.toString() ?? 'N/A',
+                                      Icons.opacity,
+                                      Colors.purple,
+                                      isLast: true,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    void _handleCheckout() async {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text('Checkout'),
+            content: Text('Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  Navigator.pop(context);
+                  try {
+                    await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
+                    print('Invoice $_currentInvoiceCode marked as paid');
+
+                    _invoiceInitialized = false;
+                    _currentInvoiceCode = '';
+                    setState(() {
+                      _products.clear();
+                      _total = 0.0;
+                    });
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Checkout completed successfully'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Error during checkout: $e'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Confirm'),
+              ),
+            ],
+          );
+        },
+      );
+    }
+    void _calculateTotal() {
+      if (_isDisposed || !mounted) return;
+
+      double subtotal = 0;
+      _discountAmount = 0;
+      _taxAmount = 0;
+
+      for (var product in _products) {
+        final price = product['price'] ?? 0.0;
+        final finalPrice = product['finalPrice'];
+        final quantity = product['quantity'] ?? 1;
+        final taxDatabase = product['tax'] ?? 0;
+        final isPlu = product['isPlu'] ?? false;
+        final isPerEach = product['isPerEach'] ?? false;
+        final total = product['total'] ?? 0;
+        double productTotal=0.0;
+        if(isPlu)
+        {
+          productTotal=total;
+        }else
+        {
+          productTotal = quantity * finalPrice;
+        }
+        subtotal += productTotal;
+
+        _discountAmount += quantity * (price - finalPrice);
+
+        if (taxDatabase == 1) {
+          _taxAmount += productTotal * (tax / 100);
+        }
+      }
+
+      setState(() {
+        _total = subtotal + _taxAmount;
+      });
+    }
+  //////////////////////////////////////////////////////////////WEIGHT//////////////////////////////
+
+Future<void> _cleanupExistingCameraProcesses() async {
+    try {
+      final result = await Process.run('killall', ['libcamera-vid']);
+      if (result.exitCode == 0) {
+        log.log('Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
+        await Future.delayed(const Duration(seconds: 2));
+      } else {
+        log.log('No existing libcamera-vid processes found', level: LogLevel.info);
+      }
+    } catch (e) {
+      log.log('Error when cleaning up existing processes: $e', level: LogLevel.error);
+    }
+  }
+
+  Future<void> _startUdpStream() async {
+  try {
+    // Bind socket for Camera 1 (port 8080)
+    _udpSocket1 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
+    log.log('UDP socket for Camera 1 bound to 0.0.0.0:7070', level: LogLevel.info);
+
+    // Bind socket for Camera 2 (port 8081)
+    _udpSocket2 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8081);
+    log.log('UDP socket for Camera 2 bound to 0.0.0.0:7071', level: LogLevel.info);
+
+    // Start both cameras
+    await Future.wait([
+      _startCamera(0, isCamera1: true), // Camera 1
+      _startCamera(1, isCamera1: false), // Camera 2
+    ]);
+
+    // Camera 1 socket listener
+    _udpSocket1!.listen((event) {
+      if (event == RawSocketEvent.read) {
+        Datagram? dg = _udpSocket1!.receive();
+        if (dg != null) {
+          //log.log('Received UDP packet for Camera 1: ${dg.data.length} bytes', level: LogLevel.debug);
+          List<int> buffer = dg.data;
+          int start = -1;
+          int end = -1;
+          for (int i = 0; i < buffer.length - 1; i++) {
+            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) start = i;
+            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
+              end = i + 2;
+              break;
+            }
+          }
+          if (start != -1 && end != -1 && end > start) {
+            final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
+            //log.log('Detected JPEG frame for Camera 1: ${frame.length} bytes', level: LogLevel.debug);
+            setState(() {
+              _currentFrame1 = frame;
+              //log.log('Frame set for Camera 1: ${frame.length} bytes', level: LogLevel.debug);
+            });
+          } else {
+            //log.log('No complete JPEG frame found for Camera 1 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
+          }
+        } else {
+          //log.log('Received null datagram for Camera 1', level: LogLevel.warning);
+        }
+      }
+    });
+
+    // Camera 2 socket listener
+    _udpSocket2!.listen((event) {
+      if (event == RawSocketEvent.read) {
+        Datagram? dg = _udpSocket2!.receive();
+        if (dg != null) {
+          log.log('Received UDP packet for Camera 2: ${dg.data.length} bytes', level: LogLevel.debug);
+          List<int> buffer = dg.data;
+          int start = -1;
+          int end = -1;
+          for (int i = 0; i < buffer.length - 1; i++) {
+            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) start = i;
+            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
+              end = i + 2; // Fixed: Changed 'aufz2' to '2'
+              break;
+            }
+          }
+          if (start != -1 && end != -1 && end > start) {
+            final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
+            log.log('Detected JPEG frame for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
+            setState(() {
+              _currentFrame2 = frame;
+              log.log('Frame set for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
+            });
+          } else {
+            log.log('No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
+          }
+        } else {
+          log.log('Received null datagram for Camera 2', level: LogLevel.warning);
+        }
+      }
+    });
+
+    setState(() => _isStreaming = true);
+  } catch (e) {
+    log.log('UDP streaming error: $e', level: LogLevel.error);
+    setState(() => _isStreaming = false);
+  }
+}
+
+  Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
+  try {
+    // Stop the existing process for the respective camera
+    if (isCamera1 && _libcameraProcess1 != null) {
+      _libcameraProcess1!.kill(ProcessSignal.sigkill);
+      log.log('Previous libcamera-vid for Camera 1 stopped', level: LogLevel.info);
+      await Future.delayed(const Duration(seconds: 2));
+      _libcameraProcess1 = null;
+    } else if (!isCamera1 && _libcameraProcess2 != null) {
+      _libcameraProcess2!.kill(ProcessSignal.sigkill);
+      log.log('Previous libcamera-vid for Camera 2 stopped', level: LogLevel.info);
+      await Future.delayed(const Duration(seconds: 2));
+      _libcameraProcess2 = null;
+    }
+
+    // Check for lingering processes
+    final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
+    if (psResult.stdout.toString().contains('libcamera-vid')) {
+      log.log('Found lingering libcamera-vid process, killing it', level: LogLevel.info);
+      await Process.run('killall', ['libcamera-vid']);
+      await Future.delayed(const Duration(seconds: 1));
+    }
+
+    // Start libcamera-vid for the specified camera
+    final process = await Process.start(
+      'libcamera-vid',
+      [
+        '-t', '0',
+        '--width', '1280',
+        '--height', '720',
+        '--framerate', '15',
+        '--codec', 'mjpeg',
+        '--camera', cameraIndex.toString(),
+        '--nopreview',
+        '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
+      ],
+    );
+
+    // Assign the process to the correct camera
+    if (isCamera1) {
+      _libcameraProcess1 = process;
+    } else {
+      _libcameraProcess2 = process;
+    }
+
+    // Log process output
+    process.stdout.transform(utf8.decoder).listen((data) {
+      log.log('libcamera-vid output (Camera $cameraIndex): $data', level: LogLevel.debug);
+    });
+
+    process.stderr.transform(utf8.decoder).listen((data) {
+      log.log('libcamera-vid error (Camera $cameraIndex): $data', level: LogLevel.error);
+    });
+
+    log.log('Started libcamera-vid for Camera $cameraIndex', level: LogLevel.info);
+  } catch (e) {
+    log.log('Error starting libcamera-vid for Camera $cameraIndex: $e', level: LogLevel.error);
+  }
+}
+void stopStream() {
+  _libcameraProcess1?.kill(ProcessSignal.sigkill);
+  _libcameraProcess2?.kill(ProcessSignal.sigkill);
+  _udpSocket1?.close();
+  _udpSocket2?.close();
+  setState(() => _isStreaming = false);
+}
+ /* void _updateSwitchTimer() {
+    _switchTimer?.cancel();
+    log.log('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds', level: LogLevel.info);
+    _switchTimer = Timer.periodic(Duration(seconds: cameraSwitchTime), (timer) {
+      log.log('Timer triggered: Switching camera', level: LogLevel.debug);
+      _switchCamera();
+    });
+  }
+*/
+ /* void _switchCamera() {
+    setState(() {
+      _currentCameraIndex = (_currentCameraIndex == 0) ? 1 : 0;
+      log.log('Switched to camera $_currentCameraIndex', level: LogLevel.info);
+    });
+    _startCamera(_currentCameraIndex);
+  }*/
+  /////////////////////////////////////////////////end camera/////////////////////////////
+
+ Future<void> _loadSliderMedia() async {
+    try {
+      final appDir = Directory.current.path;
+      final directory = Directory('$appDir/drovver/images/specialOffers');
+
+      if (!await directory.exists()) {
+        log.log('Directory does not exist: ${directory.path}', level: LogLevel.warning);
+        setState(() {
+          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+        });
+        return;
+      }
+
+      final files = await directory
+          .list()
+          .where((file) => file is File)
+          .cast<File>()
+          .toList();
+
+      List<Map<String, dynamic>> media = files
+          .where((file) {
+            final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
+            return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
+          })
+          .map((file) => {
+                'path': file.path,
+                'isVideo': file.path.toLowerCase().endsWith('.mp4'),
+              })
+          .toList();
+
+      log.log('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
+
+      if (media.isEmpty) {
+        media = List.generate(7, (_) => {'path': '', 'isVideo': false});
+      } else if (media.length < 7) {
+        final needed = 7 - media.length;
+        for (int i = 0; i < needed; i++) {
+          media.add(media[i % media.length]);
+        }
+      } else if (media.length > 7) {
+        media = media.sublist(0, 7);
+      }
+
+      for (var player in _videoPlayers) {
+        try {
+          await player?.dispose();
+        } catch (e) {
+          log.log('Error disposing player: $e', level: LogLevel.error);
+        }
+      }
+
+      _videoPlayers = List.generate(7, (_) => null);
+      _videoControllers = List.generate(7, (_) => null);
+
+      for (int i = 0; i < media.length; i++) {
+        if (media[i]['isVideo']) {
+          try {
+            final player = Player();
+            final controller = VideoController(player);
+            final file = File(media[i]['path']);
+            if (!await file.exists()) {
+              log.log('Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
+              media[i] = {'path': '', 'isVideo': false};
+              continue;
+            }
+            await player.open(Media(media[i]['path']));
+            log.log('Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
+            player.stream.error.listen((error) {
+              log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
+              if (mounted) {
+                setState(() {
+                  media[i] = {'path': '', 'isVideo': false};
+                  _videoPlayers[i] = null;
+                  _videoControllers[i] = null;
+                });
+              }
+            });
+            player.stream.playing.listen((playing) {
+              if (playing) {
+                log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
+              }
+            });
+            player.stream.completed.listen((_) {
+              log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
+            });
+            _videoPlayers[i] = player;
+            _videoControllers[i] = controller;
+          } catch (e, stackTrace) {
+            log.log('Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+            media[i] = {'path': '', 'isVideo': false};
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _sliderMedia = media;
+        });
+      }
+
+      _pageController ??= PageController(initialPage: 0);
+      _currentPage = 0;
+      _startSliderTimer();
+    } catch (e, stackTrace) {
+      log.log('Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
+      if (mounted) {
+        setState(() {
+          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+          _videoPlayers = List.generate(7, (_) => null);
+          _videoControllers = List.generate(7, (_) => null);
+        });
+      }
+    }
+  }
+
+  void _startSliderTimer() {
+    if (!mounted) return;
+
+    _sliderTimer?.cancel();
+
+    for (int i = 0; i < _videoPlayers.length; i++) {
+      final player = _videoPlayers[i];
+      if (player != null) {
+        try {
+          if (i == _currentPage && _sliderMedia[i]['isVideo']) {
+            player.play();
+          } else {
+            player.pause();
+          }
+        } catch (e, stackTrace) {
+          log.log('Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+        }
+      }
+    }
+
+    _sliderTimer = Timer(const Duration(seconds: 10), () {
+      if (!mounted) return;
+      _advanceSlider();
+    });
+  }
+
+  void _advanceSlider() {
+    if (_isDisposed || !mounted || _pageController == null) return;
+    try {
+      setState(() {
+        _currentPage = (_currentPage + 1) % 7;
+        log.log('Advancing to page $_currentPage', level: LogLevel.debug);
+      });
+      _pageController!.animateToPage(
+        _currentPage,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      ).then((_) {
+        _startSliderTimer();
+      });
+    } catch (e, stackTrace) {
+      log.log('Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
+    }
+  }
+
+  Future<void> _initializeInvoice() async {
+    if (!_invoiceInitialized) {
+      await dbHelper.createInvoiceTable();
+      await dbHelper.clearUnpaidItems();
+      _currentInvoiceCode = await dbHelper.generateInvoiceCode();
+      _invoiceInitialized = true;
+      log.log('Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
+    }
+  }
+
+  
+
+  
+
+Future<void> _loadObstaclesGrid() async {
     try {
       final grid = await loadObstaclesGrid();
       if (mounted && !_isDisposed) {
@@ -271,8 +4392,8 @@ void _checkAdvertisementProximity() {
   Map<String, dynamic>? closestOffer;
   double minDistance = double.infinity;
 
-  log.log('Current cart position: cartX=$cartX, cartY=$cartY', level: LogLevel.debug);
-  log.log('Offer products count: ${_offerProducts.length}', level: LogLevel.debug);
+  //log.log('Current cart position: cartX=$cartX, cartY=$cartY', level: LogLevel.debug);
+  //log.log('Offer products count: ${_offerProducts.length}', level: LogLevel.debug);
 
   for (var offer in _offerProducts) {
     final adv = offer['adv'] as int?;
@@ -306,10 +4427,10 @@ void _checkAdvertisementProximity() {
     );
     _showAdvertisementPopup(closestOffer);
   } else {
-    log.log(
+    /*log.log(
       'No qualifying offer products within $proximityThreshold meters',
       level: LogLevel.debug,
-    );
+    );*/
   }
 }
 void _showAdvertisementPopup(Map<String, dynamic> offer) {
@@ -667,8 +4788,7 @@ void _applyPositionSmoothing(double x, double y) {
         errorMessage = 'Position calculation error: $e';
       });
     }
-  }
-
+  } 
   void _calculateWeightedAverage() {
     // Simple weighted average approach
     double sumX = 0;
@@ -696,823 +4816,7 @@ void _applyPositionSmoothing(double x, double y) {
         errorMessage = beacons.length < 3 ? 'Limited accuracy: Using weighted average method' : '';
       });
     }
-  }
-
-
-
-
-  /////////////////////////////////////////////////////////////
-  Future<void> _fetchOfferProducts() async {
-    try {
-      final products = await dbHelper.getOfferProducts();
-      if (mounted && !_isDisposed) {
-        setState(() {
-          _offerProducts = products;
-        });
-      }
-    } catch (e) {
-      log.log('Error fetching offer products: $e', level: LogLevel.error);
-    }
-  }
-
-  Future<void> _loadSliderMedia() async {
-    try {
-      final appDir = Directory.current.path;
-      final directory = Directory('$appDir/drovver/images/specialOffers');
-
-      if (!await directory.exists()) {
-        log.log('Directory does not exist: ${directory.path}', level: LogLevel.warning);
-        setState(() {
-          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-        });
-        return;
-      }
-
-      final files = await directory
-          .list()
-          .where((file) => file is File)
-          .cast<File>()
-          .toList();
-
-      List<Map<String, dynamic>> media = files
-          .where((file) {
-            final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
-            return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
-          })
-          .map((file) => {
-                'path': file.path,
-                'isVideo': file.path.toLowerCase().endsWith('.mp4'),
-              })
-          .toList();
-
-      log.log('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
-
-      if (media.isEmpty) {
-        media = List.generate(7, (_) => {'path': '', 'isVideo': false});
-      } else if (media.length < 7) {
-        final needed = 7 - media.length;
-        for (int i = 0; i < needed; i++) {
-          media.add(media[i % media.length]);
-        }
-      } else if (media.length > 7) {
-        media = media.sublist(0, 7);
-      }
-
-      for (var player in _videoPlayers) {
-        try {
-          await player?.dispose();
-        } catch (e) {
-          log.log('Error disposing player: $e', level: LogLevel.error);
-        }
-      }
-
-      _videoPlayers = List.generate(7, (_) => null);
-      _videoControllers = List.generate(7, (_) => null);
-
-      for (int i = 0; i < media.length; i++) {
-        if (media[i]['isVideo']) {
-          try {
-            final player = Player();
-            final controller = VideoController(player);
-            final file = File(media[i]['path']);
-            if (!await file.exists()) {
-              log.log('Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
-              media[i] = {'path': '', 'isVideo': false};
-              continue;
-            }
-            await player.open(Media(media[i]['path']));
-            log.log('Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
-            player.stream.error.listen((error) {
-              log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
-              if (mounted) {
-                setState(() {
-                  media[i] = {'path': '', 'isVideo': false};
-                  _videoPlayers[i] = null;
-                  _videoControllers[i] = null;
-                });
-              }
-            });
-            player.stream.playing.listen((playing) {
-              if (playing) {
-                log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
-              }
-            });
-            player.stream.completed.listen((_) {
-              log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
-            });
-            _videoPlayers[i] = player;
-            _videoControllers[i] = controller;
-          } catch (e, stackTrace) {
-            log.log('Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-            media[i] = {'path': '', 'isVideo': false};
-          }
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _sliderMedia = media;
-        });
-      }
-
-      _pageController ??= PageController(initialPage: 0);
-      _currentPage = 0;
-      _startSliderTimer();
-    } catch (e, stackTrace) {
-      log.log('Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
-      if (mounted) {
-        setState(() {
-          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-          _videoPlayers = List.generate(7, (_) => null);
-          _videoControllers = List.generate(7, (_) => null);
-        });
-      }
-    }
-  }
-
-  void _startSliderTimer() {
-    if (!mounted) return;
-
-    _sliderTimer?.cancel();
-
-    for (int i = 0; i < _videoPlayers.length; i++) {
-      final player = _videoPlayers[i];
-      if (player != null) {
-        try {
-          if (i == _currentPage && _sliderMedia[i]['isVideo']) {
-            player.play();
-          } else {
-            player.pause();
-          }
-        } catch (e, stackTrace) {
-          log.log('Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-        }
-      }
-    }
-
-    _sliderTimer = Timer(const Duration(seconds: 10), () {
-      if (!mounted) return;
-      _advanceSlider();
-    });
-  }
-
-  void _advanceSlider() {
-    if (_isDisposed || !mounted || _pageController == null) return;
-    try {
-      setState(() {
-        _currentPage = (_currentPage + 1) % 7;
-        log.log('Advancing to page $_currentPage', level: LogLevel.debug);
-      });
-      _pageController!.animateToPage(
-        _currentPage,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      ).then((_) {
-        _startSliderTimer();
-      });
-    } catch (e, stackTrace) {
-      log.log('Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
-    }
-  }
-
-  Future<void> _initializeInvoice() async {
-    if (!_invoiceInitialized) {
-      await dbHelper.createInvoiceTable();
-      await dbHelper.clearUnpaidItems();
-      _currentInvoiceCode = await dbHelper.generateInvoiceCode();
-      _invoiceInitialized = true;
-      log.log('Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
-    }
-  }
-
-  Future<void> _cleanupExistingCameraProcesses() async {
-    try {
-      final result = await Process.run('killall', ['libcamera-vid']);
-      if (result.exitCode == 0) {
-        log.log('Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
-        await Future.delayed(const Duration(seconds: 2));
-      } else {
-        log.log('No existing libcamera-vid processes found', level: LogLevel.info);
-      }
-    } catch (e) {
-      log.log('Error when cleaning up existing processes: $e', level: LogLevel.error);
-    }
-  }
-
-  Future<void> _startUdpStream() async {
-    try {
-      _udpSocket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
-      log.log('UDP socket bound to 0.0.0.0:8080', level: LogLevel.info);
-
-      await _startCamera(_currentCameraIndex);
-
-      _udpSocket!.listen((event) {
-        if (event == RawSocketEvent.read) {
-          Datagram? dg = _udpSocket!.receive();
-          if (dg != null) {
-            log.log('Received UDP packet: ${dg.data.length} bytes from camera $_currentCameraIndex', level: LogLevel.debug);
-            List<int> buffer = dg.data;
-            int start = -1;
-            int end = -1;
-            for (int i = 0; i < buffer.length - 1; i++) {
-              if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) start = i;
-              if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
-                end = i + 2;
-                break;
-              }
-            }
-            if (start != -1 && end != -1 && end > start) {
-              final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-              log.log('Detected JPEG frame: ${frame.length} bytes from camera $_currentCameraIndex', level: LogLevel.debug);
-              setState(() {
-                _currentFrame = frame;
-                log.log('Frame set for display: ${frame.length} bytes', level: LogLevel.debug);
-              });
-            } else {
-              log.log('No complete JPEG frame found in buffer (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
-            }
-          } else {
-            log.log('Received null datagram from UDP socket', level: LogLevel.warning);
-          }
-        }
-      });
-
-      _updateSwitchTimer();
-      setState(() => _isStreaming = true);
-    } catch (e) {
-      log.log('UDP streaming error: $e', level: LogLevel.error);
-      setState(() => _isStreaming = false);
-    }
-  }
-
-  Future<void> _startCamera(int cameraIndex) async {
-    try {
-      if (_libcameraProcess != null) {
-        _libcameraProcess!.kill(ProcessSignal.sigkill);
-        log.log('Previous libcamera-vid stopped', level: LogLevel.info);
-        await Future.delayed(const Duration(seconds: 2));
-        _libcameraProcess = null;
-      }
-
-      final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
-      if (psResult.stdout.toString().contains('libcamera-vid')) {
-        log.log('Found lingering libcamera-vid process, killing it', level: LogLevel.info);
-        await Process.run('killall', ['libcamera-vid']);
-        await Future.delayed(const Duration(seconds: 1));
-      }
-
-      _libcameraProcess = await Process.start(
-        'libcamera-vid',
-        [
-          '-t', '0',
-          '--width', '1280',
-          '--height', '720',
-          '--framerate', '15',
-          '--codec', 'mjpeg',
-          '--camera', cameraIndex.toString(),
-          '--nopreview',
-          '-o', 'udp://127.0.0.1:8080',
-        ],
-      );
-
-      _libcameraProcess!.stdout.transform(utf8.decoder).listen((data) {
-        log.log('libcamera-vid output (camera $cameraIndex): $data', level: LogLevel.debug);
-      });
-
-      _libcameraProcess!.stderr.transform(utf8.decoder).listen((data) {
-        log.log('libcamera-vid error (camera $cameraIndex): $data', level: LogLevel.error);
-      });
-
-      log.log('Started libcamera-vid with camera $cameraIndex', level: LogLevel.info);
-    } catch (e) {
-      log.log('Error starting libcamera-vid for camera $cameraIndex: $e', level: LogLevel.error);
-    }
-  }
-
-  void _updateSwitchTimer() {
-    _switchTimer?.cancel();
-    log.log('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds', level: LogLevel.info);
-    _switchTimer = Timer.periodic(Duration(seconds: cameraSwitchTime), (timer) {
-      log.log('Timer triggered: Switching camera', level: LogLevel.debug);
-      _switchCamera();
-    });
-  }
-
-  void _switchCamera() {
-    setState(() {
-      _currentCameraIndex = (_currentCameraIndex == 0) ? 1 : 0;
-      log.log('Switched to camera $_currentCameraIndex', level: LogLevel.info);
-    });
-    _startCamera(_currentCameraIndex);
-  }
-
-  void _getInfoNeeded() async {
-    try {
-      cartSerialNumber = await dbHelper.getRaspberryPiSerial();
-      Map<String, dynamic>? storeDetails =
-          await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber);
-      if (storeDetails != null) {
-        setState(() {
-          storeCode = storeDetails['storeCode'];
-          tax = storeDetails['tax'];
-          weightUnitCode = storeDetails['weightUnitCode'];
-          cameraSwitchTime = storeDetails['cameraSwitchTime'];
-          log.log('Updated cameraSwitchTime from DB: $cameraSwitchTime', level: LogLevel.info);
-          _updateSwitchTimer();
-        });
-      } else {
-        log.log("Store details not found.", level: LogLevel.warning);
-      }
-    } catch (e) {
-      log.log("Error fetching store details: $e", level: LogLevel.error);
-    }
-  }
-
-  void _calculateTotal() {
-    if (_isDisposed || !mounted) return;
-
-    double subtotal = 0;
-    _discountAmount = 0;
-    _taxAmount = 0;
-
-    for (var product in _products) {
-      final price = product['price'] ?? 0.0;
-      final finalPrice = product['finalPrice'];
-      final quantity = product['quantity'] ?? 1;
-      final taxDatabase = product['tax'] ?? 0;
-
-      double productTotal = quantity * finalPrice;
-      subtotal += productTotal;
-
-      _discountAmount += quantity * (price - finalPrice);
-
-      if (taxDatabase == 1) {
-        _taxAmount += productTotal * (tax / 100);
-      }
-    }
-
-    setState(() {
-      _total = subtotal + _taxAmount;
-    });
-  }
-
-  void _showProductInfoPopup(Map<String, dynamic> product) {
-  log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
-  if (_isDisposed || !mounted) return;
-
-  setState(() {
-    _showProductPopup = true;
-    _currentScannedProduct = product;
-  });
-
-  _popupAnimationController.reset();
-  log.log("Starting popup animation with duration: ${_popupAnimationController.duration!.inMilliseconds}ms", level: LogLevel.debug);
-  _popupAnimationController.forward().then((_) {
-    log.log("Popup animation completed", level: LogLevel.debug);
-  });
-
- 
-
-  // Set a timer to hide the popup after 10 seconds
-  _popupTimer?.cancel();
-  _popupTimer = Timer(const Duration(seconds: 10), () {
-    log.log("Timer complete - hiding popup", level: LogLevel.debug);
-    if (mounted && !_isDisposed) {
-      _stopWeightValidation(); // Stop weight polling
-      _hideProductPopup(); // Hide the popup
-    }
-  });
-}
-
-bool _isWeightPollingPaused = false;
-bool _isUnscannedProductDialogShowing = false;
-double _expectedWeight = 0.0;
-
-void _startWeightPolling() {
-  if (_isDisposed || !mounted) return;
-  _weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
-    if (_isDisposed || !mounted) {
-      _stopWeightPolling();
-      return;
-    }
-    try {
-      final response = await http.get(Uri.parse('http://localhost:8001/weight'));
-      print("Response status code: ${response.statusCode}");
-      print("Response body: ${response.body}");
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data.containsKey('weight')) {
-          // Round the weight to two decimal places
-          final measuredWeight = double.parse(data['weight']?.toStringAsFixed(2) ?? '0.0');
-          print("Measured weight: $measuredWeight");
-          // Update the UI with the measured weight
-          setState(() {
-            _currentWeight = measuredWeight;
-          });
-          // Log current and total weights
-          print("_currentWeight: $_currentWeight, _totalWeight: $_totalWeight, _expectedWeight: $_expectedWeight");
-
-          // Check if the unscanned product has been removed
-          if (_isUnscannedProductDialogShowing && (measuredWeight - _expectedWeight).abs() <= 0.05) {
-            // Unscanned product removed, reset state and dismiss dialog
-            setState(() {
-              _isUnscannedProductDialogShowing = false;
-            });
-            Navigator.pop(context); // Dismiss the error dialog
-          }
-          
-          // *** NEW CODE: Detect unscanned products ***
-          // If we're not showing any dialog and the measured weight is significantly greater than the expected weight
-          // (which is the total weight of all scanned products + tolerance)
-          if (!_isUnscannedProductDialogShowing && 
-              !_isIncorrectProductDialogShowing && 
-              !_isProductRemovalDialogShowing && 
-              !_showProductPopup && 
-              measuredWeight > _totalWeight + 0.05) {
-            print("Unscanned product detected: measured weight ($measuredWeight) > total weight ($_totalWeight)");
-            // Record the expected weight (current valid weight)
-            _expectedWeight = _totalWeight;
-            // Show the unscanned product dialog
-            setState(() {
-              _isUnscannedProductDialogShowing = true;
-            });
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (context) => WillPopScope(
-                onWillPop: () async => false, // Prevent back button from closing dialog
-                child: AlertDialog(
-                  title: const Text('Unscanned Product Detected'),
-                  content: const Text(
-                    'You cannot place an item in the basket without scanning it. '
-                    'Please remove all unscanned items.',
-                  ),
-                ),
-              ),
-            );
-          }
-
-          // Check if the incorrect product has been removed
-          if (_isIncorrectProductDialogShowing && (measuredWeight - _previousWeight).abs() <= 0.02) {
-            // Incorrect product removed, reset state
-            setState(() {
-              _isIncorrectProductDialogShowing = false;
-            });
-            Navigator.pop(context); // Dismiss the error dialog
-          }
-          
-          // Check if the total weight has decreased significantly
-          if (!_isProductRemovalDialogShowing && _totalWeight > 0 && measuredWeight < _totalWeight - 0.05) {
-            print("Significant weight decrease detected: $_currentWeight < $_totalWeight");
-            // Product(s) removed from the basket
-            setState(() {
-              _isProductRemovalDialogShowing = true;
-              _isIncorrectProductInBasket = false; // Reset incorrect product state
-            });
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (context) => WillPopScope(
-                onWillPop: () async => false, // Prevent back button from closing dialog
-                child: _buildProductRemovalDialog(),
-              ),
-            );
-          }
-          
-        } else if (data.containsKey('error')) {
-          print("Server error: ${data['error']}");
-        } else {
-          print("Unexpected response format: $data");
-        }
-      } else {
-        print("HTTP error: ${response.statusCode}");
-      }
-    } catch (e) {
-      print("Exception: $e");
-    }
-  });
-}
-
-Widget _buildProductRemovalDialog() {
-  return AlertDialog(
-    title: const Text('Product Removed'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'One or more products have been removed from the basket. '
-          'Please scan the barcode of each removed product to confirm its removal.',
-        ),
-        const SizedBox(height: 16),
-        if (_productsPendingRemoval.isEmpty)
-          const Text('No products scanned yet.')
-        else
-          Expanded(
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: _productsPendingRemoval.length,
-              itemBuilder: (context, index) {
-                final product = _productsPendingRemoval[index];
-                return ListTile(
-                  leading: product['image'] != null && product['image'].isNotEmpty
-                      ? Image.file(File(product['image']))
-                      : const Icon(Icons.image, size: 40),
-                  title: Text(product['name']),
-                  subtitle: Text('\$${product['finalPrice'].toStringAsFixed(2)}'),
-                );
-              },
-            ),
-          ),
-      ],
-    ),
-    actions: [
-      ElevatedButton(
-        onPressed: () {
-          Navigator.pop(context);
-          setState(() {
-            _isProductRemovalDialogShowing = false;
-            _productsPendingRemoval.clear();
-          });
-        },
-        child: const Text('Cancel'),
-      ),
-      ElevatedButton(
-        onPressed: _productsPendingRemoval.isNotEmpty
-            ? () {
-                setState(() {
-                  for (final product in _productsPendingRemoval) {
-                    _totalWeight -= product['weight'];
-                    _products.removeWhere((p) => p['barcode'] == product['barcode']);
-                  }
-                  _isProductRemovalDialogShowing = false;
-                  _productsPendingRemoval.clear();
-                });
-                Navigator.pop(context);
-              }
-            : null,
-        child: const Text('Remove'),
-      ),
-      ElevatedButton(
-        onPressed: () {
-          _focusBarcodeField();
-        },
-        child: const Text('Scan Barcode'),
-      ),
-    ],
-  );
-}
-// Handle barcode submission for product removal
-void _onBarcodeSubmittedForRemoval(String barcode) async {
-  if (_isDisposed || !mounted || barcode.isEmpty) return;
-
-  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
-  if (cleanedBarcode.isEmpty) {
-    setState(() => _isScanning = false);
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Invalid Barcode'),
-        content: const Text('The scanned barcode contains no valid numeric data.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _focusBarcodeField();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-    return;
-  }
-
-  _barcodeController.clear();
-
-  try {
-    setState(() => _isScanning = true);
-    final product = await dbHelper.getProductByBarcode(cleanedBarcode);
-
-    if (_isDisposed || !mounted) return;
-
-    if (product != null) {
-      final index = _products.indexWhere((p) => p['barcode'] == cleanedBarcode);
-      if (index != -1) {
-        // Remove the product from the cart
-        setState(() {
-          _totalWeight -= _products[index]['weight'];
-          _products.removeAt(index);
-        });
-
-        // Check if all removed products have been accounted for
-        if ((_currentWeight ?? 0.00) >= _totalWeight - 0.01) {
-          setState(() {
-            _isProductRemovalDialogShowing = false;
-          });
-          Navigator.of(context).pop(); // Dismiss the dialog
-        }
-      } else {
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => AlertDialog(
-            title: const Text('Product Not Found'),
-            content: Text('Barcode "$cleanedBarcode" not found in the cart.'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _focusBarcodeField();
-                },
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-        );
-      }
-    } else {
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Product Not Found'),
-          content: Text('Barcode "$cleanedBarcode" not in database'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _focusBarcodeField();
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
-  } catch (e) {
-    if (!mounted || _isDisposed) return;
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Error'),
-        content: Text('Failed to check barcode: ${e.toString()}'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _focusBarcodeField();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  } finally {
-    if (mounted && !_isDisposed) {
-      setState(() => _isScanning = false);
-      _focusBarcodeField();
-    }
-  }
-}
-
-double _previousWeight = 0.0;
-bool _isIncorrectProductInBasket = false;
-void _startWeightValidation(Map<String, dynamic> product) {
-  // Record the initial weight before placing the new product on the scale
-  double initialWeight = _currentWeight ?? 0.0;
-  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
-    if (_isDisposed || !mounted) {
-      _stopWeightValidation();
-      return;
-    }
-    try {
-      final response = await http.get(Uri.parse('http://localhost:8001/weight'));
-      print("Response status code: ${response.statusCode}");
-      print("Response body: ${response.body}");
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data.containsKey('weight')) {
-          // Round the weight to two decimal places
-          final measuredWeight = double.parse(data['weight']?.toStringAsFixed(2) ?? '0.0');
-          print("Measured weight: $measuredWeight");
-          // Update the UI with the measured weight
-          setState(() {
-            _currentWeight = measuredWeight;
-          });
-
-          // Define a tolerance threshold for weight validation
-          const double tolerance = 0.01;
-
-          // Calculate the expected weight increase
-          final expectedWeightIncrease = product['weight'];
-          final actualWeightIncrease = measuredWeight - initialWeight;
-
-          // Compare the actual weight increase with the expected weight increase
-          if ((actualWeightIncrease - expectedWeightIncrease).abs() <= tolerance) {
-            // Weights match, dismiss the popup and add the product
-            _popupAnimationController.reverse().then((_) {
-              if (mounted && !_isDisposed) {
-                setState(() {
-                  _showProductPopup = false;
-                  _currentScannedProduct = null;
-                });
-              }
-            });
-            _addProduct(product);
-            _stopWeightValidation(); // Stop polling
-            // Restart weight polling after adding the product
-            _startWeightPolling();
-          } else if ((actualWeightIncrease > expectedWeightIncrease + tolerance || actualWeightIncrease < expectedWeightIncrease - tolerance)&& actualWeightIncrease>0.0) {
-            // Incorrect product detected
-            if (!_isIncorrectProductDialogShowing) {
-              setState(() {
-                _isIncorrectProductDialogShowing = true;
-              });
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (context) => WillPopScope(
-                  onWillPop: () async => false, // Prevent back button from closing dialog
-                  child: AlertDialog(
-                    title: const Text('Incorrect Product'),
-                    content: const Text(
-                      'The product on the scale does not match the scanned product. '
-                      'Please remove it from the basket.',
-                    ),
-                  ),
-                ),
-              );
-            }
-          }
-
-          // Check if the incorrect product has been removed
-          if (_isIncorrectProductDialogShowing && (measuredWeight - initialWeight).abs() <= tolerance) {
-            // Incorrect product removed, reset state
-            setState(() {
-              _isIncorrectProductDialogShowing = false;
-            });
-            Navigator.pop(context); // Dismiss the error dialog
-          }
-        } else if (data.containsKey('error')) {
-          print("Server error: ${data['error']}");
-        } else {
-          print("Unexpected response format: $data");
-        }
-      } else {
-        print("HTTP error: ${response.statusCode}");
-      }
-    } catch (e) {
-      print("Exception: $e");
-    }
-  });
-}
-
-void _stopWeightValidation() {
-  _weightValidationTimer?.cancel();
-  _weightValidationTimer = null;
-}
-void _stopWeightPolling() {
-  _weightPollingTimer?.cancel();
-  _weightPollingTimer = null;
-  _startWeightPolling();
-}
-
-void _hideProductPopup() {
-  if (_isDisposed || !mounted) return;
-
-  _popupAnimationController.reverse().then((_) {
-    if (mounted && !_isDisposed) {
-      setState(() {
-        _showProductPopup = false;
-        _currentScannedProduct = null;
-      });
-      log.log("Popup hidden", level: LogLevel.info);
-    }
-  });
-}
-void _removeProduct(int productId) {
-  if (_isDisposed || !mounted) return;
-
-  // Pause weight polling during removal
-  setState(() => _isWeightPollingPaused = true);
-
-  try {
-    setState(() {
-      _products.removeWhere((p) => p['id'] == productId);
-      final removedProduct = _products.firstWhere((p) => p['id'] == productId);
-      _totalWeight -= removedProduct['weight'];
-      _calculateTotal();
-    });
-
-    // Perform any additional removal logic here
-  } finally {
-    // Resume weight polling after removing the product
-    setState(() => _isWeightPollingPaused = false);
-  }
-}
-  
+  } 
 void _showMapPopupDialog(Map<String, dynamic> product) {
     log.log("Showing map popup for product: ${product['name']}", level: LogLevel.info);
 
@@ -1791,549 +5095,6 @@ bool _isValidCell(int x, int y, int rows, int cols) {
   return x >= 0 && x < cols && y >= 0 && y < rows;
 }
 
-void _addProduct(Map<String, dynamic> product) async {
-  if (_isDisposed || !mounted) return;
-
-  // Pause weight polling during validation
-  setState(() => _isWeightPollingPaused = true);
-
-  try {
-    await _initializeInvoice();
-
-    final id = product['id'];
-    final isProductUnpaid = await dbHelper.isProductInUnpaidInvoice(id);
-
-    if (isProductUnpaid) {
-      await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
-      log.log('Removed existing unpaid entry for product $id', level: LogLevel.info);
-    }
-
-    final price = product['price'] ?? 0.0;
-    final finalPrice = product['finalPrice'] ?? price;
-    final tax = product['tax'] ?? 0;
-
-    setState(() {
-      bool found = false;
-      for (var i = 0; i < _products.length; i++) {
-        if (_products[i]['id'] == id) {
-          _products[i]['quantity'] += 1;
-          _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
-          found = true;
-          break;
-        }
-      }
-
-      if (!found) {
-        _products.add({
-          'id': id,
-          'name': product['name'],
-          'price': price,
-          'finalPrice': finalPrice,
-          'tax': tax,
-          'quantity': 1,
-          'total': finalPrice,
-          'weight': product['weight'],
-          'image': product['image'] ?? 'assets/default_product.png',
-          'description': product['description'] ?? '',
-        });
-      }
-
-      _calculateTotalWeight();
-      _expectedWeight = _totalWeight; // Update expected weight when adding products
-      _calculateTotal();
-    });
-
-    try {
-      await dbHelper.addToInvoice(_currentInvoiceCode, id);
-      log.log('Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
-    } catch (e) {
-      log.log('Error adding to invoice: $e', level: LogLevel.error);
-    }
-  } finally {
-    // Resume weight polling after adding the product
-    setState(() => _isWeightPollingPaused = false);
-  }
-}
-
-  void _handleCheckout() async {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Checkout'),
-          content: Text('Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(context);
-                try {
-                  await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
-                  log.log('Invoice $_currentInvoiceCode marked as paid', level: LogLevel.info);
-
-                  _invoiceInitialized = false;
-                  _currentInvoiceCode = '';
-                  setState(() {
-                    _products.clear();
-                    _total = 0.0;
-                  });
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Checkout completed successfully'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Error during checkout: $e'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                }
-              },
-              child: const Text('Confirm'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _updateQuantity(int productId, int quantity) {
-    if (_isDisposed || !mounted) return;
-    if (quantity <= 0) {
-      _removeProduct(productId);
-      return;
-    }
-    setState(() {
-      for (var i = 0; i < _products.length; i++) {
-        if (_products[i]['id'] == productId) {
-          _products[i]['quantity'] = quantity;
-          _products[i]['total'] = quantity * (_products[i]['finalPrice'] ?? 0.0);
-          break;
-        }
-      }
-      _calculateTotal();
-    });
-  }
-  void _showInvalidBarcodeDialog() {
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      title: const Text('Invalid Barcode'),
-      content: const Text('The scanned barcode contains no valid numeric data.'),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Navigator.pop(context);
-            _focusBarcodeField();
-          },
-          child: const Text('OK'),
-        ),
-      ],
-    ),
-  );
-}
-  void _onBarcodeSubmitted(String barcode) async {
-  if (_isDisposed || !mounted || barcode.isEmpty) return;
-
-  // Clean the barcode by removing all non-numeric characters
-  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
-
-  // If the cleaned barcode is empty, show an error and return
-  if (cleanedBarcode.isEmpty) {
-    setState(() => _isScanning = false);
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Invalid Barcode'),
-        content: const Text('The scanned barcode contains no valid numeric data.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _focusBarcodeField();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-    return;
-  }
-
-  _barcodeController.clear();
-
-  try {
-    setState(() => _isScanning = true);
-    final product = await dbHelper.getProductByBarcode(cleanedBarcode);
-
-    if (_isDisposed || !mounted) return;
-
-    if (product != null) {
-      // Pause weight polling during validation
-      setState(() => _isWeightPollingPaused = true);
-      
-      _showProductInfoPopup(product);
-      _startWeightValidation(product); // Show the product popup
-    } else {
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Product Not Found'),
-          content: Text('Barcode "$cleanedBarcode" not in database'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _focusBarcodeField();
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
-  } catch (e) {
-    if (!mounted || _isDisposed) return;
-
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Error'),
-        content: Text('Failed to check barcode: ${e.toString()}'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _focusBarcodeField();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  } finally {
-    if (mounted && !_isDisposed) {
-      setState(() => _isScanning = false);
-      _focusBarcodeField();
-    }
-  }
-}
-  void _showProductNotFoundDialog(String barcode) {
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      title: const Text('Product Not Found'),
-      content: Text('Barcode "$barcode" not in database'),
-      actions: [
-        TextButton(
-          onPressed: () {
-            Navigator.pop(context);
-            _focusBarcodeField();
-          },
-          child: const Text('OK'),
-        ),
-      ],
-    ),
-  );
-}
-
-  void _showInvalidProductDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Invalid Product'),
-        content: const Text('The product in the cart does not match the scanned item. Please remove it.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _focusBarcodeField() {
-    if (_isDisposed || !mounted) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDisposed || !mounted) return;
-      try {
-        if (!_barcodeFocusNode.hasFocus) {
-          FocusScope.of(context).requestFocus(_barcodeFocusNode);
-        }
-      } catch (e) {
-        log.log('Error focusing barcode field: $e', level: LogLevel.error);
-      }
-    });
-  }
-
-  Widget _buildBarcodeField() {
-    return SizedBox(
-      width: 0,
-      height: 0,
-      child: TextField(
-        controller: _barcodeController,
-        focusNode: _barcodeFocusNode,
-        autofocus: true,
-        keyboardType: TextInputType.text,
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-        ),
-        style: const TextStyle(fontSize: 1, color: Colors.transparent),
-        showCursor: false,
-        onSubmitted: _onBarcodeSubmitted,
-      ),
-    );
-  }
-
-  Widget _buildProductInfoPopup() {
-    final product = _currentScannedProduct!;
-    final image = product['image'];
-
-    log.log("Building product popup widget with animation value: ${_popupAnimationController.value}", level: LogLevel.debug);
-
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      child: Stack(
-        children: [
-          GestureDetector(
-            onTap: () {
-              _popupAnimationController.reverse().then((_) {
-                if (mounted) {
-                  setState(() {
-                    _showProductPopup = false;
-                    _currentScannedProduct = null;
-                  });
-                  log.log("Product popup dismissed", level: LogLevel.info);
-                }
-              });
-            },
-            child: Container(color: Colors.black.withOpacity(0.6)),
-          ),
-          Center(
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: FadeTransition(
-                  opacity: _opacityAnimation,
-                  child: Material(
-                    elevation: 8,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      width: 500,
-                      constraints: BoxConstraints(
-                        maxHeight: MediaQuery.of(context).size.height * 0.9,
-                      ),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.7),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  product['name'] ?? 'Product Details',
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              height: 200,
-                              width: 200,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                                border: Border.all(color: Colors.grey.shade200, width: 2),
-                                image: image != null && image.isNotEmpty
-                                    ? DecorationImage(
-                                        image: FileImage(File(image)),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
-                              ),
-                              child: image == null || image.isEmpty
-                                  ? const Icon(Icons.image, size: 50, color: Colors.grey)
-                                  : null,
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (product['price'] != product['finalPrice'])
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.shade50,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Text(
-                                      '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        decoration: TextDecoration.lineThrough,
-                                        color: Colors.red.shade700,
-                                      ),
-                                    ),
-                                  ),
-                                if (product['price'] != product['finalPrice']) const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.shade50,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Text(
-                                    '\$${(product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green.shade700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade50,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                product['description']?.isNotEmpty == true
-                                    ? product['description']
-                                    : 'No description available',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.grey.shade700,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.grey.shade200),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.08),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue.withOpacity(0.7),
-                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        'Nutrition Information',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  _buildNutritionRowImproved(
-                                    'Calories',
-                                    product['calories']?.toString() ?? 'N/A',
-                                    Icons.local_fire_department,
-                                    Colors.orange,
-                                  ),
-                                  _buildNutritionRowImproved(
-                                    'Protein',
-                                    product['protein']?.toString() ?? 'N/A',
-                                    Icons.fitness_center,
-                                    Colors.blue,
-                                  ),
-                                  _buildNutritionRowImproved(
-                                    'Carbohydrates',
-                                    product['carbohydrates']?.toString() ?? 'N/A',
-                                    Icons.bakery_dining,
-                                    Colors.amber,
-                                  ),
-                                  _buildNutritionRowImproved(
-                                    'Sugar',
-                                    product['sugar']?.toString() ?? 'N/A',
-                                    Icons.cake,
-                                    Colors.red,
-                                  ),
-                                  _buildNutritionRowImproved(
-                                    'Fat',
-                                    product['fat']?.toString() ?? 'N/A',
-                                    Icons.opacity,
-                                    Colors.purple,
-                                    isLast: true,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildMapPopup() {
   final product = _currentMapProduct!;
@@ -3025,8 +5786,8 @@ Widget _buildLegendItem(Color color, String label) {
 
   Widget _buildSpecialOffersSlider() {
     return Container(
-      width: 350,
-      height: 200,
+      width: 400,
+      height: 220,
       margin: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.8),
@@ -3099,20 +5860,32 @@ Widget _buildLegendItem(Color color, String label) {
 
   void _handlePointerEvent(PointerEvent event) {
     if (_isDisposed || !mounted) return;
-    widget.resetInactivityTimer?.call();
+   
     _focusBarcodeField();
   }
 
   @override
   void dispose() {
+  _searchController.removeListener(_onSearchChanged);
+  _searchController.dispose();
+  _weightPollingTimer?.cancel();
+  //_unscannedDialogDebounce?.cancel();
+ // _weightStabilizationTimer?.cancel();
+  _stopWeightPolling();
+  _weightValidationTimer?.cancel();
+  _popupTimer?.cancel();
+  _popupAnimationController.dispose();
+  _barcodeController.dispose();
+  _barcodeFocusNode.dispose();
+  _dialogBarcodeFocusNode?.dispose();
+  _isDisposed = true;
     _proximityCheckTimer?.cancel();
     _positionUpdateTimer?.cancel();
     _positionSubscription?.cancel();
     widget.bluetoothService.stopCartTracking();
-    _popupAnimationController.dispose();
-    _popupTimer?.cancel();
     _sliderTimer?.cancel();
     _pageController?.dispose();
+    _dialogDebounceTimer?.cancel();
 
     for (var player in _videoPlayers) {
       try {
@@ -3125,13 +5898,15 @@ Widget _buildLegendItem(Color color, String label) {
     _videoControllers.clear();
 
     _isDisposed = true;
-    _barcodeFocusNode.dispose();
-    _barcodeController.dispose();
+   
 
     if (_libcameraProcess != null) {
       _libcameraProcess!.kill(ProcessSignal.sigkill);
       _libcameraProcess = null;
     }
+     // Clean up camera processes
+    _libcameraProcess1?.kill(ProcessSignal.sigkill);
+    _libcameraProcess2?.kill(ProcessSignal.sigkill);
 
     try {
       Process.runSync('killall', ['libcamera-vid']);
@@ -3139,369 +5914,1511 @@ Widget _buildLegendItem(Color color, String label) {
       log.log('Error during killall: $e', level: LogLevel.error);
     }
 
+    // Close sockets
     _udpSocket?.close();
+    _udpSocket1?.close();
+    _udpSocket2?.close();
     _switchTimer?.cancel();
     _timer?.cancel();
     super.dispose();
   }
+//////////////////////////////////////////task bar //////////////////////////////////////
+Timer? _debounce;
+void _onSearchChanged() async {
+  if (_isDisposed || !mounted) return;
+  final query = _searchController.text.trim().toLowerCase();
+  if (query.isEmpty) {
+    setState(() {
+      _searchResults = [];
+    });
+    return;
+  }
 
-  @override
-Widget build(BuildContext context) {
-  return LayoutBuilder(
-    builder: (context, constraints) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_isDisposed && mounted) {
-          setState(() => _isLayoutComplete = true);
-        }
+  try {
+    final allProducts = await dbHelper.getAllProducts();
+    final filtered = allProducts.where((product) {
+      final name = product['name']?.toString().toLowerCase() ?? '';
+      final barcode = product['barcode']?.toString().toLowerCase() ?? '';
+      return name.startsWith(query) || barcode.startsWith(query) ; // Changed from contains to startsWith
+    }).toList();
+
+    if (mounted) {
+      setState(() {
+        _searchResults = filtered;
       });
-      return Listener(
-        onPointerDown: _isLayoutComplete ? _handlePointerEvent : null,
-        onPointerMove: _isLayoutComplete ? _handlePointerEvent : null,
-        child: Scaffold(
-          key: _scaffoldKey,
-          body: Stack(
-            children: [
-              Container(
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage('images/SplashBackground.png'),
-                    fit: BoxFit.cover,
-                  ),
+    }
+  } catch (e) {
+    log.log('Error searching products: $e', level: LogLevel.error);
+  }
+}
+
+void _showSearchDialog() {
+  if (_isSearchDialogOpen) return;
+  setState(() {
+    _isSearchDialogOpen = true;
+    _showKeyboard = true; // Set keyboard to show initially
+    _searchController.clear();
+    _searchResults = [];
+  });
+
+  final focusNode = FocusNode();
+
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) {
+      // Existing keyboard logic remains unchanged
+      if (_showKeyboard) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _showKeyboard) {
+            showModalBottomSheet(
+              context: context,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              isScrollControlled: true,
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.9,
+                minWidth: MediaQuery.of(context).size.width * 0.9,
+              ),
+              builder: (context) => Container(
+                padding: const EdgeInsets.all(16),
+                child: CustomKeyboard(
+                  controller: _searchController,
+                  onDone: () {
+                    Navigator.pop(context); // Close bottom sheet
+                    _showKeyboard = false; // Update flag directly
+                    focusNode.requestFocus();
+                  },
+                  locale: Localizations.localeOf(context),
                 ),
-                child: Row(
+              ),
+            ).whenComplete(() {
+              if (mounted) {
+                _showKeyboard = false;
+                focusNode.requestFocus();
+              }
+            });
+          }
+        });
+      }
+
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
+          void textChangeListener() {
+            try {
+              log.log('Text changed: "${_searchController.text}"', level: LogLevel.debug);
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 300), () {
+                _onSearchChanged();
+                setDialogState(() {});
+              });
+            } catch (e, stackTrace) {
+              log.log('Error in textChangeListener: $e\n$stackTrace', level: LogLevel.error);
+            }
+          }
+
+          _searchController.removeListener(textChangeListener);
+          _searchController.addListener(textChangeListener);
+
+          return WillPopScope(
+            onWillPop: () async => false,
+            child: AlertDialog(
+              contentPadding: const EdgeInsets.all(16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              content: SizedBox(
+                width: MediaQuery.of(context).size.width * 0.9,
+                height: MediaQuery.of(context).size.height * 0.8,
+                child: Column(
                   children: [
-                    SizedBox(
-                      width: 350,
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 350,
-                            height: 200,
-                            margin: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.7),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.5),
-                                  blurRadius: 10,
-                                  offset: const Offset(4, 4),
-                                ),
-                              ],
-                            ),
-                            child: _currentFrame != null
-                                ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(12.0),
-                                    child: Image.memory(
-                                      _currentFrame!,
-                                      gaplessPlayback: true,
-                                      width: 350,
-                                      height: 200,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  )
-                                : _isStreaming
-                                    ? const Center(child: CircularProgressIndicator())
-                                    : const Center(
-                                        child: Text(
-                                          'No stream available',
-                                          style: TextStyle(color: Colors.white),
-                                        ),
-                                      ),
-                          ),
-                          _buildSpecialOffersSlider(),
-                          Expanded(
-                            child: Container(
-                              margin: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.8),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.5),
-                                    blurRadius: 10,
-                                    offset: const Offset(4, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue.withOpacity(0.7),
-                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                    ),
-                                    child: const Center(
-                                      child: Text(
-                                        'Daily Offers',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: _offerProducts.isEmpty
-                                        ? const Center(child: Text('No offers available'))
-                                        : ListView.builder(
-                                            itemCount: _offerProducts.length,
-                                            itemBuilder: (context, index) {
-                                              final product = _offerProducts[index];
-                                              final image = product['image'];
-                                              return Card(
-                                                margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-                                                elevation: 2,
-                                                child: ListTile(
-                                                  leading: image != null && image.isNotEmpty
-                                                      ? Container(
-                                                          width: 50,
-                                                          height: 50,
-                                                          decoration: BoxDecoration(
-                                                            borderRadius: BorderRadius.circular(8),
-                                                            image: DecorationImage(
-                                                              image: FileImage(File(image)),
-                                                              fit: BoxFit.cover,
-                                                            ),
-                                                          ),
-                                                        )
-                                                      : Container(
-                                                          width: 50,
-                                                          height: 50,
-                                                          decoration: BoxDecoration(
-                                                            color: Colors.grey.shade200,
-                                                            borderRadius: BorderRadius.circular(8),
-                                                          ),
-                                                          child: Center(
-                                                            child: Text(
-                                                              product['name']?.substring(0, 1) ?? '?',
-                                                              style: const TextStyle(fontSize: 24),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                  title: Text(product['name'] ?? 'Unnamed Product'),
-                                                  subtitle: Text(
-                                                    '\$${product['finalPrice']?.toStringAsFixed(2) ?? '0.00'}',
-                                                  ),
-                                                  trailing: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      IconButton(
-                                                        icon: const Icon(Icons.map_rounded),
-                                                        onPressed: () => _showMapPopupDialog(product),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                    TextField(
+                      controller: _searchController,
+                      focusNode: focusNode,
+                      decoration: InputDecoration(
+                        labelText: 'Search Products',
+                        border: const OutlineInputBorder(),
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                        prefixIcon: const Icon(Icons.search),
                       ),
-                    ),
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.8),
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.5),
-                              blurRadius: 10,
-                              offset: const Offset(4, 4),
+                      onTap: () {
+                        if (!_showKeyboard) {
+                          setDialogState(() {
+                            _showKeyboard = true;
+                          });
+                          showModalBottomSheet(
+                            context: context,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
                             ),
-                          ],
-                        ),
-                        child: Column(
-                          children: [
-                            // Shopping Cart Header with Total Weight
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.7),
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                              ),
-                              child: Row(
-                                children: [
-                                  // Total Weight Display
-                                  Row(
-                                    children: [
-                                      const Text(
-                                        "Total Weight:",
-                                        style: TextStyle(fontSize: 14, color: Colors.white),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        "${_totalWeight.toStringAsFixed(2)} kg",
-                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      if (_totalWeight >= 40.00)
-                                        const Icon(Icons.warning, color: Colors.red, size: 20), // Warning icon for weight limit
-                                    ],
-                                  ),
-                                  const Spacer(), // Pushes the "Shopping Cart" text to the right
-                                  // Shopping Cart Title
-                                  const Expanded(
-                                    child: Text(
-                                      'Shopping Cart',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  // Total Price Display
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      'Total: \$${_total.toStringAsFixed(2)}',
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.blue,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            isScrollControlled: true,
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.of(context).size.width * 0.9,
+                              minWidth: MediaQuery.of(context).size.width * 0.9,
                             ),
-                            // Shopping Cart List
-                            Expanded(
-                              child: _products.isEmpty
-                                  ? const Center(
-                                      child: Text(
-                                        'Your cart is empty',
-                                        style: TextStyle(fontSize: 18),
-                                      ),
-                                    )
-                                  : ListView.builder(
-                                      itemCount: _products.length,
-                                      itemBuilder: (context, index) {
-                                        final product = _products[index];
-                                        final price = product['price'] ?? 0.0;
-                                        final finalPrice = product['finalPrice'] ?? price;
-                                        final tax = product['tax'] ?? 0;
-                                        final image = product['image'];
-                                        return Card(
-                                          margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-                                          elevation: 2,
-                                          child: ListTile(
-                                            leading: image != null && image.isNotEmpty
-                                                ? Container(
-                                                    width: 50,
-                                                    height: 50,
-                                                    decoration: BoxDecoration(
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      image: DecorationImage(
-                                                        image: FileImage(File(image)),
-                                                        fit: BoxFit.cover,
-                                                      ),
-                                                    ),
-                                                  )
-                                                : Container(
-                                                    width: 50,
-                                                    height: 50,
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.grey.shade200,
-                                                      borderRadius: BorderRadius.circular(8),
-                                                    ),
-                                                    child: Center(
-                                                      child: Text(
-                                                        product['name']?.substring(0, 1) ?? '?',
-                                                        style: const TextStyle(fontSize: 24),
-                                                      ),
-                                                    ),
-                                                  ),
-                                            title: Text(product['name']),
-                                            subtitle: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  '\$${price.toStringAsFixed(2)}',
-                                                  style: const TextStyle(
-                                                    decoration: TextDecoration.lineThrough,
-                                                    color: Colors.red,
-                                                  ),
-                                                ),
-                                                Row(
-                                                  children: [
-                                                    Text('\$${finalPrice.toStringAsFixed(2)}'),
-                                                    if (tax == 1)
-                                                      const Padding(
-                                                        padding: EdgeInsets.only(left: 4.0),
-                                                        child: Text('(A)', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                            trailing: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  '${product['quantity']}',
-                                                  style: const TextStyle(fontSize: 16),
-                                                ),
-                                                const SizedBox(width: 10),
-                                                Text(
-                                                  '\$${(product['quantity'] * finalPrice).toStringAsFixed(2)}',
-                                                  style: const TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                            ),
-                            // Checkout Button
-                            Container(
-                              width: double.infinity,
+                            builder: (context) => Container(
                               padding: const EdgeInsets.all(16),
-                              child: ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _totalWeight >= 40.0 ? Colors.red : Colors.blue,
-                                  padding: const EdgeInsets.symmetric(vertical: 15),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                onPressed: _totalWeight >= 40.0 ? null : _handleCheckout,
-                                child: const Text(
-                                  'Checkout',
-                                  style: TextStyle(fontSize: 18, color: Colors.white),
-                                ),
+                              child: CustomKeyboard(
+                                controller: _searchController,
+                                onDone: () {
+                                  Navigator.pop(context);
+                                  setDialogState(() {
+                                    _showKeyboard = false;
+                                  });
+                                  focusNode.requestFocus();
+                                },
+                                locale: Localizations.localeOf(context),
                               ),
                             ),
-                          ],
-                        ),
+                          ).whenComplete(() {
+                            setDialogState(() {
+                              _showKeyboard = false;
+                            });
+                            focusNode.requestFocus();
+                          });
+                        }
+                      },
+                      onChanged: (value) {
+                        try {
+                          log.log('TextField onChanged: "$value"', level: LogLevel.debug);
+                          _searchController.text = value;
+                          _searchController.selection = TextSelection.fromPosition(
+                            TextPosition(offset: value.length),
+                          );
+                        } catch (e, stackTrace) {
+                          log.log('Error in onChanged: $e\n$stackTrace', level: LogLevel.error);
+                        }
+                      },
+                      onSubmitted: (value) {
+                        focusNode.requestFocus();
+
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          log.log('Product list tapped', level: LogLevel.debug);
+                          focusNode.requestFocus();
+                        },
+                        child: _searchResults.isEmpty
+                            ? const Center(child: Text('No products found', style: TextStyle(fontSize: 16)))
+                            : GridView.builder(
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: _calculateCrossAxisCount(context),
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: 0.77, // Adjusted for more content
+                                ),
+                                itemCount: _searchResults.length,
+                                itemBuilder: (context, index) {
+                                  try {
+                                    final product = _searchResults[index];
+                                    
+                                    return GestureDetector(
+                                      onTap: () {
+                                        log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
+                                        if (product['plu'] == 1) {
+                                         
+                                          
+                                          _showPluProductPopup(context, product);
+                                        } else {
+                                         
+                                           
+                                          _showNonPluProductInfoPopup(context, product);
+                                        }
+                                      },
+                                      child: Card(
+                                        elevation: 4,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8.0),
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            crossAxisAlignment: CrossAxisAlignment.center,
+                                            children: [
+                                              // Product Image
+                                              _buildProductImage(product['barcode'], product['image']),
+                                              const SizedBox(height: 8),
+                                              // Product Name
+                                             Text(
+                                                  (product['name'] ?? 'Unnamed').length > 20 
+                                                    ? '${(product['name'] ?? 'Unnamed').substring(0, 20)}...' 
+                                                    : (product['name'] ?? 'Unnamed'),
+                                                  style: const TextStyle(
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                  textAlign: TextAlign.center,
+                                                  maxLines: 2,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              const SizedBox(height: 4),
+                                               Row(
+                                                crossAxisAlignment: CrossAxisAlignment.center,
+                                                children: [
+                                                
+                                              // Price
+                                              Text(
+                                                'Price: \$${product['price']?.toStringAsFixed(2) ?? 'N/A'}',
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  decoration: TextDecoration.lineThrough,
+                                                  color: Colors.red,
+                                                ),
+                                              ),
+                                              
+                                              const SizedBox(width: 15),                                              // Final Price
+                                              Text(
+                                                _getPriceText(product),
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  color: product['final_price'] != null &&
+                                                          product['final_price'] < product['price']
+                                                      ? Colors.green
+                                                      : Colors.black87,
+                                                  ),
+                                                
+                                                 ),
+                                                ]
+                                               ),
+                                              const SizedBox(height: 4),
+                                              Row(
+                                                crossAxisAlignment: CrossAxisAlignment.center,
+                                                children: [
+                                                
+                                                // Aisle and Shelve
+                                                Text(
+                                                  'Aisle: ${product['aisle'] ?? ''}',
+                                                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                                                ),
+                                                const SizedBox(width: 15),
+                                                Text(
+                                                  'Shelf: ${product['shelve'] ?? ''}',
+                                                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                                                ),
+                                                const SizedBox(width: 15),
+                                                Text(
+                                                  product['plu'] == 1
+                                                    ? 'Plu No: ${product['barcode'].substring(0, 4) ?? ''}' 
+                                                    : '',
+                                                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                                                ),
+                                        
+                                              ]
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  } catch (e, stackTrace) {
+                                    log.log('Error building GridView item: $e\n$stackTrace', level: LogLevel.error);
+                                    return const SizedBox.shrink();
+                                  }
+                                },
+                              ),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (_isLayoutComplete) _buildBarcodeField(),
-              if (_showProductPopup && _currentScannedProduct != null) _buildProductInfoPopup(),
-              if (_showMapPopup && _currentMapProduct != null) _buildMapPopup(),
-              if (_showOfferPopup && _currentOfferProduct != null) _buildAdvertisementPopup(),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    setState(() {
+                      _isSearchDialogOpen = false;
+                      _showKeyboard = false;
+                    });
+                  },
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  ).whenComplete(() {
+    _debounce?.cancel();
+    _searchController.removeListener(() {});
+    _searchController.clear();
+    focusNode.dispose();
+    _barcodeFocusNode.requestFocus();
+   
+    //_stopWeightValidation();
+    //_startWeightPolling();
+    if (mounted) {
+      setState(() {
+        _isSearchDialogOpen = false;
+        _showKeyboard = false;
+      });
+    }
+  });
+
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) {
+      focusNode.requestFocus();
+    }
+  });
+}
+
+String _getPriceText(Map<String, dynamic> product) {
+  double finalPrice = (product['price'] ?? 0.0).toDouble();
+  if(globals.customerInfo==null){
+    finalPrice = product['price']-product['discountPrice'];
+  }else{
+    finalPrice = product['price']-(product['discountPrice']+product['couponPrice']+product['loyaltyPrice']);
+  }
+  if (product['plu']==1 && product['perEachPLU']==1){
+    return "Price: \$${finalPrice.toStringAsFixed(2)+ ' each' ?? 'N/A'}";
+  }else if(product['plu']==1 && product['perEachPLU']==0 ){
+    String unit = mainglobals.weightUnitCode == 2 ? ' per lbs' : ' per kg';
+    return 'Price: \$${finalPrice.toStringAsFixed(2)+ unit ?? 'N/A'}';
+  }else if(product['plu']==0 && product['perEachPLU']==0 ){
+    return 'Price: \$${finalPrice.toStringAsFixed(2) ?? 'N/A'}';
+  }else{
+    return '';
+  }
+}
+
+Widget _buildProductImage(String? barcode, String? productName) {
+  if (barcode == null || barcode.isEmpty) {
+    return _buildPlaceholderImage(productName);
+  }
+  final appDir = Directory.current.path;
+  final imagePath = "$appDir/drovver/images/products/$barcode.png"; // Use absolute path
+  final file = File(imagePath);
+
+  // Check if file exists
+  if (file.existsSync()) {
+    return Image.file(
+      file,
+      width: 200, // Reduced size for better grid fit
+      height: 200,
+      fit: BoxFit.contain, // Use contain to avoid stretching
+      errorBuilder: (context, error, stackTrace) {
+        log.log('Failed to load image at $imagePath: $error', level: LogLevel.error);
+        return _buildPlaceholderImage(productName);
+      },
+    );
+  } else {
+    log.log('Image file not found at $imagePath', level: LogLevel.warning);
+    return _buildPlaceholderImage(productName);
+  }
+}
+Widget _buildPlaceholderImage(String? productName) {
+  return Container(
+    width: 200,
+    height: 200,
+    color: Colors.white,
+    child: Center(
+      child: Text(
+        productName?.substring(0, 1).toUpperCase() ?? '?',
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      ),
+    ),
+  );
+}
+// Helper method to calculate responsive crossAxisCount
+int _calculateCrossAxisCount(BuildContext context) {
+  final width = MediaQuery.of(context).size.width;
+  if (width > 1200) return 5; // Large screens
+  if (width > 800) return 4; // Medium screens
+  if (width > 600) return 3; // Small tablets
+  return 2; // Mobile
+}
+void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> product) {
+  // Cancel any existing popup timer
+  _popupTimer?.cancel();
+  _popupTimer = null;
+
+  _cleanupWeightPolling();
+  
+  bool isStable = false;
+  double quantityOrWeight = _currentWeight != null ? (_currentWeight! - _totalWeight) : 0.0;
+  final productWeight = double.tryParse(product['mean_weight']?.toString() ?? '0.0') ?? 0.0;
+  final List<double> measurementHistory = [];
+  double finalPrice = (product['price'] ?? 0.0).toDouble();
+
+  if(globals.customerInfo==null) {
+    finalPrice = product['price']-product['discountPrice'];
+  } else {
+    finalPrice = product['price']-(product['discountPrice']+product['couponPrice']+product['loyaltyPrice']);
+  }
+
+  const int stabilityHistorySize = 5;
+  const double stabilityThreshold = 0.01;
+  Timer? weightPollingTimer;
+  StateSetter? dialogSetState;
+  bool isDialogMounted = true;
+
+  setState(() {
+    _isWeightPollingPaused = true;
+    _currentScannedProduct = product;
+  });
+
+  final animationController = AnimationController(
+    duration: const Duration(milliseconds: 300),
+    vsync: Navigator.of(context),
+  );
+
+  final slideAnimation = Tween<Offset>(
+    begin: const Offset(0, 0.3),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(
+    parent: animationController,
+    curve: Curves.easeOutCubic,
+  ));
+
+  final scaleAnimation = Tween<double>(
+    begin: 0.8,
+    end: 1.0,
+  ).animate(CurvedAnimation(
+    parent: animationController,
+    curve: Curves.easeOutCubic,
+  ));
+
+  final opacityAnimation = Tween<double>(
+    begin: 0.0,
+    end: 1.0,
+  ).animate(CurvedAnimation(
+    parent: animationController,
+    curve: Curves.easeOut,
+  ));
+
+  final appDir = Directory.current.path;
+  final image = "$appDir/drovver/images/products/${product['barcode']}.png";
+  
+  animationController.forward();
+
+  weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+    if (!isDialogMounted) return;
+    try {
+      final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data.containsKey('weight')) {
+          final rawMeasuredWeight = double.tryParse(data['weight']?.toString() ?? '0.0') ?? 0.0;
+          
+          measurementHistory.add(rawMeasuredWeight);
+          if (measurementHistory.length > stabilityHistorySize) {
+            measurementHistory.removeAt(0);
+          }
+          if (measurementHistory.length >= stabilityHistorySize) {
+            double maxDiff = 0.0;
+            for (int i = 1; i < measurementHistory.length; i++) {
+              double diff = (measurementHistory[i] - measurementHistory[i - 1]).abs();
+              maxDiff = max(maxDiff, diff);
+            }
+            
+            double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+            measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
+            quantityOrWeight = measuredWeight - _totalWeight;
+            if(quantityOrWeight < 0) quantityOrWeight = 0;
+            isStable = maxDiff < stabilityThreshold && quantityOrWeight>0.01;
+            quantityOrWeight = double.parse(quantityOrWeight.toStringAsFixed(3));
+            dialogSetState?.call(() {});
+          }
+        }
+      }
+    } catch (e) {
+      log.log('Error fetching weight: $e', level: LogLevel.error);
+    }
+  });
+
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    builder: (dialogContext) => WillPopScope(
+      onWillPop: () async {
+        isDialogMounted = false;
+        weightPollingTimer?.cancel();
+        _restoreWeightPolling();
+        return true;
+      },
+      child: StatefulBuilder(
+        builder: (dialogContext, setState) {
+          dialogSetState = setState;
+          bool isWeightValid = isStable && (quantityOrWeight - productWeight).abs() <= 0.005+0.000001;
+
+          return Center(
+            child: SlideTransition(
+              position: slideAnimation,
+              child: ScaleTransition(
+                scale: scaleAnimation,
+                child: FadeTransition(
+                  opacity: opacityAnimation,
+                  child: Material(
+                    elevation: 8,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      width: 500,
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(context).size.height * 0.9,
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.7),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Center(
+                              child: Text(
+                                product['name'] ?? 'Product Details',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            height: 200,
+                            width: 200,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                              border: Border.all(color: Colors.grey.shade200, width: 2),
+                              image:image != null && image.isNotEmpty
+                                  ? DecorationImage(
+                                      image: FileImage(File(image)),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : null,
+                            ),
+                            child: image == null || image.isEmpty
+                                ? const Icon(Icons.image, size: 50, color: Colors.grey)
+                                : null,
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              product['description']?.isNotEmpty == true
+                                  ? product['description']
+                                  : 'No description available',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey.shade700,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                         Text(
+                            'Weight: ${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '' : ' (Unstable)'}',
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                           const SizedBox(height: 16),
+                                // Price display section
+                                Column(
+                                  children: [
+                                    if (product['price'] != null && product['price'] != product['final_price'])
+                                     Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.shade50,
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                        child: Text(
+                                          'Original: \$${product['price'].toStringAsFixed(2)}',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            decoration: TextDecoration.lineThrough,
+                                            color: Colors.red.shade700,
+                                          ),
+                                        ),
+                                      ),
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: Colors.green.shade50,
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: Text(
+                                            
+                                                'Final  Price: \$${finalPrice.toStringAsFixed(2)}',
+                                               
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.green.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                      ]
+                                    ),
+                                  ],
+                                ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  backgroundColor: Colors.blue.shade800, // Always active
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  isDialogMounted = false;
+                                  animationController.reverse().then((_) {
+                                    Navigator.pop(dialogContext);
+                                    _startWeightPolling();
+                                  });
+                                },
+                                child: const Text('Cancel'),
+                              ),
+                              ElevatedButton(
+                                 style: ElevatedButton.styleFrom(
+                                      backgroundColor: isWeightValid ? Colors.blue.shade800 : Colors.grey,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                 ),
+                                onPressed: isWeightValid
+                                    ? () {
+                                        final productToAdd = Map<String, dynamic>.from(product);
+                                        productToAdd['quantity'] = 1.0;
+                                        productToAdd['weight'] = quantityOrWeight;
+                                        productToAdd['finalPrice'] = product['final_price'];
+                                        productToAdd['total'] = product['final_price'];
+                                        productToAdd['image'] = image;
+                                        productToAdd['isPlu'] = false;
+                                        if(globals.customerInfo==null)
+                                        {
+                                          productToAdd['couponPrice'] = 0.0;
+                                          productToAdd['loyaltyPrice'] = 0.0;
+                                        } else
+                                        {
+                                          productToAdd['couponPrice'] = product['couponPrice'];
+                                          productToAdd['loyaltyPrice'] = product['loyaltyPrice'];
+                                        } 
+                                        _addProduct(productToAdd,product);
+                                        isDialogMounted = false;
+                                        animationController.reverse().then((_) {
+                                          Navigator.pop(dialogContext);
+                                          Navigator.pop(dialogContext);
+                                          _barcodeFocusNode.requestFocus();
+                                        });
+                                      }
+                                    : null,
+                                child: const Text('Add to List'),
+                              ),
+                               
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey.shade200),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.withOpacity(0.7),
+                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'Nutrition Information',
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Calories',
+                                        product['calories']?.toString() ?? 'N/A',
+                                        Icons.local_fire_department,
+                                        Colors.orange,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Protein',
+                                        product['protein']?.toString() ?? 'N/A',
+                                        Icons.fitness_center,
+                                        Colors.blue,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Carbohydrates',
+                                        product['carbohydrates']?.toString() ?? 'N/A',
+                                        Icons.bakery_dining,
+                                        Colors.amber,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Sugar',
+                                        product['sugar']?.toString() ?? 'N/A',
+                                        Icons.cake,
+                                        Colors.red,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Fat',
+                                        product['fat']?.toString() ?? 'N/A',
+                                        Icons.opacity,
+                                        Colors.purple,
+                                        isLast: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                         ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  ).whenComplete(() {
+    isDialogMounted = false;
+    weightPollingTimer?.cancel();
+    animationController.dispose();
+    _restoreWeightPolling();
+  });
+}
+// Create a single method to handle weight polling cleanup
+void _cleanupWeightPolling() {
+  // Cancel existing timer
+  _stopWeightValidation();
+  _weightPollingTimer?.cancel();
+  _weightPollingTimer = null;
+  _popupTimer?.cancel();
+  _popupTimer = null;
+  // Update state
+  setState(() {
+    _isWeightPollingPaused = true;
+  });
+  
+  // Log the cleanup
+  log.log('Weight polling cleaned up', level: LogLevel.debug);
+}
+
+void _restoreWeightPolling() {
+  // Ensure any existing timers are cancelled
+  _weightPollingTimer?.cancel();
+  _weightPollingTimer = null;
+  _popupTimer?.cancel();
+  _popupTimer = null;
+  // Start new polling
+  _startWeightPolling();
+  
+  // Update state
+  setState(() {
+    _isWeightPollingPaused = false;
+    _currentScannedProduct = null;
+  });
+  
+  // Log the restoration
+  log.log('Weight polling restored', level: LogLevel.debug);
+}
+
+void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
+  // Cancel any existing popup timer
+  _popupTimer?.cancel();
+  _popupTimer = null;
+
+  _cleanupWeightPolling();
+  bool isStable = false;
+  final isPerEach = product['perEachPLU'] == 1;
+  double quantityplu=1.0;
+  double quantityOrWeight = isPerEach ? 1.0 : (_currentWeight != null ? (_currentWeight! - _totalWeight) : 0.0);
+  double finalPrice = (product['final_price'] ?? 0.0).toDouble();
+  if(globals.customerInfo==null)
+  {
+    finalPrice = product['price']-product['discountPrice'];
+  }else
+  {
+    finalPrice = product['price']-(product['discountPrice']+product['couponPrice']+product['loyaltyPrice']);
+  }
+ // double finalPrice = (product['price'] ?? 0.0).toDouble()-;
+  bool useLoadCell = !isPerEach; // Default to load cell for per kg
+  final List<double> measurementHistory = [];
+  const int stabilityHistorySize = 5; // Adjust as needed
+  const double stabilityThreshold = 0.01; // Adjust as needed
+  
+  Timer? weightPollingTimer;
+  StateSetter? dialogSetState; // Store StateSetter for Timer access
+  bool isDialogMounted = true; // Track dialog mounted state
+
+  //bool isProductInCart = _products.any((item) => item['barcode'] == product['barcode']);
+  // Pause weight polling
+  setState(() {
+    _isWeightPollingPaused = true;
+    _currentScannedProduct = product; // Set product for rendering
+  });
+
+  // Initialize animation controller
+  final animationController = AnimationController(
+    duration: const Duration(milliseconds: 300),
+    vsync: Navigator.of(context),
+  );
+
+  final slideAnimation = Tween<Offset>(
+    begin: const Offset(0, 0.3),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(
+    parent: animationController,
+    curve: Curves.easeOutCubic,
+  ));
+
+  final scaleAnimation = Tween<double>(
+    begin: 0.8,
+    end: 1.0,
+  ).animate(CurvedAnimation(
+    parent: animationController,
+    curve: Curves.easeOutCubic,
+  ));
+
+  final opacityAnimation = Tween<double>(
+    begin: 0.0,
+    end: 1.0,
+  ).animate(CurvedAnimation(
+    parent: animationController,
+    curve: Curves.easeOut,
+  ));
+
+  // Start animation
+  animationController.forward();
+  final appDir = Directory.current.path;
+  final image = "$appDir/drovver/images/products/${product['barcode']}.png";
+  // Start polling weight for perEachPLU=0
+  //if (!isPerEach && useLoadCell) {
+  // Show dialog if product is already in cart
+  /*if (isProductInCart) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Product Already in Cart'),
+          content: const Text(
+            'This product is already in the cart. Please remove it from the cart before adding it again.',
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext); // Close the dialog
+                Navigator.pop(context); // Close the product popup
+                _startWeightPolling();
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    });
+  }*/
+   // if (!isProductInCart) {
+    weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+      if (!isDialogMounted /*|| !useLoadCell*/) return; // Stop if dialog is closed or manual entry is enabled
+      try {
+        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          if (data.containsKey('weight')) {
+            final rawMeasuredWeight = double.tryParse(data['weight']?.toString() ?? '0.0') ?? 0.0;
+            measurementHistory.add(rawMeasuredWeight);
+            if (measurementHistory.length > stabilityHistorySize) {
+              measurementHistory.removeAt(0);
+            }
+            if (measurementHistory.length >= stabilityHistorySize) {
+              double maxDiff = 0.0;
+              for (int i = 1; i < measurementHistory.length; i++) {
+                double diff = (measurementHistory[i] - measurementHistory[i - 1]).abs();
+                maxDiff = max(maxDiff, diff);
+              }
+              
+              double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+              measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
+              quantityOrWeight = measuredWeight - _totalWeight;
+               if(quantityOrWeight<0) quantityOrWeight=0;
+              isStable = maxDiff < stabilityThreshold && quantityOrWeight>0.01;
+              // Update dialog state safely
+              dialogSetState?.call(() {}); // Use null-aware call
+            }
+          }
+        }
+      } catch (e) {
+        log.log('Error fetching weight: $e', level: LogLevel.error);
+      }
+    });
+  // }
+  //if (isProductInCart) return;
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withOpacity(0.6),
+    builder: (dialogContext) => StatefulBuilder(
+    builder: (dialogContext, setState) {
+        // Store StateSetter for Timer
+        dialogSetState = setState;
+        // Calculate total price dynamically
+        double totalPrice;
+        if(!isPerEach)
+           totalPrice = quantityOrWeight * finalPrice;
+        else
+           totalPrice = quantityplu * finalPrice;  
+
+        
+        return Center(
+                child: SlideTransition(
+                  position: slideAnimation,
+                  child: ScaleTransition(
+                    scale: scaleAnimation,
+                    child: FadeTransition(
+                      opacity: opacityAnimation,
+                      child: Material(
+                        elevation: 8,
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          width: 500,
+                          constraints: BoxConstraints(
+                            maxHeight: MediaQuery.of(context).size.height * 0.9,
+                          ),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withOpacity(0.7),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      product['name'] ?? 'Product Details',
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Container(
+                                  height: 200,
+                                  width: 200,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.1),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                    border: Border.all(color: Colors.grey.shade200, width: 2),
+                                    image: image != null && image.isNotEmpty
+                                        ? DecorationImage(
+                                            image: FileImage(File(image)),
+                                            fit: BoxFit.cover,
+                                          )
+                                        : null,
+                                  ),
+                                  child: image == null || image.isEmpty
+                                      ? const Icon(Icons.image, size: 50, color: Colors.grey)
+                                      : null,
+                                ),
+                                const SizedBox(height: 16),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    product['description']?.isNotEmpty == true
+                                        ? product['description']
+                                        : 'No description available',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                if (isPerEach) ...[
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.remove),
+                                        onPressed: () {
+                                          setState(() {
+                                            if (quantityplu > 1) {
+                                              quantityplu -= 1;
+                                            }
+                                          });
+                                        },
+                                      ),
+                                      NumberPicker(
+                                        value: quantityplu.toInt(),
+                                        minValue: 1,
+                                        maxValue: 100,
+                                        onChanged: (value) {
+                                          setState(() {
+                                            quantityplu = value.toDouble();
+                                          });
+                                        },
+                                        textStyle: const TextStyle(fontSize: 13),
+                                        selectedTextStyle: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.blue,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.add),
+                                        onPressed: () {
+                                          setState(() {
+                                            if (quantityplu < 100) {
+                                              quantityplu += 1;
+                                            }
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ] else ...[
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          'Weight: ${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '' : ' (Unstable)'}',
+                                          style: const TextStyle(fontSize: 16),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: Icon(useLoadCell ? Icons.sensors : Icons.edit),
+                                        onPressed: () {
+                                          /*setState(() {
+                                            useLoadCell = !useLoadCell;
+                                            if (useLoadCell) {
+                                              quantityOrWeight = _currentWeight != null ? (_currentWeight! - _totalWeight) : 0.0;
+                                            }
+                                          });*/
+                                        },
+                                        //tooltip: useLoadCell ? 'Enter manually' : 'Use load cell',
+                                      ),
+                                    ],
+                                  ),
+                                  if (!useLoadCell)
+                                    TextField(
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: InputDecoration(
+                                        labelText: mainglobals.weightUnitCode == 2 ? 'Weight (lbs)' : 'Weight (kg)',
+                                        border: const OutlineInputBorder(),
+                                        filled: true,
+                                        fillColor: Colors.grey.shade50,
+                                      ),
+                                      onChanged: (value) {
+                                        try {
+                                          setState(() {
+                                            quantityOrWeight = double.tryParse(value) ?? 0.0;
+                                          });
+                                        } catch (e) {
+                                          log.log('Error parsing weight: $e', level: LogLevel.error);
+                                        }
+                                      },
+                                    ),
+                                ],
+                                const SizedBox(height: 16),
+                                // Price display section
+                                Column(
+                                  children: [
+                                    if (product['price'] != null && product['price'] != product['final_price'])
+                                     Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.shade50,
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                        child: Text(
+                                          'Original: \$${product['price'].toStringAsFixed(2)}',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            decoration: TextDecoration.lineThrough,
+                                            color: Colors.red.shade700,
+                                          ),
+                                        ),
+                                      ),
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: Colors.green.shade50,
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: Text(
+                                            isPerEach
+                                              ? 'Price: \$${finalPrice.toStringAsFixed(2)} each'
+                                              : 'Price: \$${finalPrice.toStringAsFixed(2)} ${mainglobals.weightUnitCode == 2 ? 'per lbs' : 'per kg'}',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.green.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                      ]
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.shade50,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Text(
+                                        'Total: \$${totalPrice.toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.blue.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                
+                                const SizedBox(height: 16),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    TextButton(
+                                        style: TextButton.styleFrom(
+                                        backgroundColor: Colors.blue.shade800, // Always active
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                        shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        isDialogMounted = false; // Mark dialog as unmounted
+                                        animationController.reverse().then((_) {
+                                          Navigator.pop(dialogContext);
+                                          _startWeightPolling();
+                                        });
+                                      },
+                                      child: const Text('Cancel'),
+                                    ),
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                      backgroundColor: quantityplu > 0 && isStable && quantityOrWeight>0 ? Colors.blue.shade800 : Colors.grey,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                      onPressed:  quantityplu > 0 && isStable && quantityOrWeight>0
+                                          ? () {
+                                              final productToAdd = Map<String, dynamic>.from(product);
+                                              productToAdd['quantity'] = 1.0;
+                                              productToAdd['weight'] =  quantityOrWeight;
+                                              productToAdd['finalPrice'] = finalPrice;
+                                              productToAdd['total'] = totalPrice;
+                                              couponPriceOrigin = product['couponPrice'];
+                                              if(globals.customerInfo==null)
+                                              {
+                                                productToAdd['couponPrice'] = 0.0;
+                                                productToAdd['loyaltyPrice'] = 0.0;
+                                              } else
+                                              {
+                                                productToAdd['couponPrice'] = product['couponPrice'];
+                                                productToAdd['loyaltyPrice'] = product['loyaltyPrice'];
+                                              } 
+                                              
+                                              productToAdd['image'] = image;
+                                              productToAdd['isPlu'] = true;
+
+                                              productToAdd['isPerEach'] = isPerEach;
+                                              productToAdd['quantityplu'] = quantityplu;
+                                              _addProduct(productToAdd,product);
+                                              isDialogMounted = false; // Mark dialog as unmounted
+                                              animationController.reverse().then((_) {
+                                                Navigator.pop(dialogContext);
+                                                Navigator.pop(dialogContext);
+                                                _barcodeFocusNode.requestFocus();
+                                              });
+                                            }
+                                          : null,
+                                      child: const Text('Add to List'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey.shade200),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.withOpacity(0.7),
+                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            'Nutrition Information',
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Calories',
+                                        product['calories']?.toString() ?? 'N/A',
+                                        Icons.local_fire_department,
+                                        Colors.orange,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Protein',
+                                        product['protein']?.toString() ?? 'N/A',
+                                        Icons.fitness_center,
+                                        Colors.blue,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Carbohydrates',
+                                        product['carbohydrates']?.toString() ?? 'N/A',
+                                        Icons.bakery_dining,
+                                        Colors.amber,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Sugar',
+                                        product['sugar']?.toString() ?? 'N/A',
+                                        Icons.cake,
+                                        Colors.red,
+                                      ),
+                                      _buildNutritionRowImproved(
+                                        'Fat',
+                                        product['fat']?.toString() ?? 'N/A',
+                                        Icons.opacity,
+                                        Colors.purple,
+                                        isLast: true,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            
+      },
+    ),
+  ).whenComplete(() {
+    isDialogMounted = false; // Ensure no updates after dialog closes
+    weightPollingTimer?.cancel();
+    animationController.dispose();
+   _restoreWeightPolling();
+  });
+}
+////////////////////////////////////////////////////loyalty section//////////////////////////////
+
+void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactivityTimer) {
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54, // Dark overlay for emphasis
+    transitionDuration: const Duration(milliseconds: 5000),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      
+      return Dialog(
+        backgroundColor: Colors.transparent, // Transparent to use custom container
+        elevation: 0,
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.35, // 85% of screen width // Fixed max width for compact dialog
+            minWidth: 280, // Minimum width to ensure content fits
+          ),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20), // Rounded corners
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 10,
+                spreadRadius: 2,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header with icon
+              Row(
+                children: [
+                  const Icon(
+                    Icons.person_outline,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              // Customer details
+              _buildInfoRow(
+                'Name',
+                globals.customerInfo?['name'] ?? 'N/A',
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                'Last Name',
+                globals.customerInfo?['lastName'] ?? 'N/A',
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                'Phone Number',
+                globals.customerInfo?['cellNo'] ?? 'N/A',
+              ),
+              const SizedBox(height: 20),
+              // Close button
+              Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    resetInactivityTimer?.call();
+                    debugPrint('Inactivity timer reset due to dialog close'); // Replaced log.log with debugPrint
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white, // White button for contrast
+                    foregroundColor: Colors.blue.shade900, // Text/icon color
+                    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 5,
+                    shadowColor: Colors.black.withOpacity(0.3),
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('close') ?? 'Close',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -3509,6 +7426,1330 @@ Widget build(BuildContext context) {
     },
   );
 }
+
+// Helper method to build info rows
+Widget _buildInfoRow(String label, String value) {
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: Colors.white70,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        value,
+        style: const TextStyle(
+          fontSize: 16,
+          color: Colors.white,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+    ],
+  );
+}
+void _showCustomerInfoDialog() {
+  if (globals.customerInfo == null) return;
+  showCustomCustomerInfoDialog(context,widget.resetInactivityTimer);
+  
+}
+
+
+Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool checkfix) async {
+  final cellNoController = TextEditingController();
+  final cellNoFocusNode = FocusNode();
+  bool keyboardVisible = true; // Show keyboard by default
+
+  // Trigger barcode scanning
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) {
+      setState(() {
+        _isLoyaltyScanMode = true; // Set flag for loyalty scan
+      });
+      _focusBarcodeField(); // Trigger barcode scanning
+      log.log('Barcode scanner activated for loyalty code', level: LogLevel.debug);
+    }
+  });
+
+  return showGeneralDialog<Map<String, dynamic>>(
+    context: context,
+    barrierDismissible: checkfix,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54, // Dark overlay for emphasis
+    transitionDuration: const Duration(milliseconds: 5000),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return Dialog(
+        backgroundColor: Colors.transparent, // Transparent to use custom container
+        elevation: 0,
+        child: StatefulBuilder(
+          builder: (dialogContext, setState) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                cellNoFocusNode.requestFocus();
+                log.log('Focus requested on cell number text field', level: LogLevel.debug);
+              }
+            });
+
+            return Container(
+              constraints: const BoxConstraints(
+                maxWidth: 320, // Fixed max width for compact dialog
+                minWidth: 280, // Minimum width to ensure content fits
+              ),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20), // Rounded corners
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 10,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header with icon
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.phone_outlined,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  // Cell number input
+                  TextField(
+                    controller: cellNoController,
+                    focusNode: cellNoFocusNode,
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)?.translate('cell_information') ?? 'Cell Number',
+                      hintText: AppLocalizations.of(context)?.translate('enter_your_cell_number') ?? 'Enter your cell number',
+                      labelStyle: const TextStyle(color: Colors.white70),
+                      hintStyle: const TextStyle(color: Colors.white54),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.1),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    style: const TextStyle(color: Colors.white),
+                    showCursor: true,
+                    readOnly: true,
+                    onTap: () {
+                      setState(() {
+                        keyboardVisible = true;
+                      });
+                      widget.resetInactivityTimer?.call();
+                      log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  // Custom numeric keyboard
+                  if (keyboardVisible) ...[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: CustomNumericKeyboard(
+                        controller: cellNoController,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  // Actions
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(dialogContext);
+                          setState(() {
+                            _isLoyaltyScanMode = false;
+                          });
+                          widget.resetInactivityTimer?.call();
+                          log.log('Inactivity timer reset due to dialog cancel', level: LogLevel.debug);
+                        },
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      ElevatedButton(
+                        onPressed: () async {
+                          final cellNo = cellNoController.text.trim();
+                          if (cellNo.isEmpty) {
+                            _playAudio('please_enter_cell_number_audio');
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 'Please enter cell number',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          final customer = await widget.apiService.fetchCustomer(cellNo: cellNo);
+                          if (customer != null) {
+                            setState(() {
+                              _isLoyaltyScanMode = false;
+                            });
+                            globals.customerInfo = customer; // Update global customerInfo
+                            Navigator.pop(dialogContext, customer);
+                          } else {
+                            _playAudio('customer_not_found_audio');
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.blue.shade900,
+                          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 5,
+                          shadowColor: Colors.black.withOpacity(0.3),
+                        ),
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('submit') ?? 'Submit',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _playAudio(String audioKey) async {
+    try {
+      
+      final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
+      if (audioFileName.isEmpty) {
+        print('No audio path for key: $audioKey');
+        return;
+      }
+      final appDir = Directory.current.path;
+      final audioDir = Directory('$appDir/drovver');
+      if (!await audioDir.exists()) {
+        await audioDir.create(recursive: true);
+      }
+      final fullPath = '${audioDir.path}/$audioFileName';
+      if (!await File(fullPath).exists()) {
+        print('Audio file not found: $fullPath');
+        return;
+      }
+      final result = await Process.run(
+        'mpg123',
+        ['-a', 'bluealsa:HCI=hci0,NAME="TSCO-TS2321",PROFILE=a2dp', fullPath],
+        runInShell: true,
+      );
+      if (result.exitCode != 0) {
+        print('Playback failed: ${result.stderr}');
+        await Process.run('paplay', [fullPath]);
+      }
+    } catch (e) {
+      print('Audio playback error: $e');
+    }
+  }
+  /////////////////////////////////////////////////////////////
+  Future<void> _fetchOfferProducts() async {
+    try {
+      final products = await dbHelper.getOfferProducts();
+      if (mounted && !_isDisposed) {
+        setState(() {
+          _offerProducts = products;
+        });
+      }
+    } catch (e) {
+      log.log('Error fetching offer products: $e', level: LogLevel.error);
+    }
+  }
+
+ 
+/////////////////
+@override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_isDisposed && mounted) {
+            setState(() => _isLayoutComplete = true);
+          }
+        });
+       return GestureDetector(
+        onTap: () {
+          if (!_isDisposed && mounted) {
+            // Reset inactivity timer
+            widget.resetInactivityTimer?.call();
+            log.log('Inactivity timer reset due to screen tap', level: LogLevel.debug);
+
+            // Existing focus logic
+            if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
+             
+               if (!_dialogBarcodeFocusNode.hasFocus) {  
+                  _dialogBarcodeFocusNode.requestFocus(); // Focus dialog text field
+               }
+            } else {
+              _focusBarcodeField(); // Focus main barcode field
+            }
+          }
+        },
+        // Optionally capture other touch events like drags
+        onPanDown: (_) {
+          if (!_isDisposed && mounted) {
+            widget.resetInactivityTimer?.call();
+            log.log('Inactivity timer reset due to screen pan', level: LogLevel.debug);
+
+            if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
+             
+               if (!_dialogBarcodeFocusNode.hasFocus) {  
+                  _dialogBarcodeFocusNode.requestFocus(); // Focus dialog text field
+               }
+            } else {
+              _focusBarcodeField(); // Focus main barcode field
+            }
+          }
+          
+        },
+        behavior: HitTestBehavior.opaque, // Detect touches in empty areas
+          child: Scaffold(
+            key: _scaffoldKey,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  // Taskbar with Icons
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    color: Colors.blue.shade700,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            print('Home button pressed');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.blue.shade700,
+                            padding: const EdgeInsets.all(12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Icon(Icons.home, size: 24),
+                        ),
+                        ElevatedButton(
+                          onPressed: _showSearchDialog,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.blue.shade700,
+                            padding: const EdgeInsets.all(12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Icon(Icons.search, size: 24),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            widget.resetInactivityTimer?.call();
+                            log.log('Profile button pressed', level: LogLevel.debug);
+                            if (globals.customerInfo != null) {
+                              _showCustomerInfoDialog();
+                            } else {
+                              _promptForCustomerInfo(context, false).then((customer) {
+                                if (customer != null && mounted) {
+                                  setState(() {
+                                    globals.customerInfo = customer;
+                                    _recalculateProductPrices();
+                                    _updateTotal();
+                                  });
+                                  _showCustomerInfoDialog();
+                                }
+                              });
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.blue.shade700,
+                            padding: const EdgeInsets.all(12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Icon(Icons.person, size: 24),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            print('Settings button pressed');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.blue.shade700,
+                            padding: const EdgeInsets.all(12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: const Icon(Icons.settings, size: 24),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Rest of the UI (unchanged)
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Container(
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage('images/SplashBackground.png'),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 400,
+                                child: Column(
+                                  children: [
+                                  Expanded(
+                                      child: Container(
+                                        margin: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withOpacity(0.8),
+                                          borderRadius: BorderRadius.circular(12),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withOpacity(0.5),
+                                              blurRadius: 10,
+                                              offset: const Offset(4, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            Container(
+                                              padding: const EdgeInsets.all(10),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF2196F3).withOpacity(0.7),
+                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                              ),
+                                              child: const Center(
+                                                child: Text(
+                                                  'Daily Offers',
+                                                  style: TextStyle(
+                                                    fontSize: 18,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: _offerProducts.isEmpty
+                                                  ? const Center(child: Text('No offers available'))
+                                                  : ListView.builder(
+                                                      itemCount: _offerProducts.length,
+                                                      itemBuilder: (context, index) {
+                                                        final product = _offerProducts[index];
+                                                        final image = product['image'];
+                                                        return Card(
+                                                          margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+                                                          elevation: 2,
+                                                          child: ListTile(
+                                                            leading: image != null && image.isNotEmpty
+                                                                ? Container(
+                                                                    width: 50,
+                                                                    height: 50,
+                                                                    decoration: BoxDecoration(
+                                                                      borderRadius: BorderRadius.circular(8),
+                                                                      image: DecorationImage(
+                                                                        image: FileImage(File(image)),
+                                                                        fit: BoxFit.cover,
+                                                                      ),
+                                                                    ),
+                                                                  )
+                                                                : Container(
+                                                                    width: 50,
+                                                                    height: 50,
+                                                                    decoration: BoxDecoration(
+                                                                      color: Colors.grey.shade200,
+                                                                      borderRadius: BorderRadius.circular(8),
+                                                                    ),
+                                                                    child: Center(
+                                                                      child: Text(
+                                                                        product['name']?.substring(0, 1) ?? '?',
+                                                                        style: const TextStyle(fontSize: 24),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                            title: Text(product['name'] ?? 'Unnamed Product'),
+                                                            subtitle: Text(
+                                                              '\$${product['final_price']?.toStringAsFixed(2) ?? '0.00'}',
+                                                            ),
+                                                            trailing: Row(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                IconButton(
+                                                                  icon: const Icon(Icons.map_rounded),
+                                                                  onPressed: () => _showMapPopupDialog(product),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        );
+                                                      },
+                                                    ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),  
+                                    
+                                    _buildSpecialOffersSlider(),
+                                    Container( 
+                                      width: 400,
+                                      height: 220,
+                                      margin: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withOpacity(0.7),
+                                        borderRadius: BorderRadius.circular(12),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(0.5),
+                                            blurRadius: 10,
+                                            offset: const Offset(4, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(12.0),
+                                            child: _currentFrame1 != null
+                                                ? Image.memory(
+                                                    _currentFrame1!,
+                                                    gaplessPlayback: true,
+                                                    width: 400,
+                                                    height: 220,
+                                                    fit: BoxFit.cover,
+                                                  )
+                                                : _isStreaming
+                                                    ? const Center(child: CircularProgressIndicator())
+                                                    : const Center(
+                                                        child: Text(
+                                                          'No stream available (Camera 1)',
+                                                          style: TextStyle(color: Colors.white),
+                                                        ),
+                                                      ),
+                                          ),
+                                          Positioned(
+                                            top: 10,
+                                            right: 10,
+                                            child: Container(
+                                              width: 100,
+                                              height: 80,
+                                              decoration: BoxDecoration(
+                                                border: Border.all(color: Colors.white, width: 2),
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: ClipRRect(
+                                                borderRadius: BorderRadius.circular(6.0),
+                                                child: _currentFrame2 != null
+                                                    ? Image.memory(
+                                                        _currentFrame2!,
+                                                        gaplessPlayback: true,
+                                                        width: 60,
+                                                        height: 40,
+                                                        fit: BoxFit.cover,
+                                                      )
+                                                    : _isStreaming
+                                                        ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                                                        : const Center(
+                                                            child: Text(
+                                                              'No stream (Cam 2)',
+                                                              style: TextStyle(color: Colors.white, fontSize: 10),
+                                                            ),
+                                                          ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: Container(
+                                  margin: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.8),
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.5),
+                                        blurRadius: 10,
+                                        offset: const Offset(4, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.withOpacity(0.7),
+                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Expanded(
+                                              flex: 4,
+                                              child: Text(
+                                                '',
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                                textAlign: TextAlign.left,
+                                              ),
+                                            ),
+                                            const Expanded(
+                                              flex: 2,
+                                              child: Text(
+                                                'Discount',
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                            const Expanded(
+                                              flex: 2,
+                                              child: Text(
+                                                'Coupon',
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                            const Expanded(
+                                              flex: 2,
+                                              child: Text(
+                                                'Loyalty',
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                            const Expanded(
+                                              flex: 2,
+                                              child: Text(
+                                                'QTY',
+                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ),
+                                            Expanded(
+                                              flex: 2,
+                                              child: Text(
+                                                'Total: \$${_total.toStringAsFixed(2)}',
+                                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                                textAlign: TextAlign.right,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: _products.isEmpty
+                                            ? const Center(
+                                                child: Text(
+                                                  'Your cart is empty',
+                                                  style: TextStyle(fontSize: 18),
+                                                ),
+                                              )
+                                            : ListView.builder(
+                                                itemCount: _products.length,
+                                                itemBuilder: (context, index) {
+                                                  final product = _products[_products.length - 1 - index];
+                                                  final price = product['price'] ?? 0.0;
+                                                  bool isPlu = product['isPlu'] ?? false;
+                                                  bool isPerEach = product['isPerEach'] ?? false;
+                                                  final tax = product['tax'] ?? 0;
+                                                  final image = product['image'];
+                                                  double discount = product['discountPrice'] ?? 0.0;
+                                                  double coupon = product['couponPrice'] ?? 0.0;
+                                                  double loyalty = product['loyaltyPrice'] ?? 0.0;
+                                                  double totalplu = product['total'] ?? 0.0;
+                                                  final finalPricePlu= product['finalPricePlu'] ?? 0.0;
+                                                  if (globals.customerInfo == null) {
+                                                    coupon = product['couponPrice'] ?? 0.0; // Preserve barcode coupons
+                                                    loyalty = 0.0;
+                                                  }
+                                                  double finalPrice = _calculateFinalPrice(totalplu,price, discount, coupon, loyalty, isPlu, isPerEach);
+                                                  product['finalPrice'] = finalPrice;
+                                                  product['couponPrice'] = coupon;
+                                                  product['loyaltyPrice'] = loyalty;
+                                                  int quantity = product['quantity'] ?? 1;
+                                                  final total = finalPrice * quantity;
+
+                                                  return Card(
+                                                    margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+                                                    elevation: 2,
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                                      child: Row(
+                                                        crossAxisAlignment: CrossAxisAlignment.center,
+                                                        children: [
+                                                          // Image
+                                                          image != null && image.isNotEmpty
+                                                              ? Container(
+                                                                  width: 50,
+                                                                  height: 50,
+                                                                  decoration: BoxDecoration(
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                    image: DecorationImage(
+                                                                      image: FileImage(File(image)),
+                                                                      fit: BoxFit.cover,
+                                                                    ),
+                                                                  ),
+                                                                )
+                                                              : Container(
+                                                                  width: 50,
+                                                                  height: 50,
+                                                                  decoration: BoxDecoration(
+                                                                    color: Colors.grey.shade200,
+                                                                    borderRadius: BorderRadius.circular(8),
+                                                                  ),
+                                                                  child: Center(
+                                                                    child: Text(
+                                                                      product['name']?.substring(0, 1) ?? '?',
+                                                                      style: const TextStyle(fontSize: 24),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                          const SizedBox(width: 8),
+                                                          // Name and Price Details
+                                                          Expanded(
+                                                            flex: 3,
+                                                            child: Column(
+                                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                                              mainAxisAlignment: MainAxisAlignment.center,
+                                                              children: [
+                                                                Text(
+                                                                  product['name'] ?? 'Unnamed Product',
+                                                                  style: const TextStyle(fontSize: 16),
+                                                                ),
+                                                                Text(
+                                                                  '\$${price.toStringAsFixed(2)}',
+                                                                  style: const TextStyle(
+                                                                    decoration: TextDecoration.lineThrough,
+                                                                    color: Colors.red,
+                                                                    fontSize: 14,
+                                                                  ),
+                                                                ),
+                                                                Row(
+                                                                  children: [
+                                                                    Text(
+                                                                       _getFinalPrice(finalPrice,finalPricePlu, isPlu, isPerEach),
+                                                                       style: const TextStyle(fontSize: 14),
+                                                                    ),
+                                                                    if (tax == 1)
+                                                                      const Padding(
+                                                                        padding: EdgeInsets.only(left: 4.0),
+                                                                        child: Text('(A)', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                                                      ),
+                                                                  ],
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                          // Discount
+                                                          Expanded(
+                                                            flex: 2,
+                                                            child: Text(
+                                                              '\$${discount.toStringAsFixed(2)}',
+                                                              style: const TextStyle(fontSize: 16),
+                                                              textAlign: TextAlign.center,
+                                                            ),
+                                                          ),
+                                                          // Coupon
+                                                         // Inside the ListView.builder for _products
+                                                          Expanded(
+                                                              flex: 2,
+                                                              child: GestureDetector(
+                                                                onTap: () {
+                                                                  if (!_isDisposed && mounted) {
+                                                                    widget.resetInactivityTimer?.call();
+                                                                    log.log('Coupon icon tapped for ${product['name']}', level: LogLevel.debug);
+                                                                    _promptForCouponBarcode(context, product).then((couponPrice) {
+                                                                      if (couponPrice != null && mounted) {
+                                                                        setState(() {
+                                                                          product['couponPrice'] = couponPrice;
+                                                                          // Recalculate final price and total
+                                                                          final price = product['price'] ?? 0.0;
+                                                                          final discount = product['discountPrice'] ?? 0.0;
+                                                                          final loyalty = product['loyaltyPrice'] ?? 0.0;
+                                                                          final isPlu = product['isPlu'] ?? false;
+                                                                          final isPerEach = product['isPerEach'] ?? false;
+                                                                          final totalplu = product['total'] ?? 0.0;
+                                                                          product['finalPrice'] = _calculateFinalPrice(totalplu, price, discount, couponPrice, loyalty, isPlu, isPerEach);
+                                                                          _updateTotal();
+                                                                        });
+                                                                      }
+                                                                    });
+                                                                  }
+                                                                },
+                                                                child: Column(
+                                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                                  children: [
+                                                                    Icon(
+                                                                      Icons.local_offer,
+                                                                      color: (product['couponPrice'] ?? 0.0) == 0.0 ? Colors.grey : Colors.red,
+                                                                      size: 35,
+                                                                    ),
+                                                                    const SizedBox(height: 4),
+                                                                    Text(
+                                                                      '\$${(product['couponPriceOrigin'] ?? 0.0).toStringAsFixed(2)}',
+                                                                       style: TextStyle(
+                                                                          fontSize:  (product['couponPrice'] ?? 0.0) == 0.0 ? 14 : 16,
+                                                                          color: (product['couponPrice'] ?? 0.0) == 0.0 ? Colors.grey : Colors.red,
+                                                                        ),
+                                                                    
+                                                                      textAlign: TextAlign.center,
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          // Loyalty
+                                                          Expanded(
+                                                            flex: 2,
+                                                            child: Text(
+                                                              ' \$${loyalty.toStringAsFixed(2)}',
+                                                              style: const TextStyle(fontSize: 16),
+                                                              textAlign: TextAlign.center,
+                                                            ),
+                                                          ),
+                                                          // Quantity
+                                                          Expanded(
+                                                            flex: 2,
+                                                            child: Text(
+                                                              _getDisplayText(product, isPlu, isPerEach),
+                                                              style: const TextStyle(fontSize: 16),
+                                                              textAlign: TextAlign.center,
+                                                            ),
+                                                          ),
+                                                          // Total
+                                                          Expanded(
+                                                            flex: 2,
+                                                            child: Text(
+                                                              '\$${total.toStringAsFixed(2)}',
+                                                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                                              textAlign: TextAlign.right,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                      ),
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(16),
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: _totalWeight >= 40.0 ? Colors.red : Colors.blue,
+                                            padding: const EdgeInsets.symmetric(vertical: 15),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                          ),
+                                          onPressed: _totalWeight >= 40.0 ? null : _handleCheckout,
+                                          child: const Text(
+                                            'Checkout',
+                                            style: TextStyle(fontSize: 18, color: Colors.white),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_isLayoutComplete) _buildBarcodeField(),
+                        if (_showProductPopup && _currentScannedProduct != null) _buildProductInfoPopup(),
+                        if (_showMapPopup && _currentMapProduct != null) _buildMapPopup(),
+                        if (_showOfferPopup && _currentOfferProduct != null) _buildAdvertisementPopup(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynamic> product) async {
+  final barcodeController = TextEditingController();
+  final barcodeFocusNode = FocusNode();
+  bool keyboardVisible = true; // Show keyboard by default
+
+  String? barcode = await showGeneralDialog<String>(
+    context: context,
+    barrierDismissible: true, // Allow dismissing by tapping outside, consistent with previous dialogs
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54, // Dark overlay for emphasis
+    transitionDuration: const Duration(milliseconds: 500),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return Dialog(
+        backgroundColor: Colors.transparent, // Transparent to use custom container
+        elevation: 0,
+        child: GestureDetector(
+          // Capture taps outside the text field
+          onTap: () {
+            if (!barcodeFocusNode.hasFocus) {
+              barcodeFocusNode.requestFocus(); // Return focus to text field
+            }
+          },
+          behavior: HitTestBehavior.opaque, // Detect touches in empty areas
+          child: StatefulBuilder(
+            builder: (dialogContext, setState) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                barcodeFocusNode.requestFocus(); // Auto-focus TextField
+              });
+
+              return Container(
+                constraints: const BoxConstraints(
+                  maxWidth: 320, // Fixed max width for compact dialog
+                  minWidth: 280, // Minimum width to ensure content fits
+                ),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20), // Rounded corners
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      spreadRadius: 2,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header with icon
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.qr_code_scanner,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('enter_coupon_barcode') ??
+                                'Enter Coupon Barcode for ${product['name'] ?? 'Product'}',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    // Barcode input
+                    TextField(
+                      controller: barcodeController,
+                      focusNode: barcodeFocusNode,
+                      decoration: InputDecoration(
+                        labelText: AppLocalizations.of(context)?.translate('barcode') ?? 'Barcode',
+                        hintText: AppLocalizations.of(context)?.translate('enter_barcode') ?? 'Scan or enter barcode',
+                        labelStyle: const TextStyle(color: Colors.white70),
+                        hintStyle: const TextStyle(color: Colors.white54),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.1),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      style: const TextStyle(color: Colors.white),
+                      showCursor: true,
+                      keyboardType: TextInputType.text,
+                      onSubmitted: (value) {
+                        Navigator.pop(dialogContext, value);
+                      },
+                      onTap: () {
+                        setState(() {
+                          keyboardVisible = true;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    // Custom numeric keyboard
+                    if (keyboardVisible) ...[
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: CustomNumericKeyboard(
+                          controller: barcodeController,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    // Actions
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                          },
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.white70,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(dialogContext, barcodeController.text.trim());
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.blue.shade900,
+                            padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 5,
+                            shadowColor: Colors.black.withOpacity(0.3),
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('submit') ?? 'Submit',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+
+  // Clean up
+  barcodeController.dispose();
+  barcodeFocusNode.dispose();
+
+  if (barcode != null && barcode.isNotEmpty) {
+    if (product['barcodeCoupon'] == barcode) {
+      return product['couponPriceOrigin']; // Return the original coupon price
+    }
+  }
+  return null;
+}
+Future<void> _recalculateProductPrices() async {
+  if (_isDisposed || !mounted) return;
+
+  for (var product in _products) {
+    double coupon = product['couponPrice'] ?? 0.0;
+    double loyalty = product['loyaltyPrice'] ?? 0.0;
+
+    if (globals.customerInfo == null) {
+      // Preserve barcode-applied couponPrice, reset loyaltyPrice
+      coupon = product['couponPrice'] ?? 0.0;
+      loyalty = 0.0;
+
+    } else {
+      // Fetch updated values from database
+      try {
+        final updatedProduct = await dbHelper.getProductById(product['id']);
+        if (updatedProduct != null) {
+          coupon = updatedProduct['couponPrice'] as double? ?? 0.0;
+          loyalty = updatedProduct['loyaltyPrice'] as double? ?? 0.0;
+          if(product['isPlu'] && !product['isPerEach'])
+          {
+           product['total']=(product['price']-(updatedProduct['discountPrice']+updatedProduct['couponPrice']+updatedProduct['loyaltyPrice']))*product['weight'];
+           product['finalPricePlu']=(product['price']-(updatedProduct['discountPrice']+updatedProduct['couponPrice']+updatedProduct['loyaltyPrice']));
+          }else if(product['isPlu'] && product['isPerEach'])
+          {
+            product['total']=(product['price']-(updatedProduct['discountPrice']+updatedProduct['couponPrice']+updatedProduct['loyaltyPrice']))*product['quantityplu'];
+            product['finalPricePlu']=(product['price']-(updatedProduct['discountPrice']+updatedProduct['couponPrice']+updatedProduct['loyaltyPrice']));
+          }
+        } else {
+          coupon = 0.0;
+          loyalty = 0.0;
+          //product['total']=(product['price']-(product['discountPrice']))*product['weight'];
+        }
+      } catch (e) {
+        log.log('Error fetching product ${product['id']}: $e', level: LogLevel.error);
+        coupon = 0.0;
+        loyalty = 0.0;
+      }
+    }
+
+    setState(() {
+      product['couponPrice'] = coupon;
+      product['loyaltyPrice'] = loyalty;
+
+      product['finalPrice'] = _calculateFinalPrice( product['total'] ?? 0.0,
+        product['price'] ?? 0.0,
+        product['discountPrice'] ?? 0.0,
+        coupon,
+        loyalty,
+        product['isPlu'] ?? false,
+        product['isPerEach'] ?? false,
+      );
+      int quantity = product['quantity'] ?? 1;
+      if(!product['isPlu'])
+      {
+        product['total'] = product['finalPrice'] * quantity;
+      }
+
+      log.log(
+        'Recalculated product ${product['name']}: finalPrice=${product['finalPrice']}, '
+        'couponPrice=$coupon, loyaltyPrice=$loyalty, quantity=$quantity, total=${product['total']}',
+        level: LogLevel.debug,
+      );
+    });
+  }
+
+  if (mounted && !_isDisposed) {
+    _updateTotal();
+  }
+}
+void _updateTotal() {
+  setState(() {
+    _total = _products.fold(0.0, (sum, p) {
+      double finalPrice = p['finalPrice'] ?? 0.0;
+      int quantity = p['quantity'] ?? 1;
+      return sum + (finalPrice * quantity);
+    });
+  });
+}
+void _applyCoupon(Map<String, dynamic> coupon) {
+  if (_isDisposed || !mounted) return;
+
+  final productId = coupon['productId'];
+  final couponPrice = coupon['couponPrice'];
+  setState(() {
+    bool applied = false;
+    for (var product in _products) {
+      if (product['id'] == productId) {
+        product['couponPrice'] = (couponPrice ?? 0.0);
+        if(globals.customerInfo==null)
+        {  
+          if(product['isPlu'] &&  !product['isPerEach'])
+          {
+            product['total']=(product['price']-(product['discountPrice']+product['couponPrice']))*product['weight'];
+            product['finalPricePlu']=(product['price']-(product['discountPrice']+product['couponPrice']));
+          }else if(product['isPlu'] &&  product['isPerEach'])
+          {
+            product['total']=(product['price']-(product['discountPrice']+product['couponPrice']))*product['quantityplu'];
+            product['finalPricePlu']=(product['price']-(product['discountPrice']+product['couponPrice']));
+          }
+        }
+        product['finalPrice'] = _calculateFinalPrice(product['total'] ?? 0.0,
+          product['price'] ?? 0.0,
+          product['discountPrice'] ?? 0.0,
+          product['couponPrice'] ?? 0.0,
+          product['loyaltyPrice'] ?? 0.0,
+          product['isPlu'] ?? false,
+          product['isPerEach'] ?? false,
+        );
+        int quantity = product['quantity'] ?? 1;
+        if(!product['isPlu'])
+        {
+         product['total'] = product['finalPrice'] * quantity;
+        }
+        applied = true;
+        log.log('Coupon applied: $coupon for product $productId', level: LogLevel.debug);
+        break;
+      }
+    }
+    if (!applied) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.translate('coupon_product_not_in_cart') ??
+                'Coupon product not in cart.',
+          ),
+        ),
+      );
+    }
+  });
+}
+double _calculateFinalPrice(double totalplu,double price, double discount, double coupon, double loyalty, bool isPlu, bool isPerEach) {
+  double finalPrice = price;
+  if(isPlu)
+  {
+    finalPrice=totalplu;
+    if(coupon!=0.0)
+    {
+      //finalPrice=totalplu-coupon;
+    }
+  }
+  else
+  {
+  if (globals.customerInfo == null) {
+
+    // Only apply discount and coupon (from barcode)
+    finalPrice -= (discount + coupon);
+  } else {
+    // Apply all discounts (discount, coupon, loyalty)
+    finalPrice -= (discount + coupon + loyalty);
+  }
+  }
+
+  // Ensure final price is not negative
+  return finalPrice < 0 ? 0.0 : finalPrice;
+}
+
+String _getFinalPrice(double finalPrice,double finalPricePlu, bool isPlu, bool isPerEach) {
+  String weightUnit = mainglobals.weightUnitCode == 2 ? ' per lbs' : ' per kg';
+  if (isPlu) {
+    // When isPlu=true and isPerEach=false, display weight
+    return '\$${finalPricePlu.toStringAsFixed(2)}${isPlu ? (isPerEach ? ' each' : weightUnit) : ''}';
+  } else{
+    return '\$${finalPrice.toStringAsFixed(2)}${isPlu ? (isPerEach ? ' each' : weightUnit) : ''}';
+  }
+}
+  // Helper function to determine the correct text
+String _getDisplayText(Map<String, dynamic> product, bool isPlu, bool isPerEach) {
+  if (isPlu && !isPerEach) {
+    // When isPlu=true and isPerEach=false, display weight
+    return '${mainglobals.weightUnitCode == 2 ?  WeightConverter.formatWeight(double.parse(product['weight'].toStringAsFixed(3))) : product['weight'].toStringAsFixed(3) +'kg'}';
+  } else if (isPlu && isPerEach){
+    // When (isPlu=true and isPerEach=true) OR (isPlu=false and isPerEach=false), display quantity
+    return '   ${product['quantityplu'].toStringAsFixed(0)}';
+  } else if (!isPlu && !isPerEach) {
+    return '   ${product['quantity'].toStringAsFixed(0)}';
+  }else{
+    // Default case (shouldn't happen based on your conditions)
+    return '${product['quantity']}';
+  }
+}
+  String _getPriceDisplayText(Map<String, dynamic> product,  double total,double finalPrice, bool isPlu, bool isPerEach) {
+    if (isPlu && !isPerEach) {
+      // When isPlu=true and isPerEach=false, display just the final price
+      return '\$${total.toStringAsFixed(2)}';
+    } else if (isPlu && isPerEach) {
+      // When isPlu=true and isPerEach=true, display just the final price
+      return '\$${total.toStringAsFixed(2)}';
+    } else {
+      // When isPlu=false and isPerEach=false (or any other case)
+      double total = product['quantity'] * finalPrice;
+      return '\$${total.toStringAsFixed(2)}';
+    }
+  }
 }
 
 class FloorPlanPainter extends CustomPainter {
@@ -4355,6 +9596,476 @@ Future<List<List<int>>> loadObstaclesGrid() async {
     return List.generate(
       defaultGridHeight, 
       (_) => List.generate(defaultGridWidth, (_) => 0)
+    );
+  }
+}
+class _UnscannedProductPanel extends StatefulWidget {
+  final Uint8List? imageData;
+  final VoidCallback onClose;
+
+  const _UnscannedProductPanel({this.imageData, required this.onClose});
+
+  @override
+  _UnscannedProductPanelState createState() => _UnscannedProductPanelState();
+}
+
+class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 5000),
+      vsync: this,
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(1.0, 0.0), // Start off-screen (right)
+      end: const Offset(0.0, 0.0), // End on-screen
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    ));
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 400.0; // Narrow width
+
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        children: [
+          // Semi-transparent background
+          GestureDetector(
+            onTap: () {}, // Non-dismissible by background tap
+            child: Container(
+              color: Colors.black.withOpacity(0.4),
+            ),
+          ),
+          // Full-height sliding panel
+          SlideTransition(
+            position: _slideAnimation,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: panelWidth,
+                height: double.infinity, // Full height
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: Offset(-2, 0),
+                    ),
+                  ],
+                ),
+                
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            
+                            children: const [
+                              Icon(Icons.warning, color: Colors.red, size: 24),
+                              SizedBox(height: 100),
+                              
+                              Text(
+                                'Unscanned Product',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          
+                        ],
+                      ),
+                    ),
+                    // Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'You cannot place an item in the basket without scanning it. '
+                                'Please remove all unscanned items.',
+                                style: TextStyle(fontSize: 16),
+                              ),
+                              const SizedBox(height: 40),
+                              Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.grey[700]!, // Border color
+                                    width: 2.0,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10), // Slightly less than container to fit border
+                                  child: widget.imageData != null
+                                      ? Image.memory(
+                                          widget.imageData!,
+                                          width: panelWidth - 32, // Fit within padding
+                                          height: 200, // Larger height
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) => Container(
+                                            width: panelWidth - 32,
+                                            height: 200,
+                                            color: Colors.grey[200],
+                                            child: const Center(
+                                              child: Text(
+                                                'Failed to load image',
+                                                style: TextStyle(color: Colors.red),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : Container(
+                                          width: panelWidth - 32,
+                                          height: 200,
+                                          color: Colors.grey[200],
+                                          child: const Center(
+                                            child: Text(
+                                              'No image available from Camera 1',
+                                              style: TextStyle(color: Colors.grey),
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+class _IncorrectProductPanel extends StatefulWidget {
+  final Uint8List? imageData;
+  final VoidCallback onClose;
+  final Map<String,dynamic> product;
+
+  const _IncorrectProductPanel({required this.product, this.imageData, required this.onClose});
+
+  @override
+  _IncorrectProductPanelState createState() => _IncorrectProductPanelState();
+}
+
+class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 5000),
+      vsync: this,
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(1.0, 0.0), // Start off-screen (right)
+      end: const Offset(0.0, 0.0), // End on-screen
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    ));
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = widget.product['image'];
+    final screenWidth = MediaQuery.of(context).size.width;
+    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 400.0;
+
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        children: [
+          // Semi-transparent background
+          GestureDetector(
+            onTap: () {}, // Non-dismissible by background tap
+            child: Container(
+              color: Colors.black.withOpacity(0.4),
+            ),
+          ),
+          // Full-height sliding panel
+          SlideTransition(
+            position: _slideAnimation,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: panelWidth,
+                height: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: Offset(-2, 0),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: const [
+                              Icon(Icons.warning, color: Colors.red, size: 24),
+                              SizedBox(width: 8),
+                              Text(
+                                'Incorrect Product',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center, // Center all content
+                            children: [
+                              const Text(
+                                'The scanned product does not match the expected weight. '
+                                'Please remove the incorrect item.',
+                                style: TextStyle(fontSize: 16),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              
+                              // Scanned product image (from camera)
+                              Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.grey[700]!,
+                                    width: 2.0,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: widget.imageData != null
+                                      ? Image.memory(
+                                          widget.imageData!,
+                                          width: panelWidth - 32,
+                                          height: 200,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) => Container(
+                                            width: panelWidth - 32,
+                                            height: 200,
+                                            color: Colors.grey[200],
+                                            child: const Center(
+                                              child: Text(
+                                                'Failed to load image',
+                                                style: TextStyle(color: Colors.red),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : Container(
+                                          width: panelWidth - 32,
+                                          height: 200,
+                                          color: Colors.grey[200],
+                                          child: const Center(
+                                            child: Text(
+                                              'No image available from Camera',
+                                              style: TextStyle(color: Colors.grey),
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                              
+                              const SizedBox(height: 20),
+                              // Incorrect product indicator
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: const [
+                                  Icon(Icons.arrow_upward, color: Colors.red, size: 24),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'This is the incorrect product',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.red,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              
+                              // Expected product section
+                              const Text(
+                                'Expected Product:',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              
+                              // Product name
+                              Text(
+                                widget.product['name'] ?? 'Product Name',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              
+                              // Product image
+                              Container(
+                                width: 150,
+                                height: 150,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.1),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                  border: Border.all(color: Colors.grey.shade200, width: 2),
+                                  image: image != null && image.isNotEmpty
+                                      ? DecorationImage(
+                                          image: FileImage(File(image)),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null,
+                                ),
+                                child: image == null || image.isEmpty
+                                    ? const Icon(Icons.image, size: 50, color: Colors.grey)
+                                    : null,
+                              ),
+                              
+                              const SizedBox(height: 16),
+                              
+                              // Price information
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (widget.product['price'] != widget.product['finalPrice'])
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red.shade50,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Text(
+                                        '\$${(widget.product['price']  ?? 0.0).toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          decoration: TextDecoration.lineThrough,
+                                          color: Colors.red.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  if (widget.product['price'] != widget.product['finalPrice']) const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.shade50,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      '\$${(widget.product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.green.shade700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

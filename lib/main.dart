@@ -14,6 +14,7 @@ import 'network_connectivity_service.dart';
 import 'version_manager.dart';
 import 'package:path/path.dart' as path;
 import 'package:http/http.dart' as http;
+import 'them_manager.dart';
 //import 'package:flutter/foundation.dart';
 
 
@@ -32,6 +33,7 @@ int? bannerCode;
 // Global variables for cart identification
 String? cartSerialNumber;
 String? logoPath;
+int weightUnitCode=1;
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
 bool isLicenseValid = false;
@@ -76,7 +78,7 @@ Future<void> setBluetooth_Advertising_Data() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final log = LoggingService();
-  
+  await ThemeManager.instance.loadConfig();
 
 
   // Optional: Wait for beacon positions to load before proceeding
@@ -120,7 +122,7 @@ void main() async {
   }
 
   runApp(MyApp());
-  // Start Bluetooth connections in background after app is running
+
   
 }
 
@@ -167,6 +169,9 @@ Future<bool> initializeDatabase() async {
         // Sync languages from server
       
         bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+        // Sync managers
+        await apiService.syncManagers(cartSerialNumber!);
+
         log.log('Sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
         if (cartSerialNumber != null) {
           await apiService.syncLanguages(cartSerialNumber!);  // Use ! after null check
@@ -174,8 +179,7 @@ Future<bool> initializeDatabase() async {
           log.log('Cannot sync languages: cartSerialNumber is null', level: LogLevel.warning);
           print('Cannot sync languages: cartSerialNumber is null');
         }
-      
-      // Get language code from store
+
       // Get language code from store
         final languageCode = await apiService.getStoreLanguageCode(cartSerialNumber);
         if (languageCode != null) {
@@ -202,6 +206,7 @@ Future<bool> initializeDatabase() async {
           //storeCode = storeDetails['storeCode'];
            holdingCode = storeDetails['holdingCode'];
            bannerCode = storeDetails['bannerCode'];
+           weightUnitCode= storeDetails['weightUnitCode'];
            if(storeDetails['checkLogo']==0) 
            {
              final String logoFileName = 'logo$bannerCode$holdingCode.png';
@@ -285,43 +290,6 @@ Future<bool> initializeDatabase() async {
   }
 }
 
-
-// Add this method to schedule background sync attempts
-// In main.dart, update the _scheduleBackgroundSync method:
-/*void _scheduleBackgroundSync() {
-  Timer.periodic(Duration(seconds: 5), (timer) async {
-    log.log('Attempting background sync with server...', level: LogLevel.info);
-    print('Attempting background sync with server...');
-
-    // Force a network check even if in offline mode
-    bool isNetworkAvailable = await apiService.ensureNetworkConnectivity(
-        maxRetries: 2,
-        forceCheck: true  // Add this parameter
-    );
-
-    if (isNetworkAvailable) {
-      log.log('Network is now available, syncing data...', level: LogLevel.info);
-      print('Network is now available, syncing data...');
-
-      try {
-        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-        log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
-        print('Background sync with server ${syncResult ? 'successful' : 'failed'}');
-
-        // If we successfully synced, we can cancel the periodic timer
-        timer.cancel();
-        log.log('Background sync completed, timer cancelled', level: LogLevel.info);
-        print('Background sync completed, timer cancelled');
-      } catch (e) {
-        log.log('Error during background sync: $e', level: LogLevel.info);
-        print('Error during background sync: $e');
-      }
-    } else {
-      log.log('Network still not available, will retry later', level: LogLevel.info);
-      print('Network still not available, will retry later');
-    }
-  });
-}*/
 
 class MyApp extends StatefulWidget {
   const MyApp({Key? key}) : super(key: key);
@@ -472,6 +440,7 @@ Future<List<Locale>> _getSupportedLocales() async {
       
       try {
         bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+        await apiService.syncManagers(cartSerialNumber!);
         log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
         
         // If we have a store code, try to download the logo
@@ -518,47 +487,6 @@ Future<List<Locale>> _getSupportedLocales() async {
 }
 
 
-
-// Add to main.dart
-/*class NetworkStatusService {
-  Timer? _periodicCheck;
-  final ApiService apiService;
-  final Function onNetworkAvailable;
-
-  NetworkStatusService({
-    required this.apiService,
-    required this.onNetworkAvailable,
-  });
-
-  // In the NetworkStatusService.startMonitoring method:
-  void startMonitoring() {
-    _periodicCheck = Timer.periodic(Duration(seconds: 3), (timer) async {
-      if (apiService.offlineMode) {
-        // Force network check even in offline mode
-        bool isAvailable = await apiService.ensureNetworkConnectivity(
-            maxRetries: 1,
-            forceCheck: true  // Add this parameter
-        );
-
-        if (isAvailable) {
-          log.log('Network became available while app was running', level: LogLevel.info);
-          print('Network became available while app was running');
-
-          // Reset offline mode
-          apiService.resetOfflineMode();
-
-          // Notify the app that the network is available
-          onNetworkAvailable();
-        }
-      }
-    });
-  }
-
-  void stopMonitoring() {
-    _periodicCheck?.cancel();
-    _periodicCheck = null;
-  }
-}*/
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
 

@@ -309,7 +309,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                       isKeyboardVisible = false;
                     });
                   },
-                  locale: Localizations.localeOf(context), // Pass the current locale
+                  locale: Localizations.localeOf(context),  // Pass the current locale
                 ),
               ),
           ],

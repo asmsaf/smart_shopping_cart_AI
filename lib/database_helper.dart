@@ -107,7 +107,12 @@ Future<void> createProductTable() async {
       shelve INTEGER,
       productX INTEGER,
       productY INTEGER,
-      adv INTEGER
+      adv INTEGER,
+      perEachPLU INTEGER,
+      discountPrice REAL,
+      loyaltyPrice REAL,
+      couponPrice REAL,
+      barcodeCoupon TEXT NOT NULL UNIQUE
 
     )
   ''');
@@ -162,6 +167,13 @@ Future<void> createProductTable() async {
     name TEXT NOT NULL,
     lastName TEXT NOT NULL,
     cellNo TEXT NOT NULL
+  )
+''');
+  await db.execute('''
+  CREATE TABLE tblManager (
+    code INTEGER,
+    barcode TEXT ,
+    storeCode INTEGER
   )
 ''');
 
@@ -553,7 +565,10 @@ Future<void> createProductTable() async {
           'productX': product['productX'] ?? 0,
           'productY': product['productY'] ?? 0,
           'adv': product['adv'] ?? 0,
-
+          'discountPrice': product['discountPrice'] ?? 0,
+          'loyaltyPrice': product['loyaltyPrice'] ?? 0,
+          'couponPrice': product['couponPrice'] ?? 0,
+          'barcodeCoupon': product['barcodeCoupon'] ?? 0,
         };
       } else {
         log.log('No product found for barcode: $barcode', level: LogLevel.info);
@@ -574,8 +589,10 @@ Future<void> createInvoiceTable() async {
       codeInvoice TEXT NOT NULL,
       codeProduct INTEGER NOT NULL,
       dateTime TEXT NOT NULL,
-      status INTEGER NOT NULL DEFAULT 0, -- 0 = unpaid, 1 = paid
+      status INTEGER NOT NULL DEFAULT 0, -- 0 = unpaid, 1 = paid,
+      quantity INTEGER,
       FOREIGN KEY (codeProduct) REFERENCES products(id)
+
     )
   ''');
 }
@@ -591,11 +608,35 @@ Future<String> generateInvoiceCode() async {
 // Add product to invoice
 Future<int> addToInvoice(String codeInvoice, int codeProduct) async {
   final db = await database;
-  return await db.insert('invoice', {
-    'codeInvoice': codeInvoice,
-    'codeProduct': codeProduct,
-    'dateTime': DateTime.now().toIso8601String(),
-  });
+  
+  // First check if the record already exists
+  final List<Map<String, dynamic>> result = await db.query(
+    'invoice',
+    where: 'codeInvoice = ? AND codeProduct = ?',
+    whereArgs: [codeInvoice, codeProduct],
+  );
+  
+  if (result.isNotEmpty) {
+    // Record exists, update the quantity (+1)
+    int currentQuantity = result.first['quantity'] ?? 0;
+    return await db.update(
+      'invoice',
+      {
+        'quantity': currentQuantity + 1,
+        'dateTime': DateTime.now().toIso8601String()  // Update the date/time as well
+      },
+      where: 'codeInvoice = ? AND codeProduct = ?',
+      whereArgs: [codeInvoice, codeProduct],
+    );
+  } else {
+    // Record doesn't exist, insert a new one with quantity = 1
+    return await db.insert('invoice', {
+      'codeInvoice': codeInvoice,
+      'codeProduct': codeProduct,
+      'quantity': 1,
+      'dateTime': DateTime.now().toIso8601String()
+    });
+  }
 }
 
 // Remove product from invoice
@@ -607,6 +648,25 @@ Future<int> removeFromInvoice(String codeInvoice, int codeProduct) async {
     whereArgs: [codeInvoice, codeProduct],
   );
 }
+Future<void> updateInvoiceItemQuantity(String invoiceCode, int productId, int quantity) async {
+    final db = await database;
+    if (quantity <= 0) {
+      // Remove item if quantity is 0 or negative
+      await db.delete(
+        'invoice',
+        where: 'cpdeInvoice = ? AND codeProduct = ?',
+        whereArgs: [invoiceCode, productId],
+      );
+    } else {
+      // Update quantity
+      await db.update(
+        'invoice',
+        {'quantity': quantity},
+        where: 'codeInvoice = ? AND codeProduct = ?',
+        whereArgs: [invoiceCode, productId],
+      );
+    }
+  }
 // Clear unpaid items from previous sessions
 Future<int> clearUnpaidItems() async {
   final db = await database;
@@ -666,6 +726,12 @@ Future<List<Map<String, dynamic>>> getOfferProducts() async {
         'productX': product['productX'],
         'productY': product['productY'],
         'adv': product['adv'],
+        'perEachPLU': product['perEachPLU'],
+        'discountPrice': product['discountPrice'],
+        'loyaltyPrice': product['loyaltyPrice'],
+        'couponPrice': product['couponPrice'],
+        'barcodeCoupon': product['barcodeCoupon'],
+
       };
     }).toList();
   } catch (e) {
@@ -696,6 +762,52 @@ Stream<Map<String, dynamic>?> getProductStream(String barcode) {
            prev['streamTimestamp'] != next['streamTimestamp'];
   });
 }
+Future<List<Map<String, dynamic>>> getProductsByWeight(double weight, {double tolerance = 0.001}) async {
+  final db = await database;
+  final results = await db.query(
+    'tblproduct',
+    where: 'mean_weight BETWEEN ? AND ?',
+    whereArgs: [weight - tolerance, weight + tolerance],
+  );
+  return results;
+}
+Future<List<Map<String, dynamic>>> getAllProducts() async {
+  final db = await database;
+  return await db.query('tblproduct');
+}
+  Future<Map<String, dynamic>?> getCouponByBarcode(String barcode) async {
+    final db = await database; // Assume database is initialized
+    final result = await db.query(
+      'tblproduct',
+      where: 'barcodeCoupon = ?',
+      whereArgs: [barcode],
+    );
+    if (result.isNotEmpty) {
+      return {
+        'productId': result.first['id'],
+        'couponPrice': result.first['couponPrice'], // Assuming 'id' is the product ID field
+      };
+    }
+    return null;
+  }
+  Future<Map<String, dynamic>?> getProductById(int id) async {
+    final db = await database;
+    final result = await db.query(
+      'tblproduct',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return result.isNotEmpty ? result.first : null;
+  }
+  Future<bool> isManagerBarcode(String barcode) async {
+    final db = await database;
+    final result = await db.query(
+      'tblManager', // Assume a 'managers' table with barcode column
+      where: 'barcode = ?',
+      whereArgs: [barcode],
+    );
+    return result.isNotEmpty;
+  }
 }
 // Modify your LoggingService to ensure it writes to a persistent file
 /*class LoggingService {

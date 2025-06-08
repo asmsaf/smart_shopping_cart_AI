@@ -34,6 +34,9 @@ client = ModbusClient(
 )
 DEVICE_ID = 1
 WEIGHT_REGISTER = 27
+TARE_REGISTER = 61
+TARE_COMMAND = 25
+manual_offset = 0.0    
 def decode_weight(registers):
     if len(registers) < 2:
         return None
@@ -58,6 +61,44 @@ async def get_weight():
             return {"error": "Failed to read weight from Modbus device"}
     except Exception as e:
         return {"error": str(e)}
+@app.post("/tare")
+async def tare_load_cell():
+    """API endpoint to tare the load cell"""
+    global manual_offset
+    
+    # Write the tare command to the device
+    response = client.write_register(
+        address=TARE_REGISTER,
+        value=TARE_COMMAND,
+        slave=DEVICE_ID
+    )
+    
+    if not response.isError():
+        print(f"Tared successfully! Command {TARE_COMMAND} written to register {TARE_REGISTER}.")
+        print("Waiting for stabilization...")
+        time.sleep(2)  # Wait 2 seconds for the scale to stabilize
+        
+        # Read the weight immediately after taring
+        response = client.read_holding_registers(
+            address=WEIGHT_REGISTER,
+            count=2,  # Read 2 registers
+            slave=DEVICE_ID
+        )
+        
+        if not response.isError():
+            raw_data = response.registers
+            weight = decode_weight(raw_data)
+            
+            if weight is not None:
+                # Set the manual offset to the current weight
+                manual_offset = weight
+                print(f"Manual offset set to {manual_offset:.3f} kg")
+            else:
+                print("Failed to read weight for manual offset.")
+        else:
+            print(f"Error reading weight after taring: {response}")
+    else:
+        print(f"Error writing tare command: {response}")
 
 
 # Beacon configuration paths
