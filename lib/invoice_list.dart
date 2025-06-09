@@ -154,6 +154,16 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   int _productsPendingRemovalKey = 0;
   double diffrenceWeightTolerance=0.0;
   List<Map<String, dynamic>> _candidates = [];
+  // Enhanced position smoothing variables
+  List<Map<String, double>> _positionHistory = [];
+  static const int _maxHistorySize = 8;
+  static const double _maxJumpDistance = 3.5; // meters
+  static const double _outlierThreshold = 5.0; // meters
+  DateTime _lastPositionUpdate = DateTime.now();
+  
+  // Velocity-based smoothing
+  List<Map<String, double>> _velocityHistory = [];
+  static const int _maxVelocityHistory = 3;
 
 
   @override
@@ -4954,16 +4964,15 @@ Future<ui.Image?> _loadFloorPlanImageWithTimeout() async {
 }
 Future<Map<String, double>?> fetchCartPosition() async {
   try {
-    // Use the exact same URL that works with curl
-    final url = 'http://localhost:8001/cart-position';
+    // Use the new smoothed endpoint
+    final url = 'http://localhost:8001/cart-position-smooth';
     print('🌐 Making request to: $url');
     
     final response = await http.get(Uri.parse(url));
     
-    if (_isDisposed || !mounted) return null;  // Same pattern as your working code
+    if (_isDisposed || !mounted) return null;
     
     print('📡 Response status: ${response.statusCode}');
-    print('📡 Response body: ${response.body}');
     
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -4974,52 +4983,91 @@ Future<Map<String, double>?> fetchCartPosition() async {
           'x': (data['position']['x'] as num?)?.toDouble() ?? 0.0,
           'y': (data['position']['y'] as num?)?.toDouble() ?? 0.0,
         };
+        
+        // Log confidence if available
+        if (data['confidence'] != null) {
+          print('🎯 Position confidence: ${data['confidence']}');
+        }
+        
         print('✅ Extracted position: $position');
         return position;
-      } else {
-        print('❌ No position in response');
-        return null;
       }
-    } else {
-      print('❌ HTTP Error: ${response.statusCode}');
-      return null;
     }
+    
+    return null;
   } catch (e) {
     print('❌ Exception in fetchCartPosition: $e');
     return null;
   }
 }
- List<Map<String, double>> _positionHistory = [];
-  static const int _maxHistorySize = 5;
-  static const double _maxJumpDistance = 3.0; // meters
  Map<String, double>? _smoothPosition(Map<String, double> newPosition) {
-    // Check for unreasonable jumps
-    if (_positionHistory.isNotEmpty) {
-      final lastPos = _positionHistory.last;
-      final distance = sqrt(
-        pow(newPosition['x']! - lastPos['x']!, 2) + 
-        pow(newPosition['y']! - lastPos['y']!, 2)
+    final now = DateTime.now();
+    
+    // Step 1: Outlier detection using statistical method
+    if (_positionHistory.length >= 3) {
+      // Calculate median of recent positions
+      final recentPositions = _positionHistory.take(5).toList();
+      final xValues = recentPositions.map((p) => p['x']!).toList()..sort();
+      final yValues = recentPositions.map((p) => p['y']!).toList()..sort();
+      
+      final medianX = xValues[xValues.length ~/ 2];
+      final medianY = yValues[yValues.length ~/ 2];
+      
+      // Check distance from median
+      final distanceFromMedian = sqrt(
+        pow(newPosition['x']! - medianX, 2) + 
+        pow(newPosition['y']! - medianY, 2)
       );
       
-      if (distance > _maxJumpDistance) {
-        print('🚫 Rejecting position jump: ${distance.toStringAsFixed(1)}m');
-        return _positionHistory.last; // Return last good position
+      if (distanceFromMedian > _outlierThreshold) {
+        print('🚫 Rejecting outlier: ${distanceFromMedian.toStringAsFixed(1)}m from median');
+        return _positionHistory.isNotEmpty ? _positionHistory.last : newPosition;
       }
     }
     
-    // Add to history
-    _positionHistory.add(newPosition);
-    if (_positionHistory.length > _maxHistorySize) {
-      _positionHistory.removeAt(0);
+    // Step 2: Jump detection
+    if (_positionHistory.isNotEmpty) {
+      final lastPos = _positionHistory.last;
+      final timeDiff = now.difference(_lastPositionUpdate).inMilliseconds / 1000.0;
+      final distance = sqrt(
+        pow(newPosition['x']! - lastPos['x']!, 2) +
+        pow(newPosition['y']! - lastPos['y']!, 2)
+      );
+      
+      // Calculate implied velocity
+      final velocity = timeDiff > 0 ? distance / timeDiff : 0.0;
+      
+      // Reject if jump is too large (assuming max walking speed of 2 m/s)
+      if (distance > _maxJumpDistance || velocity > 2.0) {
+        print('🚫 Rejecting jump: ${distance.toStringAsFixed(1)}m, velocity: ${velocity.toStringAsFixed(1)}m/s');
+        return lastPos;
+      }
     }
     
-    // Calculate weighted average (recent positions weighted more)
+    // Step 3: Add to history
+    _positionHistory.insert(0, newPosition); // Add to front
+    if (_positionHistory.length > _maxHistorySize) {
+      _positionHistory.removeLast();
+    }
+    _lastPositionUpdate = now;
+    
+    // Step 4: Apply smoothing algorithm
+    if (_positionHistory.length >= 3) {
+      return _applyAdvancedSmoothing();
+    } else {
+      return newPosition;
+    }
+  }
+Map<String, double> _applyAdvancedSmoothing() {
+    // Use exponential weighted moving average
     double totalWeight = 0;
     double weightedX = 0;
     double weightedY = 0;
     
     for (int i = 0; i < _positionHistory.length; i++) {
-      double weight = (i + 1).toDouble(); // More recent = higher weight
+      // Exponential decay: recent positions get much higher weight
+      double weight = exp(-i * 0.5); // Exponential decay factor
+      
       weightedX += _positionHistory[i]['x']! * weight;
       weightedY += _positionHistory[i]['y']! * weight;
       totalWeight += weight;
@@ -5033,7 +5081,6 @@ Future<Map<String, double>?> fetchCartPosition() async {
     print('📍 Smoothed: (${smoothed['x']!.toStringAsFixed(2)}, ${smoothed['y']!.toStringAsFixed(2)})');
     return smoothed;
   }
-
 
 // Add these as class variables at the top of your widget class
 Future<ui.Image?>? _floorPlanImageFuture;
@@ -5067,29 +5114,33 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
     // Start fetching cart position
     _fetchAndUpdateCartPosition();
     _positionUpdateTimer?.cancel();
-    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
       _fetchAndUpdateCartPosition();
     });
   });
 }
 
-Future<void> _fetchAndUpdateCartPosition() async {
+// Enhanced position fetching with retry logic
+  Future<void> _fetchAndUpdateCartPosition() async {
     if (_isDisposed || !mounted) return;
     
-    final rawPosition = await fetchCartPosition();
-    
-    if (rawPosition != null && mounted) {
-      final smoothedPosition = _smoothPosition(rawPosition);
-      
-      if (smoothedPosition != null) {
-        setState(() {
-          cartX = smoothedPosition['x']!;
-          cartY = smoothedPosition['y']!;
-        });
-        print('🎯 Updated cart: (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
+    try {
+      final rawPosition = await fetchCartPosition();
+      if (rawPosition != null && mounted) {
+        final smoothedPosition = _smoothPosition(rawPosition);
+        if (smoothedPosition != null) {
+          setState(() {
+            cartX = smoothedPosition['x']!;
+            cartY = smoothedPosition['y']!;
+          });
+          print('🎯 Updated cart: (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
+        }
       }
+    } catch (e) {
+      print('❌ Error fetching cart position: $e');
     }
   }
+
 
 
 

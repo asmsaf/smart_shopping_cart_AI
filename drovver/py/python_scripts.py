@@ -123,117 +123,95 @@ cart_position_history = []
 current_cart_position = None
 auto_calibration_active = False
 
-# Dynamic calibration system
-class DynamicCalibrator:
-    def __init__(self):
-        self.calibration_points = []
-        self.current_offset = {"x": 0.0, "y": 0.0}
-        self.is_learning = False
-        
-    def add_calibration_point(self, calculated_pos, actual_pos):
-        """Add a calibration point (calculated vs actual position)"""
-        if calculated_pos and actual_pos:
-            offset_x = actual_pos['x'] - calculated_pos['x']
-            offset_y = actual_pos['y'] - calculated_pos['y']
-            
-            self.calibration_points.append({
-                'calculated': calculated_pos,
-                'actual': actual_pos,
-                'offset': {'x': offset_x, 'y': offset_y},
-                'timestamp': time.time()
-            })
-            
-            # Keep only recent calibration points (last 10)
-            if len(self.calibration_points) > 10:
-                self.calibration_points = self.calibration_points[-10:]
-            
-            # Update current offset using weighted average
-            self.update_offset()
-            
-    def update_offset(self):
-        """Update the position offset based on calibration points"""
-        if not self.calibration_points:
-            return
-            
-        # Use weighted average (more recent points have higher weight)
-        total_weight = 0
-        weighted_x = 0
-        weighted_y = 0
-        
-        current_time = time.time()
-        for i, point in enumerate(self.calibration_points):
-            # Recent points get higher weight
-            age = current_time - point['timestamp']
-            weight = max(0.1, 1.0 - (age / 300))  # 5 minutes decay
-            
-            weighted_x += point['offset']['x'] * weight
-            weighted_y += point['offset']['y'] * weight
-            total_weight += weight
-        
-        if total_weight > 0:
-            self.current_offset = {
-                'x': weighted_x / total_weight,
-                'y': weighted_y / total_weight
-            }
-            
-        print(f"🎯 Updated calibration offset: {self.current_offset}")
-    
-    def apply_calibration(self, calculated_position):
-        """Apply calibration to calculated position"""
-        if not calculated_position:
-            return calculated_position
-            
-        corrected_x = calculated_position['x'] + self.current_offset['x']
-        corrected_y = calculated_position['y'] + self.current_offset['y']
-        
-        # Keep within bounds
-        corrected_x = max(0, min(STORE_WIDTH, corrected_x))
-        corrected_y = max(0, min(STORE_HEIGHT, corrected_y))
-        
-        return {
-            'x': round(corrected_x, 2),
-            'y': round(corrected_y, 2),
-            'timestamp': calculated_position.get('timestamp', time.time())
-        }
 
-# Initialize the calibrator
-dynamic_calibrator = DynamicCalibrator()
-
-# Position tracking with smoothing
+# Enhanced Position tracking with better smoothing
 class PositionTracker:
-    def __init__(self, history_size=5):
+    def __init__(self, history_size=8):  # Increased history size
         self.history = deque(maxlen=history_size)
         self.last_position = None
+        self.last_update_time = 0
+        self.velocity_history = deque(maxlen=3)
         
     def add_position(self, position):
         if not position:
             return position
             
+        current_time = time.time()
+        
+        # Reject positions that are too far from recent history (outlier detection)
+        if len(self.history) >= 2:
+            recent_positions = list(self.history)[-3:]  # Last 3 positions
+            avg_x = sum(p['x'] for p in recent_positions) / len(recent_positions)
+            avg_y = sum(p['y'] for p in recent_positions) / len(recent_positions)
+            
+            # Calculate distance from average recent position
+            distance_from_avg = math.sqrt((position['x'] - avg_x)**2 + (position['y'] - avg_y)**2)
+            
+            # Reject if too far (likely an outlier)
+            if distance_from_avg > 4.0:  # 4 meters threshold
+                print(f"🚫 Rejecting outlier position: {position} (distance: {distance_from_avg:.2f}m from average)")
+                return self.last_position
+        
         # Add to history
         self.history.append(position)
         
-        # If we have enough history, apply smoothing
-        if len(self.history) >= 3:
-            # Use median filtering for x and y separately
-            x_values = [p['x'] for p in self.history]
-            y_values = [p['y'] for p in self.history]
+        # Apply different smoothing based on history size
+        if len(self.history) >= 5:
+            # Use weighted moving average with outlier removal
+            positions = list(self.history)
             
-            smoothed_x = statistics.median(x_values)
-            smoothed_y = statistics.median(y_values)
+            # Remove outliers using median-based filtering
+            x_values = [p['x'] for p in positions]
+            y_values = [p['y'] for p in positions]
+            
+            # Calculate median
+            median_x = statistics.median(x_values)
+            median_y = statistics.median(y_values)
+            
+            # Filter out positions too far from median
+            filtered_positions = []
+            for pos in positions:
+                dist_from_median = math.sqrt((pos['x'] - median_x)**2 + (pos['y'] - median_y)**2)
+                if dist_from_median <= 3.0:  # 3 meter threshold
+                    filtered_positions.append(pos)
+            
+            if len(filtered_positions) >= 3:
+                # Weighted average (more recent = higher weight)
+                total_weight = 0
+                weighted_x = 0
+                weighted_y = 0
+                
+                for i, pos in enumerate(filtered_positions):
+                    weight = (i + 1) ** 1.5  # Exponential weighting
+                    weighted_x += pos['x'] * weight
+                    weighted_y += pos['y'] * weight
+                    total_weight += weight
+                
+                smoothed_x = weighted_x / total_weight
+                smoothed_y = weighted_y / total_weight
+            else:
+                # Fallback to simple average
+                smoothed_x = sum(p['x'] for p in filtered_positions) / len(filtered_positions)
+                smoothed_y = sum(p['y'] for p in filtered_positions) / len(filtered_positions)
             
             smoothed_position = {
                 'x': round(smoothed_x, 2),
                 'y': round(smoothed_y, 2),
-                'timestamp': position['timestamp']
+                'timestamp': position['timestamp'],
+                'confidence': min(1.0, len(filtered_positions) / 5.0)  # Confidence score
             }
             
             self.last_position = smoothed_position
+            self.last_update_time = current_time
             return smoothed_position
         else:
+            # Not enough history, return current position
             self.last_position = position
+            self.last_update_time = current_time
             return position
 
-position_tracker = PositionTracker()
+# Update the position tracker with better parameters
+position_tracker = PositionTracker(history_size=8)
 
 # Load configuration files
 def load_config():
@@ -710,6 +688,50 @@ async def fallback_beacon_detection():
     
     return fallback_data
 
+@app.get("/cart-position-smooth")
+async def get_cart_position_smooth():
+    """Get smoothed cart position with confidence score"""
+    try:
+        # Get multiple recent scans for better accuracy
+        positions = []
+        for _ in range(3):  # Take 3 quick scans
+            _, _, position = await scan_beacons()
+            if position:
+                positions.append(position)
+            await asyncio.sleep(0.5)  # Small delay between scans
+        
+        if not positions:
+            return {"error": "Position not available"}
+        
+        # Apply server-side smoothing to multiple scans
+        if len(positions) == 1:
+            final_position = position_tracker.add_position(positions[0])
+        else:
+            # Average the multiple scans first
+            avg_x = sum(p['x'] for p in positions) / len(positions)
+            avg_y = sum(p['y'] for p in positions) / len(positions)
+            
+            averaged_position = {
+                'x': avg_x,
+                'y': avg_y,
+                'timestamp': time.time()
+            }
+            
+            final_position = position_tracker.add_position(averaged_position)
+        
+        if final_position:
+            return {
+                "position": final_position,
+                "timestamp": final_position.get("timestamp", time.time()),
+                "confidence": final_position.get("confidence", 0.8),
+                "samples_used": len(positions)
+            }
+        else:
+            return {"error": "Position smoothing failed"}
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+        
 @app.on_event("startup")
 async def startup_event():
     """Initialize the application"""
