@@ -1,12 +1,27 @@
 {
-    "D54E":{
-      "x": 190.0,
-      "y": 1,
-      "name": "Entrance"
-    },
-    "D5D7":{
-      "x": 10.0,
-      "y": 70.0,
-      "name": "Produce Section"
-    }
-  } 
+  "D54E": {
+    "x": 20.0,
+    "y": 1.8,
+    "name": "Sleep1"
+  },
+  "D5D7": {
+    "x": 1.0,
+    "y": 7.0,
+    "name": "living1"
+  },
+  "EFDB": {
+    "x": 8.0,
+    "y": 1.0,
+    "name": "living2"
+  },
+  "F168": {
+    "x": 18.0,
+    "y": 12.0,
+    "name": "Sleep2"
+  },
+  "F1A5": {
+    "x": 5.0,
+    "y": 11.0,
+    "name": "Kitchen"
+  }
+}

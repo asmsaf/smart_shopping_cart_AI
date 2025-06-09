@@ -22,7 +22,7 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_title(window, "");
   gtk_window_set_decorated(window, FALSE);
-  gtk_window_set_default_size(window, 1920, 1080); // Keep 1920x1080
+  gtk_window_set_default_size(window, 1920, 1200); // Keep 1920x1080
   gtk_window_set_position(window, GTK_WIN_POS_CENTER);
 
   // Ensure OpenGL context for hardware acceleration

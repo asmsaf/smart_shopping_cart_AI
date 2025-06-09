@@ -17,10 +17,6 @@ import 'package:http/http.dart' as http;
 import 'them_manager.dart';
 //import 'package:flutter/foundation.dart';
 
-
-
-  // Add this import for jsonEncode/jsonDecode
-
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
 //late BluetoothService bluetoothService;
@@ -44,7 +40,7 @@ final VersionManager versionManager = VersionManager(
   dbHelper: dbHelper
 );
 
-Future<void> _startPythonBeaconScanner() async {
+/*Future<void> _startPythonBeaconScanner() async {
   try {
     final appDir = Directory.current.path;
     final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
@@ -58,7 +54,7 @@ Future<void> _startPythonBeaconScanner() async {
   } catch (e) {
     log.log('Error starting Python beacon scanner: $e', level: LogLevel.error);
   }
-}
+}*/
 Future<void> setBluetooth_Advertising_Data() async {
  try {
   
@@ -253,33 +249,6 @@ Future<bool> initializeDatabase() async {
       log.log('Network not available at startup, proceeding in offline mode', level: LogLevel.info);
       print('Network not available at startup, proceeding in offline mode');
 
-      // Try to use cached store details from the database
-      /*try {
-        Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
-        if (storeDetails != null) {
-          storeCode = storeDetails['storeCode'];
-          log.log('Using cached store details: $storeDetails', level: LogLevel.info);
-          print('Using cached store details: $storeDetails');
-
-          // Check for locally stored logo
-          if (storeCode != null && storeCode! > 0) {
-            final appDir = Directory(Directory.current.path);
-            final String appDirPath = appDir.path;
-            final String logoDir = '$appDirPath/drovver/images/';
-            final String logoFilename = 'logo$storeCode.png';
-            final String logoPath = '$logoDir$logoFilename';
-
-            final logoFile = File(logoPath);
-            if (await logoFile.exists()) {
-              log.log('Using locally cached logo: $logoPath', level: LogLevel.info);
-              print('Using locally cached logo: $logoPath');
-            }
-          }
-        }
-      } catch (e) {
-        log.log('Error retrieving cached store details: $e', level: LogLevel.info);
-        print('Error retrieving cached store details: $e');
-      }*/
     }
 
     return true;
@@ -516,17 +485,6 @@ class _SplashScreenState extends State<SplashScreen> {
     _initializeApp();
     //_startMinimumDelayTimer(); // Start the minimum delay timer
   }
-
- /* void _startMinimumDelayTimer() {
-    Future.delayed(const Duration(seconds: 5), () {
-      if (mounted) {
-        setState(() {
-          _minimumDelayCompleted = true;
-        });
-        _navigateToMainAppScreenIfReady();
-      }
-    });
-  }*/
 
   Future<void> _initializeApp() async {
     await _fetchVersion();
@@ -820,108 +778,7 @@ void _navigateToMainAppScreenIfReady() {
     }
   }
 
-  // Add this new method to check for updates
- /* Future<void> _checkForUpdates() async {
-  try {
-    if (!mounted) return;
-
-    setState(() {
-      _checkingForUpdates = true;
-      _downloadProgress = 0.0;
-    });
-
-    // First check if we're online
-    bool isNetworkAvailable = await apiService.ensureNetworkConnectivity(maxRetries: 2);
-
-    if (!isNetworkAvailable) {
-      log.log('Network not available, skipping update check', level: LogLevel.info);
-      print('Network not available, skipping update check');
-
-      if (!mounted) return;
-      setState(() {
-        _checkingForUpdates = false;
-      });
-
-      // Proceed to main screen only if initial sync is complete
-      if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (_, __, ___) => MainAppScreen(
-              apiService: apiService, // Pass apiService
-              versionManager: versionManager, // Pass versionManager
-            ),
-          ),
-        );
-      }
-      return;
-    }
-      void onDownloadProgress(double progress) {
-        if (mounted) {
-          setState(() {
-            _downloadProgress = progress;
-            log.log('Download Progress: ${(progress * 100).toStringAsFixed(1)}%', level: LogLevel.info);
-            print('Download Progress: ${(progress * 100).toStringAsFixed(1)}%');
-          });
-        }
-      }
-
-      bool updateAvailable = await versionManager.checkAndHandleUpdates(
-        cartSerialNumber!,
-        context,
-        onDownloadProgress: onDownloadProgress,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _checkingForUpdates = false;
-        _downloadProgress = 0.0;
-      });
-
-      if (updateAvailable) {
-        // Update available dialog is handled in versionManager
-        // No automatic navigation
-      } else {
-        // Proceed to main screen if conditions are met
-         if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
-          Navigator.pushReplacement(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => MainAppScreen(
-                apiService: apiService, // Pass apiService
-                versionManager: versionManager, // Pass versionManager
-              ),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-    log.log('Error checking for updates: $e', level: LogLevel.info);
-    print('Error checking for updates: $e');
-
-    if (!mounted) return;
-
-    setState(() {
-      _checkingForUpdates = false;
-      _downloadProgress = 0.0;
-    });
-
-    // Always attempt to proceed to main screen only if initial sync is complete
-    if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => MainAppScreen(
-            apiService: apiService, // Pass apiService
-            versionManager: versionManager, // Pass versionManager
-          ),
-        ),
-      );
-    }
-  }
-}*/
-
+  
   Future<void> _fetchVersion() async {
     try {
       PackageInfo packageInfo = await PackageInfo.fromPlatform();
@@ -1091,29 +948,7 @@ Widget build(BuildContext context) {
                   ],
                 ),
 
-              // Show download progress for updates
-             /* if (_checkingForUpdates)
-                Column(
-                  children: [
-                    if (_downloadProgress > 0 && _downloadProgress < 1)
-                     LinearProgressIndicator(
-                          value: _downloadProgress, // Normalize progress to [0, 1]
-                          backgroundColor: Colors.grey[300],
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
-                        )
-                      else
-                    CircularProgressIndicator(),
-                    
-                    SizedBox(height: 10),
-                    Text(
-                        _downloadProgress > 0 && _downloadProgress < 1
-                            ? AppLocalizations.of(context)?.translate('downloading_update') ?? 'Downloading update... {downloadprogress}%'
-                              .replaceAll('{downloadprogress}',(_downloadProgress * 100).toStringAsFixed(1))
-                            : AppLocalizations.of(context)?.translate('checking_for_updates') ?? 'Checking for updates...',
-                      ),
-                  ],
-                ),
-*/
+           
               // Show cart status if not downloading or syncing
               if (_cartStatus.isNotEmpty && !_checkingForUpdates && !_isLoadingData )
                 Text(

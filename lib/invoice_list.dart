@@ -101,7 +101,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   ui.Image? mapImage;
   bool isLoading = true;
   String errorMessage = '';
-  final String apiUrl = 'http://localhost:8001/beacons';
+  final String apiUrl = 'http://192.168.1.11:8001/beacons';
   // Update interval in seconds
   final int updateInterval = 1;
   bool isRequesting = false;
@@ -216,7 +216,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     });
 
     //_loadMapImage();
-    //#_fetchBeaconData();
+    _fetchBeaconData();
     
    // Set up periodic updates with a more resilient approach
     _timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
@@ -226,7 +226,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         return;
       }
       if (!isRequesting) {
-        //_fetchBeaconData();
+        _fetchBeaconData();
       } else {
         print("Skipping request - previous request still in progress");
       }
@@ -638,10 +638,10 @@ int _isWeightUnique(double weight) {
               //'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
             //  level: LogLevel.debug,
             //);
-            log.log(
+           /* log.log(
               'BBBBBBBB diffrenceWeightTolerance: $diffrenceWeightTolerance',
               level: LogLevel.debug,
-            );
+            );*/
           }
           
           // Only update the weight and check conditions if:
@@ -662,10 +662,10 @@ int _isWeightUnique(double weight) {
               _currentWeight = smoothedWeight;
             });
 
-            log.log(
+           /* log.log(
               'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC  _currentWeight: $_currentWeight, _totalWeight: $_totalWeight, _expectedWeight: $_expectedWeight, _weightBeforeRemoval: $_weightBeforeRemoval',
               level: LogLevel.debug,
-            );
+            );*/
 
             // Check if unscanned product has been removed
             if (_isUnscannedProductDialogShowing && ((_currentWeight ?? 0.0) - _expectedWeight).abs() <= 0.002+diffrenceWeightTolerance) {
@@ -4065,7 +4065,7 @@ Future<void> _cleanupExistingCameraProcesses() async {
       if (event == RawSocketEvent.read) {
         Datagram? dg = _udpSocket2!.receive();
         if (dg != null) {
-          log.log('Received UDP packet for Camera 2: ${dg.data.length} bytes', level: LogLevel.debug);
+          //log.log('Received UDP packet for Camera 2: ${dg.data.length} bytes', level: LogLevel.debug);
           List<int> buffer = dg.data;
           int start = -1;
           int end = -1;
@@ -4078,10 +4078,10 @@ Future<void> _cleanupExistingCameraProcesses() async {
           }
           if (start != -1 && end != -1 && end > start) {
             final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-            log.log('Detected JPEG frame for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
+            //log.log('Detected JPEG frame for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
             setState(() {
               _currentFrame2 = frame;
-              log.log('Frame set for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
+              ///log.log('Frame set for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
             });
           } else {
             log.log('No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
@@ -4354,7 +4354,7 @@ void stopStream() {
   }
 
   
-
+/////////////////////////////////////////////////////////////////////////////
   
 
 Future<void> _loadObstaclesGrid() async {
@@ -4638,1094 +4638,124 @@ void _applyPositionSmoothing(double x, double y) {
     });
   }
 }
-   // Fetch beacon data from API
-  Future<void> _fetchBeaconData() async {
-    // Set flag to prevent concurrent requests
-    if (isRequesting) return;
-    
-    setState(() {
-      isRequesting = true;
-    });
-    
-    try {
-      final response = await http.get(Uri.parse(apiUrl));
-        
+// Make sure this is being called periodically
+Future<void> _fetchBeaconData() async {
+  if (isRequesting) return;
+  setState(() {
+    isRequesting = true;
+  });
+
+  try {
+    final response = await http.get(Uri.parse(apiUrl));
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
       
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        
-        // Check if there's an error message in the response
-        if (data.containsKey('error') && data['error'] != null && data['error'].toString().isNotEmpty) {
-          print("API returned error: ${data['error']}");
-          // We still process beacons if they exist
-          if (data.containsKey('beacons') && data['beacons'].isNotEmpty) {
-            setState(() {
-              beacons = data['beacons'];
-              _calculateCartPosition();
-              errorMessage = ''; // Clear error since we got data
-            });
-          } else {
-            throw Exception(data['error']);
-          }
-        } else {
+      // Debug: Log the full response
+      log.log("Beacon API response: $data", level: LogLevel.debug);
+      
+      if (data.containsKey('error') && data['error'] != null && data['error'].toString().isNotEmpty) {
+        print("API returned error: ${data['error']}");
+        if (data.containsKey('beacons') && data['beacons'].isNotEmpty) {
           setState(() {
             beacons = data['beacons'];
-            _calculateCartPosition();
+            _updateCartPositionFromAPI(data);
             errorMessage = '';
           });
+        } else {
+          throw Exception(data['error']);
         }
       } else {
         setState(() {
-          errorMessage = 'Server error: ${response.statusCode}';
+          beacons = data['beacons'];
+          _updateCartPositionFromAPI(data);
+          errorMessage = '';
         });
       }
-    } catch (e) {
-      print("Error fetching beacon data: $e");
+    } else {
       setState(() {
-        // Only show error if we don't have any previous data
-        if (beacons.isEmpty) {
-          errorMessage = 'Connection error: $e';
-        } else {
-          // Use previous position data but show a warning
-          errorMessage = 'Update failed: $e - Using last known position';
-        }
-      });
-    } finally {
-      // Reset request flag
-      setState(() {
-        isRequesting = false;
+        errorMessage = 'Server error: ${response.statusCode}';
       });
     }
-  }
-  // Calculate cart position using trilateration
-  void _calculateCartPosition() {
-    if (beacons.isEmpty) {
-      setState(() {
-        errorMessage = 'No beacons detected';
-      });
-      return;
-    }
-    
-    if (beacons.length < 2) {
-      // With only one beacon, use that as reference point
-      final beacon = beacons[0];
-      final x = beacon['position']['x'].toDouble();
-      final y = beacon['position']['y'].toDouble();
-      final r = beacon['distance'].toDouble();
-      
-      // Rough estimation - place cart at distance r from beacon
-      // This is not accurate but better than nothing
-      setState(() {
-        cartX = x + r * 0.707; // Arbitrary direction (45 degrees)
-        cartY = y + r * 0.707;
-        errorMessage = 'Limited accuracy: Only one beacon detected';
-      });
-      return;
-    }
-    
-    try {
-      // Get the first two beacons
-      final beacon1 = beacons[0];
-      final beacon2 = beacons[1];
-      
-      // Get beacon positions and distances
-      final x1 = beacon1['position']['x'].toDouble();
-      final y1 = beacon1['position']['y'].toDouble();
-      final r1 = beacon1['distance'].toDouble();
-      
-      final x2 = beacon2['position']['x'].toDouble();
-      final y2 = beacon2['position']['y'].toDouble();
-      final r2 = beacon2['distance'].toDouble();
-      
-      // If we have more beacons, use a more precise algorithm
-      if (beacons.length >= 3) {
-        // Use proper trilateration with 3 beacons
-        final beacon3 = beacons[2];
-        final x3 = beacon3['position']['x'].toDouble();
-        final y3 = beacon3['position']['y'].toDouble();
-        final r3 = beacon3['distance'].toDouble();
-        
-        try {
-          // Calculate position using trilateration
-          final A = 2 * (x2 - x1);
-          final B = 2 * (y2 - y1);
-          final C = r1 * r1 - r2 * r2 - x1 * x1 + x2 * x2 - y1 * y1 + y2 * y2;
-          final D = 2 * (x3 - x2);
-          final E = 2 * (y3 - y2);
-          final F = r2 * r2 - r3 * r3 - x2 * x2 + x3 * x3 - y2 * y2 + y3 * y3;
-          
-          // Check for division by zero
-          final denominator = E * A - B * D;
-          if (denominator.abs() < 0.001) throw Exception('Beacon positions too aligned');
-          
-          // Solve the system of equations
-          final x = (C * E - F * B) / denominator;
-          final y = (C * D - A * F) / (B * D - A * E);
-          
-          // Check if result is reasonable (within bounds)
-          if (x.isFinite && y.isFinite && 
-              x >= 0 && x <= 25 &&  // Assuming map is 25x15 meters
-              y >= 0 && y <= 15) {
-                _applyPositionSmoothing(x, y);
-            setState(() {
-              cartX = x;
-              cartY = y;
-              errorMessage = '';
-            });
-          } else {
-            throw Exception('Calculated position out of bounds');
-          }
-        } catch (e) {
-          print("Trilateration failed: $e, falling back to weighted average");
-          // Fall back to weighted average
-          _calculateWeightedAverage();
-        }
-      } else {
-        _calculateWeightedAverage();
-      }
-    } catch (e) {
-      setState(() {
-        errorMessage = 'Position calculation error: $e';
-      });
-    }
-  } 
-  void _calculateWeightedAverage() {
-    // Simple weighted average approach
-    double sumX = 0;
-    double sumY = 0;
-    double sumWeights = 0;
-    
-    for (var beacon in beacons) {
-      final x = beacon['position']['x'].toDouble();
-      final y = beacon['position']['y'].toDouble();
-      final r = beacon['distance'].toDouble();
-      
-      // Weight is inverse proportional to distance (closer beacons have more influence)
-      final weight = 1.0 / max(r, 0.1); // Avoid division by zero
-      
-      sumX += x * weight;
-      sumY += y * weight;
-      sumWeights += weight;
-    }
-    
-    if (sumWeights > 0) {
-      _applyPositionSmoothing(sumX / sumWeights, sumY / sumWeights);
-      setState(() {
-        cartX = sumX / sumWeights;
-        cartY = sumY / sumWeights;
-        errorMessage = beacons.length < 3 ? 'Limited accuracy: Using weighted average method' : '';
-      });
-    }
-  } 
-void _showMapPopupDialog(Map<String, dynamic> product) {
-    log.log("Showing map popup for product: ${product['name']}", level: LogLevel.info);
-
-    // Ensure we have valid product coordinates
-    final productX = product['productX']?.toDouble() ?? 0.0;
-    final productY = product['productY']?.toDouble() ?? 0.0;
-    
-    if (productX <= 0 || productY <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Product location data not available')),
-      );
-      return;
-    }
-
+  } catch (e) {
+    print("Error fetching beacon data: $e");
     setState(() {
-      _currentMapProduct = product;
-      _showMapPopup = true;
-      _floorPlanFuture = _loadFloorPlanImage();
-      _navigationPath = [];  // Reset path when opening new map
-    });
-
-    // Calculate navigation path if cart position is available
-    if (cartX > 0 && cartY > 0) {
-      _calculateNavigationPath(productX, productY);
-    }
-
-    _popupAnimationController.forward();
-  }
-  Future<void> _calculateNavigationPath(double productX, double productY) async {
-  if (cartX <= 0 || cartY <= 0) {
-    log.log('Cannot calculate path: invalid cart position', level: LogLevel.warning);
-    return;
-  }
-  
-  setState(() {
-    _isLoadingPath = true;
-    // Clear any existing path while calculating
-    _navigationPath = [];
-  });
-  
-  try {
-    // Load the obstacles grid
-    final grid = await loadObstaclesGrid();
-    
-    log.log('Loaded obstacles grid: ${grid.length}x${grid[0].length}', level: LogLevel.info);
-    
-    // Verify the grid has expected dimensions
-    if (grid.isEmpty || grid[0].isEmpty) {
-      throw Exception('Invalid obstacles grid: empty grid');
-    }
-    
-    final gridWidth = grid[0].length;
-    final gridHeight = grid.length;
-    
-    log.log('Grid dimensions: $gridWidth x $gridHeight', level: LogLevel.info);
-    
-    // Constants for store dimensions
-    const storeWidthMeters = 200.0;
-    const storeHeightMeters = 100.0;
-    
-    // Get the canvas dimensions for the map
-    const canvasWidth = 1000.0;
-    const canvasHeight = 750.0;
-    
-    // Calculate the image aspect ratio and offsets
-    final imageRatio = _floorPlanImage?.width.toDouble() ?? 1.0 / (_floorPlanImage?.height.toDouble() ?? 1.0);
-    double destWidth, destHeight, offsetX, offsetY;
-    
-    if (canvasWidth / canvasHeight > imageRatio) {
-      // Canvas wider than image
-      destHeight = canvasHeight;
-      destWidth = destHeight * imageRatio;
-      offsetX = (canvasWidth - destWidth) / 2;
-      offsetY = 0;
-    } else {
-      // Canvas taller than image
-      destWidth = canvasWidth;
-      destHeight = destWidth / imageRatio;
-      offsetX = 0;
-      offsetY = (canvasHeight - destHeight) / 2;
-    }
-    
-    // Convert real-world coordinates to grid coordinates
-    // Apply the calibration offset used in _convertX and _convertY
-    final startGridX = (((cartX - 15.0).clamp(0.0, storeWidthMeters) / storeWidthMeters) * gridWidth).round().clamp(0, gridWidth - 1);
-    final startGridY = (((cartY - 30.0).clamp(0.0, storeHeightMeters) / storeHeightMeters) * gridHeight).round().clamp(0, gridHeight - 1);
-    final endGridX = (((productX - 15.0).clamp(0.0, storeWidthMeters) / storeWidthMeters) * gridWidth).round().clamp(0, gridWidth - 1);
-    final endGridY = (((productY - 30.0).clamp(0.0, storeHeightMeters) / storeHeightMeters) * gridHeight).round().clamp(0, gridHeight - 1);
-    
-    log.log('Start grid position: ($startGridX, $startGridY)', level: LogLevel.info);
-    log.log('End grid position: ($endGridX, $endGridY)', level: LogLevel.info);
-    
-    // Check if start or end points are on obstacles
-    if (grid[startGridY][startGridX] == 1) {
-      log.log('Start position is on an obstacle, finding nearest walkable cell', level: LogLevel.warning);
-      // Find nearest walkable cell for start
-      _findNearestWalkableCell(grid, startGridX, startGridY);
-    }
-    
-    if (grid[endGridY][endGridX] == 1) {
-      log.log('End position is on an obstacle, finding nearest walkable cell', level: LogLevel.warning);
-      // Find nearest walkable cell for end
-      _findNearestWalkableCell(grid, endGridX, endGridY);
-    }
-    
-    // Find path using A* algorithm
-    final pathfinder = AStar(grid);
-    final path = pathfinder.findPath(startGridX, startGridY, endGridX, endGridY);
-    
-    log.log('Path found with ${path.length} points', level: LogLevel.info);
-    
-    // Convert grid path to screen coordinates
-    final List<Offset> screenPath = [];
-    
-    if (path.isNotEmpty) {
-      // Create function to convert grid coordinates to screen coordinates
-      for (final node in path) {
-        // Convert grid coordinates back to store coordinates
-        final xMeters = (node.x / gridWidth) * storeWidthMeters;
-        final yMeters = (node.y / gridHeight) * storeHeightMeters;
-        
-        // Apply the same calibration offset as in _convertX and _convertY
-        final calibratedX = xMeters + 15.0;
-        final calibratedY = yMeters + 30.0;
-        
-        // Convert to pixel coordinates using the same formula as _convertX and _convertY
-        final pixelX = ((calibratedX - 15.0).clamp(0.0, storeWidthMeters) / storeWidthMeters) * destWidth + offsetX;
-        final pixelY = ((calibratedY - 30.0).clamp(0.0, storeHeightMeters) / storeHeightMeters) * destHeight + offsetY;
-        
-        screenPath.add(Offset(
-          pixelX.clamp(20.0, canvasWidth - 20.0),
-          pixelY.clamp(20.0, canvasHeight - 20.0)
-        ));
-      }
-    }
-    
-    // Calculate total distance of the path
-    double totalDistance = 0.0;
-    if (screenPath.isNotEmpty) {
-      // First calculate distance from cart to first path point
-      double dx = productX - cartX;
-      double dy = productY - cartY;
-      
-      // Start from cart position
-      Offset prevPoint = Offset(
-        ((cartX - 15.0).clamp(0.0, storeWidthMeters) / storeWidthMeters) * destWidth + offsetX,
-        ((cartY - 30.0).clamp(0.0, storeHeightMeters) / storeHeightMeters) * destHeight + offsetY
-      );
-      
-      for (var point in screenPath) {
-        // Convert pixel coordinates back to meter coordinates
-        final prevMeterX = ((prevPoint.dx - offsetX) / destWidth) * storeWidthMeters + 15.0;
-        final prevMeterY = ((prevPoint.dy - offsetY) / destHeight) * storeHeightMeters + 30.0;
-        final currentMeterX = ((point.dx - offsetX) / destWidth) * storeWidthMeters + 15.0;
-        final currentMeterY = ((point.dy - offsetY) / destHeight) * storeHeightMeters + 30.0;
-        
-        // Calculate segment distance in meters
-        final segmentDistance = sqrt(
-          pow(currentMeterX - prevMeterX, 2) +
-          pow(currentMeterY - prevMeterY, 2)
-        );
-        
-        totalDistance += segmentDistance;
-        prevPoint = point;
-      }
-      
-      log.log('Route calculated with ${screenPath.length} points, total distance: ${totalDistance.toStringAsFixed(1)}m', level: LogLevel.info);
-    } else {
-      // If no path found, calculate direct distance
-      final dx = productX - cartX;
-      final dy = productY - cartY;
-      totalDistance = sqrt(dx * dx + dy * dy);
-      log.log('No path found, direct distance: ${totalDistance.toStringAsFixed(1)}m', level: LogLevel.warning);
-    }
-    
-    // Update the UI with the new path
-    if (mounted) {
-      setState(() {
-        _navigationPath = screenPath;
-        _routeDistance = totalDistance;
-        _isLoadingPath = false;
-      });
-    }
-  } catch (e, stackTrace) {
-    log.log('Error calculating navigation path: $e', level: LogLevel.error);
-    log.log('Stack trace: $stackTrace', level: LogLevel.debug);
-    
-    if (mounted) {
-      setState(() {
-        _isLoadingPath = false;
-        // Fallback to empty path, which will draw a dashed line
-        _navigationPath = [];
-        
-        // Calculate direct distance as fallback
-        final dx = productX - cartX;
-        final dy = productY - cartY;
-        _routeDistance = sqrt(dx * dx + dy * dy);
-        
-        // Show a snackbar with error
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Could not calculate optimal route. Showing direct path instead.'),
-            backgroundColor: Colors.orange,
-            duration: const Duration(seconds: 3),
-            action: SnackBarAction(
-              label: 'Retry',
-              onPressed: () => _calculateNavigationPath(productX, productY),
-            ),
-          ),
-        );
-      });
-    }
-  }
-}
-Point<int> _findNearestWalkableCell(List<List<int>> grid, int startX, int startY) {
-  final rows = grid.length;
-  final cols = grid[0].length;
-  
-  // Starting from the center and spiraling outward
-  int radius = 1;
-  while (radius < max(rows, cols)) {
-    // Check horizontal edges of the ring
-    for (int x = startX - radius; x <= startX + radius; x++) {
-      // Check top edge
-      if (_isValidCell(x, startY - radius, rows, cols) && grid[startY - radius][x] == 0) {
-        return Point(x, startY - radius);
-      }
-      // Check bottom edge
-      if (_isValidCell(x, startY + radius, rows, cols) && grid[startY + radius][x] == 0) {
-        return Point(x, startY + radius);
-      }
-    }
-    
-    // Check vertical edges of the ring
-    for (int y = startY - radius + 1; y <= startY + radius - 1; y++) {
-      // Check left edge
-      if (_isValidCell(startX - radius, y, rows, cols) && grid[y][startX - radius] == 0) {
-        return Point(startX - radius, y);
-      }
-      // Check right edge
-      if (_isValidCell(startX + radius, y, rows, cols) && grid[y][startX + radius] == 0) {
-        return Point(startX + radius, y);
-      }
-    }
-    
-    radius++;
-  }
-  
-  // Fallback if no walkable cell found
-  return Point(startX, startY);
-}
-double _calculateScreenToRealDistance(
-  Offset point1, 
-  Offset point2, 
-  double destWidth, 
-  double destHeight, 
-  double offsetX, 
-  double offsetY, 
-  double storeWidthMeters, 
-  double storeHeightMeters
-) {
-  // Convert screen coordinates back to meter coordinates
-  final point1MeterX = ((point1.dx - offsetX) / destWidth) * storeWidthMeters + 15.0;
-  final point1MeterY = ((point1.dy - offsetY) / destHeight) * storeHeightMeters + 30.0;
-  final point2MeterX = ((point2.dx - offsetX) / destWidth) * storeWidthMeters + 15.0;
-  final point2MeterY = ((point2.dy - offsetY) / destHeight) * storeHeightMeters + 30.0;
-  
-  // Calculate distance in meters
-  return sqrt(
-    pow(point2MeterX - point1MeterX, 2) +
-    pow(point2MeterY - point1MeterY, 2)
-  );
-}
-// Helper to check if cell is within grid bounds
-bool _isValidCell(int x, int y, int rows, int cols) {
-  return x >= 0 && x < cols && y >= 0 && y < rows;
-}
-
-
-  Widget _buildMapPopup() {
-  final product = _currentMapProduct!;
-  final productX = product['productX']?.toDouble() ?? 0.0;
-  final productY = product['productY']?.toDouble() ?? 0.0;
-  final aisle = product['aisle']?.toString() ?? 'Unknown';
-  final shelf = product['shelve']?.toString() ?? 'Unknown';
-  
-  // Get latest cart position
-  /*final cartPosition = widget.bluetoothService.cartPositions[cartSerialNumber];
-  if (cartPosition != null && cartPosition.x > 0 && cartPosition.y > 0) {
-    _lastKnownCartPosition = cartPosition;
-  }*/
-
-  return Positioned(
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    child: Stack(
-      children: [
-        // Dimmed background
-        GestureDetector(
-          onTap: () {
-            _popupAnimationController.reverse().then((_) {
-              if (mounted) {
-                setState(() {
-                  _showMapPopup = false;
-                  _currentMapProduct = null;
-                  _positionUpdateTimer?.cancel();
-                });
-              }
-            });
-          },
-          child: Container(color: Colors.black.withOpacity(0.6)),
-        ),
-        
-        // Map popup content
-        Center(
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: ScaleTransition(
-              scale: _scaleAnimation,
-              child: FadeTransition(
-                opacity: _opacityAnimation,
-                child: Material(
-                  elevation: 8,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    width: 1000,
-                    height: 750,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Header with product info
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16), 
-                          margin: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                '${product['name']} Location',
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Aisle: $aisle | Shelf: $shelf',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        
-                        // Map container
-                        Expanded(
-                          child: FutureBuilder<ui.Image?>(
-                            future: _floorPlanFuture,
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState == ConnectionState.waiting) {
-                                return Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const CircularProgressIndicator(),
-                                      const SizedBox(height: 16),
-                                      const Text('Loading floor plan...'),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Product: (${productX.toStringAsFixed(1)}m, ${productY.toStringAsFixed(1)}m)',
-                                        style: const TextStyle(fontSize: 14),
-                                      ),
-                                      if (cartX!=0 && cartY!=0)
-                                        Text(
-                                          'Cart: (${cartX.toStringAsFixed(1)}m, ${cartY.toStringAsFixed(1)}m)',
-                                          style: const TextStyle(fontSize: 14),
-                                        ),
-                                    ],
-                                  ),
-                                );
-                              }
-
-                              if (snapshot.hasError || snapshot.data == null) {
-                                return _buildFallbackMap(productX, productY, aisle, shelf);
-                              }
-
-                              return _buildFloorPlanMap(
-                                      snapshot.data!,
-                                      productX,
-                                      productY,
-                                      aisle,
-                                      shelf,
-                                      product['name'], // Pass the product name
-                                    );
-                            },
-                          ),
-                        ),
-                        
-                        // Legend and close button
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                          margin: const EdgeInsets.only(top: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  _buildLegendItem(Colors.red, 'Product'),
-                                  const SizedBox(width: 24),
-                                  _buildLegendItem(Colors.blue, 'Your Cart'),
-                                  const SizedBox(width: 24),
-                                  _buildLegendItem(Colors.green, 'Navigation Route'),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      _popupAnimationController.reverse().then((_) {
-                                        if (mounted) {
-                                          setState(() {
-                                            _showMapPopup = false;
-                                            _currentMapProduct = null;
-                                            _positionUpdateTimer?.cancel();
-                                          });
-                                        }
-                                      });
-                                    },
-                                    child: const Text('Close Map'),
-                                  ),
-                                  if (cartX > 0 && cartY > 0)
-                                    Padding(
-                                      padding: const EdgeInsets.only(left: 16),
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          _calculateNavigationPath(productX, productY);
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.green,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(Icons.route, color: Colors.white),
-                                            const SizedBox(width: 8),
-                                            const Text(
-                                              'Find Route',
-                                              style: TextStyle(color: Colors.white),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildFloorPlanMap(
-    ui.Image floorPlanImage,
-    double productX,
-    double productY,
-    String aisle,
-    String shelf,
-    String productName,
-  ) {
-    // Constants for store and image dimensions
-    const double storeWidthMeters = 200.0;
-    const double storeHeightMeters = 100.0;
-    const double imageWidthPixels = 2000.0 * 0.683; // 1366 pixels
-    const double imageHeightPixels = 1000.0 * 0.768; // 768 pixels
-
-    // Calculate aspect ratio adjustments (matching FloorPlanPainter)
-    const canvasWidth = 1000.0; // Approximate container width from _buildMapPopup
-    const canvasHeight = 750.0; // Approximate container height
-    final imageRatio = floorPlanImage.width / floorPlanImage.height;
-    final canvasRatio = canvasWidth / canvasHeight;
-
-    double destWidth, destHeight, offsetX, offsetY;
-    if (canvasRatio > imageRatio) {
-      // Canvas wider than image
-      destHeight = canvasHeight;
-      destWidth = destHeight * imageRatio;
-      offsetX = (canvasWidth - destWidth) / 2;
-      offsetY = 0;
-    } else {
-      // Canvas taller than image
-      destWidth = canvasWidth;
-      destHeight = destWidth / imageRatio;
-      offsetX = 0;
-      offsetY = (canvasHeight - destHeight) / 2;
-    }
-
-    // Convert meters to pixels, accounting for image scaling and offset
-    double _convertX(double xMeters) {
-      // Apply a calibration offset to account for the 5m discrepancy
-      double calibratedX = xMeters - 15.0;
-      
-      // Clamp to ensure we stay within bounds even after adjustment
-      double clampedX = calibratedX.clamp(0.0, storeWidthMeters);
-      
-      // Convert to pixels using the existing formula
-      double pixelX = (clampedX / storeWidthMeters) * destWidth + offsetX;
-      
-      // Ensure it stays within the visible area
-      return pixelX.clamp(20.0, canvasWidth - 20.0);
-    }
-    
-    double _convertY(double yMeters) {
-      // Apply a calibration offset to account for the 5m discrepancy
-      double calibratedY = yMeters - 30.0;
-      
-      // Clamp to ensure we stay within bounds even after adjustment
-      double clampedY = calibratedY.clamp(0.0, storeHeightMeters);
-      
-      // Convert to pixels using the existing formula
-      double pixelY = (clampedY / storeHeightMeters) * destHeight + offsetY;
-      
-      // Ensure it stays within the visible area
-      return pixelY.clamp(20.0, canvasHeight - 20.0);
-    }
-
-    // Validate product coordinates
-    if (productX < 0 || productX > storeWidthMeters || productY < 0 || productY > storeHeightMeters) {
-      log.log('Invalid product coordinates: ($productX, $productY)', level: LogLevel.error);
-      return const Center(child: Text('Invalid product location'));
-    }
-
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.grey[200],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none, // Prevent clipping of markers near edges
-        children: [
-          // Floor plan background
-          Positioned.fill(
-            child: CustomPaint(
-              painter: FloorPlanPainter(floorPlanImage),
-            ),
-          ),
-
-          // If loading path, show progress indicator
-          if (_isLoadingPath)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.black54,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(color: Colors.white),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Calculating best route...',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-          // Navigation path
-          if (cartX > 0 && cartY > 0)
-            CustomPaint(
-              size: Size(canvasWidth, canvasHeight),
-              painter: NavigationPathPainter(
-                productPos: Offset(_convertX(productX), _convertY(productY)),
-                cartPos: Offset(_convertX(cartX), _convertY(cartY)),
-                pathPoints: _navigationPath,
-                storeWidthMeters: storeWidthMeters,
-                storeHeightMeters: storeHeightMeters,
-                canvasWidth: canvasWidth,
-                canvasHeight: canvasHeight,
-                offsetX: offsetX,
-                offsetY: offsetY,
-              ),
-            ),
-
-          // Product marker
-          Positioned(
-            left: _convertX(productX) - 20,
-            top: _convertY(productY) - 20,
-            child: _buildMapMarker(
-              icon: Icons.local_offer,
-              color: Colors.red,
-              label: '$productName\nShelf: $shelf',
-            ),
-          ),
-
-          // Cart marker (if position is valid)
-          if (cartX > 0 && cartY > 0)
-            Positioned(
-              left: _convertX(cartX) - 20,
-              top: _convertY(cartY) - 20,
-              child: _buildMapMarker(
-                icon: Icons.shopping_cart,
-                color: Colors.blue,
-                label: 'Your Cart',
-              ),
-            ),
-            
-          // Display route distance if available
-          if (_navigationPath.isNotEmpty && cartX > 0 && cartY > 0)
-            Positioned(
-              top: 10,
-              right: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.8),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.route, color: Colors.white, size: 20),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${_routeDistance.toStringAsFixed(1)}m',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  // Add this method to calculate the path distance
-double _calculatePathDistance() {
-  if (_navigationPath.isEmpty || cartX <= 0 || cartY <= 0) {
-    return 0.0;
-  }
-  
-  // Constants for store dimensions
-  const double storeWidthMeters = 200.0;
-  const double storeHeightMeters = 100.0;
-  
-  // Calculate canvas dimensions
-  const canvasWidth = 1000.0;
-  const canvasHeight = 750.0;
-  
-  // Calculate image ratio and canvas ratio for the destWidth and destHeight
-  // This is an approximation since we don't have access to the actual floorPlanImage here
-  const double aspectRatio = 16.0 / 9.0; // Assuming a typical aspect ratio
-  final canvasRatio = canvasWidth / canvasHeight;
-  
-  double destWidth, destHeight, offsetX, offsetY;
-  if (canvasRatio > aspectRatio) {
-    // Canvas wider than image
-    destHeight = canvasHeight;
-    destWidth = destHeight * aspectRatio;
-    offsetX = (canvasWidth - destWidth) / 2;
-    offsetY = 0;
-  } else {
-    // Canvas taller than image
-    destWidth = canvasWidth;
-    destHeight = destWidth / aspectRatio;
-    offsetX = 0;
-    offsetY = (canvasHeight - destHeight) / 2;
-  }
-  
-  // Convert canvas points back to meter coordinates
-  List<Offset> meterPoints = [
-    Offset(_convertCanvasToMeterX(cartX, destWidth, offsetX, storeWidthMeters), 
-           _convertCanvasToMeterY(cartY, destHeight, offsetY, storeHeightMeters)),
-  ];
-  
-  // Add all path points
-  for (var point in _navigationPath) {
-    meterPoints.add(
-      Offset(_convertCanvasToMeterX(point.dx, destWidth, offsetX, storeWidthMeters),
-             _convertCanvasToMeterY(point.dy, destHeight, offsetY, storeHeightMeters))
-    );
-  }
-  
-  // Calculate total distance
-  double totalDistance = 0.0;
-  for (int i = 0; i < meterPoints.length - 1; i++) {
-    final dx = meterPoints[i+1].dx - meterPoints[i].dx;
-    final dy = meterPoints[i+1].dy - meterPoints[i].dy;
-    totalDistance += sqrt(dx * dx + dy * dy);
-  }
-  
-  return totalDistance;
-}
-
-// Helper methods to convert canvas coordinates back to meter coordinates
-double _convertCanvasToMeterX(double canvasX, double destWidth, double offsetX, double storeWidthMeters) {
-  final normalizedX = (canvasX - offsetX) / destWidth;
-  return normalizedX * storeWidthMeters;
-}
-
-double _convertCanvasToMeterY(double canvasY, double destHeight, double offsetY, double storeHeightMeters) {
-  final normalizedY = (canvasY - offsetY) / destHeight;
-  return normalizedY * storeHeightMeters;
-}
-
-Widget _buildFallbackMap(double productX, double productY, String aisle, String shelf) {
-  return Container(
-    width: double.infinity,
-    height: double.infinity,
-    decoration: BoxDecoration(
-      color: Colors.grey[200],
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Colors.grey.shade300),
-    ),
-    child: Stack(
-      children: [
-        // Grid background
-        Positioned.fill(
-          child: CustomPaint(
-            painter: GridPainter(),
-          ),
-        ),
-
-        // Product marker
-        Positioned(
-          left: (productX / 20) * 800 - 20,
-          top: (productY / 10) * 600 - 20,
-          child: _buildMapMarker(
-            icon: Icons.local_offer,
-            color: Colors.red,
-            label: 'Aisle: $aisle\nShelf: $shelf',
-          ),
-        ),
-
-        // Cart marker (if position is valid)
-        if ( cartX>0 && cartY>0)
-          Positioned(
-            left: (cartX / 20) * 800 - 20,
-            top: (cartY / 10) * 600 - 20,
-            child: _buildMapMarker(
-              icon: Icons.shopping_cart,
-              color: Colors.blue,
-              label: 'Your Cart',
-            ),
-          ),
-
-        // Center message
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.map_outlined, size: 48, color: Colors.grey.shade600),
-              const SizedBox(height: 16),
-              const Text(
-                'Floor Plan Not Available',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Using coordinate grid (meters)',
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildMapMarker({
-  required IconData icon,
-  required Color color,
-  String label = '',
-}) {
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.8),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black45,
-              blurRadius: 5,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: Center(
-          child: Icon(
-            icon,
-            color: Colors.white,
-            size: 24,
-          ),
-        ),
-      ),
-      if (label.isNotEmpty)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          margin: const EdgeInsets.only(top: 4),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
-        ),
-    ],
-  );
-}
-
-Widget _buildLegendItem(Color color, String label) {
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(4),
-        ),
-      ),
-      const SizedBox(width: 8),
-      Text(
-        label,
-        style: const TextStyle(fontSize: 14),
-      ),
-    ],
-  );
-}
-
-
-  Future<ui.Image?> _loadFloorPlanImage() async {
-    try {
-      final appDir = Directory.current.path;
-      final String floorPlanPath = '$appDir/drovver/images/floor_plan.png';
-      final file = File(floorPlanPath);
-
-      if (await file.exists()) {
-        final bytes = await file.readAsBytes();
-        final codec = await ui.instantiateImageCodec(bytes);
-        final frameInfo = await codec.getNextFrame();
-        log.log('Floor plan loaded successfully from $floorPlanPath', level: LogLevel.info);
-        return frameInfo.image;
+      if (beacons.isEmpty) {
+        errorMessage = 'Connection error: $e';
       } else {
-        log.log('Floor plan not found at $floorPlanPath', level: LogLevel.error);
-        return null;
+        errorMessage = 'Update failed: $e - Using last known position';
       }
-    } catch (e) {
-      log.log('Error loading floor plan: $e', level: LogLevel.error);
-      return null;
-    }
+    });
+  } finally {
+    setState(() {
+      isRequesting = false;
+    });
   }
+}
+// Update cart position from API response
+void _updateCartPositionFromAPI(Map<String, dynamic> data) {
+  try {
+    // Check if cart_position exists in the API response
+    if (data.containsKey('cart_position') && data['cart_position'] != null) {
+      final cartPosition = data['cart_position'];
+      
+      if (cartPosition.containsKey('x') && cartPosition.containsKey('y')) {
+        final newX = cartPosition['x'].toDouble();
+        final newY = cartPosition['y'].toDouble();
+        
+        // Validate the coordinates are reasonable
+        if (newX >= 0 && newX <= 200 && newY >= 0 && newY <= 100) {
+          // Apply minimal smoothing only if the jump is too large
+          if (cartX > 0 && cartY > 0) {
+            final distance = sqrt(pow(newX - cartX, 2) + pow(newY - cartY, 2));
+            
+            // If the position jump is too large (more than 5 meters), apply smoothing
+            if (distance > 5.0) {
+              final smoothingFactor = 0.3;
+              cartX = cartX + (newX - cartX) * smoothingFactor;
+              cartY = cartY + (newY - cartY) * smoothingFactor;
+            } else {
+              cartX = newX;
+              cartY = newY;
+            }
+          } else {
+            // First position, use directly
+            cartX = newX;
+            cartY = newY;
+          }
+          
+          print("Cart position updated from API: ($cartX, $cartY)");
+          errorMessage = '';
+        } else {
+          print("Invalid cart coordinates from API: ($newX, $newY)");
+          setState(() {
+            errorMessage = 'Invalid cart position received';
+          });
+        }
+      } else {
+        print("Cart position missing x or y coordinates");
+        setState(() {
+          errorMessage = 'Incomplete position data';
+        });
+      }
+    } else {
+      // No cart position in response, check if we have enough beacons
+      if (beacons.length < 3) {
+        setState(() {
+          errorMessage = 'Need at least 3 beacons for positioning (found ${beacons.length})';
+        });
+      } else {
+        setState(() {
+          errorMessage = 'Position calculation in progress...';
+        });
+      }
+    }
+  } catch (e) {
+    print("Error updating cart position from API: $e");
+    setState(() {
+      errorMessage = 'Position update error: $e';
+    });
+  }
+}
 
   Widget _buildNutritionRowImproved(
       String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
@@ -5858,12 +4888,677 @@ Widget _buildLegendItem(Color color, String label) {
     );
   }
 
-  void _handlePointerEvent(PointerEvent event) {
-    if (_isDisposed || !mounted) return;
-   
-    _focusBarcodeField();
+  
+ //////////////////////////////////////////////////////////////////////////
+ // Fetch cart position from Python FastAPI server
+
+ Future<bool> _assetExists(String path) async {
+  try {
+    await DefaultAssetBundle.of(context).load(path);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Then use it in your load method:
+Future<ui.Image?> _loadFloorPlanImage() async {
+  try {
+    // Check different possible paths
+    List<String> possiblePaths = [
+      'images/floorplan.png',
+      'assets/images/floorplan.png',
+      'lib/images/floorplan.png',
+    ];
+    
+    String? validPath;
+    for (String path in possiblePaths) {
+      if (await _assetExists(path)) {
+        validPath = path;
+        print('Found asset at: $path');
+        break;
+      }
+    }
+    
+    if (validPath == null) {
+      print('Asset not found in any of the expected paths: $possiblePaths');
+      return null;
+    }
+    
+    final byteData = await DefaultAssetBundle.of(context).load(validPath);
+    final codec = await ui.instantiateImageCodec(byteData.buffer.asUint8List());
+    final frame = await codec.getNextFrame();
+    
+    print('Floor plan image loaded successfully from: $validPath');
+    return frame.image;
+  } catch (e, stackTrace) {
+    print('Failed to load floor plan image: $e\nStack trace: $stackTrace');
+    return null;
+  }
+}
+
+// Wrap _loadFloorPlanImage with a timeout to prevent infinite loading
+Future<ui.Image?> _loadFloorPlanImageWithTimeout() async {
+  try {
+    return await _loadFloorPlanImage().timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        print('Floor plan image loading timed out after 10 seconds');
+        return null;
+      },
+    );
+  } catch (e) {
+    print('Error in _loadFloorPlanImageWithTimeout: $e');
+    return null;
+  }
+}
+Future<Map<String, double>?> fetchCartPosition() async {
+  try {
+    // Use the exact same URL that works with curl
+    final url = 'http://localhost:8001/cart-position';
+    print('🌐 Making request to: $url');
+    
+    final response = await http.get(Uri.parse(url));
+    
+    if (_isDisposed || !mounted) return null;  // Same pattern as your working code
+    
+    print('📡 Response status: ${response.statusCode}');
+    print('📡 Response body: ${response.body}');
+    
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('📊 Parsed data: $data');
+      
+      if (data['position'] != null) {
+        final position = <String, double>{
+          'x': (data['position']['x'] as num?)?.toDouble() ?? 0.0,
+          'y': (data['position']['y'] as num?)?.toDouble() ?? 0.0,
+        };
+        print('✅ Extracted position: $position');
+        return position;
+      } else {
+        print('❌ No position in response');
+        return null;
+      }
+    } else {
+      print('❌ HTTP Error: ${response.statusCode}');
+      return null;
+    }
+  } catch (e) {
+    print('❌ Exception in fetchCartPosition: $e');
+    return null;
+  }
+}
+ List<Map<String, double>> _positionHistory = [];
+  static const int _maxHistorySize = 5;
+  static const double _maxJumpDistance = 3.0; // meters
+ Map<String, double>? _smoothPosition(Map<String, double> newPosition) {
+    // Check for unreasonable jumps
+    if (_positionHistory.isNotEmpty) {
+      final lastPos = _positionHistory.last;
+      final distance = sqrt(
+        pow(newPosition['x']! - lastPos['x']!, 2) + 
+        pow(newPosition['y']! - lastPos['y']!, 2)
+      );
+      
+      if (distance > _maxJumpDistance) {
+        print('🚫 Rejecting position jump: ${distance.toStringAsFixed(1)}m');
+        return _positionHistory.last; // Return last good position
+      }
+    }
+    
+    // Add to history
+    _positionHistory.add(newPosition);
+    if (_positionHistory.length > _maxHistorySize) {
+      _positionHistory.removeAt(0);
+    }
+    
+    // Calculate weighted average (recent positions weighted more)
+    double totalWeight = 0;
+    double weightedX = 0;
+    double weightedY = 0;
+    
+    for (int i = 0; i < _positionHistory.length; i++) {
+      double weight = (i + 1).toDouble(); // More recent = higher weight
+      weightedX += _positionHistory[i]['x']! * weight;
+      weightedY += _positionHistory[i]['y']! * weight;
+      totalWeight += weight;
+    }
+    
+    final smoothed = {
+      'x': weightedX / totalWeight,
+      'y': weightedY / totalWeight,
+    };
+    
+    print('📍 Smoothed: (${smoothed['x']!.toStringAsFixed(2)}, ${smoothed['y']!.toStringAsFixed(2)})');
+    return smoothed;
   }
 
+
+// Add these as class variables at the top of your widget class
+Future<ui.Image?>? _floorPlanImageFuture;
+ui.Image? _cachedFloorPlanImage;
+
+// Add this method to initialize the future once
+void _initializeFloorPlanImage() {
+  if (_floorPlanImageFuture == null) {
+    print('Initializing floor plan image future');
+    _floorPlanImageFuture = _loadFloorPlanImageWithTimeout();
+  }
+}
+void _showMapPopupDialog(Map<String, dynamic> product) {
+  if (_isDisposed || !mounted) return;
+  print('Map button pressed for product: ${product['name']}');
+  if (product == null || product['productX'] == null || product['productY'] == null) {
+    print('Error: Invalid product data for map popup: $product');
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Cannot show map: Invalid product location')),
+    );
+    return;
+  }
+  
+  // Initialize the floor plan image future when showing the popup
+  _initializeFloorPlanImage();
+  
+  setState(() {
+    _currentMapProduct = product;
+    _showMapPopup = true;
+    print('State updated: _showMapPopup=$_showMapPopup, _currentMapProduct=${_currentMapProduct?['name']}');
+    // Start fetching cart position
+    _fetchAndUpdateCartPosition();
+    _positionUpdateTimer?.cancel();
+    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+      _fetchAndUpdateCartPosition();
+    });
+  });
+}
+
+Future<void> _fetchAndUpdateCartPosition() async {
+    if (_isDisposed || !mounted) return;
+    
+    final rawPosition = await fetchCartPosition();
+    
+    if (rawPosition != null && mounted) {
+      final smoothedPosition = _smoothPosition(rawPosition);
+      
+      if (smoothedPosition != null) {
+        setState(() {
+          cartX = smoothedPosition['x']!;
+          cartY = smoothedPosition['y']!;
+        });
+        print('🎯 Updated cart: (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
+      }
+    }
+  }
+
+
+
+
+void _calculateNavigationPath(double productX, double productY) {
+  setState(() {
+    _isLoadingPath = true;
+  });
+  Future.delayed(const Duration(seconds: 1), () {
+    if (_isDisposed || !mounted) return;
+    setState(() {
+      _isLoadingPath = false;
+      _navigationPath = [
+        Offset(_convertX(cartX), _convertY(cartY)),
+        Offset(_convertX(productX), _convertY(productY)),
+      ];
+      _routeDistance = _calculateDistance(cartX, cartY, productX, productY);
+    });
+  });
+}
+double _calculateDistance(double x1, double y1, double x2, double y2) {
+  return sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+}
+Widget _buildLegendItem(Color color, String label) {
+  return Row(
+    children: [
+      Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Text(label),
+    ],
+  );
+}
+
+Widget _buildMapMarker({
+  required IconData icon,
+  required Color color,
+  required String label,
+}) {
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.8),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: Colors.white, size: 24),
+      ),
+      const SizedBox(height: 4),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.7),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _buildFallbackMap(double productX, double productY, String aisle, String shelf) {
+  return Container(
+    color: Colors.grey[200],
+    child: Center(
+      child: Text(
+        'Floor plan unavailable\nProduct at: (${productX.toStringAsFixed(1)}, ${productY.toStringAsFixed(1)})\nAisle: $aisle, Shelf: $shelf',
+        textAlign: TextAlign.center,
+      ),
+    ),
+  );
+}
+
+double _convertX(double xMeters) {
+  const double storeWidthMeters = 20.0;
+  const canvasWidth = 800.0;
+  
+  // Direct conversion without wrong offset
+  double clampedX = xMeters.clamp(0.0, storeWidthMeters);
+  double pixelX = (clampedX / storeWidthMeters) * canvasWidth;
+  return pixelX.clamp(20.0, canvasWidth - 20.0);
+}
+
+double _convertY(double yMeters) {
+  const double storeHeightMeters = 12.0;
+  const canvasHeight = 600.0;
+  
+  // Direct conversion without wrong offset
+  double clampedY = yMeters.clamp(0.0, storeHeightMeters);
+  double pixelY = (clampedY / storeHeightMeters) * canvasHeight;
+  return pixelY.clamp(20.0, canvasHeight - 20.0);
+}
+
+
+Widget _buildFloorPlanMap(
+  ui.Image floorPlanImage,
+  double productX,
+  double productY,
+  String aisle,
+  String shelf,
+  String productName,
+) {
+  const double storeWidthMeters = 20.0;   // Updated
+  const double storeHeightMeters = 12.0;  // Updated
+  const canvasWidth = 800.0;
+  const canvasHeight = 600.0;
+
+  print('Building floor plan map with image: ${floorPlanImage.width}x${floorPlanImage.height}');
+  print('Store dimensions: ${storeWidthMeters}m x ${storeHeightMeters}m');
+  print('Canvas dimensions: ${canvasWidth}px x ${canvasHeight}px');
+
+  return Container(
+    width: canvasWidth,
+    height: canvasHeight,
+    decoration: BoxDecoration(
+      color: Colors.grey[200],
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.grey.shade300),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          // Floor plan background
+          Positioned.fill(
+            child: CustomPaint(
+              size: const Size(canvasWidth, canvasHeight),
+              painter: FloorPlanPainter(floorPlanImage),
+              child: Container(),
+            ),
+          ),
+          
+          // Add coordinate grid for debugging (temporary)
+          Positioned.fill(
+            child: CustomPaint(
+              size: const Size(canvasWidth, canvasHeight),
+              painter: CoordinateGridPainter(),
+            ),
+          ),
+          
+          // Loading overlay
+          if (_isLoadingPath)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black54,
+                child: const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 16),
+                      Text(
+                        'Calculating best route...',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          
+          // Product marker
+          Positioned(
+            left: _convertX(productX) - 40,
+            top: _convertY(productY) - 60,
+            child: _buildMapMarker(
+              icon: Icons.local_offer,
+              color: Colors.red,
+              label: '$productName\n(${productX}, ${productY})',
+            ),
+          ),
+          
+          // Cart marker
+          if (cartX > 0 && cartY > 0)
+            Positioned(
+              left: _convertX(cartX) - 40,
+              top: _convertY(cartY) - 60,
+              child: _buildMapMarker(
+                icon: Icons.shopping_cart,
+                color: Colors.blue,
+                label: 'Your Cart\n(${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
+              ),
+            ),
+          
+          // Enhanced debug info
+          Positioned(
+            top: 10,
+            left: 10,
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.8),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Coordinate Debug:',
+                    style: TextStyle(color: Colors.yellow, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    'Floor Plan: ${floorPlanImage.width}x${floorPlanImage.height}px',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                  Text(
+                    'Store: ${storeWidthMeters}x${storeHeightMeters}m',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                  Text(
+                    'Canvas: ${canvasWidth}x${canvasHeight}px',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                  const Divider(color: Colors.grey, height: 8),
+                  Text(
+                    'Cart: (${cartX}, ${cartY})m → (${_convertX(cartX).toStringAsFixed(0)}, ${_convertY(cartY).toStringAsFixed(0)})px',
+                    style: const TextStyle(color: Colors.lightBlue, fontSize: 11),
+                  ),
+                  Text(
+                    'Product: (${productX}, ${productY})m → (${_convertX(productX).toStringAsFixed(0)}, ${_convertY(productY).toStringAsFixed(0)})px',
+                    style: const TextStyle(color: Colors.lightGreen, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          
+          // Rest of your existing code...
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _buildMapPopup() {
+  if (_currentMapProduct == null) {
+    print('Warning: _currentMapProduct is null in _buildMapPopup');
+    return const SizedBox.shrink();
+  }
+  final product = _currentMapProduct!;
+  final productX = product['productX']?.toDouble() ?? 0.0;
+  final productY = product['productY']?.toDouble() ?? 0.0;
+  final aisle = product['aisle']?.toString() ?? 'Unknown';
+  final shelf = product['shelve']?.toString() ?? 'Unknown';
+  final productName = product['name']?.toString() ?? 'Unknown Product';
+
+  print('Building map popup for $productName at ($productX, $productY)');
+
+  return Positioned.fill(
+    child: GestureDetector(
+      onTap: () {
+        if (_isDisposed || !mounted) return;
+        print('Map popup background tapped, closing');
+        setState(() {
+          _showMapPopup = false;
+          _currentMapProduct = null;
+          _positionUpdateTimer?.cancel();
+          print('Map popup closed, state updated');
+        });
+      },
+      child: Container(
+        color: Colors.black.withOpacity(0.6),
+        child: Center(
+          child: Material(
+            elevation: 8,
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              width: 900, // Reduced size to fit most screens
+              height: 700,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Header with product info
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.7),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '$productName Location',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Aisle: $aisle | Shelf: $shelf',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Map container
+                  // In _buildMapPopup(), replace the FutureBuilder with:
+                   Expanded(
+                    child: FutureBuilder<ui.Image?>(
+                      future: _floorPlanImageFuture, // Use the cached future
+                      builder: (context, snapshot) {
+                        print('=== FutureBuilder State ===');
+                        print('ConnectionState: ${snapshot.connectionState}');
+                        print('HasData: ${snapshot.hasData}');
+                        print('HasError: ${snapshot.hasError}');
+                        print('Data is null: ${snapshot.data == null}');
+                        if (snapshot.hasError) {
+                          print('Error: ${snapshot.error}');
+                        }
+                        print('========================');
+                        
+                        // Add a small delay to ensure the future completes
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          print('Still waiting for image to load...');
+                          return Container(
+                            color: Colors.yellow[100],
+                            child: const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircularProgressIndicator(),
+                                  SizedBox(height: 16),
+                                  Text('Loading floor plan...'),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        
+                        if (snapshot.hasError) {
+                          print('FutureBuilder has error: ${snapshot.error}');
+                          return Container(
+                            color: Colors.red[100],
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.error, size: 48, color: Colors.red),
+                                  const SizedBox(height: 16),
+                                  Text('Error: ${snapshot.error}'),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        
+                        if (snapshot.data == null) {
+                          print('Snapshot data is null, showing fallback');
+                          return Container(
+                            color: Colors.orange[100],
+                            child: _buildFallbackMap(productX, productY, aisle, shelf),
+                          );
+                        }
+                        
+                        print('SUCCESS: Image loaded, building floor plan map');
+                        _cachedFloorPlanImage = snapshot.data; // Cache the loaded image
+                        return _buildFloorPlanMap(
+                          snapshot.data!,
+                          productX,
+                          productY,
+                          aisle,
+                          shelf,
+                          productName,
+                        );
+                      },
+                    ),
+                  ),
+
+                  // Legend and close button
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    margin: const EdgeInsets.only(top: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _buildLegendItem(Colors.red, 'Product'),
+                            const SizedBox(width: 24),
+                            _buildLegendItem(Colors.blue, 'Your Cart'),
+                            const SizedBox(width: 24),
+                            _buildLegendItem(Colors.green, 'Navigation Route'),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ElevatedButton(
+                              onPressed: () {
+                                if (_isDisposed || !mounted) return;
+                                print('Close Map button pressed');
+                                setState(() {
+                                  _showMapPopup = false;
+                                  _currentMapProduct = null;
+                                  _positionUpdateTimer?.cancel();
+                                  print('Map popup closed via button, state updated');
+                                });
+                              },
+                              child: const Text('Close Map'),
+                            ),
+                            if (cartX > 0 && cartY > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 16),
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    _calculateNavigationPath(productX, productY);
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.green,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.route, color: Colors.white),
+                                      const SizedBox(width: 8),
+                                      const Text(
+                                        'Find Route',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+///////////////////////////////////////////////////////////////////////////
   @override
   void dispose() {
   _searchController.removeListener(_onSearchChanged);
@@ -7954,14 +7649,19 @@ Future<void> _playAudio(String audioKey) async {
                                                               '\$${product['final_price']?.toStringAsFixed(2) ?? '0.00'}',
                                                             ),
                                                             trailing: Row(
-                                                              mainAxisSize: MainAxisSize.min,
-                                                              children: [
-                                                                IconButton(
-                                                                  icon: const Icon(Icons.map_rounded),
-                                                                  onPressed: () => _showMapPopupDialog(product),
-                                                                ),
-                                                              ],
-                                                            ),
+                                                            mainAxisSize: MainAxisSize.min,
+                                                            children: [
+                                                              IconButton(
+                                                                icon: const Icon(Icons.map_rounded),
+                                                                onPressed: () {
+                                                                  if (_isDisposed || !mounted) return;
+                                                                  print('Map icon clicked for product: ${product['name']}');
+                                                                  _showMapPopupDialog(product);
+                                                                },
+                                                                tooltip: 'Show on Map',
+                                                              ),
+                                                            ],
+                                                           ),
                                                           ),
                                                         );
                                                       },
@@ -8753,127 +8453,49 @@ String _getDisplayText(Map<String, dynamic> product, bool isPlu, bool isPerEach)
 }
 
 class FloorPlanPainter extends CustomPainter {
-  final ui.Image floorPlanImage;
-  
-  FloorPlanPainter(this.floorPlanImage);
-  
+  final ui.Image image;
+
+  FloorPlanPainter(this.image);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final imageRatio = floorPlanImage.width / floorPlanImage.height;
+    print('FloorPlanPainter.paint called with size: $size');
+    print('Image dimensions: ${image.width}x${image.height}');
+    
+    // Draw the image to fill the entire canvas
+    final paint = Paint()..filterQuality = FilterQuality.high;
+    
+    // Calculate how to fit the image in the canvas
+    final imageRatio = image.width / image.height;
     final canvasRatio = size.width / size.height;
     
-    double destWidth, destHeight, offsetX, offsetY;
+    Rect srcRect = Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
+    Rect dstRect;
     
     if (canvasRatio > imageRatio) {
-      // Canvas wider than image
-      destHeight = size.height;
-      destWidth = destHeight * imageRatio;
-      offsetX = (size.width - destWidth) / 2;
-      offsetY = 0;
+      // Canvas is wider than image ratio
+      final scaledWidth = size.height * imageRatio;
+      final offsetX = (size.width - scaledWidth) / 2;
+      dstRect = Rect.fromLTWH(offsetX, 0, scaledWidth, size.height);
     } else {
-      // Canvas taller than image
-      destWidth = size.width;
-      destHeight = destWidth / imageRatio;
-      offsetX = 0;
-      offsetY = (size.height - destHeight) / 2;
+      // Canvas is taller than image ratio
+      final scaledHeight = size.width / imageRatio;
+      final offsetY = (size.height - scaledHeight) / 2;
+      dstRect = Rect.fromLTWH(0, offsetY, size.width, scaledHeight);
     }
     
-    // Draw floor plan image
-    final rect = Rect.fromLTWH(offsetX, offsetY, destWidth, destHeight);
-    canvas.drawImageRect(
-      floorPlanImage,
-      Rect.fromLTWH(0, 0, floorPlanImage.width.toDouble(), floorPlanImage.height.toDouble()),
-      rect,
-      Paint(),
-    );
-    
-    // Draw store boundary outline for reference
-    final outlinePaint = Paint()
-      ..color = Colors.blue.withOpacity(0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    
-    // Add a small margin within the image bounds
-    const margin = 10.0;
-    final outlineRect = Rect.fromLTWH(
-      offsetX + margin, 
-      offsetY + margin, 
-      destWidth - (margin * 2), 
-      destHeight - (margin * 2)
-    );
-    
-    canvas.drawRect(outlineRect, outlinePaint);
-    
-    // Debug info - add coordinate grid indicators
-    _drawCoordinateMarkers(canvas, size, offsetX, offsetY, destWidth, destHeight);
+    print('Drawing image from $srcRect to $dstRect');
+    canvas.drawImageRect(image, srcRect, dstRect, paint);
   }
-  
-  void _drawCoordinateMarkers(Canvas canvas, Size size, double offsetX, double offsetY, double destWidth, double destHeight) {
-    const storeWidthMeters = 200.0;
-    const storeHeightMeters = 100.0;
-    
-    // Draw coordinate markers every 50 meters
-    final markerPaint = Paint()
-      ..color = Colors.black.withOpacity(0.3)
-      ..strokeWidth = 1;
-    
-    final textStyle = TextStyle(
-      color: Colors.black.withOpacity(0.5),
-      fontSize: 12,
-    );
-    
-    // X-axis markers (horizontal)
-    for (int x = 0; x <= storeWidthMeters; x += 50) {
-      // Convert meter position to canvas position
-      final xPos = ((x / storeWidthMeters) * destWidth) + offsetX;
-      
-      // Draw vertical marker line
-      canvas.drawLine(
-        Offset(xPos, offsetY),
-        Offset(xPos, offsetY + destHeight),
-        markerPaint,
-      );
-      
-      // Draw coordinate text
-      final textPainter = TextPainter(
-        text: TextSpan(text: '${x}m', style: textStyle),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      
-      textPainter.paint(
-        canvas,
-        Offset(xPos - (textPainter.width / 2), offsetY + 5),
-      );
-    }
-    
-    // Y-axis markers (vertical)
-    for (int y = 0; y <= storeHeightMeters; y += 50) {
-      // Convert meter position to canvas position
-      final yPos = ((y / storeHeightMeters) * destHeight) + offsetY;
-      
-      // Draw horizontal marker line
-      canvas.drawLine(
-        Offset(offsetX, yPos),
-        Offset(offsetX + destWidth, yPos),
-        markerPaint,
-      );
-      
-      // Draw coordinate text
-      final textPainter = TextPainter(
-        text: TextSpan(text: '${y}m', style: textStyle),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      
-      textPainter.paint(
-        canvas,
-        Offset(offsetX + 5, yPos - (textPainter.height / 2)),
-      );
-    }
-  }
-  
+
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return oldDelegate is! FloorPlanPainter || oldDelegate.image != image;
+  }
 }
+
+  
+  
 
 class GridPainter extends CustomPainter {
   @override
@@ -9045,7 +8667,7 @@ class MapPainter extends CustomPainter {
     // Assuming the map coordinates are in meters and we need to scale to screen pixels
     
     // Calculate scaling factors
-    final double scaleX = size.width / 25.0;  // Assuming map width is 25 meters
+    final double scaleX = size.width / 20.0;  // Assuming map width is 25 meters
     final double scaleY = size.height / 15.0; // Assuming map height is 15 meters
     
     // Draw the map image as background
@@ -9288,7 +8910,7 @@ class AStar {
   }
 }
 
-// Custom painter that draws the navigation path on the map
+// Placeholder for NavigationPathPainter
 class NavigationPathPainter extends CustomPainter {
   final Offset productPos;
   final Offset cartPos;
@@ -9299,9 +8921,9 @@ class NavigationPathPainter extends CustomPainter {
   final double canvasHeight;
   final double offsetX;
   final double offsetY;
-  
+
   NavigationPathPainter({
-    required this.productPos, 
+    required this.productPos,
     required this.cartPos,
     required this.pathPoints,
     required this.storeWidthMeters,
@@ -9311,92 +8933,26 @@ class NavigationPathPainter extends CustomPainter {
     required this.offsetX,
     required this.offsetY,
   });
-  
+
   @override
   void paint(Canvas canvas, Size size) {
-    if (pathPoints.isEmpty) {
-      // No path found, draw a dashed line as fallback
-      _drawDashedLine(canvas, cartPos, productPos);
-      return;
-    }
-    
-    // Draw the path
-    final pathPaint = Paint()
-      ..color = Colors.green.withOpacity(0.7)
+    final paint = Paint()
+      ..color = Colors.green
       ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    
-    // Create path
-    final path = Path();
-    path.moveTo(cartPos.dx, cartPos.dy);
-    
-    // Add all points in the path
-    for (var point in pathPoints) {
-      path.lineTo(point.dx, point.dy);
+
+    if (pathPoints.isNotEmpty) {
+      final path = Path()..moveTo(pathPoints.first.dx, pathPoints.first.dy);
+      for (var point in pathPoints.skip(1)) {
+        path.lineTo(point.dx, point.dy);
+      }
+      canvas.drawPath(path, paint);
     }
-    
-    // Draw the path
-    canvas.drawPath(path, pathPaint);
-    
-    // Add direction arrows
-    _drawDirectionArrows(canvas, pathPoints);
-    
-    // Calculate distance
-    final destWidth = canvasWidth - (offsetX * 2);
-    final destHeight = canvasHeight - (offsetY * 2);
-    
-    double totalDistance = 0.0;
-    Offset prevPoint = cartPos;
-    
-    for (var point in pathPoints) {
-      // Convert screen coordinates to meter coordinates
-      final prevMeterX = ((prevPoint.dx - offsetX) / destWidth) * storeWidthMeters;
-      final prevMeterY = ((prevPoint.dy - offsetY) / destHeight) * storeHeightMeters;
-      final currentMeterX = ((point.dx - offsetX) / destWidth) * storeWidthMeters;
-      final currentMeterY = ((point.dy - offsetY) / destHeight) * storeHeightMeters;
-      
-      // Calculate segment distance in meters
-      final segmentDistance = sqrt(
-        pow(currentMeterX - prevMeterX, 2) +
-        pow(currentMeterY - prevMeterY, 2)
-      );
-      
-      totalDistance += segmentDistance;
-      prevPoint = point;
-    }
-    
-    // Draw distance text
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: '${totalDistance.toStringAsFixed(1)}m',
-        style: const TextStyle(
-          color: Colors.green,
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          shadows: [
-            Shadow(
-              color: Colors.white,
-              blurRadius: 2,
-              offset: Offset(1, 1),
-            ),
-          ],
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    
-    // Position text midway through the path
-    final midpointIndex = pathPoints.length ~/ 2;
-    final midpoint = midpointIndex < pathPoints.length ? 
-                     pathPoints[midpointIndex] : 
-                     Offset((cartPos.dx + productPos.dx) / 2, (cartPos.dy + productPos.dy) / 2);
-    
-    textPainter.paint(
-      canvas,
-      midpoint - Offset(textPainter.width / 2, textPainter.height / 2),
-    );
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
   
   void _drawDirectionArrows(Canvas canvas, List<Offset> points) {
     if (points.length < 2) return;
@@ -9446,70 +9002,7 @@ class NavigationPathPainter extends CustomPainter {
     }
   }
   
-  void _drawDashedLine(Canvas canvas, Offset start, Offset end) {
-    final Paint dashedPaint = Paint()
-      ..color = Colors.orangeAccent
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    
-    const dashWidth = 5.0;
-    const dashSpace = 5.0;
-    
-    final dx = end.dx - start.dx;
-    final dy = end.dy - start.dy;
-    final count = sqrt(dx * dx + dy * dy) / (dashWidth + dashSpace);
-    final steps = count.floor();
-    
-    for (int i = 0; i < steps; i++) {
-      final startFraction = i / steps;
-      final endFraction = (i + 0.5) / steps;
-      
-      final startX = start.dx + dx * startFraction;
-      final startY = start.dy + dy * startFraction;
-      final endX = start.dx + dx * endFraction;
-      final endY = start.dy + dy * endFraction;
-      
-      canvas.drawLine(
-        Offset(startX, startY),
-        Offset(endX, endY),
-        dashedPaint,
-      );
-    }
-    
-    // Draw a warning icon at the midpoint
-    final midpoint = Offset(
-      (start.dx + end.dx) / 2,
-      (start.dy + end.dy) / 2,
-    );
-    
-    final warningPaint = Paint()
-      ..color = Colors.orangeAccent
-      ..style = PaintingStyle.fill;
-    
-    canvas.drawCircle(midpoint, 10, warningPaint);
-    
-    final textPainter = TextPainter(
-      text: const TextSpan(
-        text: '!',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    
-    textPainter.paint(
-      canvas,
-      midpoint - Offset(textPainter.width / 2, textPainter.height / 2),
-    );
-  }
   
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
-
 // Helper to convert grid to real scale
 List<Offset> convertPathToRealCoordinates(
   List<PathNode> path,
@@ -9598,6 +9091,51 @@ Future<List<List<int>>> loadObstaclesGrid() async {
       (_) => List.generate(defaultGridWidth, (_) => 0)
     );
   }
+}
+class CoordinateGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.grey.withOpacity(0.3)
+      ..strokeWidth = 1;
+    
+    final textPainter = TextPainter(
+      textDirection: TextDirection.ltr,
+    );
+    
+    // Draw vertical lines every 100px (representing ~3.125m)
+    for (int i = 0; i <= 8; i++) {
+      double x = (i * size.width) / 8;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+      
+      // Add meter labels
+      double meters = (i * 20.0) / 8; // 25m total width
+      textPainter.text = TextSpan(
+        text: '${meters.toStringAsFixed(1)}m',
+        style: const TextStyle(color: Colors.black, fontSize: 10),
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(x + 2, 2));
+    }
+    
+    // Draw horizontal lines every 100px (representing ~2m)
+    for (int i = 0; i <= 6; i++) {
+      double y = (i * size.height) / 6;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      
+      // Add meter labels
+      double meters = (i * 12.0) / 6; // 12m total height
+      textPainter.text = TextSpan(
+        text: '${meters.toStringAsFixed(1)}m',
+        style: const TextStyle(color: Colors.black, fontSize: 10),
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(2, y + 2));
+    }
+  }
+  
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 class _UnscannedProductPanel extends StatefulWidget {
   final Uint8List? imageData;
