@@ -3,7 +3,7 @@ import 'package:async/async.dart'; // Add this import
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart'  ;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'database_helper.dart';
@@ -24,6 +24,7 @@ import 'main_app_screen.dart' as globals;
 import 'main.dart' as mainglobals;
 import 'them_manager.dart';
 import 'weight_converter.dart';
+
 
 String cartSerialNumber = "";
 int storeCode = 0;
@@ -47,7 +48,7 @@ class InvoiceList extends StatefulWidget {
   _InvoiceListState createState() => _InvoiceListState();
 }
 
-class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStateMixin {
+class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin {
   Process? _libcameraProcess;
 
   bool _isStreaming = false;
@@ -164,11 +165,28 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
   // Velocity-based smoothing
   List<Map<String, double>> _velocityHistory = [];
   static const int _maxVelocityHistory = 3;
-
+  // Add these variables to your widget class
+  
+  bool _showDebugGrid = false; // Toggle for debug grid
+  Timer? _pathUpdateTimer;
+  bool _isNavigating = false;
+  double _routeProgress = 0.0;
+  int _currentWaypointIndex = 0;
+  late AnimationController _animationController;
+  Map<String, dynamic>? _currentRoute;
+  String? _navigationError;
+  StreamSubscription? _navigationSubscription;
+  Color get color => _isNavigating ? Colors.green : Colors.blue;
+  Map<String, dynamic>? _storeLayout;
+  bool _isRouteInfoExpanded = false;
 
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(
+    duration: const Duration(seconds: 2),
+    vsync: this,
+  )..repeat();
      _initializeInvoice();
     _tareLoadCell();
     _expectedWeight = 0.0;
@@ -236,7 +254,7 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
         return;
       }
       if (!isRequesting) {
-        _fetchBeaconData();
+        _updateCartPosition();
       } else {
         print("Skipping request - previous request still in progress");
       }
@@ -249,6 +267,32 @@ class _InvoiceListState extends State<InvoiceList> with SingleTickerProviderStat
     }
   });
   _searchController.addListener(_onSearchChanged);
+
+// Listen to navigation updates
+    _navigationSubscription = widget.apiService.navigationStream.listen((data) {
+      if (mounted) {
+        setState(() {
+          if (data['type'] == 'navigation_update') {
+            _currentRoute = data['route'];
+          } else if (data['type'] == 'navigation_completed') {
+            _isNavigating = false;
+            _currentRoute = null;
+            _navigationPath = [];
+            //_navigationPath = null;
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('🎯 Destination reached!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+          } else if (data['type'] == 'navigation_error') {
+            _navigationError = data['error'];
+            _isNavigating = false;
+          }
+        });
+      }
+    });
+
 }
   void _tareLoadCell() async {
     try {
@@ -4766,7 +4810,59 @@ void _updateCartPositionFromAPI(Map<String, dynamic> data) {
     });
   }
 }
+Future<void> _updateCartPosition() async {
+  if (_isDisposed || !mounted) return;
 
+  try {
+    // Fetch distances from the Python backend
+    final response = await http.get(Uri.parse('http://localhost/beacons'));
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      final beaconDistances = data['beacon_distances'];
+
+      // Determine the closest beacon
+      String closestBeaconId = '';
+      double closestDistance = double.infinity;
+
+      beaconDistances.forEach((beaconId, distance) {
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestBeaconId = beaconId;
+        }
+      });
+
+      if (closestBeaconId.isNotEmpty) {
+        // Get the position of the closest beacon
+        final beaconPosition = await _getBeaconPosition(closestBeaconId);
+        if (beaconPosition != null) {
+          setState(() {
+            cartX = beaconPosition['x']!;
+            cartY = beaconPosition['y']!;
+          });
+          print('Updated cart position to beacon: $closestBeaconId at (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
+        }
+      }
+    } else {
+      print('Failed to fetch beacon distances: ${response.statusCode}');
+    }
+  } catch (e) {
+    print('Error updating cart position: $e');
+  }
+}
+
+Future<Map<String, double>?> _getBeaconPosition(String beaconId) async {
+  // Implement logic to get the position of the beacon based on its ID
+  // This could be a static mapping or a call to another endpoint
+  final beaconPositions = {
+    'D54E': {'x': 20.0, 'y': 1.8},
+    'D5D7': {'x': 1.0, 'y': 7.0},
+    'EFDB': {'x': 8.0, 'y': 1.0},
+    'F168': {'x': 18.0, 'y': 5.0},
+    'F1A5': {'x': 5.0, 'y': 11.0},
+  };
+
+  return beaconPositions[beaconId];
+}
   Widget _buildNutritionRowImproved(
       String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
     return Container(
@@ -4902,6 +4998,96 @@ void _updateCartPositionFromAPI(Map<String, dynamic> data) {
  //////////////////////////////////////////////////////////////////////////
  // Fetch cart position from Python FastAPI server
 
+
+// Enhanced navigation with real-time updates
+void _startNavigation(double productX, double productY) async {
+  setState(() {
+    _isNavigating = true;
+    _routeProgress = 0.0;
+    _currentWaypointIndex = 0;
+  });
+
+  // Calculate initial path
+  await _calculateNavigationPath(productX, productY);
+  
+  // Start real-time path updates
+  _pathUpdateTimer?.cancel();
+  _pathUpdateTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
+    if (!_isNavigating || _navigationPath.isEmpty) {
+      timer.cancel();
+      return;
+    }
+    
+    // Recalculate path with current position
+    await _calculateNavigationPath(productX, productY);
+    _updateNavigationProgress();
+  });
+}
+
+void _updateNavigationProgress() {
+  if (_navigationPath.isEmpty || cartX <= 0 || cartY <= 0) return;
+  
+  final cartPosition = Offset(_convertX(cartX), _convertY(cartY));
+  
+  // Find closest waypoint
+  double minDistance = double.infinity;
+  int closestIndex = 0;
+  
+  for (int i = 0; i < _navigationPath.length; i++) {
+    final distance = (cartPosition - _navigationPath[i]).distance;
+    if (distance < minDistance) {
+      minDistance = distance;
+      closestIndex = i;
+    }
+  }
+  
+  setState(() {
+    _currentWaypointIndex = closestIndex;
+    _routeProgress = closestIndex / _navigationPath.length;
+  });
+  
+  // Check if destination reached
+  if (closestIndex >= _navigationPath.length - 2) {
+    _stopNavigation();
+    _showDestinationReachedDialog();
+  }
+}
+
+void _stopNavigation() {
+  setState(() {
+    _isNavigating = false;
+    _routeProgress = 0.0;
+    _currentWaypointIndex = 0;
+  });
+  _pathUpdateTimer?.cancel();
+}
+
+void _showDestinationReachedDialog() {
+  if (!mounted) return;
+  
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('🎯 Destination Reached!'),
+      content: Text('You have arrived at ${_currentMapProduct?['name'] ?? 'your destination'}'),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            setState(() {
+              _showMapPopup = false;
+              _currentMapProduct = null;
+              _navigationPath.clear();
+            });
+          },
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
+
+
  Future<bool> _assetExists(String path) async {
   try {
     await DefaultAssetBundle.of(context).load(path);
@@ -5001,86 +5187,51 @@ Future<Map<String, double>?> fetchCartPosition() async {
   }
 }
  Map<String, double>? _smoothPosition(Map<String, double> newPosition) {
-    final now = DateTime.now();
-    
-    // Step 1: Outlier detection using statistical method
-    if (_positionHistory.length >= 3) {
-      // Calculate median of recent positions
-      final recentPositions = _positionHistory.take(5).toList();
-      final xValues = recentPositions.map((p) => p['x']!).toList()..sort();
-      final yValues = recentPositions.map((p) => p['y']!).toList()..sort();
-      
-      final medianX = xValues[xValues.length ~/ 2];
-      final medianY = yValues[yValues.length ~/ 2];
-      
-      // Check distance from median
-      final distanceFromMedian = sqrt(
-        pow(newPosition['x']! - medianX, 2) + 
-        pow(newPosition['y']! - medianY, 2)
-      );
-      
-      if (distanceFromMedian > _outlierThreshold) {
-        print('🚫 Rejecting outlier: ${distanceFromMedian.toStringAsFixed(1)}m from median');
-        return _positionHistory.isNotEmpty ? _positionHistory.last : newPosition;
-      }
-    }
-    
-    // Step 2: Jump detection
-    if (_positionHistory.isNotEmpty) {
-      final lastPos = _positionHistory.last;
-      final timeDiff = now.difference(_lastPositionUpdate).inMilliseconds / 1000.0;
-      final distance = sqrt(
-        pow(newPosition['x']! - lastPos['x']!, 2) +
-        pow(newPosition['y']! - lastPos['y']!, 2)
-      );
-      
-      // Calculate implied velocity
-      final velocity = timeDiff > 0 ? distance / timeDiff : 0.0;
-      
-      // Reject if jump is too large (assuming max walking speed of 2 m/s)
-      if (distance > _maxJumpDistance || velocity > 2.0) {
-        print('🚫 Rejecting jump: ${distance.toStringAsFixed(1)}m, velocity: ${velocity.toStringAsFixed(1)}m/s');
-        return lastPos;
-      }
-    }
-    
-    // Step 3: Add to history
-    _positionHistory.insert(0, newPosition); // Add to front
-    if (_positionHistory.length > _maxHistorySize) {
-      _positionHistory.removeLast();
-    }
-    _lastPositionUpdate = now;
-    
-    // Step 4: Apply smoothing algorithm
-    if (_positionHistory.length >= 3) {
-      return _applyAdvancedSmoothing();
-    } else {
-      return newPosition;
+  final now = DateTime.now();
+
+  // Step 1: Outlier detection
+  if (_positionHistory.length >= 3) {
+    final recentPositions = _positionHistory.take(5).toList();
+    final xValues = recentPositions.map((p) => p['x']!).toList()..sort();
+    final yValues = recentPositions.map((p) => p['y']!).toList()..sort();
+    final medianX = xValues[xValues.length ~/ 2];
+    final medianY = yValues[yValues.length ~/ 2];
+
+    final distanceFromMedian = sqrt(pow(newPosition['x']! - medianX, 2) + pow(newPosition['y']! - medianY, 2));
+    if (distanceFromMedian > _outlierThreshold) {
+      print('🚫 Rejecting outlier: ${distanceFromMedian.toStringAsFixed(1)}m from median');
+      return _positionHistory.isNotEmpty ? _positionHistory.last : newPosition;
     }
   }
+
+  // Step 2: Add to history
+  _positionHistory.insert(0, newPosition);
+  if (_positionHistory.length > _maxHistorySize) {
+    _positionHistory.removeLast();
+  }
+
+  // Step 3: Apply smoothing algorithm
+  return _applyAdvancedSmoothing();
+}
 Map<String, double> _applyAdvancedSmoothing() {
-    // Use exponential weighted moving average
-    double totalWeight = 0;
-    double weightedX = 0;
-    double weightedY = 0;
-    
-    for (int i = 0; i < _positionHistory.length; i++) {
-      // Exponential decay: recent positions get much higher weight
-      double weight = exp(-i * 0.5); // Exponential decay factor
-      
-      weightedX += _positionHistory[i]['x']! * weight;
-      weightedY += _positionHistory[i]['y']! * weight;
-      totalWeight += weight;
-    }
-    
-    final smoothed = {
-      'x': weightedX / totalWeight,
-      'y': weightedY / totalWeight,
-    };
-    
-    print('📍 Smoothed: (${smoothed['x']!.toStringAsFixed(2)}, ${smoothed['y']!.toStringAsFixed(2)})');
-    return smoothed;
+  double totalWeight = 0;
+  double weightedX = 0;
+  double weightedY = 0;
+
+  for (int i = 0; i < _positionHistory.length; i++) {
+    double weight = exp(-i * 0.5); // Exponential decay factor
+    weightedX += _positionHistory[i]['x']! * weight;
+    weightedY += _positionHistory[i]['y']! * weight;
+    totalWeight += weight;
   }
+
+  final smoothed = {
+    'x': weightedX / totalWeight,
+    'y': weightedY / totalWeight,
+  };
+  print('📍 Smoothed: (${smoothed['x']!.toStringAsFixed(2)}, ${smoothed['y']!.toStringAsFixed(2)})');
+  return smoothed;
+}
 
 // Add these as class variables at the top of your widget class
 Future<ui.Image?>? _floorPlanImageFuture;
@@ -5093,28 +5244,40 @@ void _initializeFloorPlanImage() {
     _floorPlanImageFuture = _loadFloorPlanImageWithTimeout();
   }
 }
+// Add validation before showing map popup
 void _showMapPopupDialog(Map<String, dynamic> product) {
   if (_isDisposed || !mounted) return;
+  
   print('Map button pressed for product: ${product['name']}');
-  if (product == null || product['productX'] == null || product['productY'] == null) {
-    print('Error: Invalid product data for map popup: $product');
+  
+  if (product['productX'] == null || product['productY'] == null) {
+    print('Error: Invalid product coordinates');
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Cannot show map: Invalid product location')),
+      const SnackBar(
+        content: Text('Cannot show map: Product location not available'),
+        backgroundColor: Colors.red,
+      ),
     );
     return;
   }
-  
-  // Initialize the floor plan image future when showing the popup
+
+  // Initialize the floor plan image future
   _initializeFloorPlanImage();
-  
+
   setState(() {
     _currentMapProduct = product;
     _showMapPopup = true;
-    print('State updated: _showMapPopup=$_showMapPopup, _currentMapProduct=${_currentMapProduct?['name']}');
+    
+    // Clear previous navigation data
+    _navigationPath.clear();
+    _isNavigating = false;
+    _routeProgress = 0.0;
+    
     // Start fetching cart position
     _fetchAndUpdateCartPosition();
     _positionUpdateTimer?.cancel();
-    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 3
+    ), (timer) {
       _fetchAndUpdateCartPosition();
     });
   });
@@ -5142,49 +5305,101 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
   }
 
 
-
-
-
-void _calculateNavigationPath(double productX, double productY) {
-  setState(() {
-    _isLoadingPath = true;
-  });
-  Future.delayed(const Duration(seconds: 1), () {
-    if (_isDisposed || !mounted) return;
+Future<bool> _calculateNavigationPath(double productX, double productY) async {
+  try {
     setState(() {
-      _isLoadingPath = false;
-      _navigationPath = [
-        Offset(_convertX(cartX), _convertY(cartY)),
-        Offset(_convertX(productX), _convertY(productY)),
-      ];
-      _routeDistance = _calculateDistance(cartX, cartY, productX, productY);
+      _isLoadingPath = true;
+      _navigationError = null;
     });
-  });
-}
-double _calculateDistance(double x1, double y1, double x2, double y2) {
-  return sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
-}
-Widget _buildLegendItem(Color color, String label) {
-  return Row(
-    children: [
-      Container(
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
+
+    // Use current cart position instead of fetching new position
+    if (cartX <= 0 || cartY <= 0) {
+      throw Exception('Cart position not available. Please wait for cart tracking.');
+    }
+
+    final startX = cartX; // Use current cart position
+    final startY = cartY;
+
+    print('🎯 Calculating path from cart ($startX, $startY) to product ($productX, $productY)');
+
+    // Calculate path using the API
+    final response = await http.post(
+      Uri.parse('${widget.apiService.baseUrlApiNav}/navigation/calculate-path'),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: {
+        'start_x': startX.toString(),
+        'start_y': startY.toString(),
+        'end_x': productX.toString(),
+        'end_y': productY.toString(),
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data['status'] == 'success' && data['path'] != null) {
+        // Convert API coordinates to canvas coordinates
+        List<Offset> pathPoints = [];
+        for (var point in data['path']) {
+          double x = (point['x'] as num?)?.toDouble() ?? 0.0;
+          double y = (point['y'] as num?)?.toDouble() ?? 0.0;
+          
+          // Convert from meters to canvas pixels
+          pathPoints.add(Offset(_convertX(x), _convertY(y)));
+        }
+
+        setState(() {
+          _navigationPath = pathPoints;
+          _routeDistance = (data['distance'] as num?)?.toDouble() ?? 0.0;
+          _isLoadingPath = false;
+        });
+
+        print('✅ Navigation path calculated: ${pathPoints.length} waypoints');
+        print('📏 Route distance: $_routeDistance meters');
+
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Route calculated: ${_routeDistance.toStringAsFixed(1)}m'),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+
+        return true;
+      } else {
+        throw Exception(data['error'] ?? 'Failed to calculate path');
+      }
+    } else {
+      throw Exception('HTTP ${response.statusCode}: ${response.body}');
+    }
+  } catch (e) {
+    print('❌ Navigation error: $e');
+    setState(() {
+      _navigationError = e.toString();
+      _isLoadingPath = false;
+      _navigationPath.clear();
+    });
+    
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Navigation error: ${e.toString()}'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
         ),
-      ),
-      const SizedBox(width: 8),
-      Text(label),
-    ],
-  );
+      );
+    }
+    return false;
+  }
 }
+  
 
 Widget _buildMapMarker({
   required IconData icon,
   required Color color,
-  required String label,
+ 
 }) {
   return Column(
     mainAxisSize: MainAxisSize.min,
@@ -5197,7 +5412,7 @@ Widget _buildMapMarker({
         ),
         child: Icon(icon, color: Colors.white, size: 24),
       ),
-      const SizedBox(height: 4),
+      /*const SizedBox(height: 4),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
@@ -5209,7 +5424,7 @@ Widget _buildMapMarker({
           style: const TextStyle(color: Colors.white, fontSize: 12),
           textAlign: TextAlign.center,
         ),
-      ),
+      ),*/
     ],
   );
 }
@@ -5228,7 +5443,7 @@ Widget _buildFallbackMap(double productX, double productY, String aisle, String 
 
 double _convertX(double xMeters) {
   const double storeWidthMeters = 20.0;
-  const canvasWidth = 800.0;
+  const canvasWidth = 900.0;
   
   // Direct conversion without wrong offset
   double clampedX = xMeters.clamp(0.0, storeWidthMeters);
@@ -5238,31 +5453,40 @@ double _convertX(double xMeters) {
 
 double _convertY(double yMeters) {
   const double storeHeightMeters = 12.0;
-  const canvasHeight = 600.0;
+  const canvasHeight = 700.0;
   
   // Direct conversion without wrong offset
   double clampedY = yMeters.clamp(0.0, storeHeightMeters);
   double pixelY = (clampedY / storeHeightMeters) * canvasHeight;
   return pixelY.clamp(20.0, canvasHeight - 20.0);
 }
+Future<void> _fetchStoreLayout() async {
+  try {
+    final response = await http.get(Uri.parse('http://localhost:8001/store-layout'));
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      setState(() {
+        _storeLayout = data['layout'];
+      });
+      print('✅ Fetched store layout: ${data['layout']}');
+    } else {
+      print('❌ Failed to fetch store layout: ${response.statusCode}');
+    }
+  } catch (e) {
+    print('❌ Error fetching store layout: $e');
+  }
+}
 
+Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double productY, String aisle, String shelf, String productName) {
+  const double storeWidthMeters = 20.0;
+  const double storeHeightMeters = 12.0;
+  const canvasWidth = 900.0;
+  const canvasHeight = 700.0;
 
-Widget _buildFloorPlanMap(
-  ui.Image floorPlanImage,
-  double productX,
-  double productY,
-  String aisle,
-  String shelf,
-  String productName,
-) {
-  const double storeWidthMeters = 20.0;   // Updated
-  const double storeHeightMeters = 12.0;  // Updated
-  const canvasWidth = 800.0;
-  const canvasHeight = 600.0;
-
-  print('Building floor plan map with image: ${floorPlanImage.width}x${floorPlanImage.height}');
-  print('Store dimensions: ${storeWidthMeters}m x ${storeHeightMeters}m');
-  print('Canvas dimensions: ${canvasWidth}px x ${canvasHeight}px');
+  // Fetch store layout if not already loaded
+  if (_storeLayout == null) {
+    _fetchStoreLayout();
+  }
 
   return Container(
     width: canvasWidth,
@@ -5285,15 +5509,39 @@ Widget _buildFloorPlanMap(
               child: Container(),
             ),
           ),
-          
-          // Add coordinate grid for debugging (temporary)
-          Positioned.fill(
-            child: CustomPaint(
-              size: const Size(canvasWidth, canvasHeight),
-              painter: CoordinateGridPainter(),
+          // Store layout (aisles in gray)
+          if (_storeLayout != null)
+            Positioned.fill(
+              child: CustomPaint(
+                size: const Size(canvasWidth, canvasHeight),
+                painter: StoreLayoutPainter(
+                  aisles: _storeLayout!['aisles'] ?? [],
+                  storeWidthMeters: storeWidthMeters,
+                  storeHeightMeters: storeHeightMeters,
+                  canvasWidth: canvasWidth,
+                  canvasHeight: canvasHeight,
+                ),
+              ),
             ),
-          ),
-          
+          // Navigation path overlay
+          if (_navigationPath.isNotEmpty && !_isLoadingPath)
+            Positioned.fill(
+              child: CustomPaint(
+                size: const Size(canvasWidth, canvasHeight),
+                painter: NavigationPathPainter(
+                  pathPoints: _navigationPath,
+                  showDirections: true,
+                ),
+              ),
+            ),
+          // Debug grid
+          if (_showDebugGrid)
+            Positioned.fill(
+              child: CustomPaint(
+                size: const Size(canvasWidth, canvasHeight),
+                painter: CoordinateGridPainter(),
+              ),
+            ),
           // Loading overlay
           if (_isLoadingPath)
             Positioned.fill(
@@ -5306,7 +5554,7 @@ Widget _buildFloorPlanMap(
                       CircularProgressIndicator(color: Colors.white),
                       SizedBox(height: 16),
                       Text(
-                        'Calculating best route...',
+                        'Calculating optimal route...',
                         style: TextStyle(color: Colors.white),
                       ),
                     ],
@@ -5314,31 +5562,210 @@ Widget _buildFloorPlanMap(
                 ),
               ),
             ),
-          
           // Product marker
           Positioned(
-            left: _convertX(productX) - 40,
-            top: _convertY(productY) - 60,
+            left: _convertX(productX) - 10,
+            top: _convertY(productY) + 5,
             child: _buildMapMarker(
               icon: Icons.local_offer,
               color: Colors.red,
-              label: '$productName\n(${productX}, ${productY})',
             ),
           ),
-          
           // Cart marker
           if (cartX > 0 && cartY > 0)
             Positioned(
-              left: _convertX(cartX) - 40,
-              top: _convertY(cartY) - 60,
+              left: _convertX(cartX) - 15,
+              top: _convertY(cartY) - 5,
               child: _buildMapMarker(
                 icon: Icons.shopping_cart,
                 color: Colors.blue,
-                label: 'Your Cart\n(${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
               ),
             ),
-          
-          // Enhanced debug info
+          // Route information panel
+          if (_navigationPath.isNotEmpty && !_isLoadingPath)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: canvasWidth * 0.35,
+                  maxHeight: canvasHeight * 0.8,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (_isRouteInfoExpanded)
+                      Container(
+                        constraints: BoxConstraints(
+                          maxHeight: canvasHeight * 0.6,
+                        ),
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.95),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.15),
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Icon(
+                                      Icons.route,
+                                      color: Colors.green,
+                                      size: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Flexible(
+                                    child: Text(
+                                      'Route Details',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              _buildCompactRouteMetric(
+                                icon: Icons.straighten,
+                                label: 'Distance',
+                                value: '${_routeDistance.toStringAsFixed(1)}m',
+                                color: Colors.blue,
+                              ),
+                              const SizedBox(height: 8),
+                              _buildCompactRouteMetric(
+                                icon: Icons.location_on,
+                                label: 'Waypoints',
+                                value: '${_navigationPath.length}',
+                                color: Colors.orange,
+                              ),
+                              const SizedBox(height: 8),
+                              _buildCompactRouteMetric(
+                                icon: Icons.access_time,
+                                label: 'Est. Time',
+                                value: '${(_routeDistance / 1.2).ceil()}s',
+                                color: Colors.purple,
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade50,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Route Summary',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'From: Cart (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'To: $productName',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Aisle: $aisle',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _isRouteInfoExpanded = !_isRouteInfoExpanded;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.2),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.route, color: Colors.green, size: 14),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${_routeDistance.toStringAsFixed(1)}m',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              _isRouteInfoExpanded
+                                  ? Icons.keyboard_arrow_up
+                                  : Icons.keyboard_arrow_down,
+                              size: 14,
+                              color: Colors.grey.shade600,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          // Debug info
           Positioned(
             top: 10,
             left: 10,
@@ -5352,8 +5779,11 @@ Widget _buildFloorPlanMap(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Coordinate Debug:',
-                    style: TextStyle(color: Colors.yellow, fontWeight: FontWeight.bold),
+                    'Navigation Debug:',
+                    style: TextStyle(
+                      color: Colors.yellow,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   Text(
                     'Floor Plan: ${floorPlanImage.width}x${floorPlanImage.height}px',
@@ -5369,23 +5799,75 @@ Widget _buildFloorPlanMap(
                   ),
                   const Divider(color: Colors.grey, height: 8),
                   Text(
-                    'Cart: (${cartX}, ${cartY})m → (${_convertX(cartX).toStringAsFixed(0)}, ${_convertY(cartY).toStringAsFixed(0)})px',
+                    'Cart: (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})m',
                     style: const TextStyle(color: Colors.lightBlue, fontSize: 11),
                   ),
                   Text(
-                    'Product: (${productX}, ${productY})m → (${_convertX(productX).toStringAsFixed(0)}, ${_convertY(productY).toStringAsFixed(0)})px',
+                    'Product: (${productX.toStringAsFixed(1)}, ${productY.toStringAsFixed(1)})m',
                     style: const TextStyle(color: Colors.lightGreen, fontSize: 11),
                   ),
+                  if (_navigationPath.isNotEmpty)
+                    Text(
+                      'Path: ${_navigationPath.length} points',
+                      style: const TextStyle(color: Colors.orange, fontSize: 11),
+                    ),
                 ],
               ),
             ),
           ),
-          
-          // Rest of your existing code...
         ],
       ),
     ),
   );
+}
+
+// Compact helper widget for route metrics
+Widget _buildCompactRouteMetric({
+  required IconData icon,
+  required String label,
+  required String value,
+  required Color color,
+}) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Icon(icon, color: color, size: 12),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      Text(
+        value,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    ],
+  );
+}
+
+
+
+// Add method to toggle debug grid
+void _toggleDebugGrid() {
+  setState(() {
+    _showDebugGrid = !_showDebugGrid;
+  });
 }
 
 Widget _buildMapPopup() {
@@ -5393,6 +5875,7 @@ Widget _buildMapPopup() {
     print('Warning: _currentMapProduct is null in _buildMapPopup');
     return const SizedBox.shrink();
   }
+
   final product = _currentMapProduct!;
   final productX = product['productX']?.toDouble() ?? 0.0;
   final productY = product['productY']?.toDouble() ?? 0.0;
@@ -5403,31 +5886,20 @@ Widget _buildMapPopup() {
   print('Building map popup for $productName at ($productX, $productY)');
 
   return Positioned.fill(
-    child: GestureDetector(
-      onTap: () {
-        if (_isDisposed || !mounted) return;
-        print('Map popup background tapped, closing');
-        setState(() {
-          _showMapPopup = false;
-          _currentMapProduct = null;
-          _positionUpdateTimer?.cancel();
-          print('Map popup closed, state updated');
-        });
-      },
-      child: Container(
-        color: Colors.black.withOpacity(0.6),
-        child: Center(
-          child: Material(
-            elevation: 8,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              width: 900, // Reduced size to fit most screens
-              height: 700,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
+    child: Container(
+      color: Colors.black.withOpacity(0.6),
+      child: Center(
+        child: Material(
+          elevation: 8,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: 900,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -5462,82 +5934,79 @@ Widget _buildMapPopup() {
                     ),
                   ),
                   const SizedBox(height: 16),
+
                   // Map container
-                  // In _buildMapPopup(), replace the FutureBuilder with:
-                   Expanded(
-                    child: FutureBuilder<ui.Image?>(
-                      future: _floorPlanImageFuture, // Use the cached future
-                      builder: (context, snapshot) {
-                        print('=== FutureBuilder State ===');
-                        print('ConnectionState: ${snapshot.connectionState}');
-                        print('HasData: ${snapshot.hasData}');
-                        print('HasError: ${snapshot.hasError}');
-                        print('Data is null: ${snapshot.data == null}');
-                        if (snapshot.hasError) {
-                          print('Error: ${snapshot.error}');
-                        }
-                        print('========================');
-                        
-                        // Add a small delay to ensure the future completes
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          print('Still waiting for image to load...');
-                          return Container(
-                            color: Colors.yellow[100],
-                            child: const Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CircularProgressIndicator(),
-                                  SizedBox(height: 16),
-                                  Text('Loading floor plan...'),
-                                ],
-                              ),
+                  FutureBuilder<ui.Image?>(
+                    future: _floorPlanImageFuture,
+                    builder: (context, snapshot) {
+                      print('=== FutureBuilder State ===');
+                      print('ConnectionState: ${snapshot.connectionState}');
+                      print('HasData: ${snapshot.hasData}');
+                      print('HasError: ${snapshot.hasError}');
+                      print('Data is null: ${snapshot.data == null}');
+                      if (snapshot.hasError) {
+                        print('Error: ${snapshot.error}');
+                      }
+                      print('========================');
+
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        print('Still waiting for image to load...');
+                        return Container(
+                          color: Colors.yellow[100],
+                          child: const Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(),
+                                SizedBox(height: 16),
+                                Text('Loading floor plan...'),
+                              ],
                             ),
-                          );
-                        }
-                        
-                        if (snapshot.hasError) {
-                          print('FutureBuilder has error: ${snapshot.error}');
-                          return Container(
-                            color: Colors.red[100],
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.error, size: 48, color: Colors.red),
-                                  const SizedBox(height: 16),
-                                  Text('Error: ${snapshot.error}'),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-                        
-                        if (snapshot.data == null) {
-                          print('Snapshot data is null, showing fallback');
-                          return Container(
-                            color: Colors.orange[100],
-                            child: _buildFallbackMap(productX, productY, aisle, shelf),
-                          );
-                        }
-                        
-                        print('SUCCESS: Image loaded, building floor plan map');
-                        _cachedFloorPlanImage = snapshot.data; // Cache the loaded image
-                        return _buildFloorPlanMap(
-                          snapshot.data!,
-                          productX,
-                          productY,
-                          aisle,
-                          shelf,
-                          productName,
+                          ),
                         );
-                      },
-                    ),
+                      }
+
+                      if (snapshot.hasError) {
+                        print('FutureBuilder has error: ${snapshot.error}');
+                        return Container(
+                          color: Colors.red[100],
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.error, size: 48, color: Colors.red),
+                                const SizedBox(height: 16),
+                                Text('Error: ${snapshot.error}'),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (snapshot.data == null) {
+                        print('Snapshot data is null, showing fallback');
+                        return Container(
+                          color: Colors.orange[100],
+                          child: _buildFallbackMap(productX, productY, aisle, shelf),
+                        );
+                      }
+
+                      print('SUCCESS: Image loaded, building floor plan map');
+                      _cachedFloorPlanImage = snapshot.data;
+                      return _buildFloorPlanMap(
+                        snapshot.data!,
+                        productX,
+                        productY,
+                        aisle,
+                        shelf,
+                        productName,
+                      );
+                    },
                   ),
 
-                  // Legend and close button
+                  // Control buttons and legend
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                     margin: const EdgeInsets.only(top: 8),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100,
@@ -5545,58 +6014,254 @@ Widget _buildMapPopup() {
                     ),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        // Navigation status info
+                        if (_isNavigating)
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.green.withOpacity(0.3)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.navigation, color: Colors.green, size: 16),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Navigation Active - ${(_routeProgress * 100).toInt()}% Complete',
+                                  style: const TextStyle(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        // Route info
+                        if (_navigationPath.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.straighten, size: 16, color: Colors.blue),
+                                    const SizedBox(width: 4),
+                                    Text('${_routeDistance.toStringAsFixed(1)}m'),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.timeline, size: 16, color: Colors.blue),
+                                    const SizedBox(width: 4),
+                                    Text('${_navigationPath.length} waypoints'),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.timer, size: 16, color: Colors.blue),
+                                    const SizedBox(width: 4),
+                                    Text('~${(_routeDistance / 1.2).ceil()}s'),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        // Main control buttons
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 12,
+                          runSpacing: 8,
                           children: [
-                            _buildLegendItem(Colors.red, 'Product'),
-                            const SizedBox(width: 24),
-                            _buildLegendItem(Colors.blue, 'Your Cart'),
-                            const SizedBox(width: 24),
-                            _buildLegendItem(Colors.green, 'Navigation Route'),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
+                            // Close Map button
                             ElevatedButton(
                               onPressed: () {
                                 if (_isDisposed || !mounted) return;
-                                print('Close Map button pressed');
                                 setState(() {
                                   _showMapPopup = false;
                                   _currentMapProduct = null;
                                   _positionUpdateTimer?.cancel();
-                                  print('Map popup closed via button, state updated');
+                                  _pathUpdateTimer?.cancel();
+                                  _navigationPath.clear();
+                                  _isNavigating = false;
                                 });
                               },
-                              child: const Text('Close Map'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.grey[600],
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.close, color: Colors.white),
+                                  SizedBox(width: 8),
+                                  Text('Close Map', style: TextStyle(color: Colors.white)),
+                                ],
+                              ),
                             ),
+
+                            // Find Route button (only show if cart position is available)
                             if (cartX > 0 && cartY > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 16),
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    _calculateNavigationPath(productX, productY);
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
+                              ElevatedButton(
+                                onPressed: (_isLoadingPath || _isNavigating) ? null : () async {
+                                  final success = await _calculateNavigationPath(productX, productY);
+                                  if (success) {
+                                    // Route calculated successfully
+                                    print('Route calculated successfully');
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green,
+                                  disabledBackgroundColor: Colors.grey,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (_isLoadingPath)
+                                      const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    else
                                       const Icon(Icons.route, color: Colors.white),
-                                      const SizedBox(width: 8),
-                                      const Text(
-                                        'Find Route',
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ],
-                                  ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _isLoadingPath 
+                                        ? 'Calculating...' 
+                                        : 'Find Route',
+                                      style: const TextStyle(color: Colors.white),
+                                    ),
+                                  ],
                                 ),
                               ),
+
+                            // Start Navigation button (show after route is calculated)
+                            if (_navigationPath.isNotEmpty && !_isNavigating)
+                              ElevatedButton(
+                                onPressed: () {
+                                  _startNavigation(productX, productY);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.navigation, color: Colors.white),
+                                    SizedBox(width: 8),
+                                    Text('Start Navigation', style: TextStyle(color: Colors.white)),
+                                  ],
+                                ),
+                              ),
+
+                            // Stop Navigation button (show when navigating)
+                            if (_isNavigating)
+                              ElevatedButton(
+                                onPressed: _stopNavigation,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red,
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.stop, color: Colors.white),
+                                    SizedBox(width: 8),
+                                    Text('Stop Navigation', style: TextStyle(color: Colors.white)),
+                                  ],
+                                ),
+                              ),
+
+                            // Clear Route button
+                            if (_navigationPath.isNotEmpty)
+                              ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _navigationPath.clear();
+                                    _routeDistance = 0.0;
+                                    _isNavigating = false;
+                                    _routeProgress = 0.0;
+                                    _currentWaypointIndex = 0;
+                                  });
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.orange,
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.clear, color: Colors.white),
+                                    SizedBox(width: 8),
+                                    Text('Clear Route', style: TextStyle(color: Colors.white)),
+                                  ],
+                                ),
+                              ),
+
+                            // Debug Grid Toggle button
+                            IconButton(
+                              onPressed: _toggleDebugGrid,
+                              icon: Icon(
+                                _showDebugGrid ? Icons.grid_off : Icons.grid_on,
+                                color: _showDebugGrid ? Colors.orange : Colors.grey,
+                              ),
+                              tooltip: 'Toggle Debug Grid',
+                            ),
                           ],
                         ),
+
+                        // Cart status info
+                        const SizedBox(height: 8),
+                        if (cartX <= 0 || cartY <= 0)
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.warning, color: Colors.orange, size: 16),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Waiting for cart position...',
+                                  style: TextStyle(color: Colors.orange),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.shopping_cart, color: Colors.green, size: 16),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Cart: (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
+                                  style: const TextStyle(color: Colors.green),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -5609,9 +6274,15 @@ Widget _buildMapPopup() {
     ),
   );
 }
+
+
+
 ///////////////////////////////////////////////////////////////////////////
   @override
   void dispose() {
+    _navigationSubscription?.cancel();
+    _animationController.dispose();
+  _pathUpdateTimer?.cancel();
   _searchController.removeListener(_onSearchChanged);
   _searchController.dispose();
   _weightPollingTimer?.cancel();
@@ -8556,7 +9227,7 @@ class GridPainter extends CustomPainter {
       ..strokeWidth = 1;
 
     const storeWidthMeters = 20.0;
-    const storeHeightMeters = 10.0;
+    const storeHeightMeters = 12.0;
     const imageWidthPixels = 2000.0 * 0.65;
     const imageHeightPixels = 1000.0 * 0.65;
 
@@ -8719,7 +9390,7 @@ class MapPainter extends CustomPainter {
     
     // Calculate scaling factors
     final double scaleX = size.width / 20.0;  // Assuming map width is 25 meters
-    final double scaleY = size.height / 15.0; // Assuming map height is 15 meters
+    final double scaleY = size.height / 12.0; // Assuming map height is 15 meters
     
     // Draw the map image as background
     paintImage(
@@ -8960,50 +9631,205 @@ class AStar {
     return path.reversed.toList();
   }
 }
+Future<Map<String, dynamic>> loadStoreLayout() async {
+  // Load the JSON file
+  final String response = await rootBundle.loadString('theme/store_layout.json');
+  
+  // Decode the JSON data
+  final Map<String, dynamic> data = json.decode(response);
+  
+  return data;
+}
+class StoreLayoutWidget extends StatefulWidget {
+  @override
+  _StoreLayoutWidgetState createState() => _StoreLayoutWidgetState();
+}
 
-// Placeholder for NavigationPathPainter
-class NavigationPathPainter extends CustomPainter {
-  final Offset productPos;
-  final Offset cartPos;
-  final List<Offset> pathPoints;
+class _StoreLayoutWidgetState extends State<StoreLayoutWidget> {
+  Map<String, dynamic>? storeLayout;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final data = await loadStoreLayout();
+    setState(() {
+      storeLayout = data;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (storeLayout == null) {
+      return Center(child: CircularProgressIndicator());
+    }
+
+    // Use storeLayout['aisles'] and storeLayout['walkways'] as needed
+    return Container(
+      // Your layout code here
+    );
+  }
+}
+
+class StoreLayoutPainter extends CustomPainter {
+  final List<dynamic> aisles;
   final double storeWidthMeters;
   final double storeHeightMeters;
   final double canvasWidth;
   final double canvasHeight;
-  final double offsetX;
-  final double offsetY;
 
-  NavigationPathPainter({
-    required this.productPos,
-    required this.cartPos,
-    required this.pathPoints,
-    required this.storeWidthMeters,
-    required this.storeHeightMeters,
-    required this.canvasWidth,
-    required this.canvasHeight,
-    required this.offsetX,
-    required this.offsetY,
+  StoreLayoutPainter({
+    required this.aisles,
+    this.storeWidthMeters = 20.0,
+    this.storeHeightMeters = 12.0,
+    this.canvasWidth = 900.0,
+    this.canvasHeight = 700.0,
   });
+
+  double _convertX(double xMeters) {
+    double clampedX = xMeters.clamp(0.0, storeWidthMeters);
+    double pixelX = (clampedX / storeWidthMeters) * canvasWidth;
+    return pixelX.clamp(20.0, canvasWidth - 20.0);
+  }
+
+  double _convertY(double yMeters) {
+    double clampedY = yMeters.clamp(0.0, storeHeightMeters);
+    double pixelY = (clampedY / storeHeightMeters) * canvasHeight;
+    return pixelY.clamp(20.0, canvasHeight - 20.0);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.green
-      ..strokeWidth = 4
-      ..style = PaintingStyle.stroke;
+      ..color = Colors.grey.withOpacity(0.5)
+      ..style = PaintingStyle.fill;
 
-    if (pathPoints.isNotEmpty) {
-      final path = Path()..moveTo(pathPoints.first.dx, pathPoints.first.dy);
-      for (var point in pathPoints.skip(1)) {
-        path.lineTo(point.dx, point.dy);
-      }
-      canvas.drawPath(path, paint);
+    for (var aisle in aisles) {
+      final startX = _convertX(aisle['start']['x'].toDouble());
+      final startY = _convertY(aisle['start']['y'].toDouble());
+      final endX = _convertX(aisle['end']['x'].toDouble());
+      final endY = _convertY(aisle['end']['y'].toDouble());
+      final width = (aisle['width'].toDouble() / storeWidthMeters) * canvasWidth;
+
+      // Draw rectangular aisle
+      canvas.drawRect(
+        Rect.fromLTRB(
+          startX - width / 2,
+          startY,
+          startX + width / 2,
+          endY,
+        ),
+        paint,
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
+// Placeholder for NavigationPathPainter
+class NavigationPathPainter extends CustomPainter {
+  final List<Offset> pathPoints;
+  final bool showDirections;
+
+  NavigationPathPainter({
+    required this.pathPoints,
+    this.showDirections = true,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (pathPoints.length < 2) return;
+
+    // Adjust path points to match icon centers
+    // Icons are positioned with -75 offset, so we need to adjust the path accordingly
+    final adjustedPathPoints = pathPoints.map((point) {
+      return Offset(point.dx, point.dy ); // Half of the 75px offset to center on icon
+    }).toList();
+
+    // Path line paint
+    final pathPaint = Paint()
+      ..color = Colors.green.withOpacity(0.8)
+      ..strokeWidth = 4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Draw path with adjusted points
+    final path = Path();
+    path.moveTo(adjustedPathPoints.first.dx, adjustedPathPoints.first.dy);
+    for (int i = 1; i < adjustedPathPoints.length; i++) {
+      path.lineTo(adjustedPathPoints[i].dx, adjustedPathPoints[i].dy);
+    }
+    canvas.drawPath(path, pathPaint);
+
+    // Draw waypoint markers (intermediate points only) with adjusted positions
+    final waypointPaint = Paint()
+      ..color = Colors.green
+      ..style = PaintingStyle.fill;
+
+    for (int i = 1; i < adjustedPathPoints.length - 1; i++) {
+      canvas.drawCircle(adjustedPathPoints[i], 3, waypointPaint);
+    }
+
+    // Draw direction arrows with adjusted positions
+    if (showDirections) {
+      _drawDirectionArrows(canvas, adjustedPathPoints);
+    }
+  }
+
+  void _drawDirectionArrows(Canvas canvas, List<Offset> points) {
+    if (points.length < 2) return;
+
+    final arrowPaint = Paint()
+      ..color = Colors.green.shade700
+      ..strokeWidth = 2
+      ..style = PaintingStyle.fill;
+
+    // Draw arrows every few points
+    for (int i = 0; i < points.length - 1; i += 3) {
+      if (i + 1 >= points.length) continue;
+
+      final start = points[i];
+      final end = points[i + 1];
+      final dx = end.dx - start.dx;
+      final dy = end.dy - start.dy;
+      final angle = atan2(dy, dx);
+
+      // Arrow position (midpoint)
+      final arrowPos = Offset(
+        start.dx + dx * 0.5,
+        start.dy + dy * 0.5,
+      );
+
+      // Draw arrow head
+      const arrowSize = 8.0;
+      final path = Path();
+      path.moveTo(
+        arrowPos.dx + arrowSize * cos(angle),
+        arrowPos.dy + arrowSize * sin(angle),
+      );
+      path.lineTo(
+        arrowPos.dx + arrowSize * cos(angle - 2.5),
+        arrowPos.dy + arrowSize * sin(angle - 2.5),
+      );
+      path.lineTo(
+        arrowPos.dx + arrowSize * cos(angle + 2.5),
+        arrowPos.dy + arrowSize * sin(angle + 2.5),
+      );
+      path.close();
+
+      canvas.drawPath(path, arrowPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
   
   void _drawDirectionArrows(Canvas canvas, List<Offset> points) {
     if (points.length < 2) return;
@@ -9188,6 +10014,72 @@ class CoordinateGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+// Enhanced navigation path painter
+class EnhancedNavigationPathPainter extends CustomPainter {
+  final List<Offset> pathPoints;
+  final int currentWaypointIndex;
+  final bool isNavigating;
+  final double progress;
+
+  EnhancedNavigationPathPainter({
+    required this.pathPoints,
+    this.currentWaypointIndex = 0,
+    this.isNavigating = false,
+    this.progress = 0.0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (pathPoints.isEmpty) return;
+
+    // Path line paint
+    final pathPaint = Paint()
+      ..color = isNavigating ? Colors.blue : Colors.green
+      ..strokeWidth = 4.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    // Draw path
+    final path = Path();
+    path.moveTo(pathPoints.first.dx, pathPoints.first.dy);
+    
+    for (int i = 1; i < pathPoints.length; i++) {
+      path.lineTo(pathPoints[i].dx, pathPoints[i].dy);
+    }
+    
+    canvas.drawPath(path, pathPaint);
+
+    // Draw waypoint markers
+    final waypointPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+
+    final waypointBorderPaint = Paint()
+      ..color = isNavigating ? Colors.blue : Colors.green
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke;
+
+    for (int i = 0; i < pathPoints.length; i++) {
+      if (i % 3 == 0 || i == pathPoints.length - 1) { // Show every 3rd waypoint + destination
+        canvas.drawCircle(pathPoints[i], 6, waypointPaint);
+        canvas.drawCircle(pathPoints[i], 6, waypointBorderPaint);
+      }
+    }
+
+    // Highlight current waypoint if navigating
+    if (isNavigating && currentWaypointIndex < pathPoints.length) {
+      final currentPaint = Paint()
+        ..color = Colors.orange
+        ..style = PaintingStyle.fill;
+      
+      canvas.drawCircle(pathPoints[currentWaypointIndex], 8, currentPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
 class _UnscannedProductPanel extends StatefulWidget {
   final Uint8List? imageData;
   final VoidCallback onClose;

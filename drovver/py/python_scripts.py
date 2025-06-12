@@ -18,7 +18,16 @@ import struct
 from typing import Dict, List, Optional, Tuple
 import subprocess
 import re
-from fastapi import FastAPI, HTTPException
+
+import numpy as np
+from scipy.spatial import distance
+import heapq
+from fastapi import FastAPI, HTTPException, Form
+from pydantic import BaseModel
+import os
+
+
+
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
@@ -104,6 +113,52 @@ async def tare_load_cell():
     else:
         print(f"Error writing tare command: {response}")
 
+
+# Add store layout configuration
+
+STORE_LAYOUT_PATH = os.path.expanduser("~/drovver/data/flutter_assets/theme/store_layout.json")
+
+# Load store layout
+def load_store_layout():
+    global STORE_LAYOUT
+    default_layout = {
+        "aisles": [
+            {"id": 1, "start": {"x": 2, "y": 2}, "end": {"x": 2, "y": 10}, "width": 1},
+            {"id": 2, "start": {"x": 5, "y": 2}, "end": {"x": 5, "y": 10}, "width": 1},
+            {"id": 3, "start": {"x": 8, "y": 2}, "end": {"x": 8, "y": 10}, "width": 1},
+            {"id": 4, "start": {"x": 11, "y": 2}, "end": {"x": 11, "y": 10}, "width": 1},
+            {"id": 5, "start": {"x": 14, "y": 2}, "end": {"x": 14, "y": 10}, "width": 1},
+            {"id": 6, "start": {"x": 17, "y": 2}, "end": {"x": 17, "y": 10}, "width": 1},
+        ],
+        "walkways": [
+            {"start": {"x": 0, "y": 1}, "end": {"x": 20, "y": 1}},
+            {"start": {"x": 0, "y": 6}, "end": {"x": 20, "y": 6}},
+            {"start": {"x": 0, "y": 11}, "end": {"x": 20, "y": 11}},
+        ]
+    }
+    try:
+        with open(STORE_LAYOUT_PATH, 'r') as f:
+            STORE_LAYOUT = json.load(f)
+            print(f"✅ Loaded store layout from {STORE_LAYOUT_PATH}")
+    except FileNotFoundError:
+        print(f"📁 Store layout file not found at {STORE_LAYOUT_PATH}, using default layout")
+        STORE_LAYOUT = default_layout
+        save_store_layout()
+    except Exception as e:
+        print(f"❌ Error loading store layout: {e}")
+        STORE_LAYOUT = default_layout
+
+def save_store_layout():
+    try:
+        os.makedirs(os.path.dirname(STORE_LAYOUT_PATH), exist_ok=True)
+        with open(STORE_LAYOUT_PATH, 'w') as f:
+            json.dump(STORE_LAYOUT, f, indent=2)
+        print(f"💾 Saved store layout to {STORE_LAYOUT_PATH}")
+    except Exception as e:
+        print(f"❌ Error saving store layout: {e}")
+
+# Initialize store layout
+load_store_layout()
 # Configuration
 STORE_WIDTH = 20.0
 STORE_HEIGHT = 12.0
@@ -123,96 +178,380 @@ cart_position_history = []
 current_cart_position = None
 auto_calibration_active = False
 
+# Add these classes and functions before the FastAPI endpoints
+# Add these data models after your imports
+class NavigationRequest(BaseModel):
+    start_x: float
+    start_y: float
+    end_x: float
+    end_y: float
+
+class RouteData(BaseModel):
+    id: str
+    start: dict
+    end: dict
+    path: list
+    distance: float
+    status: str = "active"
+
+# Global variables for navigation
+active_routes = {}
+route_counter = 0
+
+class NavigationGrid:
+    def __init__(self, width_meters=20.0, height_meters=12.0, grid_resolution=0.2):
+        self.width_meters = width_meters
+        self.height_meters = height_meters
+        self.grid_resolution = grid_resolution # meters per grid cell
+        
+        # Calculate grid dimensions
+        self.grid_width = int(width_meters / grid_resolution)
+        self.grid_height = int(height_meters / grid_resolution)
+        
+        # Initialize grid (0 = walkable, 1 = obstacle)
+        self.grid = [[0 for _ in range(self.grid_width)] for _ in range(self.grid_height)]
+        
+        # Add store obstacles (aisles, shelves, etc.)
+        self._add_store_obstacles()
+
+    def _add_store_obstacles(self):
+        """Add obstacles representing store layout using STORE_LAYOUT"""
+        # Add aisles as obstacles
+        for aisle in STORE_LAYOUT["aisles"]:
+            start_x = int(aisle["start"]["x"] / self.grid_resolution)
+            end_x = int(aisle["end"]["x"] / self.grid_resolution) 
+            start_y = int(aisle["start"]["y"] / self.grid_resolution)
+            end_y = int(aisle["end"]["y"] / self.grid_resolution)
+            width = int(aisle["width"] / self.grid_resolution)
+            
+            # Mark aisle area as obstacle
+            for y in range(start_y, end_y + 1):
+                for x in range(start_x - width//2, start_x + width//2 + 1):
+                    if 0 <= x < self.grid_width and 0 <= y < self.grid_height:
+                        self.grid[y][x] = 1  # 1 = obstacle
+        
+        # Add perimeter walls
+        for x in range(self.grid_width):
+            self.grid[0][x] = 1  # Top wall
+            self.grid[self.grid_height - 1][x] = 1  # Bottom wall
+        for y in range(self.grid_height):
+            self.grid[y][0] = 1  # Left wall
+            self.grid[y][self.grid_width - 1] = 1  # Right wall
+
+    def meters_to_grid(self, x_meters, y_meters):
+        """Convert meter coordinates to grid coordinates"""
+        x_grid = int(x_meters / self.grid_resolution)
+        y_grid = int(y_meters / self.grid_resolution)
+        return max(0, min(x_grid, self.grid_width - 1)), max(0, min(y_grid, self.grid_height - 1))
+
+    def grid_to_meters(self, x_grid, y_grid):
+        """Convert grid coordinates to meter coordinates"""
+        x_meters = x_grid * self.grid_resolution
+        y_meters = y_grid * self.grid_resolution
+        return x_meters, y_meters
+
+    def is_walkable(self, x_grid, y_grid):
+        """Check if a grid cell is walkable"""
+        if 0 <= x_grid < self.grid_width and 0 <= y_grid < self.grid_height:
+            return self.grid[y_grid][x_grid] == 0
+        return False
+
+
+class AStarPathfinder:
+    def __init__(self, navigation_grid):
+        self.grid = navigation_grid
+    
+    def find_path(self, start_x_meters, start_y_meters, end_x_meters, end_y_meters):
+        """Find path using A* algorithm"""
+        # Convert to grid coordinates
+        start_x, start_y = self.grid.meters_to_grid(start_x_meters, start_y_meters)
+        end_x, end_y = self.grid.meters_to_grid(end_x_meters, end_y_meters)
+        
+        print(f"🗺️ Pathfinding: ({start_x_meters:.1f},{start_y_meters:.1f})m -> ({end_x_meters:.1f},{end_y_meters:.1f})m")
+        print(f"🗺️ Grid coords: ({start_x},{start_y}) -> ({end_x},{end_y})")
+        
+        # Check if start and end are walkable
+        if not self.grid.is_walkable(start_x, start_y):
+            print(f"❌ Start position not walkable: ({start_x}, {start_y})")
+            return None
+        
+        if not self.grid.is_walkable(end_x, end_y):
+            print(f"❌ End position not walkable: ({end_x}, {end_y})")
+            return None
+        
+        # A* algorithm
+        open_set = []
+        heapq.heappush(open_set, (0, start_x, start_y))
+        
+        came_from = {}
+        g_score = {(start_x, start_y): 0}
+        f_score = {(start_x, start_y): self._heuristic(start_x, start_y, end_x, end_y)}
+        
+        directions = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+        
+        while open_set:
+            current_f, current_x, current_y = heapq.heappop(open_set)
+            
+            if current_x == end_x and current_y == end_y:
+                # Reconstruct path
+                path = []
+                x, y = current_x, current_y
+                while (x, y) in came_from:
+                    path.append((x, y))
+                    x, y = came_from[(x, y)]
+                path.append((start_x, start_y))
+                path.reverse()
+                
+                # Convert back to meter coordinates
+                meter_path = []
+                for x_grid, y_grid in path:
+                    x_meters, y_meters = self.grid.grid_to_meters(x_grid, y_grid)
+                    meter_path.append({"x": round(x_meters, 2), "y": round(y_meters, 2)})
+                
+                print(f"✅ Path found with {len(meter_path)} waypoints")
+                return meter_path
+            
+            for dx, dy in directions:
+                neighbor_x, neighbor_y = current_x + dx, current_y + dy
+                
+                if not self.grid.is_walkable(neighbor_x, neighbor_y):
+                    continue
+                
+                # Calculate movement cost (diagonal moves cost more)
+                move_cost = 1.414 if dx != 0 and dy != 0 else 1.0
+                tentative_g_score = g_score.get((current_x, current_y), float('inf')) + move_cost
+                
+                if tentative_g_score < g_score.get((neighbor_x, neighbor_y), float('inf')):
+                    came_from[(neighbor_x, neighbor_y)] = (current_x, current_y)
+                    g_score[(neighbor_x, neighbor_y)] = tentative_g_score
+                    f_score[(neighbor_x, neighbor_y)] = tentative_g_score + self._heuristic(neighbor_x, neighbor_y, end_x, end_y)
+                    heapq.heappush(open_set, (f_score[(neighbor_x, neighbor_y)], neighbor_x, neighbor_y))
+        
+        print("❌ No path found")
+        return None
+    
+    def _heuristic(self, x1, y1, x2, y2):
+        """Euclidean distance heuristic"""
+        return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+
+# Initialize navigation system
+navigation_grid = NavigationGrid()
+pathfinder = AStarPathfinder(navigation_grid)
 
 # Enhanced Position tracking with better smoothing
 class PositionTracker:
-    def __init__(self, history_size=8):  # Increased history size
+    def __init__(self, history_size=10):  # Increased history size for better smoothing
         self.history = deque(maxlen=history_size)
         self.last_position = None
         self.last_update_time = 0
-        self.velocity_history = deque(maxlen=3)
-        
+        self.velocity_history = deque(maxlen=5)
+        self.suspicious_beacons = set()  # Track beacons causing consistent errors
+
     def add_position(self, position):
         if not position:
-            return position
-            
+            return self.last_position
+
         current_time = time.time()
-        
-        # Reject positions that are too far from recent history (outlier detection)
-        if len(self.history) >= 2:
-            recent_positions = list(self.history)[-3:]  # Last 3 positions
+        # Outlier detection
+        if len(self.history) >= 3:
+            recent_positions = list(self.history)[-5:]  # Use last 5 positions
             avg_x = sum(p['x'] for p in recent_positions) / len(recent_positions)
             avg_y = sum(p['y'] for p in recent_positions) / len(recent_positions)
-            
-            # Calculate distance from average recent position
             distance_from_avg = math.sqrt((position['x'] - avg_x)**2 + (position['y'] - avg_y)**2)
             
-            # Reject if too far (likely an outlier)
-            if distance_from_avg > 4.0:  # 4 meters threshold
+            # Stricter threshold for outlier detection
+            if distance_from_avg > 3.0:  # Reduced threshold to 3 meters
                 print(f"🚫 Rejecting outlier position: {position} (distance: {distance_from_avg:.2f}m from average)")
-                return self.last_position
-        
+                return self.last_position or position  # Fallback to last valid position
+
+        # Check for suspicious beacon data
+        if self._is_suspicious_position(position):
+            print(f"⚠️ Suspicious position detected: {position}")
+            return self.last_position or position
+
         # Add to history
         self.history.append(position)
-        
-        # Apply different smoothing based on history size
+
+        # Apply weighted moving average with outlier removal
         if len(self.history) >= 5:
-            # Use weighted moving average with outlier removal
             positions = list(self.history)
-            
-            # Remove outliers using median-based filtering
             x_values = [p['x'] for p in positions]
             y_values = [p['y'] for p in positions]
-            
-            # Calculate median
             median_x = statistics.median(x_values)
             median_y = statistics.median(y_values)
-            
-            # Filter out positions too far from median
+
             filtered_positions = []
             for pos in positions:
                 dist_from_median = math.sqrt((pos['x'] - median_x)**2 + (pos['y'] - median_y)**2)
-                if dist_from_median <= 3.0:  # 3 meter threshold
+                if dist_from_median <= 2.5:  # Stricter median-based filtering
                     filtered_positions.append(pos)
-            
+
             if len(filtered_positions) >= 3:
-                # Weighted average (more recent = higher weight)
                 total_weight = 0
                 weighted_x = 0
                 weighted_y = 0
-                
                 for i, pos in enumerate(filtered_positions):
-                    weight = (i + 1) ** 1.5  # Exponential weighting
+                    weight = (i + 1) ** 2.0  # Stronger weighting for recent positions
                     weighted_x += pos['x'] * weight
                     weighted_y += pos['y'] * weight
                     total_weight += weight
-                
                 smoothed_x = weighted_x / total_weight
                 smoothed_y = weighted_y / total_weight
             else:
-                # Fallback to simple average
                 smoothed_x = sum(p['x'] for p in filtered_positions) / len(filtered_positions)
                 smoothed_y = sum(p['y'] for p in filtered_positions) / len(filtered_positions)
-            
+
             smoothed_position = {
                 'x': round(smoothed_x, 2),
                 'y': round(smoothed_y, 2),
                 'timestamp': position['timestamp'],
-                'confidence': min(1.0, len(filtered_positions) / 5.0)  # Confidence score
+                'confidence': min(1.0, len(filtered_positions) / 5.0)
             }
-            
             self.last_position = smoothed_position
             self.last_update_time = current_time
             return smoothed_position
         else:
-            # Not enough history, return current position
             self.last_position = position
             self.last_update_time = current_time
             return position
 
+    def _is_suspicious_position(self, position):
+        """Check if a position is suspicious based on velocity and history"""
+        if not self.last_position or len(self.history) < 2:
+            return False
+        # Calculate velocity
+        time_diff = position['timestamp'] - self.last_position['timestamp']
+        if time_diff <= 0:
+            return True
+        distance = math.sqrt(
+            (position['x'] - self.last_position['x'])**2 +
+            (position['y'] - self.last_position['y'])**2
+        )
+        velocity = distance / time_diff
+        if velocity > 2.0:  # Max 2 m/s (walking speed)
+            print(f"⚠️ Suspicious velocity: {velocity:.2f} m/s")
+            return True
+        return False
+
 # Update the position tracker with better parameters
 position_tracker = PositionTracker(history_size=8)
 
+
+def create_navigation_grid(width_meters=20, height_meters=12, resolution=0.2):
+    """Create a navigation grid based on store layout"""
+    grid_width = int(width_meters / resolution)
+    grid_height = int(height_meters / resolution)
+    
+    # Initialize grid (0 = walkable, 1 = obstacle)
+    grid = np.zeros((grid_height, grid_width), dtype=int)
+    
+    # Mark aisles as obstacles (shelves)
+    for aisle in STORE_LAYOUT["aisles"]:
+        start_x = int(aisle["start"]["x"] / resolution)
+        end_x = int(aisle["end"]["x"] / resolution)
+        start_y = int(aisle["start"]["y"] / resolution)
+        end_y = int(aisle["end"]["y"] / resolution)
+        width = int(aisle["width"] / resolution)
+        
+        # Mark aisle area as obstacle
+        for y in range(start_y, end_y + 1):
+            for x in range(start_x - width//2, start_x + width//2 + 1):
+                if 0 <= x < grid_width and 0 <= y < grid_height:
+                    grid[y, x] = 1
+    
+    return grid.tolist()
+
+def find_path_astar(start_x, start_y, end_x, end_y, grid):
+    """A* pathfinding algorithm"""
+    import heapq
+    
+    rows, cols = len(grid), len(grid[0])
+    
+    # Directions: 8-way movement
+    directions = [(-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1)]
+    
+    def heuristic(a, b):
+        return abs(a[0] - b[0]) + abs(a[1] - b[1])
+    
+    def is_valid(x, y):
+        return 0 <= x < cols and 0 <= y < rows and grid[y][x] == 0
+    
+    start = (int(start_x * 5), int(start_y * 5))  # Convert to grid coordinates
+    end = (int(end_x * 5), int(end_y * 5))
+    
+    if not is_valid(start[0], start[1]) or not is_valid(end[0], end[1]):
+        return []
+    
+    open_set = [(0, start, [])]
+    closed_set = set()
+    
+    while open_set:
+        current_cost, current, path = heapq.heappop(open_set)
+        
+        if current in closed_set:
+            continue
+            
+        closed_set.add(current)
+        new_path = path + [current]
+        
+        if current == end:
+            # Convert back to real coordinates
+            return [(x/5.0, y/5.0) for x, y in new_path]
+        
+        for dx, dy in directions:
+            next_x, next_y = current[0] + dx, current[1] + dy
+            
+            if is_valid(next_x, next_y) and (next_x, next_y) not in closed_set:
+                cost = len(new_path) + heuristic((next_x, next_y), end)
+                heapq.heappush(open_set, (cost, (next_x, next_y), new_path))
+    
+    return []
+
+@app.post("/calculate-navigation-path")
+async def calculate_navigation_path(start_x: float, start_y: float, end_x: float, end_y: float):
+    """Calculate navigation path from start to end position"""
+    try:
+        # Create navigation grid
+        grid = create_navigation_grid()
+        
+        # Find path using A*
+        path = find_path_astar(start_x, start_y, end_x, end_y, grid)
+        
+        if not path:
+            return {"error": "No path found"}
+        
+        # Calculate total distance
+        total_distance = 0
+        for i in range(1, len(path)):
+            dx = path[i][0] - path[i-1][0]
+            dy = path[i][1] - path[i-1][1]
+            total_distance += (dx*dx + dy*dy)**0.5
+        
+        return {
+            "path": [{"x": x, "y": y} for x, y in path],
+            "distance": round(total_distance, 2),
+            "waypoints": len(path),
+            "grid_info": {
+                "width": len(grid[0]),
+                "height": len(grid),
+                "resolution": 0.2
+            }
+        }
+        
+    except Exception as e:
+        return {"error": str(e)}
+
+@app.get("/store-layout")
+async def get_store_layout():
+    """Get store layout information"""
+    return {
+        "layout": STORE_LAYOUT,
+        "dimensions": {
+            "width": STORE_WIDTH,
+            "height": STORE_HEIGHT
+        },
+        "navigation_grid": create_navigation_grid()
+    }
 # Load configuration files
 def load_config():
     global beacon_positions, beacon_calibration
@@ -308,12 +647,13 @@ def rssi_to_distance(beacon_id, rssi):
     tx_power = calib["tx_power"]
     n = calib["n"]
     
-    # Special handling for very strong signals (very close)
-    if rssi > -45:  # Very strong signal
-        # Use linear approximation for close distances
-        distance = max(0.1, (tx_power - rssi) * 0.05)  # 0.05m per dB
-        print(f"🔍 Close proximity detected for {beacon_id}: RSSI={rssi}, distance={distance:.2f}m")
-        return distance
+    # CRITICAL FIX: Better handling for very strong signals
+    if rssi > -30:  # Extremely strong signal
+        return 0.1  # Very close
+    elif rssi > -40:  # Very strong signal  
+        return 0.2  # Close
+    elif rssi > -50:  # Strong signal
+        return 0.5  # Nearby
     
     # Standard calculation for normal distances
     if rssi >= tx_power:
@@ -335,7 +675,7 @@ def rssi_to_distance(beacon_id, rssi):
         else:
             distance_history[beacon_id] = [distance]
         
-        return max(0.1, min(25.0, distance))
+        return max(0.1, min(18.0, distance))
         
     except (ValueError, OverflowError):
         return 10.0
@@ -463,64 +803,55 @@ def trilaterate(beacon_distances):
         print(f"❌ Trilateration error: {e}, using closest beacon")
         return estimate_position_single_beacon(id1, d1)
 
+
 # Beacon scanning
 async def scan_beacons():
-    """Scan for beacons and calculate position - REAL SCANNING"""
     try:
         print("🔍 Starting real beacon scan...")
-        
-        # Method 1: Try using bluetoothctl for scanning
         beacons = []
         beacon_distances = {}
-        
-        try:
-            # Start Bluetooth scanning
-            print("📡 Starting Bluetooth LE scan...")
-            
-            # Use hcitool lescan for BLE devices
-            scan_process = await asyncio.create_subprocess_exec(
-                'timeout', '5', 'sudo', 'hcitool', 'lescan',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            
-            # Simultaneously get RSSI values
-            rssi_process = await asyncio.create_subprocess_exec(
-                'timeout', '5', 'sudo', 'hcidump', '--raw',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            
-            # Wait for scan to complete
-            scan_stdout, scan_stderr = await scan_process.communicate()
-            rssi_stdout, rssi_stderr = await rssi_process.communicate()
-            
-            # Stop any remaining processes
-            await asyncio.create_subprocess_exec('sudo', 'pkill', 'hcitool')
-            await asyncio.create_subprocess_exec('sudo', 'pkill', 'hcidump')
-            
-            print(f"📊 Scan output length: {len(scan_stdout)} bytes")
-            print(f"📊 RSSI output length: {len(rssi_stdout)} bytes")
-            
-            # Parse the scan results
-            beacon_data = parse_bluetooth_scan(scan_stdout.decode(), rssi_stdout.decode())
-            
-        except Exception as e:
-            print(f"❌ Bluetooth scan failed: {e}")
+        max_attempts = 3
+        for attempt in range(max_attempts):
+            try:
+                print(f"🔄 Scan attempt {attempt + 1}/{max_attempts}")
+                scan_process = await asyncio.create_subprocess_exec(
+                    'timeout', '8', 'sudo', 'hcitool', 'lescan',  # Increased to 8s
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE
+                )
+                rssi_process = await asyncio.create_subprocess_exec(
+                    'timeout', '8', 'sudo', 'hcidump', '--raw',
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE
+                )
+                scan_stdout, scan_stderr = await scan_process.communicate()
+                rssi_stdout, rssi_stderr = await rssi_process.communicate()
+                await asyncio.create_subprocess_exec('sudo', 'pkill', 'hcitool')
+                await asyncio.create_subprocess_exec('sudo', 'pkill', 'hcidump')
+                print(f"📊 Scan output: {scan_stdout.decode()[:200]}...")
+                print(f"📊 Scan stderr: {scan_stderr.decode()}")
+                print(f"📊 RSSI output length: {len(rssi_stdout)} bytes")
+                print(f"📊 RSSI stderr: {rssi_stderr.decode()}")
+                beacon_data = parse_bluetooth_scan(scan_stdout.decode(), rssi_stdout.decode())
+                print(f"📡 Parsed beacon data: {beacon_data}")
+                if beacon_data:
+                    break  # Exit loop if beacons detected
+            except Exception as e:
+                print(f"❌ Bluetooth scan failed (attempt {attempt + 1}): {str(e)}")
+                if attempt < max_attempts - 1:
+                    await asyncio.sleep(1)  # Wait before retry
+        if not beacon_data:
             print("🔄 Falling back to alternative method...")
             beacon_data = await alternative_beacon_scan()
-        
-        # If no beacons found, use fallback
+            print(f"📡 Alternative scan result: {beacon_data}")
         if not beacon_data:
             print("⚠️ No beacons detected, using fallback detection...")
             beacon_data = await fallback_beacon_detection()
-        
-        # Process detected beacons
+            print(f"📡 Fallback detection result: {beacon_data}")
         for beacon_id, rssi in beacon_data.items():
             if beacon_id in beacon_positions:
                 distance = rssi_to_distance(beacon_id, rssi)
                 beacon_distances[beacon_id] = distance
-                
                 beacon_info = {
                     "id": f"CP28-{beacon_id}",
                     "uuid": beacon_id,
@@ -533,33 +864,24 @@ async def scan_beacons():
                     "position": beacon_positions[beacon_id]
                 }
                 beacons.append(beacon_info)
-        
-        # Calculate position
+                print(f"📍 Beacon {beacon_id}: RSSI={rssi}, Distance={distance:.2f}m")
         position = trilaterate(beacon_distances)
-        
-        # Apply calibration and smoothing
-        if position and auto_calibration_active:
-            position = dynamic_calibrator.apply_calibration(position)
-        
+        print(f"🧮 Trilateration result: {position}")
         if position and position_tracker:
             position = position_tracker.add_position(position)
-        
-        # Update global position
+            print(f"📍 Smoothed position: {position}")
         global current_cart_position
         if position:
             current_cart_position = position
             cart_position_history.append(position)
             if len(cart_position_history) > POSITION_HISTORY_SIZE:
                 cart_position_history.pop(0)
-        
-        print(f"✅ Real scan complete: {len(beacons)} beacons detected")
+        print(f"✅ Scan complete: {len(beacons)} beacons detected")
         print(f"📍 Detected beacons: {list(beacon_data.keys())}")
         print(f"🎯 Calculated position: {position}")
-        
         return beacons, beacon_distances, position
-        
     except Exception as e:
-        print(f"❌ Error in scan_beacons: {e}")
+        print(f"❌ Error in scan_beacons: {str(e)}")
         return [], {}, None
 
 def parse_bluetooth_scan(scan_output, rssi_output):
@@ -734,9 +1056,9 @@ async def get_cart_position_smooth():
         
 @app.on_event("startup")
 async def startup_event():
-    """Initialize the application"""
     print("🚀 Starting Smart Shopping Cart Beacon Tracker...")
     load_config()
+    load_store_layout()  # Load store layout
     load_history()
     print("✅ Application initialized successfully!")
 
@@ -843,17 +1165,15 @@ async def calibrate_current_position(actual_x: float, actual_y: float):
             "timestamp": time.time()
         }
         
-        # Add calibration point
-        dynamic_calibrator.add_calibration_point(calculated_position, actual_position)
+        # Simple calibration without dynamic_calibrator
         auto_calibration_active = True
         
         return {
             "status": "success",
-            "message": "Calibration point added",
+            "message": "Calibration point noted",
             "calculated_position": calculated_position,
             "actual_position": actual_position,
-            "current_offset": dynamic_calibrator.current_offset,
-            "calibration_points": len(dynamic_calibrator.calibration_points)
+            "calibration_active": auto_calibration_active
         }
         
     except Exception as e:
@@ -864,10 +1184,8 @@ async def get_calibration_status():
     """Get current calibration status"""
     return {
         "auto_calibration_active": auto_calibration_active,
-        "current_offset": dynamic_calibrator.current_offset,
-        "calibration_points": len(dynamic_calibrator.calibration_points),
-        "is_learning": len(dynamic_calibrator.calibration_points) > 0,
-        "recent_calibrations": dynamic_calibrator.calibration_points[-5:]  # Last 5 points
+        "calibration_available": False,
+        "message": "Basic calibration mode - dynamic calibration disabled"
     }
 
 @app.post("/reset-calibration")
@@ -875,8 +1193,6 @@ async def reset_calibration():
     """Reset calibration data"""
     global auto_calibration_active
     
-    dynamic_calibrator.calibration_points = []
-    dynamic_calibrator.current_offset = {"x": 0.0, "y": 0.0}
     auto_calibration_active = False
     
     return {
@@ -884,17 +1200,33 @@ async def reset_calibration():
         "message": "Calibration reset successfully"
     }
 
-@app.post("/reload-config")
-async def reload_config():
-    """Reload beacon configuration"""
+@app.get("/debug-info")
+async def get_debug_info():
+    """Get detailed debug information"""
     try:
-        load_config()
-        return {
-            "status": "success",
-            "message": "Configuration reloaded",
+        beacons, beacon_distances, position = await scan_beacons()
+        
+        debug_info = {
+            "timestamp": time.time(),
+            "beacons_detected": len(beacons),
+            "beacon_distances": beacon_distances,
+            "calculated_position": position,
             "beacon_positions": beacon_positions,
-            "beacon_calibration": beacon_calibration
+            "beacon_calibration": beacon_calibration,
+            "distance_history": {k: v[-5:] for k, v in distance_history.items()},
+            "position_tracker_history": list(position_tracker.history),
+            "calibration_info": {
+                "active": auto_calibration_active,
+                "type": "basic"
+            },
+            "store_dimensions": {
+                "width": STORE_WIDTH,
+                "height": STORE_HEIGHT
+            }
         }
+        
+        return debug_info
+        
     except Exception as e:
         return {"error": str(e)}
 
@@ -1024,6 +1356,372 @@ async def periodic_save():
 async def start_background_tasks():
     """Start background tasks"""
     asyncio.create_task(periodic_save())
+
+
+@app.post("/calculate-navigation-path")
+async def calculate_navigation_path(request_data: dict):
+    """Calculate navigation path between two points"""
+    try:
+        start_x = request_data.get('start_x', 0.0)
+        start_y = request_data.get('start_y', 0.0)
+        end_x = request_data.get('end_x', 0.0)
+        end_y = request_data.get('end_y', 0.0)
+        
+        print(f"🗺️ Navigation request: ({start_x:.1f},{start_y:.1f}) -> ({end_x:.1f},{end_y:.1f})")
+        
+        # Find path using A*
+        path = pathfinder.find_path(start_x, start_y, end_x, end_y)
+        
+        if path:
+            # Calculate total distance
+            total_distance = 0.0
+            for i in range(1, len(path)):
+                dx = path[i]['x'] - path[i-1]['x']
+                dy = path[i]['y'] - path[i-1]['y']
+                total_distance += math.sqrt(dx*dx + dy*dy)
+            
+            return {
+                "success": True,
+                "path": path,
+                "distance": round(total_distance, 2),
+                "waypoints": len(path),
+                "start": {"x": start_x, "y": start_y},
+                "end": {"x": end_x, "y": end_y}
+            }
+        else:
+            return {
+                "success": False,
+                "error": "No path found",
+                "path": None,
+                "distance": 0
+            }
+            
+    except Exception as e:
+        print(f"❌ Error in calculate_navigation_path: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "path": None,
+            "distance": 0
+        }
+
+@app.post("/navigation/calculate-path")
+async def calculate_path_navigation(
+    start_x: float = Form(...),
+    start_y: float = Form(...),
+    end_x: float = Form(...),
+    end_y: float = Form(...)
+):
+    """Calculate navigation path - matches Flutter API call"""
+    try:
+        print(f"🗺️ Navigation path request: ({start_x:.1f},{start_y:.1f}) -> ({end_x:.1f},{end_y:.1f})")
+        
+        # Find path using A*
+        path = pathfinder.find_path(start_x, start_y, end_x, end_y)
+        
+        if path:
+            # Calculate total distance
+            total_distance = 0.0
+            for i in range(1, len(path)):
+                dx = path[i]['x'] - path[i-1]['x']
+                dy = path[i]['y'] - path[i-1]['y']
+                total_distance += math.sqrt(dx*dx + dy*dy)
+            
+            return {
+                "status": "success",
+                "path": path,
+                "distance": round(total_distance, 2),
+                "waypoints": len(path),
+                "start": {"x": start_x, "y": start_y},
+                "end": {"x": end_x, "y": end_y},
+                "message": "Path calculated successfully"
+            }
+        else:
+            return {
+                "status": "error",
+                "error": "No path found - destination may be blocked",
+                "path": None,
+                "distance": 0
+            }
+            
+    except Exception as e:
+        print(f"❌ Error in navigation path calculation: {e}")
+        return {
+            "status": "error",
+            "error": str(e),
+            "path": None,
+            "distance": 0
+        }
+
+@app.get("/navigation/test")
+async def test_navigation():
+    """Test navigation system"""
+    try:
+        # Test path calculation
+        test_path = pathfinder.find_path(1.0, 1.0, 5.0, 5.0)
+        
+        return {
+            "status": "success",
+            "message": "Navigation system is working",
+            "test_path_found": test_path is not None,
+            "test_path_length": len(test_path) if test_path else 0,
+            "grid_info": {
+                "width": navigation_grid.grid_width,
+                "height": navigation_grid.grid_height,
+                "resolution": navigation_grid.grid_resolution
+            }
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
+@app.get("/store-layout")
+async def get_store_layout():
+    """Get store layout information for Flutter map rendering"""
+    return {
+        "dimensions": {
+            "width": STORE_WIDTH,
+            "height": STORE_HEIGHT
+        },
+        "layout": {
+            "aisles": [
+                {"start": {"x": 4, "y": 1}, "end": {"x": 4, "y": 11}, "name": "Aisle 1"},
+                {"start": {"x": 8, "y": 1}, "end": {"x": 8, "y": 11}, "name": "Aisle 2"},
+                {"start": {"x": 12, "y": 1}, "end": {"x": 12, "y": 11}, "name": "Aisle 3"},
+                {"start": {"x": 16, "y": 1}, "end": {"x": 16, "y": 11}, "name": "Aisle 4"},
+            ],
+            "cross_aisles": [
+                {"start": {"x": 1, "y": 3}, "end": {"x": 19, "y": 3}, "name": "Cross Aisle 1"},
+                {"start": {"x": 1, "y": 9}, "end": {"x": 19, "y": 9}, "name": "Cross Aisle 2"},
+            ],
+            "entrance": {"x": 10, "y": 0.5},
+            "checkout": {"x": 10, "y": 0.5}
+        },
+        "grid_info": {
+            "resolution": navigation_grid.grid_resolution,
+            "grid_width": navigation_grid.grid_width,
+            "grid_height": navigation_grid.grid_height
+        }
+    }
+
+@app.get("/navigation-grid")
+async def get_navigation_grid():
+    """Get navigation grid for debugging"""
+    return {
+        "grid": navigation_grid.grid,
+        "width": navigation_grid.grid_width,
+        "height": navigation_grid.grid_height,
+        "resolution": navigation_grid.grid_resolution,
+        "dimensions": {
+            "width_meters": navigation_grid.width_meters,
+            "height_meters": navigation_grid.height_meters
+        }
+    }
+    # Add these navigation endpoints to your existing code:
+
+
+@app.post("/navigation/start")
+async def start_navigation(
+    start_x: float = Form(...),
+    start_y: float = Form(...),
+    end_x: float = Form(...),
+    end_y: float = Form(...)
+):
+    """Start navigation session"""
+    global route_counter
+    
+    try:
+        print(f"🧭 Starting navigation: ({start_x:.1f},{start_y:.1f}) -> ({end_x:.1f},{end_y:.1f})")
+        
+        # Calculate path first
+        path = pathfinder.find_path(start_x, start_y, end_x, end_y)
+        
+        if not path:
+            return {
+                "status": "error",
+                "error": "Cannot start navigation - no path found"
+            }
+        
+        # Calculate distance
+        total_distance = 0.0
+        for i in range(1, len(path)):
+            dx = path[i]['x'] - path[i-1]['x']
+            dy = path[i]['y'] - path[i-1]['y']
+            total_distance += math.sqrt(dx*dx + dy*dy)
+        
+        # Create route
+        route_counter += 1
+        route_id = f"route_{route_counter}_{int(time.time())}"
+        
+        route_data = {
+            "id": route_id,
+            "start": {"x": start_x, "y": start_y},
+            "end": {"x": end_x, "y": end_y},
+            "path": path,
+            "distance": round(total_distance, 2),
+            "status": "active",
+            "created_at": time.time(),
+            "waypoints": len(path)
+        }
+        
+        # Store active route
+        active_routes[route_id] = route_data
+        
+        return {
+            "status": "success",
+            "message": "Navigation started successfully",
+            "route": route_data
+        }
+        
+    except Exception as e:
+        print(f"❌ Error starting navigation: {e}")
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
+@app.get("/navigation/status/{route_id}")
+async def get_navigation_status(route_id: str):
+    """Get navigation status for a specific route"""
+    try:
+        if route_id not in active_routes:
+            return {
+                "status": "error",
+                "error": "Route not found"
+            }
+        
+        route = active_routes[route_id]
+        
+        # Get current position
+        _, _, current_position = await scan_beacons()
+        
+        if current_position:
+            # Calculate progress
+            start_pos = route["start"]
+            end_pos = route["end"]
+            current_pos = current_position
+            
+            # Calculate distances
+            total_distance = math.sqrt(
+                (end_pos["x"] - start_pos["x"])**2 + 
+                (end_pos["y"] - start_pos["y"])**2
+            )
+            
+            remaining_distance = math.sqrt(
+                (end_pos["x"] - current_pos["x"])**2 + 
+                (end_pos["y"] - current_pos["y"])**2
+            )
+            
+            progress = max(0, min(100, (1 - remaining_distance/total_distance) * 100))
+            
+            # Check if destination reached
+            if remaining_distance < 1.0:  # Within 1 meter
+                route["status"] = "completed"
+            
+            return {
+                "status": "success",
+                "route": route,
+                "current_position": current_position,
+                "progress": round(progress, 1),
+                "remaining_distance": round(remaining_distance, 2),
+                "destination_reached": remaining_distance < 1.0
+            }
+        else:
+            return {
+                "status": "success",
+                "route": route,
+                "current_position": None,
+                "progress": 0,
+                "remaining_distance": route["distance"],
+                "destination_reached": False
+            }
+            
+    except Exception as e:
+        print(f"❌ Error getting navigation status: {e}")
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
+@app.post("/navigation/stop/{route_id}")
+async def stop_navigation(route_id: str):
+    """Stop navigation for a specific route"""
+    try:
+        if route_id in active_routes:
+            active_routes[route_id]["status"] = "stopped"
+            return {
+                "status": "success",
+                "message": "Navigation stopped"
+            }
+        else:
+            return {
+                "status": "error",
+                "error": "Route not found"
+            }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
+@app.get("/navigation/active-routes")
+async def get_active_routes():
+    """Get all active navigation routes"""
+    try:
+        active = {k: v for k, v in active_routes.items() if v["status"] == "active"}
+        return {
+            "status": "success",
+            "routes": active,
+            "count": len(active)
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
+@app.delete("/navigation/clear-routes")
+async def clear_all_routes():
+    """Clear all navigation routes"""
+    global active_routes
+    try:
+        active_routes.clear()
+        return {
+            "status": "success",
+            "message": "All routes cleared"
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
+# Add a test endpoint to verify navigation is working
+@app.get("/navigation/test")
+async def test_navigation():
+    """Test navigation system"""
+    try:
+        # Test path calculation
+        test_path = pathfinder.find_path(1.0, 1.0, 5.0, 5.0)
+        
+        return {
+            "status": "success",
+            "message": "Navigation system is working",
+            "test_path_found": test_path is not None,
+            "test_path_length": len(test_path) if test_path else 0,
+            "grid_info": {
+                "width": navigation_grid.grid_width,
+                "height": navigation_grid.grid_height,
+                "resolution": navigation_grid.grid_resolution
+            }
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
 
 # Main execution
 if __name__ == "__main__":

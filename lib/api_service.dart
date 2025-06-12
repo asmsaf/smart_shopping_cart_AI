@@ -7,14 +7,159 @@ import 'package:path/path.dart' as path;
 import 'package:smart_shopping_cart/logging_service.dart';
 import 'package:archive/archive.dart';
 import 'dart:typed_data';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 class ApiService {
   final String baseUrl;
   final String baseUrlApi;
   final DatabaseHelper dbHelper = DatabaseHelper();
-
+  
   bool _offlineMode = false;
   bool get offlineMode => _offlineMode;
+  final String baseUrlApiNav = 'http://localhost:8001'; // Update with your Pi's IP
+  final String wsUrlApiNav = 'ws://localhost:8001';
+
+  //////////////////////////////////
+ 
+  
+  // WebSocket channels
+  WebSocketChannel? _positionChannel;
+  WebSocketChannel? _navigationChannel;
+  
+  // Stream controllers
+  final StreamController<Map<String, dynamic>> _positionController = 
+      StreamController<Map<String, dynamic>>.broadcast();
+  final StreamController<Map<String, dynamic>> _navigationController = 
+      StreamController<Map<String, dynamic>>.broadcast();
+  
+  // Getters for streams
+  Stream<Map<String, dynamic>> get positionStream => _positionController.stream;
+  Stream<Map<String, dynamic>> get navigationStream => _navigationController.stream;
+  // Position methods
+  Future<Map<String, dynamic>?> getCurrentPosition() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrlApiNav/cart-position-smooth'),
+        headers: {'Content-Type': 'application/json'},
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+    } catch (e) {
+      print('Error getting current position: $e');
+    }
+    return null;
+  }
+  
+  // Navigation methods
+  Future<Map<String, dynamic>?> startNavigation({
+    required double startX,
+    required double startY,
+    required double endX,
+    required double endY,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrlApiNav/navigation/start'),
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: {
+          'start_x': startX.toString(),
+          'start_y': startY.toString(),
+          'end_x': endX.toString(),
+          'end_y': endY.toString(),
+        },
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+    } catch (e) {
+      print('Error starting navigation: $e');
+    }
+    return null;
+  }
+  
+  Future<Map<String, dynamic>?> calculateOptimalPath({
+    required double startX,
+    required double startY,
+    required double endX,
+    required double endY,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrlApiNav/navigation/calculate-path'),
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: {
+          'start_x': startX.toString(),
+          'start_y': startY.toString(),
+          'end_x': endX.toString(),
+          'end_y': endY.toString(),
+        },
+      ).timeout(const Duration(seconds: 15));
+      
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      }
+    } catch (e) {
+      print('Error calculating path: $e');
+    }
+    return null;
+  }
+  
+  Future<bool> cancelNavigation(String routeId) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrlApiNav/navigation/cancel/$routeId'),
+        headers: {'Content-Type': 'application/json'},
+      ).timeout(const Duration(seconds: 10));
+      
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error cancelling navigation: $e');
+      return false;
+    }
+  }
+  
+  // WebSocket methods
+  void startNavigationStream(String routeId) {
+    try {
+      _navigationChannel?.sink.close();
+      _navigationChannel = WebSocketChannel.connect(
+        Uri.parse('$wsUrlApiNav/ws/navigation/$routeId'),
+      );
+      
+      _navigationChannel!.stream.listen(
+        (data) {
+          try {
+            final Map<String, dynamic> message = json.decode(data);
+            _navigationController.add(message);
+          } catch (e) {
+            print('Error parsing navigation WebSocket data: $e');
+          }
+        },
+        onError: (error) {
+          print('Navigation WebSocket error: $error');
+        },
+        onDone: () {
+          print('Navigation WebSocket connection closed');
+        },
+      );
+    } catch (e) {
+      print('Error starting navigation stream: $e');
+    }
+  }
+  void stopNavigationStream() {
+    _navigationChannel?.sink.close();
+    _navigationChannel = null;
+  }
+  void dispose() {
+    _positionChannel?.sink.close();
+    _navigationChannel?.sink.close();
+    _positionController.close();
+    _navigationController.close();
+  }
+  ///////////////////////////////////////////////////
   set offlineMode(bool value) {
     _offlineMode = value;
   }
