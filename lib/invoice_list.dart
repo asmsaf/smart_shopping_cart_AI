@@ -191,7 +191,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     _tareLoadCell();
     _expectedWeight = 0.0;
     _startWeightPolling();
-    _loadObstaclesGrid();
+    //_loadObstaclesGrid();
     try {
       MediaKit.ensureInitialized();
     } catch (e, stackTrace) {
@@ -5396,36 +5396,26 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
 }
   
 
-Widget _buildMapMarker({
-  required IconData icon,
-  required Color color,
- 
-}) {
-  return Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.8),
-          shape: BoxShape.circle,
+Widget _buildMapMarker({required IconData icon, required Color color}) {
+  return Container(
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.8),
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.3),
+          blurRadius: 4,
+          offset: const Offset(0, 2),
         ),
-        child: Icon(icon, color: Colors.white, size: 24),
-      ),
-      /*const SizedBox(height: 4),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.7),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(color: Colors.white, fontSize: 12),
-          textAlign: TextAlign.center,
-        ),
-      ),*/
-    ],
+      ],
+    ),
+    child: Icon(
+      icon,
+      color: Colors.white,
+      size: 18,
+    ),
   );
 }
 
@@ -5443,7 +5433,7 @@ Widget _buildFallbackMap(double productX, double productY, String aisle, String 
 
 double _convertX(double xMeters) {
   const double storeWidthMeters = 20.0;
-  const canvasWidth = 900.0;
+  const canvasWidth = 1100.0;
   
   // Direct conversion without wrong offset
   double clampedX = xMeters.clamp(0.0, storeWidthMeters);
@@ -5480,7 +5470,7 @@ Future<void> _fetchStoreLayout() async {
 Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double productY, String aisle, String shelf, String productName) {
   const double storeWidthMeters = 20.0;
   const double storeHeightMeters = 12.0;
-  const canvasWidth = 900.0;
+  const canvasWidth = 1100.0;
   const canvasHeight = 700.0;
 
   // Fetch store layout if not already loaded
@@ -5516,6 +5506,7 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 size: const Size(canvasWidth, canvasHeight),
                 painter: StoreLayoutPainter(
                   aisles: _storeLayout!['aisles'] ?? [],
+                  
                   storeWidthMeters: storeWidthMeters,
                   storeHeightMeters: storeHeightMeters,
                   canvasWidth: canvasWidth,
@@ -5564,8 +5555,8 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
             ),
           // Product marker
           Positioned(
-            left: _convertX(productX) - 10,
-            top: _convertY(productY) + 5,
+            left: _convertX(productX) - 30,
+            top: _convertY(productY) - 10,
             child: _buildMapMarker(
               icon: Icons.local_offer,
               color: Colors.red,
@@ -5574,8 +5565,8 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
           // Cart marker
           if (cartX > 0 && cartY > 0)
             Positioned(
-              left: _convertX(cartX) - 15,
-              top: _convertY(cartY) - 5,
+              left: (_convertX(cartX) - 30),//.clamp(15.0, canvasWidth - 45.0), // Keep icon fully visible
+              top: (_convertY(cartY) - 10),//.clamp(15.0, canvasHeight - 45.0),
               child: _buildMapMarker(
                 icon: Icons.shopping_cart,
                 color: Colors.blue,
@@ -5588,8 +5579,8 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
               right: 10,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: canvasWidth * 0.35,
-                  maxHeight: canvasHeight * 0.8,
+                  maxWidth: canvasWidth * 0.3,
+                  maxHeight: canvasHeight * 0.7,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -5893,7 +5884,7 @@ Widget _buildMapPopup() {
           elevation: 8,
           borderRadius: BorderRadius.circular(16),
           child: Container(
-            width: 900,
+            width: 1100,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -9685,7 +9676,7 @@ class StoreLayoutPainter extends CustomPainter {
     required this.aisles,
     this.storeWidthMeters = 20.0,
     this.storeHeightMeters = 12.0,
-    this.canvasWidth = 900.0,
+    this.canvasWidth = 1100.0,
     this.canvasHeight = 700.0,
   });
 
@@ -9712,23 +9703,48 @@ class StoreLayoutPainter extends CustomPainter {
       final startY = _convertY(aisle['start']['y'].toDouble());
       final endX = _convertX(aisle['end']['x'].toDouble());
       final endY = _convertY(aisle['end']['y'].toDouble());
-      final width = (aisle['width'].toDouble() / storeWidthMeters) * canvasWidth;
+      final widthMeters = aisle['width'].toDouble().clamp(0.1, storeWidthMeters);
 
-      // Draw rectangular aisle
-      canvas.drawRect(
-        Rect.fromLTRB(
-          startX - width / 2,
-          startY,
-          startX + width / 2,
-          endY,
-        ),
-        paint,
-      );
+      if (startY == endY) {
+        // Horizontal aisle: extend along x-axis, width along y-axis
+        final widthPixels = (widthMeters / storeHeightMeters) * canvasHeight;
+        canvas.drawRect(
+          Rect.fromLTRB(
+            startX,
+            startY - widthPixels / 2,
+            endX,
+            startY + widthPixels / 2,
+          ),
+          paint,
+        );
+      } else if (startX == endX) {
+        // Vertical aisle: extend along y-axis, width along x-axis
+        final widthPixels = (widthMeters / storeWidthMeters) * canvasWidth;
+        canvas.drawRect(
+          Rect.fromLTRB(
+            startX - widthPixels / 2,
+            startY,
+            startX + widthPixels / 2,
+            endY,
+          ),
+          paint,
+        );
+      } else {
+        // Warn for invalid (diagonal) aisles
+        print('Warning: Aisle ${aisle['id']} is neither horizontal nor vertical '
+              '(start: (${aisle['start']['x']}, ${aisle['start']['y']}), '
+              'end: (${aisle['end']['x']}, ${aisle['end']['y']}))');
+      }
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    if (oldDelegate is StoreLayoutPainter) {
+      return aisles != oldDelegate.aisles;
+    }
+    return true;
+  }
 }
 // Placeholder for NavigationPathPainter
 class NavigationPathPainter extends CustomPainter {
