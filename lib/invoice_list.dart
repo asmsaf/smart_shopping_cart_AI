@@ -23,6 +23,7 @@ import 'localization.dart';
 import 'main_app_screen.dart' as globals;
 import 'main.dart' as mainglobals;
 import 'them_manager.dart';
+import 'checkout_page.dart';
 import 'weight_converter.dart';
 
 
@@ -102,7 +103,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   ui.Image? mapImage;
   bool isLoading = true;
   String errorMessage = '';
-  final String apiUrl = 'http://192.168.1.11:8001/beacons';
+  final String apiUrl = 'http://localhost:8001/beacons';
   // Update interval in seconds
   final int updateInterval = 1;
   bool isRequesting = false;
@@ -864,7 +865,7 @@ int _isWeightUnique(double weight) {
     });
   }
 
-  void _showPartialRemovalPopup() {
+  /*void _showPartialRemovalPopup() {
   if (_isDisposed || !mounted) {
     log.log('Partial removal popup not shown: widget disposed', level: LogLevel.info);
     return;
@@ -942,7 +943,7 @@ int _isWeightUnique(double weight) {
       );
     },
   );
-}
+}*/
   bool _isAllPLU(List<Map<String, dynamic>> combination) {
     return combination.every((product) => product['isPlu'] == true);
   }
@@ -2487,7 +2488,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       }
     });
   }
-  void _removeProduct(int productId) {
+ /* void _removeProduct(int productId) {
     if (_isDisposed || !mounted) return;
 
     // Pause weight polling during removal
@@ -2506,7 +2507,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       // Resume weight polling after removing the product
       setState(() => _isWeightPollingPaused = false);
     }
-  }
+  }*/
   void _addProduct(Map<String, dynamic> product,[Map<String, dynamic>? productOrigin]) async {
     if (_isDisposed || !mounted) return;
 
@@ -3434,89 +3435,7 @@ void _showManagerOverrideDialog() {
     },
   );
 }
-void _handleManagerOverride() {
-  log.log('Manager override initiated', level: LogLevel.info);
 
-  setState(() {
-    // Resolve weight discrepancy by accepting current weight
-    if (_currentWeight != null) {
-      _totalWeight = _currentWeight!;
-      _expectedWeight = _currentWeight!;
-      _previousWeight = _currentWeight!;
-      _weightBeforeRemoval = _currentWeight!;
-    }
-
-    // Clear incorrect product dialog
-    if (_isIncorrectProductDialogShowing) {
-      _isIncorrectProductDialogShowing = false;
-      _showProductPopup = false;
-      _currentScannedProduct = null;
-      if (_incorrectOverlay != null) {
-        _incorrectOverlay?.remove();
-        _incorrectOverlay = null;
-        log.log('Cleared incorrect product dialog via manager override', level: LogLevel.info);
-      }
-    }
-
-    // Clear unscanned product dialog
-    if (_isUnscannedProductDialogShowing) {
-      _isUnscannedProductDialogShowing = false;
-      if (_unscannedOverlay != null) {
-        _unscannedOverlay?.remove();
-        _unscannedOverlay = null;
-        log.log('Cleared unscanned product dialog via manager override', level: LogLevel.info);
-      }
-    }
-
-    // Process pending removals
-    if (_productsPendingRemoval.isNotEmpty) {
-      _removeScannedProducts();
-      _productsPendingRemoval.clear();
-      _isProductRemovalDialogShowing = false;
-      _isRemovalDialogShowing = false;
-      log.log('Processed pending removals via manager override', level: LogLevel.info);
-    }
-
-    // Reset validation states
-    _isValidating = false;
-    _isProductAddCooldown = false;
-    _lastProductAddTime = null;
-
-    // Resume weight polling
-    _isWeightPollingPaused = false;
-  });
-
-  // Recalculate totals
-  _calculateTotalWeight();
-  _calculateTotal();
-
-  log.log('Manager override completed', level: LogLevel.info);
-}
-Widget _buildIssueSection({required String title, required bool isActive, required Widget content}) {
-  return Container(
-    padding: EdgeInsets.all(8),
-    decoration: BoxDecoration(
-      color: isActive ? Colors.red.shade50 : Colors.grey.shade100,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: isActive ? Colors.red : Colors.grey.shade300),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: isActive ? Colors.red.shade700 : Colors.grey.shade700,
-          ),
-        ),
-        SizedBox(height: 8),
-        isActive ? content : Text('No issues detected.', style: TextStyle(color: Colors.grey)),
-      ],
-    ),
-  );
-}
     
  void _onBarcodeSubmitted(String barcode) async {
   _barcodeController.clear();
@@ -3964,56 +3883,21 @@ Widget _buildIssueSection({required String title, required bool isActive, requir
         ),
       );
     }
-    void _handleCheckout() async {
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: const Text('Checkout'),
-            content: Text('Proceed to payment for \$${_total.toStringAsFixed(2)}?'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(context);
-                  try {
-                    await dbHelper.markInvoiceAsPaid(_currentInvoiceCode);
-                    print('Invoice $_currentInvoiceCode marked as paid');
-
-                    _invoiceInitialized = false;
-                    _currentInvoiceCode = '';
-                    setState(() {
-                      _products.clear();
-                      _total = 0.0;
-                    });
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Checkout completed successfully'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Error during checkout: $e'),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                },
-                child: const Text('Confirm'),
-              ),
-            ],
-          );
-        },
-      );
-    }
+ void _handleCheckout() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => CheckoutPage(
+       products: _products,
+        total: _total,
+        taxAmount: _taxAmount,
+        discountAmount: _discountAmount,
+        resetInactivityTimer: widget.resetInactivityTimer!,
+        customerInfo: globals.customerInfo, // Pass the customer info directly
+      ),
+    ),
+  );
+}
     void _calculateTotal() {
       if (_isDisposed || !mounted) return;
 
@@ -4219,22 +4103,7 @@ void stopStream() {
   _udpSocket2?.close();
   setState(() => _isStreaming = false);
 }
- /* void _updateSwitchTimer() {
-    _switchTimer?.cancel();
-    log.log('Setting up timer with cameraSwitchTime: $cameraSwitchTime seconds', level: LogLevel.info);
-    _switchTimer = Timer.periodic(Duration(seconds: cameraSwitchTime), (timer) {
-      log.log('Timer triggered: Switching camera', level: LogLevel.debug);
-      _switchCamera();
-    });
-  }
-*/
- /* void _switchCamera() {
-    setState(() {
-      _currentCameraIndex = (_currentCameraIndex == 0) ? 1 : 0;
-      log.log('Switched to camera $_currentCameraIndex', level: LogLevel.info);
-    });
-    _startCamera(_currentCameraIndex);
-  }*/
+ 
   /////////////////////////////////////////////////end camera/////////////////////////////
 
  Future<void> _loadSliderMedia() async {
@@ -4409,32 +4278,6 @@ void stopStream() {
 
   
 /////////////////////////////////////////////////////////////////////////////
-  
-
-Future<void> _loadObstaclesGrid() async {
-    try {
-      final grid = await loadObstaclesGrid();
-      if (mounted && !_isDisposed) {
-        setState(() {
-          _obstaclesGrid = grid;
-        });
-      }
-    } catch (e) {
-      log.log('Error loading obstacles grid: $e', level: LogLevel.error);
-    }
-  }
-  
-   // Helper function to run A* in an isolate
-  static List<PathNode> _findPathIsolate(Map<String, dynamic> params) {
-    final startX = params['startX'] as int;
-    final startY = params['startY'] as int;
-    final endX = params['endX'] as int;
-    final endY = params['endY'] as int;
-    final grid = params['grid'] as List<List<int>>;
-    
-    final aStar = AStar(grid);
-    return aStar.findPath(startX, startY, endX, endY);
-  }
 
 void _checkAdvertisementProximity() {
   if (_isDisposed || !mounted || _showOfferPopup || _showMapPopup || _showProductPopup) {
@@ -4660,38 +4503,7 @@ void _dismissPopupSafely() {
   });
 }
 
-  // Add this utility method to apply the moving average filter
-void _applyPositionSmoothing(double x, double y) {
-  bool shouldUpdate = true;
 
-  if (_recentXValues.isNotEmpty && _recentYValues.isNotEmpty) {
-    double lastX = _recentXValues.last;
-    double lastY = _recentYValues.last;
-    double distance = sqrt(pow(x - lastX, 2) + pow(y - lastY, 2));
-    shouldUpdate = distance > _minimumMovementThreshold;
-  }
-
-  if (shouldUpdate) {
-    _recentXValues.add(x);
-    _recentYValues.add(y);
-
-    if (_recentXValues.length > _filterWindow) {
-      _recentXValues.removeAt(0);
-    }
-    if (_recentYValues.length > _filterWindow) {
-      _recentYValues.removeAt(0);
-    }
-
-    double smoothedX = _recentXValues.reduce((a, b) => a + b) / _recentXValues.length;
-    double smoothedY = _recentYValues.reduce((a, b) => a + b) / _recentYValues.length;
-
-    setState(() {
-      cartX = smoothedX;
-      cartY = smoothedY;
-      log.log('Updated cart position: cartX=$cartX, cartY=$cartY', level: LogLevel.info);
-    });
-  }
-}
 // Make sure this is being called periodically
 Future<void> _fetchBeaconData() async {
   if (isRequesting) return;
@@ -6277,8 +6089,6 @@ Widget _buildMapPopup() {
   _searchController.removeListener(_onSearchChanged);
   _searchController.dispose();
   _weightPollingTimer?.cancel();
-  //_unscannedDialogDebounce?.cancel();
- // _weightStabilizationTimer?.cancel();
   _stopWeightPolling();
   _weightValidationTimer?.cancel();
   _popupTimer?.cancel();
@@ -7240,33 +7050,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   animationController.forward();
   final appDir = Directory.current.path;
   final image = "$appDir/drovver/images/products/${product['barcode']}.png";
-  // Start polling weight for perEachPLU=0
-  //if (!isPerEach && useLoadCell) {
-  // Show dialog if product is already in cart
-  /*if (isProductInCart) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      showDialog(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Product Already in Cart'),
-          content: const Text(
-            'This product is already in the cart. Please remove it from the cart before adding it again.',
-          ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext); // Close the dialog
-                Navigator.pop(context); // Close the product popup
-                _startWeightPolling();
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    });
-  }*/
+  
    // if (!isProductInCart) {
     weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
       if (!isDialogMounted /*|| !useLoadCell*/) return; // Stop if dialog is closed or manual entry is enabled
