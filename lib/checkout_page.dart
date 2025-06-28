@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'custom_just_numeric_keyboard.dart';
+import 'logging_service.dart'; // Assuming LoggingService is available
+import 'localization.dart';
 
 class CheckoutPage extends StatefulWidget {
-    final List<Map<String, dynamic>> products;
+  final List<Map<String, dynamic>> products;
   final double total;
   final double taxAmount;
   final double discountAmount;
-  final Map<String, dynamic>? customerInfo; // Pass customer info directly
+  final Map<String, dynamic>? customerInfo;
   final VoidCallback? resetInactivityTimer;
 
   const CheckoutPage({
@@ -16,9 +18,8 @@ class CheckoutPage extends StatefulWidget {
     required this.total,
     required this.taxAmount,
     required this.discountAmount,
-    this.resetInactivityTimer,
     this.customerInfo,
-   
+    this.resetInactivityTimer,
   });
 
   @override
@@ -35,6 +36,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   double _finalCouponDiscount = 0.0;
   bool _isProcessingCoupon = false;
   bool _showKeyboard = false;
+  bool _isDisposed = false;
+  final LoggingService log = LoggingService();
 
   @override
   void initState() {
@@ -42,7 +45,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _calculateDiscounts();
     _finalTotal = widget.total;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _couponFocusNode.requestFocus();
+      if (mounted && !_isDisposed) {
+        _focusCouponField();
+      }
     });
   }
 
@@ -52,75 +57,98 @@ class _CheckoutPageState extends State<CheckoutPage> {
     double loyaltyDiscount = 0.0;
 
     for (var product in widget.products) {
-      final price = product['price'] ?? 0.0;
-      final quantity = product['quantity'] ?? 1;
+      final price = product['price']?.toDouble() ?? 0.0;
+      final quantity = product['quantity']?.toDouble() ?? 1.0;
       final isPlu = product['isPlu'] ?? false;
       final isPerEach = product['isPerEach'] ?? false;
-      
+
       if (isPlu && !isPerEach) {
-        // For PLU items (by weight)
-        discount += (product['discountPrice'] ?? 0.0) * (product['weight'] ?? 0.0);
-        couponDiscount += (product['couponPrice'] ?? 0.0) * (product['weight'] ?? 0.0);
-        loyaltyDiscount += (product['loyaltyPrice'] ?? 0.0) * (product['weight'] ?? 0.0);
+        discount += (product['discountPrice']?.toDouble() ?? 0.0) * (product['weight']?.toDouble() ?? 0.0);
+        couponDiscount += (product['couponPrice']?.toDouble() ?? 0.0) * (product['weight']?.toDouble() ?? 0.0);
+        loyaltyDiscount += (product['loyaltyPrice']?.toDouble() ?? 0.0) * (product['weight']?.toDouble() ?? 0.0);
       } else if (isPlu && isPerEach) {
-        // For PLU items (by each)
-        discount += (product['discountPrice'] ?? 0.0) * (product['quantityplu'] ?? 0.0);
-        couponDiscount += (product['couponPrice'] ?? 0.0) * (product['quantityplu'] ?? 0.0);
-        loyaltyDiscount += (product['loyaltyPrice'] ?? 0.0) * (product['quantityplu'] ?? 0.0);
+        discount += (product['discountPrice']?.toDouble() ?? 0.0) * (product['quantityplu']?.toDouble() ?? 0.0);
+        couponDiscount += (product['couponPrice']?.toDouble() ?? 0.0) * (product['quantityplu']?.toDouble() ?? 0.0);
+        loyaltyDiscount += (product['loyaltyPrice']?.toDouble() ?? 0.0) * (product['quantityplu']?.toDouble() ?? 0.0);
       } else {
-        // For regular items
-        discount += (product['discountPrice'] ?? 0.0) * quantity;
-        couponDiscount += (product['couponPrice'] ?? 0.0) * quantity;
-        loyaltyDiscount += (product['loyaltyPrice'] ?? 0.0) * quantity;
+        discount += (product['discountPrice']?.toDouble() ?? 0.0) * quantity;
+        couponDiscount += (product['couponPrice']?.toDouble() ?? 0.0) * quantity;
+        loyaltyDiscount += (product['loyaltyPrice']?.toDouble() ?? 0.0) * quantity;
       }
     }
 
     setState(() {
-      _totalDiscount = discount;
-      _totalCouponDiscount = couponDiscount;
-      _totalLoyaltyDiscount = loyaltyDiscount;
+      _totalDiscount = double.parse(discount.toStringAsFixed(2));
+      _totalCouponDiscount = double.parse(couponDiscount.toStringAsFixed(2));
+      _totalLoyaltyDiscount = double.parse(loyaltyDiscount.toStringAsFixed(2));
     });
   }
 
-  void _applyFinalCoupon() async {
-    if (_isProcessingCoupon) return;
-    
-    final couponCode = _couponController.text.trim();
-    if (couponCode.isEmpty) {
-      _showErrorDialog('Please enter a coupon code');
-      return;
-    }
+  void _focusCouponField() {
+    if (_isDisposed || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_isDisposed || !mounted) return;
+      try {
+        if (!_couponFocusNode.hasFocus) {
+          FocusScope.of(context).requestFocus(_couponFocusNode);
+        }
+      } catch (e) {
+        log.log('Error focusing coupon field: $e', level: LogLevel.error);
+      }
+    });
+  }
+
+  void handleBarcodeInput(String barcode, StateSetter setDialogState) async {
+    if (_isProcessingCoupon || _isDisposed || !mounted) return;
 
     setState(() => _isProcessingCoupon = true);
+    setDialogState(() => _couponController.text = barcode);
 
-    // Simulate coupon validation (replace with actual API/database call)
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      log.log('Processing final coupon barcode: $barcode', level: LogLevel.debug);
 
-    // Check if coupon is valid (in a real app, you'd validate against your database)
-    if (couponCode.startsWith('DISCOUNT10')) {
-      final discount = widget.total * 0.10; // 10% discount
-      setState(() {
-        _finalCouponDiscount = discount;
-        _finalTotal = widget.total - discount;
-      });
-      _showSuccessDialog('Coupon applied successfully! 10% discount added.');
-    } else {
-      _showErrorDialog('Invalid coupon code');
+      // Validate specific barcode
+      if (barcode == '1234567890123456789') {
+        setState(() {
+          _finalCouponDiscount = widget.total * 0.10; // 10% discount
+          _finalTotal = widget.total - _finalCouponDiscount;
+        });
+        _showSuccessDialog(AppLocalizations.of(context)?.translate('coupon_applied') ?? 'Coupon applied: 10% off total');
+        log.log('Final coupon applied: 10% discount, amount: $_finalCouponDiscount', level: LogLevel.info);
+        setDialogState(() {
+          _showKeyboard = false;
+          _couponController.clear();
+        });
+      } else if (barcode.length >= 19) { // Check if barcode is complete
+        _showErrorDialog(AppLocalizations.of(context)?.translate('invalid_coupon') ?? 'Invalid coupon code');
+        log.log('Invalid coupon barcode: $barcode', level: LogLevel.warning);
+        setDialogState(() => _couponController.clear());
+      }
+    } catch (e) {
+      log.log('Error applying final coupon: $e', level: LogLevel.error);
+      _showErrorDialog(AppLocalizations.of(context)?.translate('error_applying_coupon') ?? 'Error applying coupon');
+      setDialogState(() => _couponController.clear());
+    } finally {
+      if (mounted && !_isDisposed) {
+        setState(() => _isProcessingCoupon = false);
+        _focusCouponField();
+      }
     }
-
-    setState(() => _isProcessingCoupon = false);
   }
 
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Success'),
+        title: Text(AppLocalizations.of(context)?.translate('success') ?? 'Success'),
         content: Text(message),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            onPressed: () {
+              Navigator.pop(context);
+              _focusCouponField();
+            },
+            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
           ),
         ],
       ),
@@ -131,12 +159,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Error'),
+        title: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error'),
         content: Text(message),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            onPressed: () {
+              Navigator.pop(context);
+              _focusCouponField();
+            },
+            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
           ),
         ],
       ),
@@ -144,197 +175,51 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   void _processPayment() {
-    // In a real app, this would process the payment
-    // For now, just show a success message
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Payment Successful'),
-        content: const Text('Thank you for your purchase!'),
+        title: Text(AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful'),
+        content: Text(AppLocalizations.of(context)?.translate('thank_you') ?? 'Thank you for your purchase!'),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.pop(context); // Close dialog
-          
-              Navigator.pop(context); // Close checkout page
+              //Navigator.pop(context); // Close checkout page
             },
-            child: const Text('OK'),
+            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
           ),
         ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.currency(symbol: '\$');
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Checkout'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+  Widget _buildCouponField() {
+    return SizedBox(
+      width: 0,
+      height: 0,
+      child: TextField(
+        controller: _couponController,
+        focusNode: _couponFocusNode,
+        autofocus: true,
+        keyboardType: TextInputType.text,
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
         ),
-      ),
-      body: GestureDetector(
-        onTap: () {
-          widget.resetInactivityTimer!();
-          FocusScope.of(context).unfocus();
+        style: const TextStyle(fontSize: 1, color: Colors.transparent),
+        showCursor: false,
+        onSubmitted: (barcode) {
+          widget.resetInactivityTimer?.call();
+          log.log('Inactivity timer reset due to coupon barcode submission', level: LogLevel.debug);
+          handleBarcodeInput(barcode, (fn) {});
         },
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Order Summary Section
-              Card(
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Order Summary',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _buildSummaryRow('Subtotal', currencyFormat.format(widget.total)),
-                      _buildSummaryRow('Product Discounts', '-${currencyFormat.format(_totalDiscount)}'),
-                      if (_totalCouponDiscount > 0)
-                        _buildSummaryRow('Product Coupons', '-${currencyFormat.format(_totalCouponDiscount)}'),
-                      if (_totalLoyaltyDiscount > 0)
-                        _buildSummaryRow('Loyalty Discounts', '-${currencyFormat.format(_totalLoyaltyDiscount)}'),
-                      if (_finalCouponDiscount > 0)
-                        _buildSummaryRow('Final Coupon', '-${currencyFormat.format(_finalCouponDiscount)}'),
-                      const Divider(height: 24),
-                      _buildSummaryRow(
-                        'Total',
-                        currencyFormat.format(_finalTotal),
-                        isTotal: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Final Coupon Section
-              Card(
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Apply Final Coupon',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _couponController,
-                        focusNode: _couponFocusNode,
-                        decoration: InputDecoration(
-                          labelText: 'Coupon Code',
-                          hintText: 'Enter or scan coupon code',
-                          suffixIcon: IconButton(
-                            icon: const Icon(Icons.qr_code_scanner),
-                            onPressed: () {
-                              widget.resetInactivityTimer!();
-                              // Implement barcode scanning here
-                            },
-                          ),
-                          border: const OutlineInputBorder(),
-                        ),
-                        onTap: () {
-                          widget.resetInactivityTimer!();
-                          setState(() => _showKeyboard = true);
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: _isProcessingCoupon ? null : _applyFinalCoupon,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 50),
-                        ),
-                        child: _isProcessingCoupon
-                            ? const CircularProgressIndicator()
-                            : const Text('Apply Coupon'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Customer Info (if available)
-              if (widget.customerInfo != null) ...[
-                Card(
-                  elevation: 4,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Customer Information',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildCustomerInfoRow('Name', widget.customerInfo!['name'] ?? 'N/A'),
-                        _buildCustomerInfoRow('Phone', widget.customerInfo!['cellNo'] ?? 'N/A'),
-                        _buildCustomerInfoRow('Loyalty Points', widget.customerInfo!['points']?.toString() ?? '0'),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
-
-              // Payment Button
-              ElevatedButton(
-                onPressed: _processPayment,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  minimumSize: const Size(double.infinity, 60),
-                ),
-                child: const Text(
-                  'PROCEED TO PAYMENT',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        ),
+        onTap: () {
+          widget.resetInactivityTimer?.call();
+          log.log('Inactivity timer reset due to coupon field tap', level: LogLevel.debug);
+          setState(() => _showKeyboard = true);
+        },
       ),
-      // Custom numeric keyboard that appears when needed
-      bottomSheet: _showKeyboard
-          ? Container(
-              padding: const EdgeInsets.all(8.0),
-              color: Colors.grey[200],
-              child: CustomNumericKeyboard(
-                controller: _couponController,
-  
-              ),
-            )
-          : null,
     );
   }
 
@@ -388,10 +273,295 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   @override
+  Widget build(BuildContext context) {
+    final currencyFormat = NumberFormat.currency(symbol: '\$');
+
+    return GestureDetector(
+      onTap: () {
+        if (!_isDisposed && mounted) {
+          widget.resetInactivityTimer?.call();
+          log.log('Inactivity timer reset due to screen tap', level: LogLevel.debug);
+          _focusCouponField();
+        }
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              widget.resetInactivityTimer?.call();
+              log.log('Inactivity timer reset due to back button', level: LogLevel.debug);
+              Navigator.pop(context);
+            },
+            color: Colors.white,
+          ),
+          backgroundColor: Colors.blue.shade700,
+          foregroundColor: Colors.white,
+        ),
+        body: SafeArea(
+          child: Container(
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage('images/SplashBackground.png'),
+                fit: BoxFit.cover,
+              ),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Order Summary Section
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.8),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.5),
+                                blurRadius: 10,
+                                offset: const Offset(4, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withOpacity(0.7),
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    AppLocalizations.of(context)?.translate('order_summary') ?? 'Order Summary',
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildSummaryRow(
+                                      AppLocalizations.of(context)?.translate('subtotal') ?? 'Subtotal',
+                                      currencyFormat.format(widget.total - widget.taxAmount),
+                                    ),
+                                    _buildSummaryRow(
+                                      AppLocalizations.of(context)?.translate('tax') ?? 'Tax',
+                                      currencyFormat.format(widget.taxAmount),
+                                    ),
+                                    if (_totalDiscount > 0)
+                                      _buildSummaryRow(
+                                        AppLocalizations.of(context)?.translate('product_discounts') ?? 'Product Discounts',
+                                        '-${currencyFormat.format(_totalDiscount)}',
+                                      ),
+                                    if (_totalCouponDiscount > 0)
+                                      _buildSummaryRow(
+                                        AppLocalizations.of(context)?.translate('product_coupons') ?? 'Product Coupons',
+                                        '-${currencyFormat.format(_totalCouponDiscount)}',
+                                      ),
+                                    if (_totalLoyaltyDiscount > 0)
+                                      _buildSummaryRow(
+                                        AppLocalizations.of(context)?.translate('loyalty_discounts') ?? 'Loyalty Discounts',
+                                        '-${currencyFormat.format(_totalLoyaltyDiscount)}',
+                                      ),
+                                    if (_finalCouponDiscount > 0)
+                                      _buildSummaryRow(
+                                        AppLocalizations.of(context)?.translate('final_coupon') ?? 'Final Coupon',
+                                        '-${currencyFormat.format(_finalCouponDiscount)}',
+                                      ),
+                                    const Divider(height: 24, color: Colors.grey),
+                                    _buildSummaryRow(
+                                      AppLocalizations.of(context)?.translate('total') ?? 'Total',
+                                      currencyFormat.format(_finalTotal),
+                                      isTotal: true,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        // Final Coupon Section
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.8),
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.5),
+                                blurRadius: 10,
+                                offset: const Offset(4, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withOpacity(0.7),
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    AppLocalizations.of(context)?.translate('apply_final_coupon') ?? 'Apply Final Coupon',
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  children: [
+                                    TextField(
+                                      controller: _couponController,
+                                      decoration: InputDecoration(
+                                        labelText: AppLocalizations.of(context)?.translate('coupon_code') ?? 'Coupon Code',
+                                        hintText: AppLocalizations.of(context)?.translate('enter_or_scan_coupon') ?? 'Enter or scan coupon code',
+                                        suffixIcon: IconButton(
+                                          icon: const Icon(Icons.qr_code_scanner),
+                                          onPressed: () {
+                                            widget.resetInactivityTimer?.call();
+                                            log.log('Coupon scan button pressed', level: LogLevel.debug);
+                                            _focusCouponField();
+                                          },
+                                        ),
+                                        border: const OutlineInputBorder(),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                      ),
+                                      readOnly: true,
+                                      onTap: () {
+                                        widget.resetInactivityTimer?.call();
+                                        log.log('Coupon field tapped, showing keyboard', level: LogLevel.debug);
+                                        setState(() => _showKeyboard = true);
+                                        _focusCouponField();
+                                      },
+                                    ),
+                                    if (_showKeyboard) ...[
+                                      const SizedBox(height: 8),
+                                      CustomNumericKeyboard(
+                                        controller: _couponController,
+                                        onKeyPress: (String value) {
+                                          handleBarcodeInput(_couponController.text, setState);
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        // Customer Info (if available)
+                        if (widget.customerInfo != null) ...[
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.8),
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.5),
+                                  blurRadius: 10,
+                                  offset: const Offset(4, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.withOpacity(0.7),
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(16.0),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      _buildCustomerInfoRow(
+                                        AppLocalizations.of(context)?.translate('name') ?? 'Name',
+                                        widget.customerInfo!['name'] ?? 'N/A',
+                                      ),
+                                      _buildCustomerInfoRow(
+                                        AppLocalizations.of(context)?.translate('phone') ?? 'Phone',
+                                        widget.customerInfo!['cellNo'] ?? 'N/A',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
+                        // Payment Button
+                        ElevatedButton(
+                          onPressed: _processPayment,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            minimumSize: const Size(double.infinity, 60),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('proceed_to_payment') ?? 'Proceed to Payment',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildCouponField(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    _isDisposed = true;
     _couponController.dispose();
     _couponFocusNode.dispose();
     super.dispose();
   }
 }
-

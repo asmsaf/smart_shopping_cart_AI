@@ -95,7 +95,27 @@
   "weight_difference": "Weight Difference",
   "refresh_weights":"Refresh Weights",
   "please_return_item":"Please return the removed item to the cart",
-  "please_remove_the_whole":"Please remove the whole item one by one"
+  "please_remove_the_whole":"Please remove the whole item one by one",
+  "proceed_to_payment":"Proceed to Payment",
+  "enter_or_scan_coupon":"Enter or scan coupon code",
+  "coupon_code":"Coupon Code",
+  "apply_final_coupon":"Apply Final Coupon",
+  "final_coupon":"Final Coupon",
+  "loyalty_discounts":"Loyalty Discounts",
+  "product_coupons":"Product Coupons",
+  "product_discounts":"Product Discounts",
+  "tax":"Tax",
+  "subtotal":"subtotal",
+  "order_summary":"Order Summary",
+  "checkout":"Checkout",
+  "payment_successful":"Payment Successful",
+  "thank_you":"Thank you for your purchase!",
+  "success":"Success",
+  "error_applying_coupon":"Error applying coupon",
+  "invalid_coupon":"Invalid coupon code",
+  "coupon_applied":"Coupon applied: 10% off total",
+  "name": "Name",
+  "phone":"Phone"
 
 }
 
