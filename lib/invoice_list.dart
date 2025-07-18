@@ -180,6 +180,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   Color get color => _isNavigating ? Colors.green : Colors.blue;
   Map<String, dynamic>? _storeLayout;
   bool _isRouteInfoExpanded = false;
+  Timer? weightPollingTimer;
 
   @override
   void initState() {
@@ -371,7 +372,7 @@ int _isWeightUnique(double weight) {
       final weight = product['weight']?.toDouble() ?? 0.0;
       final quantity = product['quantity']?.toDouble() ?? 1.0;
       calculatedWeight += weight * quantity;
-      log.log('Product: ${product['name']}, weight=$weight, qty=$quantity, contribution=${weight * quantity}', level: LogLevel.debug);
+      //log.log('Product: ${product['name']}, weight=$weight, qty=$quantity, contribution=${weight * quantity}', level: LogLevel.debug);
     }
 
     setState(() {
@@ -689,10 +690,10 @@ int _isWeightUnique(double weight) {
             
             // Log stability information
             // Log stability information
-            //log.log(
-              //'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
-            //  level: LogLevel.debug,
-            //);
+            log.log(
+              'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
+              level: LogLevel.debug,
+            );
            /* log.log(
               'BBBBBBBB diffrenceWeightTolerance: $diffrenceWeightTolerance',
               level: LogLevel.debug,
@@ -2444,7 +2445,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       _isValidating = false;
       _isWeightPollingPaused = false;
     });
-    _startWeightPolling();
+    //_startWeightPolling();
   }
   // Show a message that the system is still processing the previous scan
   void _showCooldownMessage() {
@@ -4185,11 +4186,11 @@ void stopStream() {
             });
             player.stream.playing.listen((playing) {
               if (playing) {
-                log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
+                //log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
               }
             });
             player.stream.completed.listen((_) {
-              log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
+              //log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
             });
             _videoPlayers[i] = player;
             _videoControllers[i] = controller;
@@ -4307,10 +4308,10 @@ void _checkAdvertisementProximity() {
     }
 
     final distance = sqrt(pow(cartX - productX, 2) + pow(cartY - productY, 2));
-    log.log(
+    /*log.log(
       'Product ${offer['name']}: distance=$distance, productX=$productX, productY=$productY',
       level: LogLevel.debug,
-    );
+    );*/
     if (distance < proximityThreshold && distance < minDistance) {
       minDistance = distance;
       closestOffer = offer;
@@ -4623,7 +4624,7 @@ void _updateCartPositionFromAPI(Map<String, dynamic> data) {
   }
 }
 Future<void> _updateCartPosition() async {
-  if (_isDisposed || !mounted) return;
+  /*if (_isDisposed || !mounted) return;
 
   try {
     // Fetch distances from the Python backend
@@ -4659,7 +4660,7 @@ Future<void> _updateCartPosition() async {
     }
   } catch (e) {
     print('Error updating cart position: $e');
-  }
+  }*/
 }
 
 Future<Map<String, double>?> _getBeaconPosition(String beaconId) async {
@@ -6089,6 +6090,7 @@ Widget _buildMapPopup() {
   _searchController.removeListener(_onSearchChanged);
   _searchController.dispose();
   _weightPollingTimer?.cancel();
+  weightPollingTimer?.cancel();
   _stopWeightPolling();
   _weightValidationTimer?.cancel();
   _popupTimer?.cancel();
@@ -6568,7 +6570,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
 
   const int stabilityHistorySize = 5;
   const double stabilityThreshold = 0.01;
-  Timer? weightPollingTimer;
+  
   StateSetter? dialogSetState;
   bool isDialogMounted = true;
 
@@ -6986,7 +6988,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   _popupTimer?.cancel();
   _popupTimer = null;
 
-  _cleanupWeightPolling();
+  //_cleanupWeightPolling();
   bool isStable = false;
   final isPerEach = product['perEachPLU'] == 1;
   double quantityplu=1.0;
@@ -7005,7 +7007,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   const int stabilityHistorySize = 5; // Adjust as needed
   const double stabilityThreshold = 0.01; // Adjust as needed
   
-  Timer? weightPollingTimer;
+  
   StateSetter? dialogSetState; // Store StateSetter for Timer access
   bool isDialogMounted = true; // Track dialog mounted state
 
@@ -7055,7 +7057,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
     weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
       if (!isDialogMounted /*|| !useLoadCell*/) return; // Stop if dialog is closed or manual entry is enabled
       try {
-        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+        final response = await http.get(Uri.parse('http://localhost:8002/weight'));
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
           if (data.containsKey('weight')) {

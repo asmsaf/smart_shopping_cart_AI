@@ -26,6 +26,7 @@ from fastapi import FastAPI, HTTPException, Form
 from pydantic import BaseModel
 import os
 import random
+import serial
 
 
 
@@ -41,79 +42,141 @@ app.add_middleware(
     allow_credentials=True,
 )
 
-# Load cell - Modbus client setup
-client = ModbusClient(
-    port='/dev/ttyUSB0',
-    baudrate=9600,
-    parity='E',
-    stopbits=1,
-    bytesize=8,
-    timeout=20
-)
-
-DEVICE_ID = 1
-WEIGHT_REGISTER = 27
-TARE_REGISTER = 61
-TARE_COMMAND = 25
-manual_offset = 0.0
-
-def decode_weight(registers):
-    if len(registers) < 2:
+def hex_to_float(hex_string):
+    """Convert hex response to float weight in kilograms"""
+    try:
+        # Remove any spaces and convert hex string to bytes
+        hex_bytes = bytes.fromhex(hex_string.replace(' ', ''))
+        print(f"Raw response bytes: {[f'0x{b:02x}' for b in hex_bytes]}")
+        
+        # Check for expected response length (7 bytes)
+        if len(hex_bytes) != 7:
+            print(f"Unexpected response length: {len(hex_bytes)} bytes")
+            return None
+        
+        # Extract bytes 4-6 (indices 3:6) for 24-bit weight data
+        weight_bytes = hex_bytes[3:6]
+        print(f"Weight bytes (4-6): {weight_bytes.hex()}")
+        
+        # Convert to integer (big-endian for this format)
+        weight_raw = int.from_bytes(weight_bytes, byteorder='big')
+        print(f"Weight raw value: {weight_raw}")
+        
+        # Convert to kilograms (divide by 10,000 for 4 decimal places)
+        weight_kg = weight_raw / 1000.0
+        print(f"Weight in kilograms: {weight_kg:.4f}")
+        
+        return weight_kg
+    
+    except Exception as e:
+        print(f"Error converting hex to float: {e}")
         return None
-    reversed_bytes = struct.pack('!HH', registers[1], registers[0])
-    weight = struct.unpack('!f', reversed_bytes)[0]
-    return weight if abs(weight) >= 0.001 else 0.0
 
 @app.get("/weight")
 async def get_weight():
-    """API endpoint to get the latest weight reading"""
+    """Test the exact command 05a9000000ae with verification and float conversion"""
+    
+    # Verify the command is correct
+    command_hex = "05a9000000ae"
+    command = bytes.fromhex(command_hex)
+    
     try:
-        response = client.read_holding_registers(
-            address=WEIGHT_REGISTER,
-            count=2,
-            slave=DEVICE_ID
-        )
-        if not response.isError():
-            raw_data = response.registers
-            weight = decode_weight(raw_data)
-            return {"weight": weight}
-        else:
-            return {"error": "Failed to read weight from Modbus device"}
+        with serial.Serial('/dev/ttyUSB0', 9600, timeout=3) as ser:
+            print("Serial port opened successfully")
+            
+            # Clear buffers
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            
+            # Wait for stabilization
+            time.sleep(0.5)
+            
+            print("Sending command...")
+            bytes_sent = ser.write(command)
+            ser.flush()
+            
+            print(f"Bytes sent: {bytes_sent}")
+            
+            # Try multiple read attempts
+            for i in range(2):
+                time.sleep(0.5)
+                
+                if ser.in_waiting > 0:
+                    response = ser.read(ser.in_waiting)
+                    hex_response = response.hex()
+                    weight = hex_to_float(hex_response)
+                    if weight is not None:
+                        print(f"✓ Response received: {hex_response}")
+                        print(f"Weight: {weight:.4f} kg ({weight*1000:.1f} g)")
+                        return {"weight": weight}
+                    else:
+                        print(f"✓ Response received: {hex_response} (failed to convert to float)")
+                        return None
+                
+                print(f"Attempt {i+1}: No response")
+            
+            print("✗ No response after 10 attempts")
+            return None
+            
     except Exception as e:
-        return {"error": str(e)}
-
-@app.post("/tare")
-async def tare_load_cell():
-    """API endpoint to tare the load cell"""
-    global manual_offset
-    response = client.write_register(
-        address=TARE_REGISTER,
-        value=TARE_COMMAND,
-        slave=DEVICE_ID
-    )
-    if not response.isError():
-        print(f"Tared successfully! Command {TARE_COMMAND} written to register {TARE_REGISTER}.")
-        print("Waiting for stabilization...")
-        time.sleep(2)
-        response = client.read_holding_registers(
-            address=WEIGHT_REGISTER,
-            count=2,
-            slave=DEVICE_ID
-        )
-        if not response.isError():
-            raw_data = response.registers
-            weight = decode_weight(raw_data)
-            if weight is not None:
-                manual_offset = weight
-                print(f"Manual offset set to {manual_offset:.3f} kg")
+        print(f"Error: {e}")
+        return None
+        
+@app.post("/tare")      
+async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=5):
+    """
+    Tare the scale (set current weight as zero reference point).
+    Uses command 6: Update reference zero point.
+    """
+    try:
+        with serial.Serial(port, baudrate, timeout=timeout) as ser:
+            print("Serial port opened successfully")
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            time.sleep(0.5)
+            
+            # Check for initialization
+            for _ in range(5):
+                if ser.in_waiting > 0:
+                    response = ser.read(ser.in_waiting).hex()
+                    if response == "0580ca00000d":
+                        print("Module is initializing, waiting...")
+                        time.sleep(2)
+                        continue
+                break
+            
+            # Send tare command: 05 86 00 00 00 8B
+            tare_command = bytes.fromhex("05 86 00 00 00 8B")
+            print(f"Sending tare command: {tare_command.hex()}")
+            
+            ser.reset_input_buffer()
+            ser.write(tare_command)
+            ser.flush()
+            time.sleep(1.5)
+            
+            if ser.in_waiting > 0:
+                response = ser.read(ser.in_waiting).hex()
+                print(f"Tare response: {response}")
+                
+                # Expected response: 05 80 86 00 00 00 0B
+                expected_response = "05808600000b"
+                if response.replace(" ", "").lower() == expected_response:
+                    print("✓ Tare successful - Zero reference point updated")
+                    return True
+                else:
+                    print("✗ Unexpected tare response")
+                    return False
             else:
-                print("Failed to read weight for manual offset.")
-        else:
-            print(f"Error reading weight after taring: {response}")
-    else:
-        print(f"Error writing tare command: {response}")
-
-
+                print("✗ No response to tare command")
+                return False
+               
+    except Exception as e:
+        print(f"Error during tare operation: {e}")
+        return False
+                
+    except Exception as e:
+        print(f"Error during tare: {e}")
+        return False
 # Add store layout configuration
 
 STORE_LAYOUT_PATH = os.path.expanduser("/home/asmsaf/drovver/data/flutter_assets/theme/store_layout.json")

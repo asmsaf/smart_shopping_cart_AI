@@ -66,7 +66,12 @@ Future<void> setBluetooth_Advertising_Data() async {
       Process.run('python3', [pythonScript.path]);
      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
      }
+     final pythonScript2 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_show_plu.py'));
     
+    if (await pythonScript2.exists()) {
+      Process.run('python3', [pythonScript2.path]);
+     // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+     }    
   } catch (e) {
     log.log('Error starting cart advertising: $e', level: LogLevel.error);
   }
