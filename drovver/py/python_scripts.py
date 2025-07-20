@@ -91,6 +91,55 @@ async def get_weight():
             # Wait for stabilization
             time.sleep(0.5)
             
+            #print("Sending command...")
+            bytes_sent = ser.write(command)
+            ser.flush()
+            
+            #print(f"Bytes sent: {bytes_sent}")
+            
+            # Try multiple read attempts
+            for i in range(1):
+                time.sleep(0.007)
+                
+                #if ser.in_waiting > 0:
+                response = ser.read(ser.in_waiting)
+                hex_response = response.hex()
+                weight = hex_to_float(hex_response)
+                if weight is not None:
+                    print(f"✓ Response received: {hex_response}")
+                    print(f"Weight: {weight:.4f} kg ({weight*1000:.1f} g)")
+                    return {"weight": weight}
+                else:
+                    #print(f"✓ Response received: {hex_response} (failed to convert to float)")
+                    return {"error": "Failed to read weight from Modbus device"}
+                    
+                # print(f"Attempt {i+1}: No response")
+            
+            print("✗ No response after 10 attempts")
+            #return None
+            
+    except Exception as e:
+        print(f"Error: {e}")
+        return None
+@app.get("/weightPlu")
+async def get_weight_plu():
+    """Test the exact command 05a9000000ae with verification and float conversion"""
+    
+    # Verify the command is correct
+    command_hex = "05a9000000ae"
+    command = bytes.fromhex(command_hex)
+    
+    try:
+        with serial.Serial('/dev/ttyUSB0', 9600, timeout=3) as ser:
+            print("Serial port opened successfully")
+            
+            # Clear buffers
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            
+            # Wait for stabilization
+            time.sleep(0.5)
+            
             print("Sending command...")
             bytes_sent = ser.write(command)
             ser.flush()
@@ -111,7 +160,7 @@ async def get_weight():
                         return {"weight": weight}
                     else:
                         print(f"✓ Response received: {hex_response} (failed to convert to float)")
-                        return None
+                        return {"weight"}
                 
                 print(f"Attempt {i+1}: No response")
             
@@ -121,7 +170,7 @@ async def get_weight():
     except Exception as e:
         print(f"Error: {e}")
         return None
-        
+
 @app.post("/tare")      
 async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=5):
     """
@@ -3108,7 +3157,7 @@ async def test_navigation():
         return {
             "status": "success",
             "message": "Navigation system is working",
-            "test_path_found": test_path is not None,.
+            "test_path_found": test_path is not None,
             "test_path_length": len(test_path) if test_path else 0,
             "grid_info": {
                 "width": navigation_grid.grid_width,

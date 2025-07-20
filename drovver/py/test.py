@@ -595,12 +595,12 @@ if __name__ == "__main__":
     
     # Test actual command
     
-    response = test_exact_command()
+    #response = test_exact_command()
     #print("1. Testing tare function (update zero reference point)...")
-    #if tare_scale():
-    #    print("✓ Tare completed successfully")
-    #else:
-    #    print("✗ Tare failed")
+    if tare_scale():
+        print("✓ Tare completed successfully")
+    else:
+        print("✗ Tare failed")
 
     #if zero_calibration():
     #     print("✓ Zero calibration completed successfully")
