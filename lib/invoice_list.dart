@@ -181,6 +181,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   Map<String, dynamic>? _storeLayout;
   bool _isRouteInfoExpanded = false;
   Timer? weightPollingTimer;
+  bool _showpluweighting=false;
 
   @override
   void initState() {
@@ -438,15 +439,17 @@ int _isWeightUnique(double weight) {
     _popupTimer?.cancel();
     _popupTimer = Timer(const Duration(seconds: 10), () {
       log.log("Timer complete - hiding popup", level: LogLevel.debug);
+      
       if (mounted && !_isDisposed) {
         _hideProductPopup(); // Hide the popup
         _barcodeFocusNode.requestFocus();
         if (!_isIncorrectProductDialogShowing) {
           _stopWeightValidation();
-          //_startWeightPolling();
+          _startWeightPolling();
         }
       }
     });
+    _stopWeightPolling();
     _startWeightValidation(product);
   }
 
@@ -497,7 +500,7 @@ int _isWeightUnique(double weight) {
       }
 
       try {
-        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+        final response = await http.get(Uri.parse('http://localhost:8002/weight'));
         if (_isDisposed || !mounted) {
           _stopWeightValidation();
           return;
@@ -724,7 +727,7 @@ int _isWeightUnique(double weight) {
             );*/
 
             // Check if unscanned product has been removed
-            if (_isUnscannedProductDialogShowing && ((_currentWeight ?? 0.0) - _expectedWeight).abs() <= 0.002+diffrenceWeightTolerance) {
+            if (_isUnscannedProductDialogShowing && ((_currentWeight ?? 0.0) - _expectedWeight).abs() <= 0.005) {
               if (_isDisposed || !mounted) return;
               setState(() {
                 _isUnscannedProductDialogShowing = false;
@@ -739,12 +742,13 @@ int _isWeightUnique(double weight) {
             }
 
             // Detect unscanned products
-            if (!_isUnscannedProductDialogShowing &&
+            if (!_showpluweighting &&
+                !_isUnscannedProductDialogShowing &&
                 !_isIncorrectProductDialogShowing &&
                 !_isProductRemovalDialogShowing &&
                 !_isRemovalDialogShowing &&
                 !_showProductPopup &&
-                (_currentWeight  ?? 0.0) > _totalWeight + 0.003+diffrenceWeightTolerance) {
+                (_currentWeight  ?? 0.0) > _totalWeight + 0.005) {
               log.log(
                 'Unscanned product detected: measured weight ($_currentWeight) > total weight ($_totalWeight)',
                 level: LogLevel.warning,
@@ -1329,7 +1333,7 @@ int _isWeightUnique(double weight) {
                     }
 
                     try {
-                      final newResponse = await http.get(Uri.parse('http://localhost:8001/weight'));
+                      final newResponse = await http.get(Uri.parse('http://localhost:8002/weight'));
                       if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
                       if (newResponse.statusCode == 200) {
                         final newData = json.decode(newResponse.body);
@@ -2484,6 +2488,8 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         setState(() {
           _showProductPopup = false;
           _currentScannedProduct = null;
+          _startWeightPolling();
+          _stopWeightValidation();
         });
         log.log("Popup hidden", level: LogLevel.info);
       }
@@ -4178,7 +4184,7 @@ void stopStream() {
               log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
               if (mounted) {
                 setState(() {
-                  media[i] = {'path': '', 'isVideo': false};
+                   media[i] = {'path': '', 'isVideo': false};
                   _videoPlayers[i] = null;
                   _videoControllers[i] = null;
                 });
@@ -6616,7 +6622,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
   weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
     if (!isDialogMounted) return;
     try {
-      final response = await http.get(Uri.parse('http://localhost:8001/weight'));
+      final response = await http.get(Uri.parse('http://localhost:8002/weight'));
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data.containsKey('weight')) {
@@ -6950,14 +6956,16 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
 // Create a single method to handle weight polling cleanup
 void _cleanupWeightPolling() {
   // Cancel existing timer
-  _stopWeightValidation();
+ 
   _weightPollingTimer?.cancel();
   _weightPollingTimer = null;
   _popupTimer?.cancel();
   _popupTimer = null;
+  _stopWeightPolling();
   // Update state
   setState(() {
     _isWeightPollingPaused = true;
+    
   });
   
   // Log the cleanup
@@ -6985,9 +6993,10 @@ void _restoreWeightPolling() {
 
 void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   // Cancel any existing popup timer
-  _popupTimer?.cancel();
-  _popupTimer = null;
-
+  //_popupTimer?.cancel();
+  //_popupTimer = null;
+  _showpluweighting=true;
+   _stopWeightPolling();
   //_cleanupWeightPolling();
   bool isStable = false;
   final isPerEach = product['perEachPLU'] == 1;
@@ -7486,6 +7495,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
       },
     ),
   ).whenComplete(() {
+    _showpluweighting=false;
     isDialogMounted = false; // Ensure no updates after dialog closes
     weightPollingTimer?.cancel();
     animationController.dispose();

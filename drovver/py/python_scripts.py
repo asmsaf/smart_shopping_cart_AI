@@ -3108,7 +3108,7 @@ async def test_navigation():
         return {
             "status": "success",
             "message": "Navigation system is working",
-            "test_path_found": test_path is not None,
+            "test_path_found": test_path is not None,.
             "test_path_length": len(test_path) if test_path else 0,
             "grid_info": {
                 "width": navigation_grid.grid_width,
