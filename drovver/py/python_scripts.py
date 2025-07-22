@@ -30,6 +30,12 @@ import serial
 
 # Add card reader imports
 from bothcard import ImprovedCardReader
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+import os
+from datetime import datetime
+
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
@@ -43,6 +49,14 @@ app.add_middleware(
     allow_credentials=True,
 )
 
+# Add email configuration at the top of your file
+EMAIL_CONFIG = {
+    "smtp_server": "smtp.gmail.com",
+    "smtp_port": 587,
+    "sender_email": "ali.safari.mog@gmail.com",  # Replace with your email
+    "sender_password": "xkdh xgxx cwuw fgtu",   # Replace with your app password
+    "sender_name": "Smart Shopping Cart"
+}
 # Card Reader Service Class
 class CardReaderService:
     def __init__(self):
@@ -328,46 +342,123 @@ async def send_payment_email(
 ):
     """Send payment confirmation email"""
     try:
-        # Simulate email sending (replace with actual email service)
-        email_content = {
-            "to": email,
-            "subject": "Payment Confirmation - Smart Shopping Cart",
-            "body": f"""
-            Dear {cardholder_name},
-            
-            Your payment has been processed successfully.
-            
-            Payment Details:
-            - Amount: ${total_amount:.2f}
-            - Card Type: {card_type}
-            - Payment Method: {'Credit Card' if is_credit else 'Debit Card'}
-            - Date: {time.strftime('%Y-%m-%d %H:%M:%S')}
-            
-            Thank you for shopping with us!
-            
-            Best regards,
-            Smart Shopping Cart Team
-            """
-        }
+        # Create email content
+        subject = "Payment Confirmation - Smart Shopping Cart"
         
-        # Here you would integrate with your actual email service
-        # For now, we'll just log the email content
-        print(f"📧 Email sent to {email}:")
-        print(f"Subject: {email_content['subject']}")
-        print(f"Body: {email_content['body']}")
+        # Create HTML email body
+        html_body = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background-color: #4CAF50; color: white; padding: 20px; text-align: center; }}
+                .content {{ padding: 20px; background-color: #f9f9f9; }}
+                .details {{ background-color: white; padding: 15px; margin: 10px 0; border-radius: 5px; }}
+                .footer {{ text-align: center; padding: 20px; color: #666; }}
+                .success {{ color: #4CAF50; font-weight: bold; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>Payment Confirmation</h1>
+                </div>
+                <div class="content">
+                    <p>Dear {cardholder_name},</p>
+                    
+                    <p class="success">✅ Your payment has been processed successfully!</p>
+                    
+                    <div class="details">
+                        <h3>Payment Details:</h3>
+                        <p><strong>Amount:</strong> ${total_amount:.2f}</p>
+                        <p><strong>Card Type:</strong> {card_type}</p>
+                        <p><strong>Payment Method:</strong> {'Credit Card' if is_credit else 'Debit Card'}</p>
+                        <p><strong>Transaction Date:</strong> {time.strftime('%Y-%m-%d %H:%M:%S')}</p>
+                        <p><strong>Transaction ID:</strong> TXN{int(time.time())}</p>
+                    </div>
+                    
+                    <p>Thank you for shopping with us!</p>
+                </div>
+                <div class="footer">
+                    <p>Best regards,<br>Smart Shopping Cart Team</p>
+                    <p><small>This is an automated message. Please do not reply to this email.</small></p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
         
-        return {
-            "success": True,
-            "message": "Payment confirmation email sent successfully",
-            "email_sent_to": email
-        }
+        # Send the email
+        success = send_email_smtp(
+            to_email=email,
+            subject=subject,
+            html_body=html_body
+        )
+        
+        if success:
+            print(f"📧 Email successfully sent to {email}")
+            return {
+                "success": True,
+                "message": "Payment confirmation email sent successfully",
+                "email_sent_to": email
+            }
+        else:
+            print(f"❌ Failed to send email to {email}")
+            return {
+                "success": False,
+                "message": "Failed to send email. Please check your email address."
+            }
         
     except Exception as e:
+        print(f"❌ Email sending error: {str(e)}")
         return {
             "success": False,
             "message": f"Failed to send email: {str(e)}"
         }
 
+def send_email_smtp(to_email: str, subject: str, html_body: str) -> bool:
+    """Send email using SMTP"""
+    try:
+        from email.mime.text import MIMEText
+        from email.mime.multipart import MIMEMultipart
+        import smtplib
+        
+        # Create message
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = subject
+        msg['From'] = f"{EMAIL_CONFIG['sender_name']} <{EMAIL_CONFIG['sender_email']}>"
+        msg['To'] = to_email
+        
+        # Create HTML part
+        html_part = MIMEText(html_body, 'html')
+        msg.attach(html_part)
+        
+        # Create SMTP session
+        server = smtplib.SMTP(EMAIL_CONFIG['smtp_server'], EMAIL_CONFIG['smtp_port'])
+        server.starttls()  # Enable TLS encryption
+        server.login(EMAIL_CONFIG['sender_email'], EMAIL_CONFIG['sender_password'])
+        
+        # Send email
+        text = msg.as_string()
+        server.sendmail(EMAIL_CONFIG['sender_email'], to_email, text)
+        server.quit()
+        
+        return True
+        
+    except smtplib.SMTPAuthenticationError:
+        print("❌ SMTP Authentication failed. Check email credentials.")
+        return False
+    except smtplib.SMTPRecipientsRefused:
+        print(f"❌ Recipient email address refused: {to_email}")
+        return False
+    except smtplib.SMTPException as e:
+        print(f"❌ SMTP error: {str(e)}")
+        return False
+    except Exception as e:
+        print(f"❌ General email error: {str(e)}")
+        return False
 def hex_to_float(hex_string):
     """Convert hex response to float weight in kilograms"""
     try:

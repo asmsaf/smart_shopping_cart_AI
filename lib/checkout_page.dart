@@ -396,8 +396,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                       ),
                                     if (_totalLoyaltyDiscount > 0)
                                       _buildSummaryRow(
-                                        AppLocalizations.of(context)?.translate('loyalty_discounts') ?? 'Loyalty Discounts',
-                                                                                '-${currencyFormat.format(_totalLoyaltyDiscount)}',
+                                                                                AppLocalizations.of(context)?.translate('loyalty_discounts') ?? 'Loyalty Discounts',
+                                        '-${currencyFormat.format(_totalLoyaltyDiscount)}',
                                       ),
                                     if (_finalCouponDiscount > 0)
                                       _buildSummaryRow(
@@ -534,11 +534,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                     children: [
                                       _buildCustomerInfoRow(
                                         AppLocalizations.of(context)?.translate('name') ?? 'Name',
-                                        widget.customerInfo!['name'] ?? 'N/A',
+                                        widget.customerInfo!['name'] ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A',
                                       ),
                                       _buildCustomerInfoRow(
                                         AppLocalizations.of(context)?.translate('phone') ?? 'Phone',
-                                        widget.customerInfo!['cellNo'] ?? 'N/A',
+                                        widget.customerInfo!['cellNo'] ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A',
                                       ),
                                     ],
                                   ),
@@ -620,7 +620,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   bool _paymentSuccessful = false;
   bool _showPinInput = false;
   String _pinInput = '';
-  String _statusMessage = 'Please place your card on the reader or insert it...';
+  String _statusMessage = '';
   Map<String, dynamic>? _cardData;
   Timer? _redirectTimer;
   Timer? _cardReadingTimer;
@@ -632,9 +632,12 @@ class _PaymentPanelState extends State<PaymentPanel>
   void initState() {
     super.initState();
     
+    // Initialize status message
+    _statusMessage = AppLocalizations.of(context)?.translate('place_card_message') ?? 'Please place your card on the reader or insert it...';
+    
     // Slide animation for panel entrance
     _slideController = AnimationController(
-      duration: const Duration(milliseconds: 5000),
+      duration: const Duration(milliseconds: 500),
       vsync: this,
     );
     _slideAnimation = Tween<Offset>(
@@ -678,7 +681,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   Future<void> _connectToCardReader() async {
     try {
       setState(() {
-        _statusMessage = 'Connecting to card reader...';
+        _statusMessage = AppLocalizations.of(context)?.translate('connecting_card_reader') ?? 'Connecting to card reader...';
       });
 
       final response = await http.post(
@@ -690,22 +693,22 @@ class _PaymentPanelState extends State<PaymentPanel>
         final result = json.decode(response.body);
         if (result['success']) {
           setState(() {
-            _statusMessage = 'Card reader connected. Please place your card.';
+            _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connected') ?? 'Card reader connected. Please place your card.';
           });
           _startCardReading();
         } else {
           setState(() {
-            _statusMessage = 'Failed to connect card reader: ${result['message']}';
+            _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connection_failed') ?? 'Failed to connect card reader: ${result['message']}';
           });
         }
       } else {
         setState(() {
-          _statusMessage = 'Error connecting to card reader service';
+          _statusMessage = AppLocalizations.of(context)?.translate('card_reader_service_error') ?? 'Error connecting to card reader service';
         });
       }
     } catch (e) {
       setState(() {
-        _statusMessage = 'Error connecting to card reader: $e';
+        _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connection_error') ?? 'Error connecting to card reader: $e';
       });
     }
   }
@@ -724,7 +727,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   Future<void> _startCardReading() async {
     setState(() {
       _isReadingCard = true;
-      _statusMessage = 'Please place your card on the reader or insert it...';
+      _statusMessage = AppLocalizations.of(context)?.translate('place_card_message') ?? ' ';
     });
 
     // Start periodic card reading attempts
@@ -754,7 +757,7 @@ class _PaymentPanelState extends State<PaymentPanel>
             // Continue reading, update status message occasionally
             if (timer.tick % 5 == 0) { // Every 10 seconds
               setState(() {
-                _statusMessage = 'No card detected. Please place your card on the reader or insert it properly.';
+                _statusMessage = AppLocalizations.of(context)?.translate('no_card_detected') ?? 'No card detected. Please place your card on the reader or insert it properly.';
               });
             }
           }
@@ -771,7 +774,7 @@ class _PaymentPanelState extends State<PaymentPanel>
         _cardReadingTimer?.cancel();
         setState(() {
           _isReadingCard = false;
-          _statusMessage = 'Card reading timeout. Please try again.';
+          _statusMessage = AppLocalizations.of(context)?.translate('card_reading_timeout') ?? 'Card reading timeout. Please try again.';
         });
       }
     });
@@ -779,22 +782,22 @@ class _PaymentPanelState extends State<PaymentPanel>
 
   void _processCardData(Map<String, dynamic> cardData) {
     final isCredit = cardData['is_credit_card'] ?? true;
-    final cardType = cardData['card_type'] ?? 'Unknown';
+    final cardType = cardData['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
     final applicationLabel = cardData['application_label'] ?? '';
-    final cardholderName = cardData['cardholder_name'] ?? 'Unknown';
+    final cardholderName = cardData['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
     
     // Determine display text
     String cardDescription;
     if (cardType.toLowerCase().contains('debit') || applicationLabel.toLowerCase().contains('debit')) {
-      cardDescription = 'Debit';
+      cardDescription = AppLocalizations.of(context)?.translate('debit') ?? 'Debit';
     } else if (isCredit) {
-      cardDescription = 'Credit';
+      cardDescription = AppLocalizations.of(context)?.translate('credit') ?? 'Credit';
     } else {
-      cardDescription = 'Debit';
+      cardDescription = AppLocalizations.of(context)?.translate('debit') ?? 'Debit';
     }
     
     setState(() {
-      _statusMessage = '$cardDescription card detected: $cardholderName\nCard: $cardType';
+      _statusMessage = '${AppLocalizations.of(context)?.translate('card_detected') ?? 'card detected'}: $cardholderName\n${AppLocalizations.of(context)?.translate('card') ?? 'Card'}: $cardType';
     });
 
     if (isCredit) {
@@ -804,7 +807,7 @@ class _PaymentPanelState extends State<PaymentPanel>
       // Debit card - request PIN
       setState(() {
         _showPinInput = true;
-        _statusMessage = 'Debit card detected. Please enter your 4-digit PIN:';
+        _statusMessage = AppLocalizations.of(context)?.translate('enter_pin_message') ?? 'Debit card detected. Please enter your 4-digit PIN:';
       });
     }
   }
@@ -812,7 +815,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   void _processCreditCardPayment(Map<String, dynamic> cardData) {
     setState(() {
       _isProcessingPayment = true;
-      _statusMessage = 'Processing credit card payment...';
+            _statusMessage = AppLocalizations.of(context)?.translate('processing_credit_payment') ?? 'Processing credit card payment...';
     });
 
     // Simulate payment processing
@@ -820,7 +823,7 @@ class _PaymentPanelState extends State<PaymentPanel>
       setState(() {
         _isProcessingPayment = false;
         _paymentSuccessful = true;
-        _statusMessage = 'Payment Successful!';
+        _statusMessage = AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!';
       });
 
       // Redirect after 10 seconds
@@ -834,7 +837,7 @@ class _PaymentPanelState extends State<PaymentPanel>
     setState(() {
       _isProcessingPayment = true;
       _showPinInput = false;
-      _statusMessage = 'Verifying PIN and processing payment...';
+      _statusMessage = AppLocalizations.of(context)?.translate('verifying_pin_processing') ?? 'Verifying PIN and processing payment...';
     });
 
     // Simulate PIN verification and payment processing
@@ -844,7 +847,7 @@ class _PaymentPanelState extends State<PaymentPanel>
         setState(() {
           _isProcessingPayment = false;
           _paymentSuccessful = true;
-          _statusMessage = 'Payment Successful!';
+          _statusMessage = AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!';
         });
 
         // Redirect after 10 seconds
@@ -854,7 +857,7 @@ class _PaymentPanelState extends State<PaymentPanel>
       } else {
         setState(() {
           _isProcessingPayment = false;
-          _statusMessage = 'Invalid PIN. Please try again.';
+          _statusMessage = AppLocalizations.of(context)?.translate('invalid_pin_try_again') ?? 'Invalid PIN. Please try again.';
           _showPinInput = true;
           _pinInput = '';
         });
@@ -870,7 +873,7 @@ class _PaymentPanelState extends State<PaymentPanel>
           totalAmount: widget.totalAmount,
           cartItems: widget.cartItems,
           cardData: cardData,
-                    isCredit: isCredit,
+          isCredit: isCredit,
         ),
       ),
     );
@@ -902,7 +905,7 @@ class _PaymentPanelState extends State<PaymentPanel>
       child: Column(
         children: [
           Text(
-            'Enter PIN',
+            AppLocalizations.of(context)?.translate('enter_pin') ?? 'Enter PIN',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 20),
@@ -972,52 +975,73 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 
   Widget _buildCardInfo() {
-  if (_cardData == null) return SizedBox();
+    if (_cardData == null) return SizedBox();
 
-  // Determine the actual payment method
-  final isCredit = _cardData!['is_credit_card'] ?? true;
-  final cardType = _cardData!['card_type'] ?? 'Unknown';
-  final applicationLabel = _cardData!['application_label'] ?? '';
-  
-  // Create a more descriptive payment method
-  String paymentMethod;
-  if (cardType.toLowerCase().contains('debit') || applicationLabel.toLowerCase().contains('debit')) {
-    paymentMethod = 'Debit Card';
-  } else if (isCredit) {
-    paymentMethod = 'Credit Card';
-  } else {
-    paymentMethod = 'Debit Card';
+    // Determine the actual payment method
+    final isCredit = _cardData!['is_credit_card'] ?? true;
+    final cardType = _cardData!['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
+    final applicationLabel = _cardData!['application_label'] ?? '';
+    
+    // Create a more descriptive payment method
+    String paymentMethod;
+    if (cardType.toLowerCase().contains('debit') || applicationLabel.toLowerCase().contains('debit')) {
+      paymentMethod = AppLocalizations.of(context)?.translate('debit_card') ?? 'Debit Card';
+    } else if (isCredit) {
+      paymentMethod = AppLocalizations.of(context)?.translate('credit_card') ?? 'Credit Card';
+    } else {
+      paymentMethod = AppLocalizations.of(context)?.translate('debit_card') ?? 'Debit Card';
+    }
+
+    return Container(
+      margin: EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppLocalizations.of(context)?.translate('card_information') ?? 'Card Information',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 10),
+          _buildCardInfoRow(
+            AppLocalizations.of(context)?.translate('card_brand_type') ?? 'Card Brand/Type', 
+            cardType
+          ),
+          if (applicationLabel.isNotEmpty)
+            _buildCardInfoRow(
+              AppLocalizations.of(context)?.translate('application') ?? 'Application', 
+              applicationLabel
+            ),
+          _buildCardInfoRow(
+            AppLocalizations.of(context)?.translate('payment_method') ?? 'Payment Method', 
+            paymentMethod
+          ),
+          _buildCardInfoRow(
+            AppLocalizations.of(context)?.translate('cardholder') ?? 'Cardholder', 
+            _cardData!['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+          ),
+          _buildCardInfoRow(
+            AppLocalizations.of(context)?.translate('card_number') ?? 'Card Number', 
+            _cardData!['pan'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+          ),
+          _buildCardInfoRow(
+            AppLocalizations.of(context)?.translate('expiry') ?? 'Expiry', 
+            _cardData!['expiry_date'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+          ),
+          if (_cardData!['service_code'] != null && _cardData!['service_code'].isNotEmpty)
+            _buildCardInfoRow(
+              AppLocalizations.of(context)?.translate('service_code') ?? 'Service Code', 
+              _cardData!['service_code']
+            ),
+        ],
+      ),
+    );
   }
-
-  return Container(
-    margin: EdgeInsets.all(16),
-    padding: EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.grey[100],
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Colors.grey[300]!),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Card Information',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        SizedBox(height: 10),
-        _buildCardInfoRow('Card Brand/Type', cardType),
-        if (applicationLabel.isNotEmpty)
-          _buildCardInfoRow('Application', applicationLabel),
-        _buildCardInfoRow('Payment Method', paymentMethod),
-        _buildCardInfoRow('Cardholder', _cardData!['cardholder_name'] ?? 'Unknown'),
-        _buildCardInfoRow('Card Number', _cardData!['pan'] ?? 'Unknown'),
-        _buildCardInfoRow('Expiry', _cardData!['expiry_date'] ?? 'Unknown'),
-        if (_cardData!['service_code'] != null && _cardData!['service_code'].isNotEmpty)
-          _buildCardInfoRow('Service Code', _cardData!['service_code']),
-      ],
-    ),
-  );
-}
 
   Widget _buildCardInfoRow(String label, String value) {
     return Padding(
@@ -1148,7 +1172,9 @@ class _PaymentPanelState extends State<PaymentPanel>
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              _paymentSuccessful ? 'Payment Complete' : 'Payment Required',
+                              _paymentSuccessful 
+                                ? AppLocalizations.of(context)?.translate('payment_complete') ?? 'Payment Complete'
+                                : AppLocalizations.of(context)?.translate('payment_required') ?? 'Payment Required',
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -1207,7 +1233,7 @@ class _PaymentPanelState extends State<PaymentPanel>
                                       ),
                                       SizedBox(height: 10),
                                       Text(
-                                        'Redirecting to email page in 10 seconds...',
+                                        AppLocalizations.of(context)?.translate('redirecting_email_page') ?? 'Redirecting to email page in 10 seconds...',
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: Colors.grey[600],
@@ -1229,8 +1255,8 @@ class _PaymentPanelState extends State<PaymentPanel>
 
                               // Payment instructions (if not successful)
                               if (!_paymentSuccessful && !_showPinInput) ...[
-                                const Text(
-                                  'Please complete your payment using one of the following methods:',
+                                Text(
+                                                                    AppLocalizations.of(context)?.translate('complete_payment_instruction') ?? 'Please complete your payment using one of the following methods:',
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: Colors.grey,
@@ -1254,8 +1280,8 @@ class _PaymentPanelState extends State<PaymentPanel>
                                     children: [
                                       _buildNFCAnimation(),
                                       const SizedBox(height: 16),
-                                      const Text(
-                                        'Tap Your Phone',
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('tap_your_phone') ?? 'Tap Your Phone',
                                         style: TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
@@ -1263,8 +1289,8 @@ class _PaymentPanelState extends State<PaymentPanel>
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      const Text(
-                                        'Hold your phone close to the NFC reader',
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('nfc_instruction') ?? 'Hold your phone close to the NFC reader',
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: Colors.grey,
@@ -1286,10 +1312,10 @@ class _PaymentPanelState extends State<PaymentPanel>
                                         color: Colors.grey.shade300,
                                       ),
                                     ),
-                                    const Padding(
+                                    Padding(
                                       padding: EdgeInsets.symmetric(horizontal: 16),
                                       child: Text(
-                                        'OR',
+                                        AppLocalizations.of(context)?.translate('or') ?? 'OR',
                                         style: TextStyle(
                                           color: Colors.grey,
                                           fontWeight: FontWeight.bold,
@@ -1322,8 +1348,8 @@ class _PaymentPanelState extends State<PaymentPanel>
                                     children: [
                                       _buildCardAnimation(),
                                       const SizedBox(height: 16),
-                                      const Text(
-                                        'Insert/Tap Card',
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('insert_tap_card') ?? 'Insert/Tap Card',
                                         style: TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
@@ -1331,8 +1357,8 @@ class _PaymentPanelState extends State<PaymentPanel>
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      const Text(
-                                        'Insert your card into the reader or tap for contactless payment',
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('card_payment_instruction') ?? 'Insert your card into the reader or tap for contactless payment',
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: Colors.grey,
@@ -1367,9 +1393,9 @@ class _PaymentPanelState extends State<PaymentPanel>
                                     padding: EdgeInsets.symmetric(vertical: 16),
                                   ),
                                   child: Text(
-                                    'Retry Card Reading',
+                                    AppLocalizations.of(context)?.translate('retry_card_reading') ?? 'Retry Card Reading',
                                     style: TextStyle(fontSize: 16),
-                                                                    ),
+                                  ),
                                 ),
                               ),
                             
@@ -1388,8 +1414,8 @@ class _PaymentPanelState extends State<PaymentPanel>
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                 ),
-                                child: const Text(
-                                  'Cancel Payment',
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('cancel_payment') ?? 'Cancel Payment',
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w500,
@@ -1441,14 +1467,14 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   Future<void> _sendEmail() async {
     if (_emailController.text.trim().isEmpty) {
       setState(() {
-        _statusMessage = 'Please enter your email address';
+        _statusMessage = AppLocalizations.of(context)?.translate('enter_email_address') ?? 'Please enter your email address';
       });
       return;
     }
 
     setState(() {
       _isSendingEmail = true;
-      _statusMessage = 'Sending receipt...';
+      _statusMessage = AppLocalizations.of(context)?.translate('sending_receipt') ?? 'Sending receipt...';
     });
 
     try {
@@ -1458,8 +1484,8 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
         body: {
           'email': _emailController.text.trim(),
           'total_amount': widget.totalAmount.toString(),
-          'card_type': widget.cardData['card_type'] ?? 'Unknown',
-          'cardholder_name': widget.cardData['cardholder_name'] ?? 'Unknown',
+          'card_type': widget.cardData['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown',
+          'cardholder_name': widget.cardData['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown',
           'is_credit': widget.isCredit.toString(),
         },
       );
@@ -1470,24 +1496,24 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
           setState(() {
             _isSendingEmail = false;
             _emailSent = true;
-            _statusMessage = 'Receipt sent successfully to ${_emailController.text}';
+            _statusMessage = '${AppLocalizations.of(context)?.translate('receipt_sent_successfully') ?? 'Receipt sent successfully to'} ${_emailController.text}';
           });
         } else {
           setState(() {
             _isSendingEmail = false;
-            _statusMessage = 'Failed to send email: ${result['message']}';
+            _statusMessage = '${AppLocalizations.of(context)?.translate('failed_to_send_email') ?? 'Failed to send email'}: ${result['message']}';
           });
         }
       } else {
         setState(() {
           _isSendingEmail = false;
-          _statusMessage = 'Error sending email. Please try again.';
+          _statusMessage = AppLocalizations.of(context)?.translate('email_send_error') ?? 'Error sending email. Please try again.';
         });
       }
     } catch (e) {
       setState(() {
         _isSendingEmail = false;
-        _statusMessage = 'Error: $e';
+        _statusMessage = '${AppLocalizations.of(context)?.translate('error') ?? 'Error'}: $e';
       });
     }
   }
@@ -1498,7 +1524,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Payment Complete'),
+        title: Text(AppLocalizations.of(context)?.translate('payment_complete') ?? 'Payment Complete'),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false, // Remove back button
@@ -1540,7 +1566,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                       ),
                       SizedBox(height: 16),
                       Text(
-                        'Payment Successful!',
+                        AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
@@ -1549,7 +1575,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                       ),
                       SizedBox(height: 8),
                       Text(
-                        'Your payment has been processed successfully',
+                        AppLocalizations.of(context)?.translate('payment_processed_successfully') ?? 'Your payment has been processed successfully',
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.green[600],
@@ -1580,17 +1606,40 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Payment Details',
+                        AppLocalizations.of(context)?.translate('payment_details') ?? 'Payment Details',
                         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                       ),
                       SizedBox(height: 16),
-                      _buildDetailRow('Amount Paid', currencyFormat.format(widget.totalAmount)),
-                      _buildDetailRow('Payment Method', widget.isCredit ? 'Credit Card' : 'Debit Card'),
-                      _buildDetailRow('Card Type', widget.cardData['card_type'] ?? 'Unknown'),
-                      _buildDetailRow('Cardholder', widget.cardData['cardholder_name'] ?? 'Unknown'),
-                      _buildDetailRow('Card Number', widget.cardData['pan'] ?? 'Unknown'),
-                      _buildDetailRow('Transaction Date', DateTime.now().toString().split('.')[0]),
-                      _buildDetailRow('Transaction ID', 'TXN${DateTime.now().millisecondsSinceEpoch}'),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('amount_paid') ?? 'Amount Paid', 
+                        currencyFormat.format(widget.totalAmount)
+                      ),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('payment_method') ?? 'Payment Method', 
+                        widget.isCredit 
+                          ? AppLocalizations.of(context)?.translate('credit_card') ?? 'Credit Card'
+                          : AppLocalizations.of(context)?.translate('debit_card') ?? 'Debit Card'
+                      ),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('card_type') ?? 'Card Type', 
+                        widget.cardData['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+                      ),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('cardholder') ?? 'Cardholder', 
+                        widget.cardData['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+                      ),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('card_number') ?? 'Card Number', 
+                        widget.cardData['pan'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+                      ),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('transaction_date') ?? 'Transaction Date', 
+                        DateTime.now().toString().split('.')[0]
+                      ),
+                      _buildDetailRow(
+                        AppLocalizations.of(context)?.translate('transaction_id') ?? 'Transaction ID', 
+                        'TXN${DateTime.now().millisecondsSinceEpoch}'
+                      ),
                     ],
                   ),
                 ),
@@ -1615,7 +1664,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Items Purchased',
+                        AppLocalizations.of(context)?.translate('items_purchased') ?? 'Items Purchased',
                         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                       ),
                       SizedBox(height: 16),
@@ -1629,11 +1678,11 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    item['name'] ?? 'Unknown Item',
+                                    item['name'] ?? AppLocalizations.of(context)?.translate('unknown_item') ?? 'Unknown Item',
                                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                                   ),
                                   Text(
-                                    'Qty: ${item['quantity'] ?? 1} × ${currencyFormat.format(item['price'] ?? 0.0)}',
+                                    '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: ${item['quantity'] ?? 1} × ${currencyFormat.format(item['price'] ?? 0.0)}',
                                     style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                                   ),
                                 ],
@@ -1651,7 +1700,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Total:',
+                            '${AppLocalizations.of(context)?.translate('total') ?? 'Total'}:',
                             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                           ),
                           Text(
@@ -1689,12 +1738,12 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Email Receipt',
+                        AppLocalizations.of(context)?.translate('email_receipt') ?? 'Email Receipt',
                         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                       ),
                       SizedBox(height: 16),
                       Text(
-                        'Enter your email address to receive a detailed receipt:',
+                        AppLocalizations.of(context)?.translate('enter_email_for_receipt') ?? 'Enter your email address to receive a detailed receipt:',
                         style: TextStyle(fontSize: 16),
                       ),
                       SizedBox(height: 12),
@@ -1702,8 +1751,8 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          labelText: 'Email Address',
-                          hintText: 'example@email.com',
+                          labelText: AppLocalizations.of(context)?.translate('email_address') ?? 'Email Address',
+                          hintText: AppLocalizations.of(context)?.translate('email_example') ?? 'example@email.com',
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.email),
                           enabled: !_emailSent,
@@ -1764,11 +1813,13 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                       ),
                                     ),
                                     SizedBox(width: 12),
-                                    Text('Sending...'),
+                                    Text(AppLocalizations.of(context)?.translate('sending') ?? 'Sending...'),
                                   ],
                                 )
                               : Text(
-                                  _emailSent ? 'Email Sent ✓' : 'Send Receipt',
+                                  _emailSent 
+                                    ? '${AppLocalizations.of(context)?.translate('email_sent') ?? 'Email Sent'} ✓' 
+                                    : AppLocalizations.of(context)?.translate('send_receipt') ?? 'Send Receipt',
                                   style: TextStyle(fontSize: 16),
                                 ),
                         ),
@@ -1794,13 +1845,29 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                           padding: EdgeInsets.symmetric(vertical: 16),
                         ),
                         child: Text(
-                          'Continue Shopping',
+                          AppLocalizations.of(context)?.translate('continue_shopping') ?? 'Continue Shopping',
                           style: TextStyle(fontSize: 16),
                         ),
                       ),
                     ),
                     SizedBox(width: 16),
-                    
+                    /*Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          // Navigate to order history or home
+                          Navigator.of(context).popUntil((route) => route.isFirst);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue,
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('view_orders') ?? 'View Orders',
+                          style: TextStyle(fontSize: 16),
+                        ),
+                      ),
+                    ),*/
                   ],
                 ),
               ],
@@ -1820,7 +1887,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
           Text(
             label,
             style: TextStyle(
-                            fontSize: 16,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
               color: Colors.grey[700],
             ),
@@ -1840,3 +1907,4 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     );
   }
 }
+                
