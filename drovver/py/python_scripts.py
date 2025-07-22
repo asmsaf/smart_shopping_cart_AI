@@ -28,7 +28,8 @@ import os
 import random
 import serial
 
-
+# Add card reader imports
+from bothcard import ImprovedCardReader
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
@@ -41,6 +42,331 @@ app.add_middleware(
     allow_headers=["*"],
     allow_credentials=True,
 )
+
+# Card Reader Service Class
+class CardReaderService:
+    def __init__(self):
+        self.reader = ImprovedCardReader()
+        self.is_connected = False
+    
+    def connect_reader(self):
+        """Connect to the card reader"""
+        try:
+            if self.reader.connect():
+                self.is_connected = True
+                return {"success": True, "message": "Card reader connected"}
+            else:
+                return {"success": False, "message": "Failed to connect to card reader"}
+        except Exception as e:
+            return {"success": False, "message": f"Connection error: {str(e)}"}
+    
+    def disconnect_reader(self):
+        """Disconnect from the card reader"""
+        try:
+            if self.is_connected:
+                self.reader.disconnect()
+                self.is_connected = False
+            return {"success": True, "message": "Card reader disconnected"}
+        except Exception as e:
+            return {"success": False, "message": f"Disconnection error: {str(e)}"}
+    
+    def read_card(self):
+        """Read card data from NFC or contact card"""
+        if not self.is_connected:
+            connect_result = self.connect_reader()
+            if not connect_result["success"]:
+                return connect_result
+        
+        try:
+            # Try contactless first (NFC)
+            card_found = False
+            
+            print("Checking for contactless card...")
+            if self.reader.try_contactless_card():
+                card_found = True
+                print("Contactless card detected and read successfully")
+            else:
+                print("No contactless card found, checking for contact card...")
+                if self.reader.try_contact_card():
+                    card_found = True
+                    print("Contact card detected and read successfully")
+            
+            if card_found:
+                # Extract card data
+                card_data = {
+                    "success": True,
+                    "card_mode": self.reader.card_data.get('card_mode', 'unknown'),
+                    "card_type": self.reader.card_data.get('card_type', 'Unknown'),
+                    "pan": self.reader.card_data.get('pan', ''),
+                    "cardholder_name": self.reader.card_data.get('cardholder_name', ''),
+                    "expiry_date": self.reader.card_data.get('expiry_date', ''),
+                    "security_code": self.reader.card_data.get('security_code', ''),
+                    "service_code": self.reader.card_data.get('service_code', ''),
+                    "application_label": self.reader.card_data.get('application_label', ''),
+                    "issuer_country": self.reader.card_data.get('issuer_country', ''),
+                    "currency_code": self.reader.card_data.get('currency_code', ''),
+                    "atr": self.reader.card_data.get('atr', '')
+                }
+                
+                # Debug logging
+                print(f"🔍 Card data extracted:")
+                print(f"   Card Type: {card_data['card_type']}")
+                print(f"   Application Label: {card_data['application_label']}")
+                print(f"   Service Code: {card_data['service_code']}")
+                print(f"   PAN: {card_data['pan']}")
+                
+                # Determine if it's credit or debit based on card type and service code
+                is_credit = self.determine_card_category(card_data)
+                card_data["is_credit_card"] = is_credit
+                
+                print(f"🎯 Final determination: {'Credit' if is_credit else 'Debit'} card")
+                
+                return card_data
+            else:
+                return {
+                    "success": False,
+                    "message": "No card detected. Please place your card on the reader or insert it properly."
+                }
+                
+        except Exception as e:
+            return {
+                "success": False,
+                "message": f"Error reading card: {str(e)}"
+            }
+    
+    def determine_card_category(self, card_data):
+        """Determine if card is credit or debit based on available information"""
+        try:
+            # Check application label first (most reliable for debit detection)
+            application_label = card_data.get('application_label', '').lower()
+            card_type = card_data.get('card_type', '').lower()
+            
+            # Strong debit indicators in application label or card type
+            strong_debit_indicators = [
+                'debit', 'checking', 'savings', 'atm', 'maestro', 
+                'electron', 'plus', 'interlink', 'star', 'pulse',
+                'cirrus', 'visa debit', 'mastercard debit'
+            ]
+            
+            # Strong credit indicators
+            strong_credit_indicators = [
+                'credit', 'platinum', 'gold', 'premium', 'rewards', 
+                'cashback', 'signature', 'infinite', 'world elite',
+                'black card', 'centurion'
+            ]
+            
+            combined_text = f"{card_type} {application_label}".lower()
+            
+            # Check for strong debit indicators first
+            for indicator in strong_debit_indicators:
+                if indicator in combined_text:
+                    print(f"🔍 Debit card detected via indicator: '{indicator}' in '{combined_text}'")
+                    return False
+            
+            # Check for strong credit indicators
+            for indicator in strong_credit_indicators:
+                if indicator in combined_text:
+                    print(f"🔍 Credit card detected via indicator: '{indicator}' in '{combined_text}'")
+                    return True
+            
+            # Check service code (if available)
+            service_code = card_data.get('service_code', '')
+            if service_code and len(service_code) >= 3:
+                # Third digit of service code indicates card type
+                third_digit = service_code[2]
+                if third_digit in ['2', '3', '4', '5']:  # Usually debit cards
+                    print(f"🔍 Debit card detected via service code: {service_code}")
+                    return False
+                elif third_digit in ['0', '1', '6', '7']:  # Usually credit cards
+                    print(f"🔍 Credit card detected via service code: {service_code}")
+                    return True
+            
+            # Additional check for Visa/Mastercard debit patterns
+            if 'visa' in combined_text:
+                # Look for specific Visa debit patterns
+                visa_debit_patterns = ['visa debit', 'visa electron', 'visa plus']
+                for pattern in visa_debit_patterns:
+                    if pattern in combined_text:
+                        print(f"🔍 Visa debit detected via pattern: '{pattern}'")
+                        return False
+                
+                # If it's just "visa" without debit indicators, likely credit
+                if not any(indicator in combined_text for indicator in strong_debit_indicators):
+                    print(f"🔍 Assuming Visa credit card (no debit indicators found)")
+                    return True
+            
+            if 'mastercard' in combined_text or 'master card' in combined_text:
+                # Look for specific Mastercard debit patterns
+                mc_debit_patterns = ['mastercard debit', 'maestro', 'cirrus']
+                for pattern in mc_debit_patterns:
+                    if pattern in combined_text:
+                        print(f"🔍 Mastercard debit detected via pattern: '{pattern}'")
+                        return False
+            
+            # Check PAN (Primary Account Number) ranges for debit cards
+            pan = card_data.get('pan', '')
+            if pan:
+                # Remove masking and get first 6 digits (BIN - Bank Identification Number)
+                clean_pan = ''.join(filter(str.isdigit, pan))
+                if len(clean_pan) >= 6:
+                    bin_number = clean_pan[:6]
+                    
+                    # Some known debit BIN ranges (this is a simplified check)
+                    # In production, you'd use a comprehensive BIN database
+                    known_debit_bins = [
+                        # Visa Debit common ranges
+                        '400115', '404117', '404118', '404119', '411111',
+                        '422793', '428542', '431940', '451416', '454742',
+                        # Mastercard Debit common ranges  
+                        '516193', '517805', '520474', '527347', '530990',
+                        '531095', '533155', '535825', '536120', '540696'
+                    ]
+                    
+                    if bin_number in known_debit_bins:
+                        print(f"🔍 Debit card detected via BIN: {bin_number}")
+                        return False
+            
+            # If we can't determine definitively, check for any mention of "debit"
+            if 'debit' in combined_text:
+                print(f"🔍 Debit card detected via 'debit' keyword in: '{combined_text}'")
+                return False
+            
+            # Default to credit if uncertain (but log this for debugging)
+            print(f"⚠️ Unable to determine card type definitively. Combined text: '{combined_text}'. Defaulting to credit.")
+            print(f"   Card data: {card_data}")
+            return True
+            
+        except Exception as e:
+            print(f"❌ Error determining card category: {e}")
+            # Default to credit if any error occurs
+            return True
+
+# Global card reader service instance
+card_service = CardReaderService()
+
+# Card Reader API Endpoints
+@app.post("/card/connect")
+async def connect_card_reader():
+    """Connect to the card reader"""
+    try:
+        result = card_service.connect_reader()
+        return result
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Connection error: {str(e)}"
+        }
+
+@app.post("/card/disconnect")
+async def disconnect_card_reader():
+    """Disconnect from the card reader"""
+    try:
+        result = card_service.disconnect_reader()
+        return result
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Disconnection error: {str(e)}"
+        }
+
+@app.post("/card/read")
+async def read_card():
+    """Read card data from NFC or contact card"""
+    try:
+        result = card_service.read_card()
+        return result
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Card reading error: {str(e)}"
+        }
+
+@app.get("/card/status")
+async def get_card_reader_status():
+    """Get card reader connection status"""
+    return {
+        "connected": card_service.is_connected,
+        "reader_available": True,
+        "timestamp": time.time()
+    }
+
+@app.post("/card/test")
+async def test_card_reader():
+    """Test card reader functionality"""
+    try:
+        # Test connection
+        connect_result = card_service.connect_reader()
+        if not connect_result["success"]:
+            return {
+                "success": False,
+                "message": "Card reader connection test failed",
+                "details": connect_result
+            }
+        
+        # Test basic functionality
+        return {
+            "success": True,
+            "message": "Card reader test successful",
+            "connected": card_service.is_connected,
+            "ready_for_reading": True
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Card reader test failed: {str(e)}"
+        }
+
+# Email sending functionality for payment completion
+@app.post("/payment/send-email")
+async def send_payment_email(
+    email: str = Form(...),
+    total_amount: float = Form(...),
+    card_type: str = Form(...),
+    cardholder_name: str = Form(...),
+    is_credit: bool = Form(...)
+):
+    """Send payment confirmation email"""
+    try:
+        # Simulate email sending (replace with actual email service)
+        email_content = {
+            "to": email,
+            "subject": "Payment Confirmation - Smart Shopping Cart",
+            "body": f"""
+            Dear {cardholder_name},
+            
+            Your payment has been processed successfully.
+            
+            Payment Details:
+            - Amount: ${total_amount:.2f}
+            - Card Type: {card_type}
+            - Payment Method: {'Credit Card' if is_credit else 'Debit Card'}
+            - Date: {time.strftime('%Y-%m-%d %H:%M:%S')}
+            
+            Thank you for shopping with us!
+            
+            Best regards,
+            Smart Shopping Cart Team
+            """
+        }
+        
+        # Here you would integrate with your actual email service
+        # For now, we'll just log the email content
+        print(f"📧 Email sent to {email}:")
+        print(f"Subject: {email_content['subject']}")
+        print(f"Body: {email_content['body']}")
+        
+        return {
+            "success": True,
+            "message": "Payment confirmation email sent successfully",
+            "email_sent_to": email
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Failed to send email: {str(e)}"
+        }
 
 def hex_to_float(hex_string):
     """Convert hex response to float weight in kilograms"""
@@ -121,6 +447,7 @@ async def get_weight():
     except Exception as e:
         print(f"Error: {e}")
         return None
+
 @app.get("/weightPlu")
 async def get_weight_plu():
     """Test the exact command 05a9000000ae with verification and float conversion"""
@@ -226,12 +553,10 @@ async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=5):
     except Exception as e:
         print(f"Error during tare: {e}")
         return False
-# Add store layout configuration
 
+# Add store layout configuration
 STORE_LAYOUT_PATH = os.path.expanduser("/home/asmsaf/drovver/data/flutter_assets/theme/store_layout.json")
 BEACON_MAC_MAPPING_PATH = "/home/asmsaf/drovver/data/flutter_assets/theme/beacon_mac_mappings.json"  # Load store layout
-
-
 
 def load_store_layout():
     global STORE_LAYOUT
@@ -273,6 +598,7 @@ def save_store_layout():
 
 # Initialize store layout
 load_store_layout()
+
 # Configuration
 STORE_WIDTH = 20.0
 STORE_HEIGHT = 12.0
@@ -381,7 +707,6 @@ class NavigationGrid:
         if 0 <= x_grid < self.grid_width and 0 <= y_grid < self.grid_height:
             return self.grid[y_grid][x_grid] == 0
         return False
-
 
 class AStarPathfinder:
     def __init__(self, navigation_grid):
@@ -561,7 +886,6 @@ class PositionTracker:
 
 # Update the position tracker with better parameters
 position_tracker = PositionTracker(history_size=8)
-
 
 def create_navigation_grid(width_meters=20, height_meters=12, resolution=0.2):
     """Create a navigation grid based on store layout"""
@@ -810,18 +1134,6 @@ def rssi_to_distance(beacon_id, rssi):
     tx_power = calib["tx_power"]
     n = calib["n"]
 
-    # CRITICAL FIX: Better handling for very strong signals
-    #if rssi > -30:  # Extremely strong signal
-    #    return 0.1  # Very close
-    #elif rssi > -40:  # Very strong signal  
-    #    return 0.2  # Close
-    #elif rssi > -50:  # Strong signal
-    #    return 0.5  # Nearby
-    
-    # Standard calculation for normal distances
-    #if rssi >= tx_power:
-    #    return 0.1  # Minimum distance
-    
     try:
         ratio = (tx_power - rssi) / (10.0 * n)
         distance = math.pow(10, ratio)
@@ -966,8 +1278,6 @@ def trilaterate(beacon_distances):
         print(f"❌ Trilateration error: {e}, using closest beacon")
         return estimate_position_single_beacon(id1, d1)
 
-
-
 async def scan_beacons():
     try:
         print("🔍 Starting beacon scan...")
@@ -1036,1470 +1346,20 @@ async def scan_beacons():
         print(f"❌ Error in scan_beacons: {e}")
         return [], {}, None
 
-
-async def try_real_scan(beacon_mac_mappings):
-    """Try to scan for real beacons"""
-    beacon_data = {}
-    
-    try:
-        # Method 1: hcitool lescan
-        print("📡 Trying hcitool lescan...")
-        process = await asyncio.create_subprocess_exec(
-            'timeout', '6', 'sudo', 'hcitool', 'lescan',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await process.communicate()
-        await asyncio.create_subprocess_exec('sudo', 'pkill', '-f', 'hcitool')
-        
-        output = stdout.decode()
-        print(f"📊 Scan output: {output[:200]}...")
-        
-        # Look for MAC addresses
-        for full_mac, beacon_id in beacon_mac_mappings.items():
-            formatted_mac = ':'.join([full_mac[i:i+2] for i in range(0, len(full_mac), 2)])
-            
-            if (formatted_mac.upper() in output.upper() or 
-                formatted_mac.lower() in output.lower()):
-                # Estimate RSSI based on known distance
-                estimated_rssi = estimate_rssi_for_beacon(beacon_id)
-                beacon_data[beacon_id] = estimated_rssi
-                print(f"🎯 Found {beacon_id}: {estimated_rssi}dBm")
-        
-    except Exception as e:
-        print(f"❌ Real scan failed: {e}")
-    
-    return beacon_data
-
-def estimate_rssi_for_beacon(beacon_id):
-    """Estimate RSSI based on known distance"""
-    known_distances = {
-        "F168": 0.5, "D54E": 9.0, "F1A5": 19.0, "D5D7": 18.5, "EFDB": 11.0
-    }
-    
-    if beacon_id in known_distances and beacon_id in beacon_calibration:
-        distance = known_distances[beacon_id]
-        calib = beacon_calibration[beacon_id]
-        expected_rssi = calib["tx_power"] - (10 * calib["n"] * math.log10(distance))
-        return int(expected_rssi + random.randint(-2, 2))
-    
-    return -55
-
-async def scan_with_mac_addresses():
-    """Scan for beacons using their MAC addresses"""
-    beacon_data = {}
-    
-    try:
-        print("📡 Scanning with MAC addresses...")
-        
-        # Start LE scan
-        scan_process = await asyncio.create_subprocess_exec(
-            'timeout', '10', 'sudo', 'hcitool', 'lescan', '--duplicates',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        # Start hcidump to capture RSSI
-        dump_process = await asyncio.create_subprocess_exec(
-            'timeout', '10', 'sudo', 'hcidump', '--raw',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        # Wait for both processes
-        scan_stdout, scan_stderr = await scan_process.communicate()
-        dump_stdout, dump_stderr = await dump_process.communicate()
-        
-        # Kill any remaining processes
-        await asyncio.create_subprocess_exec('sudo', 'pkill', '-f', 'hcitool')
-        await asyncio.create_subprocess_exec('sudo', 'pkill', '-f', 'hcidump')
-        
-        scan_output = scan_stdout.decode()
-        dump_output = dump_stdout.decode()
-        
-        print(f"📊 Scan output length: {len(scan_output)} chars")
-        print(f"📊 Dump output length: {len(dump_output)} chars")
-        
-        # Parse scan output for MAC addresses
-        beacon_data = parse_mac_scan_output(scan_output, dump_output)
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ MAC scan failed: {e}")
-        return {}
-
-def parse_mac_scan_output(scan_output, dump_output):
-    """Parse scan output looking for our beacon MAC addresses"""
-    beacon_data = {}
-    
-    try:
-        # Convert MAC addresses to different formats for matching
-        mac_formats = {}
-        for full_mac, beacon_id in beacon_mac_mappings.items():
-            # Format: 48:87:2D:7A:D5:4E
-            formatted_mac = ':'.join([full_mac[i:i+2] for i in range(0, len(full_mac), 2)])
-            mac_formats[formatted_mac.upper()] = beacon_id
-            mac_formats[formatted_mac.lower()] = beacon_id
-            mac_formats[full_mac.upper()] = beacon_id
-            mac_formats[full_mac.lower()] = beacon_id
-            
-            # Also try reversed byte order (some systems show it differently)
-            reversed_mac = ':'.join([full_mac[i:i+2] for i in range(len(full_mac)-2, -1, -2)])
-            mac_formats[reversed_mac.upper()] = beacon_id
-            mac_formats[reversed_mac.lower()] = beacon_id
-        
-        print(f"🔍 Looking for MAC formats: {list(mac_formats.keys())}")
-        
-        # Search scan output for MAC addresses
-        scan_lines = scan_output.split('\n')
-        for line in scan_lines:
-            line = line.strip()
-            if ':' in line and len(line) > 10:  # Likely contains MAC address
-                print(f"📋 Scan line: {line}")
-                
-                for mac_format, beacon_id in mac_formats.items():
-                    if mac_format in line:
-                        print(f"🎯 Found beacon {beacon_id} with MAC {mac_format}")
-                        
-                        # Try to extract RSSI from dump output
-                        rssi = extract_rssi_for_mac(mac_format, dump_output)
-                        if rssi is None:
-                            rssi = estimate_rssi_from_detection()  # Fallback
-                        
-                        beacon_data[beacon_id] = rssi
-                        print(f"📡 {beacon_id}: RSSI = {rssi}dBm")
-                        break
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Error parsing MAC scan output: {e}")
-        return {}
-
-def extract_rssi_for_mac(mac_address, dump_output):
-    """Extract RSSI for a specific MAC address from hcidump output"""
-    try:
-        # Clean MAC address for searching
-        clean_mac = mac_address.replace(':', '').lower()
-        
-        # Search dump output for this MAC and nearby RSSI values
-        lines = dump_output.split('\n')
-        
-        for i, line in enumerate(lines):
-            if clean_mac in line.lower():
-                # Look for RSSI in nearby lines (within 10 lines)
-                for j in range(max(0, i-10), min(len(lines), i+10)):
-                    rssi_line = lines[j]
-                    
-                    # Look for RSSI patterns
-                    import re
-                    rssi_patterns = [
-                        r'RSSI[:\s]+(-?\d+)',
-                        r'rssi[:\s]+(-?\d+)',
-                        r'(-\d{2,3})\s*dBm',
-                        r'signal[:\s]+(-?\d+)'
-                    ]
-                    
-                    for pattern in rssi_patterns:
-                        match = re.search(pattern, rssi_line, re.IGNORECASE)
-                        if match:
-                            rssi = int(match.group(1))
-                            if -100 <= rssi <= -20:  # Reasonable RSSI range
-                                print(f"📶 Extracted RSSI {rssi} for MAC {mac_address}")
-                                return rssi
-        
-        return None
-        
-    except Exception as e:
-        print(f"❌ Error extracting RSSI for MAC {mac_address}: {e}")
-        return None
-
-def estimate_rssi_from_detection():
-    """Estimate RSSI when we can detect but can't measure"""
-    # Return a reasonable default RSSI
-    import random
-    return random.randint(-70, -45)  # Typical range for detectable beacons
-
-async def bluetoothctl_mac_scan():
-    """Scan using bluetoothctl and look for our MAC addresses"""
-    beacon_data = {}
-    
-    try:
-        print("📡 Bluetoothctl MAC scan...")
-        
-        process = await asyncio.create_subprocess_exec(
-            'bluetoothctl',
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        commands = "power on\nscan on\n"
-        process.stdin.write(commands.encode())
-        await process.stdin.drain()
-        
-        # Scan for 8 seconds
-        await asyncio.sleep(8)
-        
-        commands = "devices\nscan off\nquit\n"
-        process.stdin.write(commands.encode())
-        await process.stdin.drain()
-        
-        stdout, stderr = await process.communicate()
-        output = stdout.decode()
-        
-        print(f"📊 Bluetoothctl output: {output[:500]}...")
-        
-        # Parse output for our MAC addresses
-        for full_mac, beacon_id in beacon_mac_mappings.items():
-            formatted_mac = ':'.join([full_mac[i:i+2] for i in range(0, len(full_mac), 2)])
-            
-            if formatted_mac.upper() in output.upper():
-                # Try to get RSSI using info command
-                rssi = await get_device_rssi_bluetoothctl(formatted_mac)
-                if rssi is None:
-                    rssi = estimate_rssi_from_detection()
-                
-                beacon_data[beacon_id] = rssi
-                print(f"🎯 Bluetoothctl found: {beacon_id} = {rssi}dBm")
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Bluetoothctl MAC scan failed: {e}")
-        return {}
-
-async def get_device_rssi_bluetoothctl(mac_address):
-    """Get RSSI for a specific device using bluetoothctl"""
-    try:
-        process = await asyncio.create_subprocess_exec(
-            'bluetoothctl',
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        commands = f"info {mac_address}\nquit\n"
-        stdout, stderr = await process.communicate(commands.encode())
-        output = stdout.decode()
-        
-        # Look for RSSI in the info output
-        import re
-        rssi_match = re.search(r'RSSI[:\s]+(-?\d+)', output, re.IGNORECASE)
-        if rssi_match:
-            return int(rssi_match.group(1))
-        
-        return None
-        
-    except Exception as e:
-        print(f"❌ Error getting RSSI for {mac_address}: {e}")
-        return None
-
-async def direct_mac_rssi_scan():
-    """Direct RSSI scanning using MAC addresses"""
-    beacon_data = {}
-    
-    try:
-        print("📡 Direct MAC RSSI scan...")
-        
-        for full_mac, beacon_id in beacon_mac_mappings.items():
-            formatted_mac = ':'.join([full_mac[i:i+2] for i in range(0, len(full_mac), 2)])
-            
-            try:
-                # Try to connect and get RSSI
-                process = await asyncio.create_subprocess_exec(
-                    'timeout', '3', 'hcitool', 'rssi', formatted_mac,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE
-                )
-                stdout, stderr = await process.communicate()
-                
-                if process.returncode == 0:
-                    output = stdout.decode().strip()
-                    if 'RSSI' in output:
-                        rssi = int(output.split(':')[-1].strip())
-                        beacon_data[beacon_id] = rssi
-                        print(f"🎯 Direct RSSI: {beacon_id} = {rssi}dBm")
-                else:
-                    # Try alternative method with hcitool cc (create connection)
-                    try:
-                        cc_process = await asyncio.create_subprocess_exec(
-                            'timeout', '2', 'hcitool', 'cc', formatted_mac,
-                            stdout=asyncio.subprocess.PIPE,
-                            stderr=asyncio.subprocess.PIPE
-                        )
-                        await cc_process.communicate()
-                        
-                        if cc_process.returncode == 0:
-                            # Now try to get RSSI
-                            rssi_process = await asyncio.create_subprocess_exec(
-                                'hcitool', 'rssi', formatted_mac,
-                                stdout=asyncio.subprocess.PIPE,
-                                stderr=asyncio.subprocess.PIPE
-                            )
-                            rssi_stdout, rssi_stderr = await rssi_process.communicate()
-                            
-                            if rssi_process.returncode == 0:
-                                output = rssi_stdout.decode().strip()
-                                if 'RSSI' in output:
-                                    rssi = int(output.split(':')[-1].strip())
-                                    beacon_data[beacon_id] = rssi
-                                    print(f"🎯 Direct RSSI (with connection): {beacon_id} = {rssi}dBm")
-                            
-                            # Disconnect
-                            await asyncio.create_subprocess_exec('hcitool', 'dc', formatted_mac)
-                            
-                    except Exception as e:
-                        print(f"❌ Connection method failed for {beacon_id}: {e}")
-                        
-            except Exception as e:
-                print(f"❌ Direct RSSI failed for {beacon_id}: {e}")
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Direct MAC RSSI scan failed: {e}")
-        return {}
-
-async def fallback_beacon_detection():
-    """Enhanced fallback beacon detection using multiple methods"""
-    print("🆘 Using enhanced fallback beacon detection...")
-    
-    beacon_data = {}
-    
-    try:
-        # Method 1: Use hcitool inquiry to find nearby devices
-        print("🔍 Trying hcitool inquiry...")
-        process = await asyncio.create_subprocess_exec(
-            'timeout', '10', 'hcitool', 'inq',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await process.communicate()
-        output = stdout.decode()
-        
-        # Parse inquiry results
-        lines = output.split('\n')
-        for line in lines:
-            if ':' in line and len(line) > 10:
-                # Extract MAC from inquiry result
-                parts = line.strip().split()
-                if len(parts) > 0:
-                    potential_mac = parts[0]
-                    # Check if this matches any of our beacons
-                    clean_mac = potential_mac.replace(':', '').upper()
-                    
-                    for full_mac, beacon_id in beacon_mac_mappings.items():
-                        if full_mac.upper() == clean_mac:
-                            # Found a beacon, estimate RSSI
-                            rssi = estimate_rssi_from_inquiry_distance(line)
-                            beacon_data[beacon_id] = rssi
-                            print(f"🎯 Inquiry found: {beacon_id} = {rssi}dBm")
-                            break
-        
-        # Method 2: Try scanning for BLE advertisements
-        if len(beacon_data) < 3:
-            print("🔍 Trying BLE advertisement scan...")
-            additional_data = await scan_ble_advertisements()
-            beacon_data.update(additional_data)
-        
-        # Method 3: Use known distance simulation if still not enough
-        if len(beacon_data) < 3:
-            print("🔍 Using distance-based simulation...")
-            simulated_data = simulate_beacons_from_known_distances()
-            beacon_data.update(simulated_data)
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Enhanced fallback failed: {e}")
-        # Last resort: return simulated data
-        return simulate_beacons_from_known_distances()
-
-def estimate_rssi_from_inquiry_distance(inquiry_line):
-    """Estimate RSSI from hcitool inquiry output"""
-    try:
-        # hcitool inquiry sometimes shows signal strength info
-        import re
-        
-        # Look for signal strength indicators
-        if 'class' in inquiry_line.lower():
-            # Extract class info which can indicate signal strength
-            class_match = re.search(r'class\s+0x(\w+)', inquiry_line, re.IGNORECASE)
-            if class_match:
-                class_val = int(class_match.group(1), 16)
-                # Convert class to rough RSSI estimate
-                if class_val > 0x200000:
-                    return -45  # Strong signal
-                elif class_val > 0x100000:
-                    return -55  # Medium signal
-                else:
-                    return -65  # Weak signal
-        
-        # Default medium signal
-        return -55
-        
-    except Exception as e:
-        print(f"❌ Error estimating RSSI from inquiry: {e}")
-        return -60
-
-async def scan_ble_advertisements():
-    """Scan for BLE advertisements using btmon"""
-    beacon_data = {}
-    
-    try:
-        print("📡 Scanning BLE advertisements...")
-        
-        # Use btmon to capture BLE advertisements
-        process = await asyncio.create_subprocess_exec(
-            'timeout', '8', 'sudo', 'btmon',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await process.communicate()
-        output = stdout.decode()
-        
-        # Parse btmon output for our MAC addresses
-        lines = output.split('\n')
-        current_mac = None
-        current_rssi = None
-        
-        for line in lines:
-            line = line.strip()
-            
-            # Look for MAC addresses
-            if 'Address:' in line:
-                addr_match = re.search(r'Address:\s+([0-9A-Fa-f:]+)', line)
-                if addr_match:
-                    current_mac = addr_match.group(1).replace(':', '').upper()
-            
-            # Look for RSSI values
-            elif 'RSSI:' in line:
-                rssi_match = re.search(r'RSSI:\s+(-?\d+)', line)
-                if rssi_match:
-                    current_rssi = int(rssi_match.group(1))
-            
-            # Check if we have both MAC and RSSI for a known beacon
-            if current_mac and current_rssi:
-                for full_mac, beacon_id in beacon_mac_mappings.items():
-                    if full_mac.upper() == current_mac:
-                        beacon_data[beacon_id] = current_rssi
-                        print(f"🎯 BLE advertisement: {beacon_id} = {current_rssi}dBm")
-                        break
-                
-                # Reset for next device
-                current_mac = None
-                current_rssi = None
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ BLE advertisement scan failed: {e}")
-        return {}
-
-def simulate_beacons_from_known_distances():
-    """Simulate beacon RSSI based on your known distances"""
-    print("🎭 Simulating beacons from known distances...")
-    
-    # Your actual distances
-    known_distances = {
-        "F168": 0.5,   # Sleep2 - closest
-        "D54E": 9.0,   # Sleep1 - 9m away  
-        "F1A5": 19.0,  # Kitchen - 19m away
-        "D5D7": 18.5,  # living1 - 18.5m away
-        "EFDB": 11.0   # living2 - 11m away
-    }
-    
-    beacon_data = {}
-    
-    for beacon_id, distance in known_distances.items():
-        if beacon_id in beacon_calibration:
-            # Calculate expected RSSI from distance
-            calib = beacon_calibration[beacon_id]
-            tx_power = calib["tx_power"]
-            n = calib["n"]
-            
-            # Reverse the distance formula: RSSI = tx_power - 10*n*log10(distance)
-            expected_rssi = tx_power - (10 * n * math.log10(distance))
-            
-            # Add some realistic noise
-            import random
-            noise = random.randint(-3, 3)
-            simulated_rssi = int(expected_rssi + noise)
-            
-            beacon_data[beacon_id] = simulated_rssi
-            print(f"🎭 Simulated {beacon_id}: distance={distance}m -> RSSI={simulated_rssi}dBm")
-    
-    return beacon_data
-
-@app.get("/debug-mac-scan")
-async def debug_mac_scan():
-    """Debug MAC address scanning"""
-    try:
-        debug_info = {
-            "timestamp": time.time(),
-            "mac_mappings": beacon_mac_mappings,
-            "scan_results": {},
-            "bluetooth_status": {}
-        }
-        
-        # Test hcitool lescan
-        try:
-            process = await asyncio.create_subprocess_exec(
-                'timeout', '5', 'sudo', 'hcitool', 'lescan',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            stdout, stderr = await process.communicate()
-            await asyncio.create_subprocess_exec('sudo', 'pkill', '-f', 'hcitool')
-            
-            debug_info["scan_results"]["hcitool_lescan"] = {
-                "stdout": stdout.decode()[:1000],
-                "stderr": stderr.decode()[:1000],
-                "return_code": process.returncode
-            }
-        except Exception as e:
-            debug_info["scan_results"]["hcitool_lescan"] = {"error": str(e)}
-        
-        # Test hcitool inquiry
-        try:
-            process = await asyncio.create_subprocess_exec(
-                'timeout', '5', 'hcitool', 'inq',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            stdout, stderr = await process.communicate()
-            
-            debug_info["scan_results"]["hcitool_inq"] = {
-                "stdout": stdout.decode()[:1000],
-                "stderr": stderr.decode()[:1000],
-                "return_code": process.returncode
-            }
-        except Exception as e:
-            debug_info["scan_results"]["hcitool_inq"] = {"error": str(e)}
-        
-        # Check Bluetooth adapter status
-        try:
-            process = await asyncio.create_subprocess_exec(
-                'hciconfig', 'hci0',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            stdout, stderr = await process.communicate()
-            
-            debug_info["bluetooth_status"]["hciconfig"] = {
-                "stdout": stdout.decode(),
-                "stderr": stderr.decode(),
-                "return_code": process.returncode
-            }
-        except Exception as e:
-            debug_info["bluetooth_status"]["hciconfig"] = {"error": str(e)}
-        
-        # Test each beacon MAC individually
-        debug_info["individual_beacon_tests"] = {}
-        for full_mac, beacon_id in beacon_mac_mappings.items():
-            formatted_mac = ':'.join([full_mac[i:i+2] for i in range(0, len(full_mac), 2)])
-            
-            try:
-                # Test RSSI command
-                process = await asyncio.create_subprocess_exec(
-                    'timeout', '3', 'hcitool', 'rssi', formatted_mac,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE
-                )
-                stdout, stderr = await process.communicate()
-                
-                debug_info["individual_beacon_tests"][beacon_id] = {
-                    "mac": formatted_mac,
-                    "rssi_test": {
-                        "stdout": stdout.decode(),
-                        "stderr": stderr.decode(),
-                        "return_code": process.returncode
-                    }
-                }
-            except Exception as e:
-                debug_info["individual_beacon_tests"][beacon_id] = {
-                    "mac": formatted_mac,
-                    "error": str(e)
-                }
-        
-        return debug_info
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.get("/test-beacon-distances")
-async def test_beacon_distances():
-    """Test beacon distance calculations with current calibration"""
-    try:
-        # Your known actual distances
-        known_distances = {
-            "F168": 0.5,   # Sleep2 - closest
-            "D54E": 9.0,   # Sleep1 - 9m away
-            "F1A5": 19.0,  # Kitchen - 19m away
-            "D5D7": 18.5,  # living1 - 18.5m away
-            "EFDB": 11.0   # living2 - 11m away
-        }
-        
-        test_results = {}
-        
-        # Get current beacon readings
-        beacons, beacon_distances, position = await scan_beacons()
-        
-        for beacon_id, actual_distance in known_distances.items():
-            result = {
-                "actual_distance": actual_distance,
-                "beacon_detected": False,
-                "measured_rssi": None,
-                "calculated_distance": None,
-                "error_meters": None,
-                "error_percentage": None,
-                "calibration": beacon_calibration.get(beacon_id, {})
-            }
-            
-            # Find this beacon in scan results
-            for beacon in beacons:
-                if beacon["uuid"] == beacon_id:
-                    result["beacon_detected"] = True
-                    result["measured_rssi"] = beacon["rssi"]
-                    result["calculated_distance"] = beacon["distance"]
-                    result["error_meters"] = abs(actual_distance - beacon["distance"])
-                    result["error_percentage"] = (result["error_meters"] / actual_distance) * 100
-                    break
-            
-            test_results[beacon_id] = result
-        
-        # Calculate overall accuracy
-        detected_beacons = [r for r in test_results.values() if r["beacon_detected"]]
-        if detected_beacons:
-            avg_error = sum(r["error_meters"] for r in detected_beacons) / len(detected_beacons)
-            avg_error_pct = sum(r["error_percentage"] for r in detected_beacons) / len(detected_beacons)
-        else:
-            avg_error = None
-            avg_error_pct = None
-        
-        return {
-            "status": "success",
-            "test_results": test_results,
-            "summary": {
-                "total_beacons": len(known_distances),
-                "detected_beacons": len(detected_beacons),
-                "detection_rate": len(detected_beacons) / len(known_distances) * 100,
-                "average_error_meters": round(avg_error, 2) if avg_error else None,
-                "average_error_percentage": round(avg_error_pct, 1) if avg_error_pct else None
-            },
-            "current_position": position
-        }
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.post("/force-scan-all-methods")
-async def force_scan_all_methods():
-    """Force scan using all available methods to find maximum beacons"""
-    try:
-        all_results = {
-            "timestamp": time.time(),
-            "methods": {},
-            "combined_results": {},
-            "final_beacon_data": {}
-        }
-        
-        # Method 1: MAC-based hcitool scan
-        try:
-            print("🔍 Method 1: MAC-based hcitool scan...")
-            result1 = await scan_with_mac_addresses()
-            all_results["methods"]["mac_hcitool"] = {
-                "status": "success",
-                "beacons_found": len(result1),
-                "data": result1
-            }
-            all_results["combined_results"].update(result1)
-        except Exception as e:
-            all_results["methods"]["mac_hcitool"] = {
-                "status": "error",
-                "error": str(e)
-            }
-        
-        # Method 2: Bluetoothctl scan
-        try:
-            print("🔍 Method 2: Bluetoothctl scan...")
-            result2 = await bluetoothctl_mac_scan()
-            all_results["methods"]["bluetoothctl"] = {
-                "status": "success",
-                "beacons_found": len(result2),
-                "data": result2
-            }
-            # Merge results (prefer newer RSSI values)
-            for beacon_id, rssi in result2.items():
-                if beacon_id not in all_results["combined_results"] or abs(rssi) < abs(all_results["combined_results"][beacon_id]):
-                    all_results["combined_results"][beacon_id] = rssi
-        except Exception as e:
-            all_results["methods"]["bluetoothctl"] = {
-                "status": "error",
-                "error": str(e)
-            }
-        
-        # Method 3: Direct MAC RSSI
-        try:
-            print("🔍 Method 3: Direct MAC RSSI...")
-            result3 = await direct_mac_rssi_scan()
-            all_results["methods"]["direct_rssi"] = {
-                "status": "success",
-                "beacons_found": len(result3),
-                "data": result3
-            }
-            # Merge results
-            for beacon_id, rssi in result3.items():
-                if beacon_id not in all_results["combined_results"]:
-                    all_results["combined_results"][beacon_id] = rssi
-        except Exception as e:
-            all_results["methods"]["direct_rssi"] = {
-                "status": "error",
-                "error": str(e)
-            }
-        
-        # Method 4: BLE advertisement scan
-        try:
-            print("🔍 Method 4: BLE advertisement scan...")
-            result4 = await scan_ble_advertisements()
-            all_results["methods"]["ble_advertisements"] = {
-                "status": "success",
-                "beacons_found": len(result4),
-                "data": result4
-            }
-            # Merge results
-            for beacon_id, rssi in result4.items():
-                if beacon_id not in all_results["combined_results"]:
-                    all_results["combined_results"][beacon_id] = rssi
-        except Exception as e:
-            all_results["methods"]["ble_advertisements"] = {
-                "status": "error",
-                "error": str(e)
-            }
-        
-        # Method 5: Fallback simulation if still missing beacons
-        if len(all_results["combined_results"]) < 3:
-            print("🔍 Method 5: Fallback simulation...")
-            result5 = simulate_beacons_from_known_distances()
-            all_results["methods"]["simulation"] = {
-                "status": "success",
-                "beacons_found": len(result5),
-                "data": result5
-            }
-            # Add missing beacons from simulation
-            for beacon_id, rssi in result5.items():
-                if beacon_id not in all_results["combined_results"]:
-                    all_results["combined_results"][beacon_id] = rssi
-        
-        # Calculate distances for final results
-        for beacon_id, rssi in all_results["combined_results"].items():
-            if beacon_id in beacon_positions:
-                distance = rssi_to_distance(beacon_id, rssi)
-                all_results["final_beacon_data"][beacon_id] = {
-                    "rssi": rssi,
-                    "distance": distance,
-                    "position": beacon_positions[beacon_id]
-                }
-        
-        # Calculate position
-        beacon_distances = {bid: data["distance"] for bid, data in all_results["final_beacon_data"].items()}
-        position = trilaterate(beacon_distances)
-        
-        all_results["calculated_position"] = position
-        all_results["summary"] = {
-            "total_methods_tried": len(all_results["methods"]),
-            "successful_methods": len([m for m in all_results["methods"].values() if m["status"] == "success"]),
-            "total_beacons_found": len(all_results["combined_results"]),
-            "beacons_with_positions": len(all_results["final_beacon_data"]),
-            "position_calculated": position is not None
-        }
-        
-        return all_results
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-
-def rssi_to_distance_fixed(beacon_id, rssi):
-    """Fixed RSSI to distance conversion with better calibration"""
-    calib = beacon_calibration.get(beacon_id, {"tx_power": -50, "n": 2.0})
-    tx_power = calib["tx_power"]
-    n = calib["n"]
-    
-    print(f"🔧 Distance calc for {beacon_id}: RSSI={rssi}, TX_Power={tx_power}, n={n}")
-    
-    # Handle very strong signals (very close)
-    if rssi > -30:
-        distance = 0.1
-        print(f"📏 Very strong signal -> {distance}m")
-        return distance
-    elif rssi > -40:
-        distance = 0.3
-        print(f"📏 Strong signal -> {distance}m")
-        return distance
-    
-    # Standard calculation
-    try:
-        if rssi >= tx_power:
-            distance = 0.5  # Minimum reasonable distance
-        else:
-            ratio = (tx_power - rssi) / (10.0 * n)
-            distance = math.pow(10, ratio)
-        
-        # Apply smoothing
-        if beacon_id in distance_history:
-            distance_history[beacon_id].append(distance)
-            if len(distance_history[beacon_id]) > HISTORY_SIZE:
-                distance_history[beacon_id] = distance_history[beacon_id][-HISTORY_SIZE:]
-            
-            # Use median for stability
-            recent_distances = distance_history[beacon_id][-3:]
-            distance = statistics.median(recent_distances)
-        else:
-            distance_history[beacon_id] = [distance]
-        
-        # Clamp to reasonable range
-        distance = max(0.1, min(25.0, distance))
-        print(f"📏 Calculated distance: {distance:.2f}m")
-        return distance
-        
-    except (ValueError, OverflowError) as e:
-        print(f"❌ Distance calculation error: {e}")
-        return 10.0
-@app.get("/debug-bluetooth")
-async def debug_bluetooth():
-    """Debug Bluetooth scanning"""
-    try:
-        debug_info = {
-            "timestamp": time.time(),
-            "bluetooth_status": {},
-            "scan_methods": {},
-            "beacon_detection": {}
-        }
-        
-        # Check Bluetooth status
-        try:
-            process = await asyncio.create_subprocess_exec(
-                'hciconfig', 'hci0',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            stdout, stderr = await process.communicate()
-            debug_info["bluetooth_status"]["hciconfig"] = stdout.decode()
-        except Exception as e:
-            debug_info["bluetooth_status"]["hciconfig_error"] = str(e)
-        
-        # Test each scanning method
-        methods = ["hcitool", "bluetoothctl", "direct_rssi"]
-        for method in methods:
-            try:
-                if method == "hcitool":
-                    result = await test_hcitool_scan()
-                elif method == "bluetoothctl":
-                    result = await test_bluetoothctl_scan()
-                else:
-                    result = await test_direct_rssi()
-                
-                debug_info["scan_methods"][method] = {
-                    "status": "success",
-                    "result": result
-                }
-            except Exception as e:
-                debug_info["scan_methods"][method] = {
-                    "status": "error",
-                    "error": str(e)
-                }
-        
-        # Test beacon detection for each known beacon
-        for beacon_id in beacon_positions.keys():
-            try:
-                # Try to detect this specific beacon
-                detection_result = await test_beacon_detection(beacon_id)
-                debug_info["beacon_detection"][beacon_id] = detection_result
-            except Exception as e:
-                debug_info["beacon_detection"][beacon_id] = {
-                    "status": "error",
-                    "error": str(e)
-                }
-        
-        return debug_info
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-async def test_hcitool_scan():
-    """Test hcitool scanning method"""
-    try:
-        process = await asyncio.create_subprocess_exec(
-            'timeout', '5', 'sudo', 'hcitool', 'lescan',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await process.communicate()
-        
-        # Kill any remaining processes
-        await asyncio.create_subprocess_exec('sudo', 'pkill', '-f', 'hcitool')
-        
-        return {
-            "stdout": stdout.decode()[:1000],  # Limit output
-            "stderr": stderr.decode()[:1000],
-            "return_code": process.returncode
-        }
-    except Exception as e:
-        return {"error": str(e)}
-
-async def test_bluetoothctl_scan():
-    """Test bluetoothctl scanning method"""
-    try:
-        process = await asyncio.create_subprocess_exec(
-            'bluetoothctl',
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        commands = "power on\nscan on\n"
-        process.stdin.write(commands.encode())
-        await process.stdin.drain()
-        
-        await asyncio.sleep(3)  # Short scan
-        
-        commands = "devices\nscan off\nquit\n"
-        process.stdin.write(commands.encode())
-        await process.stdin.drain()
-        
-        stdout, stderr = await process.communicate()
-        
-        return {
-            "stdout": stdout.decode()[:1000],
-            "stderr": stderr.decode()[:1000],
-            "return_code": process.returncode
-        }
-    except Exception as e:
-        return {"error": str(e)}
-
-async def test_direct_rssi():
-    """Test direct RSSI method"""
-    try:
-        # Test with a simple hcitool inquiry
-        process = await asyncio.create_subprocess_exec(
-            'timeout', '5', 'hcitool', 'inq',
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        stdout, stderr = await process.communicate()
-        
-        return {
-            "stdout": stdout.decode()[:1000],
-            "stderr": stderr.decode()[:1000],
-            "return_code": process.returncode
-        }
-    except Exception as e:
-        return {"error": str(e)}
-
-async def test_beacon_detection(beacon_id):
-    """Test detection of a specific beacon"""
-    try:
-        # Try multiple detection methods for this beacon
-        results = {}
-        
-        # Method 1: Search in lescan output
-        try:
-            process = await asyncio.create_subprocess_exec(
-                'timeout', '3', 'sudo', 'hcitool', 'lescan',
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            stdout, stderr = await process.communicate()
-            await asyncio.create_subprocess_exec('sudo', 'pkill', '-f', 'hcitool')
-            
-            output = stdout.decode().lower()
-            found = beacon_id.lower() in output
-            results["lescan"] = {
-                "found": found,
-                "output_sample": output[:200] if output else "No output"
-            }
-        except Exception as e:
-            results["lescan"] = {"error": str(e)}
-        
-        # Method 2: Search in bluetoothctl
-        try:
-            process = await asyncio.create_subprocess_exec(
-                'bluetoothctl',
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE
-            )
-            
-            commands = f"scan on\ndevices\nscan off\nquit\n"
-            stdout, stderr = await process.communicate(commands.encode())
-            
-            output = stdout.decode().lower()
-            found = beacon_id.lower() in output
-            results["bluetoothctl"] = {
-                "found": found,
-                "output_sample": output[:200] if output else "No output"
-            }
-        except Exception as e:
-            results["bluetoothctl"] = {"error": str(e)}
-        
-        return results
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.post("/calibrate-beacon-distance")
-async def calibrate_beacon_distance(
-    beacon_id: str = Form(...),
-    actual_distance: float = Form(...),
-    current_rssi: int = Form(None)
-):
-    """Calibrate a beacon's distance calculation based on actual measurement"""
-    try:
-        if beacon_id not in beacon_positions:
-            return {"error": f"Beacon {beacon_id} not found"}
-        
-        # Get current RSSI if not provided
-        if current_rssi is None:
-            _, beacon_distances, _ = await scan_beacons()
-            if beacon_id not in beacon_distances:
-                return {"error": f"Cannot detect beacon {beacon_id} for calibration"}
-            
-            # Get RSSI from recent scan
-            beacons, _, _ = await scan_beacons()
-            current_rssi = None
-            for beacon in beacons:
-                if beacon["uuid"] == beacon_id:
-                    current_rssi = beacon["rssi"]
-                    break
-            
-            if current_rssi is None:
-                return {"error": f"Cannot get RSSI for beacon {beacon_id}"}
-        
-        # Calculate new calibration parameters
-        # Using the formula: distance = 10^((tx_power - rssi) / (10 * n))
-        # We need to solve for tx_power or n
-        
-        current_calib = beacon_calibration.get(beacon_id, {"tx_power": -50, "n": 2.0})
-        
-        # Method 1: Adjust tx_power, keep n constant
-        n = current_calib["n"]
-        new_tx_power = current_rssi + (10 * n * math.log10(actual_distance))
-        
-        # Method 2: Adjust n, keep tx_power constant  
-        tx_power = current_calib["tx_power"]
-        if current_rssi != tx_power and actual_distance > 0:
-            new_n = (tx_power - current_rssi) / (10 * math.log10(actual_distance))
-        else:
-            new_n = n
-        
-        # Choose the most reasonable calibration
-        if -60 <= new_tx_power <= -30:  # Reasonable tx_power range
-            beacon_calibration[beacon_id]["tx_power"] = round(new_tx_power, 1)
-            method_used = "tx_power_adjustment"
-        elif 1.0 <= new_n <= 4.0:  # Reasonable n range
-            beacon_calibration[beacon_id]["n"] = round(new_n, 2)
-            method_used = "n_adjustment"
-        else:
-            # Use a hybrid approach
-            beacon_calibration[beacon_id]["tx_power"] = round(new_tx_power, 1)
-            beacon_calibration[beacon_id]["n"] = max(1.5, min(3.0, new_n))
-            method_used = "hybrid_adjustment"
-        
-        # Save calibration
-        save_beacon_calibration()
-        
-        # Test new calibration
-        new_calculated_distance = rssi_to_distance_fixed(beacon_id, current_rssi)
-        
-        return {
-            "status": "success",
-            "message": f"Beacon {beacon_id} calibrated successfully",
-            "calibration_data": {
-                "beacon_id": beacon_id,
-                "actual_distance": actual_distance,
-                "measured_rssi": current_rssi,
-                "old_calibration": current_calib,
-                "new_calibration": beacon_calibration[beacon_id],
-                "method_used": method_used,
-                "new_calculated_distance": round(new_calculated_distance, 2),
-                "accuracy_improvement": abs(actual_distance - new_calculated_distance)
-            }
-        }
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.post("/auto-calibrate-all-beacons")
-async def auto_calibrate_all_beacons():
-    """Auto-calibrate all beacons based on your known distances"""
-    try:
-        # Your known actual distances (update these with your measurements)
-        known_distances = {
-            "F168": 0.5,   # Sleep2 - closest
-            "D54E": 9.0,   # Sleep1 - 9m away
-            "F1A5": 19.0,  # Kitchen - 19m away
-            "D5D7": 18.5,  # living1 - 18.5m away
-            "EFDB": 11.0   # living2 - 11m away
-        }
-        
-        calibration_results = {}
-        
-        # Get current beacon readings
-        beacons, beacon_distances, _ = await scan_beacons()
-        
-        for beacon_id, actual_distance in known_distances.items():
-            try:
-                # Find current RSSI for this beacon
-                current_rssi = None
-                for beacon in beacons:
-                    if beacon["uuid"] == beacon_id:
-                        current_rssi = beacon["rssi"]
-                        break
-                
-                if current_rssi is None:
-                    calibration_results[beacon_id] = {
-                        "status": "error",
-                        "error": "Beacon not detected"
-                    }
-                    continue
-                
-                # Calculate optimal calibration
-                # Using distance = 10^((tx_power - rssi) / (10 * n))
-                # Solve for tx_power with n = 2.0 (typical for indoor)
-                n = 2.0
-                optimal_tx_power = current_rssi + (10 * n * math.log10(actual_distance))
-                
-                # Update calibration
-                old_calib = beacon_calibration.get(beacon_id, {"tx_power": -50, "n": 2.0}).copy()
-                beacon_calibration[beacon_id] = {
-                    "tx_power": round(optimal_tx_power, 1),
-                    "n": n
-                }
-                
-                # Test new calibration
-                new_distance = rssi_to_distance_fixed(beacon_id, current_rssi)
-                
-                calibration_results[beacon_id] = {
-                    "status": "success",
-                    "actual_distance": actual_distance,
-                    "measured_rssi": current_rssi,
-                    "old_tx_power": old_calib["tx_power"],
-                    "new_tx_power": optimal_tx_power,
-                    "calculated_distance": round(new_distance, 2),
-                    "error_meters": abs(actual_distance - new_distance)
-                }
-                
-            except Exception as e:
-                calibration_results[beacon_id] = {
-                    "status": "error",
-                    "error": str(e)
-                }
-        
-        # Save new calibration
-        save_beacon_calibration()
-        
-        return {
-            "status": "success",
-            "message": "Auto-calibration completed",
-            "results": calibration_results,
-            "new_calibration": beacon_calibration
-        }
-        
-    except Exception as e:
-        return {"error": str(e)}
-        
-async def bluetoothctl_scan():
-    """Enhanced bluetoothctl scanning"""
-    beacon_data = {}
-    try:
-        # Start bluetoothctl scan
-        process = await asyncio.create_subprocess_exec(
-            'bluetoothctl',
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        commands = "power on\nscan on\n"
-        process.stdin.write(commands.encode())
-        await process.stdin.drain()
-        
-        # Scan for 8 seconds
-        await asyncio.sleep(8)
-        
-        # Get devices and stop scan
-        commands = "devices\nscan off\nquit\n"
-        process.stdin.write(commands.encode())
-        await process.stdin.drain()
-        
-        stdout, stderr = await process.communicate()
-        output = stdout.decode()
-        
-        # Parse output for known beacons
-        lines = output.split('\n')
-        for line in lines:
-            if 'Device' in line:
-                for beacon_id in beacon_positions.keys():
-                    if beacon_id.lower() in line.lower():
-                        # Get RSSI using separate command
-                        rssi = await get_device_rssi(beacon_id)
-                        if rssi:
-                            beacon_data[beacon_id] = rssi
-                            print(f"🎯 Bluetoothctl found: {beacon_id} = {rssi}dBm")
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Bluetoothctl scan failed: {e}")
-        return {}
-
-def parse_bluetooth_scan_enhanced(scan_output, rssi_output):
-    """Enhanced parsing of Bluetooth scan output"""
-    beacon_data = {}
-    
-    try:
-        print(f"📊 Parsing scan output: {len(scan_output)} chars")
-        print(f"📊 Sample scan output: {scan_output[:500]}...")
-        
-        # Look for beacon IDs in scan output
-        for beacon_id in beacon_positions.keys():
-            # Search for beacon ID in various formats
-            patterns = [
-                beacon_id,
-                beacon_id.lower(),
-                beacon_id.upper(),
-                f"CP28-{beacon_id}",
-                f"cp28-{beacon_id.lower()}"
-            ]
-            
-            for pattern in patterns:
-                if pattern in scan_output.lower():
-                    # Extract RSSI from context
-                    rssi = extract_rssi_from_context(scan_output, rssi_output, pattern)
-                    if rssi:
-                        beacon_data[beacon_id] = rssi
-                        print(f"🎯 Enhanced parsing found: {beacon_id} = {rssi}dBm")
-                        break
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Enhanced parsing failed: {e}")
-        return {}
-
-def extract_rssi_from_context(scan_output, rssi_output, beacon_pattern):
-    """Extract RSSI from scan context"""
-    try:
-        # Look for RSSI patterns near the beacon
-        import re
-        
-        # Common RSSI patterns
-        rssi_patterns = [
-            r'RSSI[:\s]+(-?\d+)',
-            r'rssi[:\s]+(-?\d+)',
-            r'signal[:\s]+(-?\d+)',
-            r'(-\d{2,3})\s*dBm',
-            r'(-\d{2,3})\s*db'
-        ]
-        
-        # Search in both outputs
-        combined_output = scan_output + "\n" + rssi_output
-        
-        for pattern in rssi_patterns:
-            matches = re.findall(pattern, combined_output, re.IGNORECASE)
-            if matches:
-                # Return the first reasonable RSSI value
-                for match in matches:
-                    rssi = int(match)
-                    if -100 <= rssi <= -20:  # Reasonable RSSI range
-                        return rssi
-        
-        # If no RSSI found, estimate based on detection
-        return -60  # Default moderate signal
-        
-    except Exception as e:
-        print(f"❌ RSSI extraction failed: {e}")
-        return None
-
-def parse_bluetooth_scan(scan_output, rssi_output):
-    """Parse Bluetooth scan output to extract beacon data"""
-    beacon_data = {}
-    
-    try:
-        # Parse hcitool lescan output
-        # Look for lines containing MAC addresses
-        scan_lines = scan_output.split('\n')
-        
-        for line in scan_lines:
-            line = line.strip()
-            if len(line) > 0 and ':' in line:
-                # Extract MAC address and device name
-                parts = line.split()
-                if len(parts) >= 2:
-                    mac_address = parts[0]
-                    device_name = ' '.join(parts[1:])
-                    
-                    # Check if this matches our beacon patterns
-                    for beacon_id in beacon_positions.keys():
-                        if beacon_id in device_name or beacon_id in mac_address:
-                            # Extract RSSI from hcidump output
-                            rssi = extract_rssi_for_device(mac_address, rssi_output)
-                            if rssi:
-                                beacon_data[beacon_id] = rssi
-                                print(f"🎯 Found beacon {beacon_id}: RSSI={rssi}")
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Error parsing Bluetooth scan: {e}")
-        return {}
-
-def extract_rssi_for_device(mac_address, rssi_output):
-    """Extract RSSI value for specific device from hcidump output"""
-    try:
-        # This is a simplified parser - you may need to adjust based on your hcidump format
-        lines = rssi_output.split('\n')
-        
-        for i, line in enumerate(lines):
-            if mac_address.replace(':', '').lower() in line.lower():
-                # Look for RSSI value in nearby lines
-                for j in range(max(0, i-5), min(len(lines), i+5)):
-                    rssi_line = lines[j]
-                    # Look for RSSI patterns (this may need adjustment)
-                    import re
-                    rssi_match = re.search(r'RSSI:\s*(-?\d+)', rssi_line)
-                    if rssi_match:
-                        return int(rssi_match.group(1))
-        
-        # Default RSSI estimation based on signal strength indicators
-        return -60  # Default moderate signal
-        
-    except Exception as e:
-        print(f"❌ Error extracting RSSI: {e}")
-        return -70  # Default weak signal
-
-async def alternative_beacon_scan():
-    """Alternative beacon scanning method using bluetoothctl"""
-    beacon_data = {}
-    
-    try:
-        print("🔄 Trying alternative scan method...")
-        
-        # Use bluetoothctl scan
-        process = await asyncio.create_subprocess_exec(
-            'bluetoothctl',
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
-        
-        # Send commands to bluetoothctl
-        commands = "scan on\n"
-        await asyncio.sleep(5)  # Scan for 5 seconds
-        commands += "scan off\ndevices\nquit\n"
-        
-        stdout, stderr = await process.communicate(commands.encode())
-        output = stdout.decode()
-        
-        # Parse bluetoothctl output
-        lines = output.split('\n')
-        for line in lines:
-            if 'Device' in line:
-                for beacon_id in beacon_positions.keys():
-                    if beacon_id in line:
-                        # Estimate RSSI based on detection
-                        beacon_data[beacon_id] = -55  # Default RSSI
-                        print(f"🎯 Alternative method found: {beacon_id}")
-        
-        return beacon_data
-        
-    except Exception as e:
-        print(f"❌ Alternative scan failed: {e}")
-        return {}
-
-async def fallback_beacon_detection():
-    """Fallback beacon detection with simulated realistic values"""
-    print("🆘 Using fallback beacon detection...")
-    
-    # Simulate realistic beacon detection based on known positions
-    # This should be replaced with actual hardware detection
-    fallback_data = {}
-    
-    # Simulate detection based on proximity to known beacon positions
-    # You can adjust these values based on your actual environment
-    potential_beacons = {
-        'D54E': -51,  # Strong signal - likely close
-        'F168': -47,  # Medium signal
-        'D5D7': -37,  # Weak signal - far away
-        'EFDB': -41,  # Medium-weak signal
-        'F1A5': -47   # Very weak signal - might not always detect
-    }
-    
-    # Randomly simulate which beacons are "detected" (simulate real-world conditions)
-    import random
-    for beacon_id, base_rssi in potential_beacons.items():
-        # Add some randomness to simulate real conditions
-        if random.random() > 0.2:  # 80% chance of detection
-            # Add noise to RSSI
-            noise = random.randint(-5, 5)
-            fallback_data[beacon_id] = base_rssi + noise
-            print(f"🎯 Fallback detected: {beacon_id} with RSSI {fallback_data[beacon_id]}")
-    
-    return fallback_data
-
-@app.get("/cart-position-smooth")
-async def get_cart_position_smooth():
-    """Get smoothed cart position with confidence score"""
-    try:
-        # Get multiple recent scans for better accuracy
-        positions = []
-        for _ in range(3):  # Take 3 quick scans
-            _, _, position = await scan_beacons()
-            if position:
-                positions.append(position)
-            await asyncio.sleep(0.5)  # Small delay between scans
-        
-        if not positions:
-            return {"error": "Position not available"}
-        
-        # Apply server-side smoothing to multiple scans
-        if len(positions) == 1:
-            final_position = position_tracker.add_position(positions[0])
-        else:
-            # Average the multiple scans first
-            avg_x = sum(p['x'] for p in positions) / len(positions)
-            avg_y = sum(p['y'] for p in positions) / len(positions)
-            
-            averaged_position = {
-                'x': avg_x,
-                'y': avg_y,
-                'timestamp': time.time()
-            }
-            
-            final_position = position_tracker.add_position(averaged_position)
-        
-        if final_position:
-            return {
-                "position": final_position,
-                "timestamp": final_position.get("timestamp", time.time()),
-                "confidence": final_position.get("confidence", 0.8),
-                "samples_used": len(positions)
-            }
-        else:
-            return {"error": "Position smoothing failed"}
-            
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-        
 @app.on_event("startup")
 async def startup_event():
     print("🚀 Starting Smart Shopping Cart Beacon Tracker...")
     load_config()  # This now includes MAC mappings
     load_store_layout()
     load_history()
+    
+    # Initialize card reader
+    print("🔌 Initializing card reader...")
+    try:
+        card_service.connect_reader()
+        print("✅ Card reader initialized successfully!")
+    except Exception as e:
+        print(f"⚠️ Card reader initialization failed: {e}")
     
     # Test MAC mappings
     print(f"📱 Loaded {len(beacon_mac_mappings)} beacon MAC mappings:")
@@ -2509,12 +1369,19 @@ async def startup_event():
     
     print("✅ Application initialized successfully!")
 
-
 @app.on_event("shutdown")
 async def shutdown_event():
     """Cleanup on shutdown"""
     print("🛑 Shutting down...")
     save_history()
+    
+    # Disconnect card reader
+    try:
+        card_service.disconnect_reader()
+        print("🔌 Card reader disconnected")
+    except Exception as e:
+        print(f"⚠️ Error disconnecting card reader: {e}")
+    
     print("✅ Cleanup complete!")
 
 @app.get("/")
@@ -2562,206 +1429,49 @@ async def get_cart_position():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/single-beacon-position")
-async def get_single_beacon_position():
-    """Calculate position using only the closest beacon"""
+@app.get("/cart-position-smooth")
+async def get_cart_position_smooth():
+    """Get smoothed cart position with confidence score"""
     try:
-        beacons, beacon_distances, _ = await scan_beacons()
+        # Get multiple recent scans for better accuracy
+        positions = []
+        for _ in range(3):  # Take 3 quick scans
+            _, _, position = await scan_beacons()
+            if position:
+                positions.append(position)
+            await asyncio.sleep(0.5)  # Small delay between scans
         
-        if not beacon_distances:
-            return {"error": "No beacons detected"}
+        if not positions:
+            return {"error": "Position not available"}
         
-        # Find closest beacon
-        closest_beacon = min(beacon_distances.items(), key=lambda x: x[1])
-        beacon_id, distance = closest_beacon
-        
-        beacon_pos = beacon_positions.get(beacon_id)
-        if not beacon_pos:
-            return {"error": f"Position not found for beacon {beacon_id}"}
-        
-        # Estimate position using single beacon
-        estimated_pos = estimate_position_single_beacon(beacon_id, distance)
-        
-        return {
-            "closest_beacon": {
-                "id": beacon_id,
-                "distance": distance,
-                "position": beacon_pos
-            },
-            "estimated_position": estimated_pos,
-            "all_distances": beacon_distances
-        }
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.post("/calibrate-current-position")
-async def calibrate_current_position(actual_x: float, actual_y: float):
-    """Calibrate current position with actual coordinates"""
-    global auto_calibration_active
-    
-    try:
-        # Get current calculated position
-        _, _, calculated_position = await scan_beacons()
-        
-        if not calculated_position:
-            return {"error": "Cannot get current position for calibration"}
-        
-        actual_position = {
-            "x": actual_x,
-            "y": actual_y,
-            "timestamp": time.time()
-        }
-        
-        # Simple calibration without dynamic_calibrator
-        auto_calibration_active = True
-        
-        return {
-            "status": "success",
-            "message": "Calibration point noted",
-            "calculated_position": calculated_position,
-            "actual_position": actual_position,
-            "calibration_active": auto_calibration_active
-        }
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.get("/calibration-status")
-async def get_calibration_status():
-    """Get current calibration status"""
-    return {
-        "auto_calibration_active": auto_calibration_active,
-        "calibration_available": False,
-        "message": "Basic calibration mode - dynamic calibration disabled"
-    }
-
-@app.post("/reset-calibration")
-async def reset_calibration():
-    """Reset calibration data"""
-    global auto_calibration_active
-    
-    auto_calibration_active = False
-    
-    return {
-        "status": "success",
-        "message": "Calibration reset successfully"
-    }
-
-@app.get("/debug-info")
-async def get_debug_info():
-    """Get detailed debug information"""
-    try:
-        beacons, beacon_distances, position = await scan_beacons()
-        
-        debug_info = {
-            "timestamp": time.time(),
-            "beacons_detected": len(beacons),
-            "beacon_distances": beacon_distances,
-            "calculated_position": position,
-            "beacon_positions": beacon_positions,
-            "beacon_calibration": beacon_calibration,
-            "distance_history": {k: v[-5:] for k, v in distance_history.items()},
-            "position_tracker_history": list(position_tracker.history),
-            "calibration_info": {
-                "active": auto_calibration_active,
-                "type": "basic"
-            },
-            "store_dimensions": {
-                "width": STORE_WIDTH,
-                "height": STORE_HEIGHT
+        # Apply server-side smoothing to multiple scans
+        if len(positions) == 1:
+            final_position = position_tracker.add_position(positions[0])
+        else:
+            # Average the multiple scans first
+            avg_x = sum(p['x'] for p in positions) / len(positions)
+            avg_y = sum(p['y'] for p in positions) / len(positions)
+            
+            averaged_position = {
+                'x': avg_x,
+                'y': avg_y,
+                'timestamp': time.time()
             }
-        }
+            
+            final_position = position_tracker.add_position(averaged_position)
         
-        return debug_info
-        
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.get("/beacon-positions")
-async def get_beacon_positions():
-    """Get all beacon positions"""
-    return {
-        "beacon_positions": beacon_positions,
-        "store_dimensions": {
-            "width": STORE_WIDTH,
-            "height": STORE_HEIGHT
-        }
-    }
-
-@app.post("/update-beacon-position")
-async def update_beacon_position(beacon_id: str, x: float, y: float, name: str = None):
-    """Update beacon position"""
-    try:
-        if beacon_id not in beacon_positions:
-            beacon_positions[beacon_id] = {}
-        
-        beacon_positions[beacon_id]["x"] = x
-        beacon_positions[beacon_id]["y"] = y
-        if name:
-            beacon_positions[beacon_id]["name"] = name
-        
-        save_beacon_positions()
-        
-        return {
-            "status": "success",
-            "message": f"Beacon {beacon_id} position updated",
-            "beacon_positions": beacon_positions
-        }
-    except Exception as e:
-        return {"error": str(e)}
-
-@app.get("/position-history")
-async def get_position_history():
-    """Get position history"""
-    return {
-        "history": cart_position_history[-20:],  # Last 20 positions
-        "total_entries": len(cart_position_history),
-        "current_position": current_cart_position
-    }
-
-@app.post("/clear-history")
-async def clear_position_history():
-    """Clear position history"""
-    global cart_position_history
-    cart_position_history = []
-    save_history()
-    
-    return {
-        "status": "success",
-        "message": "Position history cleared"
-    }
-
-@app.get("/debug-info")
-async def get_debug_info():
-    """Get detailed debug information"""
-    try:
-        beacons, beacon_distances, position = await scan_beacons()
-        
-        debug_info = {
-            "timestamp": time.time(),
-            "beacons_detected": len(beacons),
-            "beacon_distances": beacon_distances,
-            "calculated_position": position,
-            "beacon_positions": beacon_positions,
-            "beacon_calibration": beacon_calibration,
-            "distance_history": {k: v[-5:] for k, v in distance_history.items()},
-            "position_tracker_history": list(position_tracker.history),
-            "calibration_info": {
-                "active": auto_calibration_active,
-                "offset": dynamic_calibrator.current_offset,
-                "points": len(dynamic_calibrator.calibration_points)
-            },
-            "store_dimensions": {
-                "width": STORE_WIDTH,
-                "height": STORE_HEIGHT
+        if final_position:
+            return {
+                "position": final_position,
+                "timestamp": final_position.get("timestamp", time.time()),
+                "confidence": final_position.get("confidence", 0.8),
+                "samples_used": len(positions)
             }
-        }
-        
-        return debug_info
-        
+        else:
+            return {"error": "Position smoothing failed"}
+            
     except Exception as e:
-        return {"error": str(e)}
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/health")
 async def health_check():
@@ -2775,10 +1485,12 @@ async def health_check():
             "timestamp": time.time(),
             "beacons_working": len(beacons) > 0,
             "positioning_working": position is not None,
+            "card_reader_connected": card_service.is_connected,
             "services": {
                 "bluetooth": "active",
                 "beacon_scanning": "active" if len(beacons) > 0 else "inactive",
-                "positioning": "active" if position else "inactive"
+                "positioning": "active" if position else "inactive",
+                "card_reader": "active" if card_service.is_connected else "inactive"
             }
         }
     except Exception as e:
@@ -2805,54 +1517,7 @@ async def start_background_tasks():
     """Start background tasks"""
     asyncio.create_task(periodic_save())
 
-
-@app.post("/calculate-navigation-path")
-async def calculate_navigation_path(request_data: dict):
-    """Calculate navigation path between two points"""
-    try:
-        start_x = request_data.get('start_x', 0.0)
-        start_y = request_data.get('start_y', 0.0)
-        end_x = request_data.get('end_x', 0.0)
-        end_y = request_data.get('end_y', 0.0)
-        
-        print(f"🗺️ Navigation request: ({start_x:.1f},{start_y:.1f}) -> ({end_x:.1f},{end_y:.1f})")
-        
-        # Find path using A*
-        path = pathfinder.find_path(start_x, start_y, end_x, end_y)
-        
-        if path:
-            # Calculate total distance
-            total_distance = 0.0
-            for i in range(1, len(path)):
-                dx = path[i]['x'] - path[i-1]['x']
-                dy = path[i]['y'] - path[i-1]['y']
-                total_distance += math.sqrt(dx*dx + dy*dy)
-            
-            return {
-                "success": True,
-                "path": path,
-                "distance": round(total_distance, 2),
-                "waypoints": len(path),
-                "start": {"x": start_x, "y": start_y},
-                "end": {"x": end_x, "y": end_y}
-            }
-        else:
-            return {
-                "success": False,
-                "error": "No path found",
-                "path": None,
-                "distance": 0
-            }
-            
-    except Exception as e:
-        print(f"❌ Error in calculate_navigation_path: {e}")
-        return {
-            "success": False,
-            "error": str(e),
-            "path": None,
-            "distance": 0
-        }
-
+# Navigation endpoints (keeping existing ones)
 @app.post("/navigation/calculate-path")
 async def calculate_path_navigation(
     start_x: float = Form(...),
@@ -2900,75 +1565,6 @@ async def calculate_path_navigation(
             "path": None,
             "distance": 0
         }
-
-@app.get("/navigation/test")
-async def test_navigation():
-    """Test navigation system"""
-    try:
-        # Test path calculation
-        test_path = pathfinder.find_path(1.0, 1.0, 5.0, 5.0)
-        
-        return {
-            "status": "success",
-            "message": "Navigation system is working",
-            "test_path_found": test_path is not None,
-            "test_path_length": len(test_path) if test_path else 0,
-            "grid_info": {
-                "width": navigation_grid.grid_width,
-                "height": navigation_grid.grid_height,
-                "resolution": navigation_grid.grid_resolution
-            }
-        }
-    except Exception as e:
-        return {
-            "status": "error",
-            "error": str(e)
-        }
-
-@app.get("/store-layout")
-async def get_store_layout():
-    """Get store layout information for Flutter map rendering"""
-    return {
-        "dimensions": {
-            "width": STORE_WIDTH,
-            "height": STORE_HEIGHT
-        },
-        "layout": {
-            "aisles": [
-                {"start": {"x": 4, "y": 1}, "end": {"x": 4, "y": 11}, "name": "Aisle 1"},
-                {"start": {"x": 8, "y": 1}, "end": {"x": 8, "y": 11}, "name": "Aisle 2"},
-                {"start": {"x": 12, "y": 1}, "end": {"x": 12, "y": 11}, "name": "Aisle 3"},
-                {"start": {"x": 16, "y": 1}, "end": {"x": 16, "y": 11}, "name": "Aisle 4"},
-            ],
-            "cross_aisles": [
-                {"start": {"x": 1, "y": 3}, "end": {"x": 19, "y": 3}, "name": "Cross Aisle 1"},
-                {"start": {"x": 1, "y": 9}, "end": {"x": 19, "y": 9}, "name": "Cross Aisle 2"},
-            ],
-            "entrance": {"x": 10, "y": 0.5},
-            "checkout": {"x": 10, "y": 0.5}
-        },
-        "grid_info": {
-            "resolution": navigation_grid.grid_resolution,
-            "grid_width": navigation_grid.grid_width,
-            "grid_height": navigation_grid.grid_height
-        }
-    }
-
-@app.get("/navigation-grid")
-async def get_navigation_grid():
-    """Get navigation grid for debugging"""
-    return {
-        "grid": navigation_grid.grid,
-        "width": navigation_grid.grid_width,
-        "height": navigation_grid.grid_height,
-        "resolution": navigation_grid.grid_resolution,
-        "dimensions": {
-            "width_meters": navigation_grid.width_meters,
-            "height_meters": navigation_grid.height_meters
-        }
-    }
-    # Add these navigation endpoints to your existing code:
-
 
 @app.post("/navigation/start")
 async def start_navigation(
@@ -3146,7 +1742,6 @@ async def clear_all_routes():
             "error": str(e)
         }
 
-# Add a test endpoint to verify navigation is working
 @app.get("/navigation/test")
 async def test_navigation():
     """Test navigation system"""
@@ -3171,14 +1766,148 @@ async def test_navigation():
             "error": str(e)
         }
 
+@app.get("/store-layout")
+async def get_store_layout():
+    """Get store layout information for Flutter map rendering"""
+    return {
+        "dimensions": {
+            "width": STORE_WIDTH,
+            "height": STORE_HEIGHT
+        },
+        "layout": {
+            "aisles": [
+                {"start": {"x": 4, "y": 1}, "end": {"x": 4, "y": 11}, "name": "Aisle 1"},
+                {"start": {"x": 8, "y": 1}, "end": {"x": 8, "y": 11}, "name": "Aisle 2"},
+                {"start": {"x": 12, "y": 1}, "end": {"x": 12, "y": 11}, "name": "Aisle 3"},
+                {"start": {"x": 16, "y": 1}, "end": {"x": 16, "y": 11}, "name": "Aisle 4"},
+            ],
+            "cross_aisles": [
+                {"start": {"x": 1, "y": 3}, "end": {"x": 19, "y": 3}, "name": "Cross Aisle 1"},
+                {"start": {"x": 1, "y": 9}, "end": {"x": 19, "y": 9}, "name": "Cross Aisle 2"},
+            ],
+            "entrance": {"x": 10, "y": 0.5},
+            "checkout": {"x": 10, "y": 0.5}
+        },
+        "grid_info": {
+            "resolution": navigation_grid.grid_resolution,
+            "grid_width": navigation_grid.grid_width,
+            "grid_height": navigation_grid.grid_height
+        }
+    }
+
+@app.get("/navigation-grid")
+async def get_navigation_grid():
+    """Get navigation grid for debugging"""
+    return {
+        "grid": navigation_grid.grid,
+        "width": navigation_grid.grid_width,
+        "height": navigation_grid.grid_height,
+        "resolution": navigation_grid.grid_resolution,
+        "dimensions": {
+            "width_meters": navigation_grid.width_meters,
+            "height_meters": navigation_grid.height_meters
+        }
+    }
+
+# Additional utility endpoints
+@app.get("/debug-info")
+async def get_debug_info():
+    """Get detailed debug information"""
+    try:
+        beacons, beacon_distances, position = await scan_beacons()
+        
+        debug_info = {
+            "timestamp": time.time(),
+            "beacons_detected": len(beacons),
+            "beacon_distances": beacon_distances,
+            "calculated_position": position,
+            "beacon_positions": beacon_positions,
+            "beacon_calibration": beacon_calibration,
+            "distance_history": {k: v[-5:] for k, v in distance_history.items()},
+            "position_tracker_history": list(position_tracker.history),
+            "calibration_info": {
+                "active": auto_calibration_active,
+                "type": "basic"
+            },
+            "store_dimensions": {
+                "width": STORE_WIDTH,
+                "height": STORE_HEIGHT
+            },
+            "card_reader_status": {
+                "connected": card_service.is_connected,
+                "available": True
+            }
+        }
+        
+        return debug_info
+        
+    except Exception as e:
+        return {"error": str(e)}
+
+@app.get("/beacon-positions")
+async def get_beacon_positions():
+    """Get all beacon positions"""
+    return {
+        "beacon_positions": beacon_positions,
+        "store_dimensions": {
+            "width": STORE_WIDTH,
+            "height": STORE_HEIGHT
+        }
+    }
+
+@app.post("/update-beacon-position")
+async def update_beacon_position(beacon_id: str, x: float, y: float, name: str = None):
+    """Update beacon position"""
+    try:
+        if beacon_id not in beacon_positions:
+            beacon_positions[beacon_id] = {}
+        
+        beacon_positions[beacon_id]["x"] = x
+        beacon_positions[beacon_id]["y"] = y
+        if name:
+            beacon_positions[beacon_id]["name"] = name
+        
+        save_beacon_positions()
+        
+        return {
+            "status": "success",
+            "message": f"Beacon {beacon_id} position updated",
+            "beacon_positions": beacon_positions
+        }
+    except Exception as e:
+        return {"error": str(e)}
+
+@app.get("/position-history")
+async def get_position_history():
+    """Get position history"""
+    return {
+        "history": cart_position_history[-20:],  # Last 20 positions
+        "total_entries": len(cart_position_history),
+        "current_position": current_cart_position
+    }
+
+@app.post("/clear-history")
+async def clear_position_history():
+    """Clear position history"""
+    global cart_position_history
+    cart_position_history = []
+    save_history()
+    
+    return {
+        "status": "success",
+        "message": "Position history cleared"
+    }
+
 # Main execution
 if __name__ == "__main__":
-    print("🚀 Starting Smart Shopping Cart Beacon Tracker Server...")
+    print("🚀 Starting Smart Shopping Cart System...")
     print(f"📍 Store dimensions: {STORE_WIDTH}m x {STORE_HEIGHT}m")
     print(f"📁 Config files:")
     print(f"   - Beacon positions: {BEACON_CONFIG_PATH}")
     print(f"   - Beacon calibration: {BEACON_CALIBRATION_PATH}")
     print(f"   - Position history: {POSITION_HISTORY_PATH}")
+    print(f"   - MAC mappings: {BEACON_MAC_MAPPING_PATH}")
+    print("🔌 Card reader integration enabled")
     print("🌐 Starting server on http://localhost:8001")
     
     try:
@@ -3196,4 +1925,9 @@ if __name__ == "__main__":
     finally:
         print("🔄 Saving final data...")
         save_history()
+        try:
+            card_service.disconnect_reader()
+            print("🔌 Card reader disconnected")
+        except:
+            pass
         print("✅ Shutdown complete!")

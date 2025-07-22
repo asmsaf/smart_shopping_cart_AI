@@ -3891,6 +3891,7 @@ void _showManagerOverrideDialog() {
       );
     }
  void _handleCheckout() {
+  _stopWeightPolling();
   Navigator.push(
     context,
     MaterialPageRoute(
@@ -6097,7 +6098,6 @@ Widget _buildMapPopup() {
   _searchController.dispose();
   _weightPollingTimer?.cancel();
   weightPollingTimer?.cancel();
-  _stopWeightPolling();
   _weightValidationTimer?.cancel();
   _popupTimer?.cancel();
   _popupAnimationController.dispose();
