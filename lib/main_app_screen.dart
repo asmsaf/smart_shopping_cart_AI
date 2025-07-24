@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -18,21 +17,23 @@ import 'network_connectivity_service.dart';
 import 'database_helper.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'map_screen.dart'; // Import the MapScreen
+import 'map_screen.dart';
 import 'package:smart_shopping_cart/bluetooth_service.dart';
 import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
+import 'them_manager.dart';
 
 Map<String, dynamic>? customerInfo;
+
 class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
   
- const MainAppScreen({
+  const MainAppScreen({
     required this.apiService,
     required this.versionManager,
-
     super.key,
   });
+  
   @override
   _MainAppScreenState createState() => _MainAppScreenState();
 }
@@ -50,19 +51,18 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   late AnimationController _rotationController;
   Timer? _inactivityTimer;
   bool _debugTimerActive = false;
-  final bool _keyboardVisible = false;
   bool _isServerReady = false;
   Process? _serverProcess;
   double _currentVolume = 50.0;
   bool _isMuted = false;
   bool _isDisposed = false;
   double _lastNonZeroVolume = 50.0;
-  final FocusNode _barcodeFocusNode = FocusNode();
-  final TextEditingController _barcodeController = TextEditingController();
-  bool _isLoyaltyScanMode = false;
+  final FocusNode _inputFocusNode = FocusNode();
+  final TextEditingController _inputController = TextEditingController();
   Timer? _debounceTimer;
   bool _isProcessingScan = false;
-  String _lastBarcode = '';
+  String _lastInput = '';
+  String _storeLogoPath = '';
 
   @override
   void initState() {
@@ -70,8 +70,9 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
         _resetInactivityTimer?.call();
-        _focusBarcodeField();
+        _focusInputField();
         await _preloadAudioFiles();
+        await _loadStoreLogo();
       }
     });
     _bluetoothService.startCartTracking();
@@ -90,28 +91,587 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     _startInactivityTimer();
     _startFlaskServer();
   }
+
+  Future<void> _loadStoreLogo() async {
+    try {
+      final db = await dbHelper.database;
+      final result = await db.rawQuery('''
+        SELECT s.storeLogo 
+        FROM tblStore s
+        JOIN tblStoreCart sc ON s.storeCode = sc.storeCode
+        WHERE sc.cartCode = ?
+      ''', [globals.cartSerialNumber]);
+      
+      if (result.isNotEmpty && mounted) {
+        final logoFileName = result.first['storeLogo'] as String?;
+        if (logoFileName != null && logoFileName.isNotEmpty) {
+          final appDir = Directory.current.path;
+          final logoPath = '$appDir/drovver/$logoFileName';
+          //final logoPath = '$appDir/drovver/1.png';
+          if (await File(logoPath).exists()) {
+            setState(() {
+              _storeLogoPath = logoPath;
+            });
+          }
+        }
+      }
+    } catch (e) {
+      log.log('Error loading store logo: $e', level: LogLevel.error);
+    }
+  }
+
   Future<void> _preloadAudioFiles() async {
-  try {
-    final audioKeys = [
-      'please_enter_cell_number_or_barcode_audio',
-      'customer_not_found_audio',
-      'error_audio',
-    ];
-    for (final audioKey in audioKeys) {
-      final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
-      if (audioFileName.isEmpty) continue;
-      final appDir = Directory.current.path;
-      final fullPath = '$appDir/drovver/$audioFileName';
-      if (await File(fullPath).exists()) {
-        await _audioPlayer.setSource(DeviceFileSource(fullPath));
-        print('Preloaded audio: $fullPath');
+    try {
+      final audioKeys = [
+        'please_enter_cell_number_or_barcode_audio',
+        'customer_not_found_audio',
+        'error_audio',
+      ];
+      for (final audioKey in audioKeys) {
+        final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
+        if (audioFileName.isEmpty) continue;
+        final appDir = Directory.current.path;
+        final fullPath = '$appDir/drovver/$audioFileName';
+        if (await File(fullPath).exists()) {
+          await _audioPlayer.setSource(DeviceFileSource(fullPath));
+          print('Preloaded audio: $fullPath');
+        }
+      }
+    } catch (e) {
+      print('Error preloading audio files: $e');
+    }
+  }
+
+  void _focusInputField() {
+    if (_isDisposed || !mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_isDisposed || !mounted) return;
+      try {
+        if (!_inputFocusNode.hasFocus) {
+          FocusScope.of(context).requestFocus(_inputFocusNode);
+          log.log('Input field focused', level: LogLevel.debug);
+        }
+      } catch (e) {
+        log.log('Error focusing input field: $e', level: LogLevel.error);
+      }
+    });
+  }
+
+  bool _isPhoneNumber(String input) {
+    // Remove any non-digit characters for checking
+    final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
+    // Phone numbers are typically 10-15 digits
+    return digitsOnly.length >= 10 && digitsOnly.length <= 15;
+  }
+
+  // Enhanced phone number formatting method
+  String _formatPhoneNumber(String input) {
+    // Remove any non-digit characters
+    final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
+    
+    // If it's 10 digits or less, format as USA phone number (xxx-xxx-xxxx)
+    if (digitsOnly.length <= 10) {
+      if (digitsOnly.length <= 3) {
+        return digitsOnly;
+      } else if (digitsOnly.length <= 6) {
+        return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
+      } else if (digitsOnly.length <= 10) {
+        return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 6)}-${digitsOnly.substring(6)}';
       }
     }
-  } catch (e) {
-    print('Error preloading audio files: $e');
+    
+    // If more than 10 digits, return as loyalty number (no formatting)
+    return digitsOnly;
   }
-}
-  // Check if the server is already running
+
+  void _onInputSubmitted(String input) async {
+    if (_isProcessingScan || input.trim().isEmpty) return;
+    
+    _isProcessingScan = true;
+    _lastInput = input;
+    _inputController.clear();
+    
+    log.log('Processing input: $input', level: LogLevel.debug);
+
+    try {
+      final isPhone = _isPhoneNumber(input);
+      final customer = await widget.apiService.fetchCustomer(
+        cellNo: isPhone ? input.trim() : null,
+        loyaltyCode: !isPhone ? input.trim() : null,
+      );
+      
+      if (customer != null && mounted) {
+        customerInfo = customer;
+        _navigateToInvoiceList();
+        log.log('Customer found: $customer', level: LogLevel.info);
+      } else {
+        _playAudio('customer_not_found_audio');
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found',
+            ),
+          ),
+        );
+        log.log('Customer not found for input: $input', level: LogLevel.warning);
+      }
+    } catch (e) {
+      _playAudio('error_audio');
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.translate('error') ?? 'Error: $e',
+          ),
+        ),
+      );
+      log.log('Error fetching customer for input $input: $e', level: LogLevel.error);
+    } finally {
+      _isProcessingScan = false;
+      _focusInputField();
+    }
+  }
+
+  void _navigateToInvoiceList() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => InvoiceList(
+          apiService: widget.apiService,
+          resetInactivityTimer: _resetInactivityTimer,
+          bluetoothService: _bluetoothService,
+        ),
+      ),
+    );
+  }
+
+  void _startShoppingAsGuest() {
+    _resetInactivityTimer();
+    customerInfo = null;
+    _navigateToInvoiceList();
+  }
+
+  Widget _buildLeftPanel() {
+    return GestureDetector(
+      onTap: () {
+        // Focus input field when left panel is tapped (for barcode scanning)
+        _focusInputField();
+        _resetInactivityTimer();
+      },
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.65,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Column(
+          children: [
+            // Store Logo Header
+            const SizedBox(height: 50),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              
+              child: Center(
+                child: _storeLogoPath.isNotEmpty
+                    ? Image.file(
+                        File(_storeLogoPath),
+                        height: 320,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Text(
+                            'Store Logo',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 48,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 2.0,
+                            ),
+                          );
+                        },
+                      )
+                    : Text(
+                        '',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 2.0,
+                          shadows: [
+                            Shadow(
+                              offset: Offset(2, 2),
+                              blurRadius: 4,
+                              color: Colors.black26,
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+                        'A Smarter Shopping Experience',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 2.0,
+                          shadows: [
+                            Shadow(
+                              offset: Offset(2, 2),
+                              blurRadius: 4,
+                              color: Color.fromARGB(255, 255, 254, 254),
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+            const SizedBox(height: 200),
+            // Horizontal Static Buttons (No Animation) - Much Larger
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 30),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildStaticButton(
+                          icon: Icons.language,
+                          label: AppLocalizations.of(context)?.translate('language') ?? 'Language',
+                          onPressed: () => _showLanguageMenu(context),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: _buildStaticButton(
+                          icon: _isMuted ? Icons.volume_off : Icons.volume_up,
+                          label: AppLocalizations.of(context)?.translate('volume') ?? 'Volume',
+                          onPressed: () => _showVolumeSlider(context),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: _buildStaticButton(
+                          icon: Icons.help,
+                          label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
+                          onPressed: () => _resetInactivityTimer(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            
+            // Terms and Conditions (moved higher)
+            Container(
+              padding: const EdgeInsets.all(40),
+              child: GestureDetector(
+                onTap: () {
+                  // Navigate to terms and conditions page
+                  _resetInactivityTimer();
+                },
+                child: Text(
+                  AppLocalizations.of(context)?.translate('terms_and_conditions') ?? 'Terms and Conditions',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 18,
+                    decoration: TextDecoration.underline,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStaticButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        height: 300, // Increased from 200
+        width: double.infinity, // Ensure full width
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            colors: [
+              Colors.white.withOpacity(0.3),
+              Colors.white.withOpacity(0.1),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.3),
+              blurRadius: 15,
+              offset: const Offset(5, 5),
+            ),
+            BoxShadow(
+              color: Colors.white.withOpacity(0.1),
+              blurRadius: 15,
+              offset: const Offset(-5, -5),
+            ),
+          ],
+          border: Border.all(
+            color: Colors.white.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: Colors.white,
+              size: 150, // Increased from 64
+            ),
+            const SizedBox(height: 18), // Increased spacing
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28, // Increased from 24
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+                                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRightPanel() {
+    return GestureDetector(
+      onTap: () {
+        // Always return focus to input field when anywhere in right panel is tapped
+        _focusInputField();
+        _resetInactivityTimer();
+      },
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.35,
+        color: const Color.fromARGB(255, 188, 218, 252),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Header Text
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
+                  'PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                    letterSpacing: 1.2,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Input Display Area - Much Larger Font with Enhanced Phone Formatting
+              Container(
+                width: double.infinity,
+                height: 100, // Increased height
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300, width: 2),
+                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.white, // Changed from grey.shade50 to white
+                ),
+                child: Center(
+                  child: TextField(
+                    controller: _inputController,
+                    focusNode: _inputFocusNode,
+                    showCursor: false, // Hide cursor
+                    enableInteractiveSelection: false, // Disable text selection
+                    style: const TextStyle(
+                      fontSize: 36, // Much larger font size
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                      letterSpacing: 2.0,
+                    ),
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      hintText: AppLocalizations.of(context)?.translate('enter_phone_or_loyalty') ?? 'Enter phone number or scan loyalty code',
+                      hintStyle: TextStyle(
+                        color: Colors.grey.shade400,
+                        fontSize: 22, // Larger hint text
+                        fontWeight: FontWeight.normal,
+                      ),
+                    ),
+                    keyboardType: TextInputType.none, // Disable system keyboard
+                    onSubmitted: _onInputSubmitted,
+                    onChanged: (value) {
+                      _resetInactivityTimer();
+                      
+                      // Enhanced phone number formatting
+                      final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
+                      
+                      // Only format if it looks like a phone number (10 digits or less)
+                      if (digitsOnly.length <= 10) {
+                        final formatted = _formatPhoneNumber(value);
+                        if (formatted != value) {
+                          // Calculate new cursor position
+                          int newCursorPosition = formatted.length;
+                          
+                          // If we're in the middle of typing, try to maintain relative position
+                          final currentPosition = _inputController.selection.baseOffset;
+                          if (currentPosition < value.length) {
+                            // Count digits before cursor in original text
+                            final digitsBeforeCursor = value.substring(0, currentPosition)
+                                .replaceAll(RegExp(r'[^0-9]'), '').length;
+                            
+                            // Find position in formatted text that has same number of digits
+                            int formattedPosition = 0;
+                            int digitCount = 0;
+                            for (int i = 0; i < formatted.length && digitCount < digitsBeforeCursor; i++) {
+                              if (RegExp(r'[0-9]').hasMatch(formatted[i])) {
+                                digitCount++;
+                              }
+                              formattedPosition = i + 1;
+                            }
+                            newCursorPosition = formattedPosition;
+                          }
+                          
+                          _inputController.value = TextEditingValue(
+                            text: formatted,
+                            selection: TextSelection.collapsed(
+                              offset: math.min(newCursorPosition, formatted.length),
+                            ),
+                          );
+                        }
+                      } else {
+                        // For loyalty numbers (more than 10 digits), don't format
+                        // Just ensure we only have digits
+                        if (digitsOnly != value) {
+                          _inputController.value = TextEditingValue(
+                            text: digitsOnly,
+                            selection: TextSelection.collapsed(
+                              offset: math.min(_inputController.selection.baseOffset, digitsOnly.length),
+                            ),
+                          );
+                        }
+                      }
+                      
+                      // Auto-submit for barcode scanning (longer codes)
+                      if (value.length > 15) {
+                        if (_debounceTimer?.isActive ?? false) {
+                          _debounceTimer!.cancel();
+                        }
+                        _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+                          if (value != _lastInput && value.isNotEmpty) {
+                            _onInputSubmitted(value);
+                          }
+                        });
+                      }
+                    },
+                    onTap: () {
+                      _resetInactivityTimer();
+                    },
+                  ),
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Custom Numeric Keyboard - Fixed container size
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Container(
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12), // Reduced padding to fit keys better
+                        child: CustomNumericKeyboard(
+                          controller: _inputController,
+                          onSubmit: () => _onInputSubmitted(_inputController.text),
+                          onFocusRequest: _focusInputField, // Pass focus callback
+                          formatPhoneNumber: _formatPhoneNumber, // Pass formatting function
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              
+              const SizedBox(height: 20),
+              
+              // Guest Shopping Button
+              SizedBox(
+                width: double.infinity,
+                height: 120,
+                child: ElevatedButton(
+                  onPressed: _startShoppingAsGuest,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue.shade600,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    elevation: 5,
+                    shadowColor: Colors.blue.withOpacity(0.3),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.shopping_cart_outlined, size: 40),
+                      const SizedBox(width: 10),
+                      Text(
+                        AppLocalizations.of(context)?.translate('start_shopping_as_guest') ?? 'START SHOPPING AS GUEST',
+                        style: const TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Keep all existing methods for server management, audio, etc.
   Future<bool> _isServerRunning() async {
     try {
       final response = await http.get(Uri.parse('http://localhost:5000/ads'));
@@ -121,7 +681,6 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
   }
 
-  // Start the Flask server
   Future<void> _startFlaskServer() async {
     try {
       if (await _isServerRunning()) {
@@ -151,7 +710,6 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
   }
 
-  // Check server availability
   Future<void> _checkServerAvailability() async {
     try {
       final response = await http.get(Uri.parse('http://localhost:5000/ads'));
@@ -163,7 +721,6 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
   }
 
-  // Stop the Flask server
   Future<void> _stopFlaskServer() async {
     try {
       if (_serverProcess != null) {
@@ -176,487 +733,6 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     } catch (e) {
       log.log('Error stopping Flask server: $e', level: LogLevel.error);
     }
-  }
-
-Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool checkfix) async {
-  final cellNoController = TextEditingController();
-  final barcodeController = TextEditingController();
-  final cellNoFocusNode = FocusNode();
-  final barcodeFocusNode = FocusNode();
-  bool keyboardVisible = true;
-  bool isBarcodeMode = true; // Start in barcode mode for loyalty scan
-
-  return showGeneralDialog<Map<String, dynamic>>(
-    context: context,
-    barrierDismissible: checkfix,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.black54, // Dark overlay for emphasis
-    transitionDuration: const Duration(milliseconds: 5000),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return ScaleTransition(
-        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          ),
-        ),
-        child: FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-      );
-    },
-    pageBuilder: (context, animation, secondaryAnimation) {
-      return Dialog(
-        backgroundColor: Colors.transparent, // Transparent to use custom container
-        elevation: 0,
-        child: StatefulBuilder(
-          builder: (dialogContext, setState) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                setState(() {
-                  _isLoyaltyScanMode = true;
-                });
-                if (isBarcodeMode) {
-                  barcodeFocusNode.requestFocus();
-                  log.log('Focus requested on barcode field', level: LogLevel.debug);
-                } else {
-                  cellNoFocusNode.requestFocus();
-                  log.log('Focus requested on cell number field', level: LogLevel.debug);
-                }
-              }
-            });
-
-            return Container(
-              constraints: const BoxConstraints(
-                maxWidth: 320, // Fixed max width for compact dialog
-                minWidth: 280, // Minimum width to ensure content fits
-              ),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20), // Rounded corners
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 10,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header with icon
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.qr_code_scanner,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Mode selection chips
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        ChoiceChip(
-                          label: Text(
-                            AppLocalizations.of(context)?.translate('cell_number') ?? 'Cell Number',
-                            style: TextStyle(
-                              color: !isBarcodeMode ? Colors.blue.shade900 : const Color(0xB3272727),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          selected: !isBarcodeMode,
-                          selectedColor: Colors.white,
-                          backgroundColor: Colors.white.withOpacity(0.1),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                          ),
-                          onSelected: (selected) {
-                            setState(() {
-                              isBarcodeMode = !selected;
-                              keyboardVisible = true;
-                              if (!isBarcodeMode) cellNoFocusNode.requestFocus();
-                            });
-                            _resetInactivityTimer?.call();
-                          },
-                        ),
-                        ChoiceChip(
-                          label: Text(
-                            AppLocalizations.of(context)?.translate('barcode') ?? 'Barcode',
-                            style: TextStyle(
-                              color: isBarcodeMode ? Colors.blue.shade900 : const Color(0xB3272727),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          selected: isBarcodeMode,
-                          selectedColor: Colors.white,
-                          backgroundColor: Colors.white.withOpacity(0.1),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                          ),
-                          onSelected: (selected) {
-                            setState(() {
-                              isBarcodeMode = selected;
-                              keyboardVisible = true;
-                              if (isBarcodeMode) barcodeFocusNode.requestFocus();
-                            });
-                            _resetInactivityTimer?.call();
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    // Input field
-                    TextField(
-                      controller: isBarcodeMode ? barcodeController : cellNoController,
-                      focusNode: isBarcodeMode ? barcodeFocusNode : cellNoFocusNode,
-                      decoration: InputDecoration(
-                        labelText: isBarcodeMode
-                            ? (AppLocalizations.of(context)?.translate('barcode') ?? 'Barcode')
-                            : (AppLocalizations.of(context)?.translate('cell_information') ?? 'Cell Number'),
-                        hintText: isBarcodeMode
-                            ? (AppLocalizations.of(context)?.translate('enter_barcode') ?? 'Enter or scan barcode')
-                            : (AppLocalizations.of(context)?.translate('enter_your_cell_number') ?? 'Enter your cell number'),
-                        labelStyle: const TextStyle(color: Colors.white70),
-                        hintStyle: const TextStyle(color: Colors.white54),
-                        filled: true,
-                        fillColor: Colors.white.withOpacity(0.1),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                      style: const TextStyle(color: Colors.white),
-                      showCursor: true,
-                      readOnly: !isBarcodeMode,
-                      keyboardType: TextInputType.text,
-                      onSubmitted: isBarcodeMode
-                          ? (barcode) {
-                              if (!_isProcessingScan && barcode.isNotEmpty && barcode != _lastBarcode) {
-                                _resetInactivityTimer?.call();
-                                log.log('Barcode submitted in dialog: $barcode', level: LogLevel.debug);
-                                _debounceScan(barcode);
-                              }
-                            }
-                          : null,
-                      onChanged: isBarcodeMode
-                          ? (value) {
-                              if (!_isProcessingScan && value.isNotEmpty) {
-                                _resetInactivityTimer?.call();
-                                if (_debounceTimer?.isActive ?? false) {
-                                  _debounceTimer!.cancel();
-                                }
-                                _debounceTimer = Timer(const Duration(milliseconds: 100), () {
-                                  if (value != _lastBarcode) {
-                                    log.log('Barcode input detected: $value', level: LogLevel.debug);
-                                    _debounceScan(value);
-                                    barcodeController.clear();
-                                  }
-                                });
-                              }
-                            }
-                          : null,
-                      onTap: () {
-                        setState(() {
-                          keyboardVisible = true;
-                        });
-                        _resetInactivityTimer?.call();
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    // Custom numeric keyboard
-                    if (keyboardVisible) ...[
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: CustomNumericKeyboard(
-                          controller: isBarcodeMode ? barcodeController : cellNoController,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 20),
-                    // Actions
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        ElevatedButton(
-                          onPressed: () async {
-                            final cellNo = cellNoController.text.trim();
-                            final barcode = barcodeController.text.trim();
-                            if (cellNo.isEmpty && barcode.isEmpty) {
-                              _playAudio('please_enter_cell_number_audio');
-                              ScaffoldMessenger.of(context).clearSnackBars();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    AppLocalizations.of(context)?.translate('please_enter_cell_number_or_barcode') ??
-                                        'Please enter cell number or barcode',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-                            if (!_isProcessingScan) {
-                              try {
-                                _isProcessingScan = true;
-                                final customer = await widget.apiService.fetchCustomer(
-                                  cellNo: isBarcodeMode ? null : cellNo,
-                                  loyaltyCode: isBarcodeMode ? barcode : null,
-                                );
-                                setState(() {
-                                  _isLoyaltyScanMode = false;
-                                });
-                                if (customer != null && mounted) {
-                                  customerInfo = customer;
-                                  Navigator.pop(dialogContext, customer);
-                                  _navigateToInvoiceList();
-                                } else {
-                                  _playAudio('customer_not_found_audio');
-                                  ScaffoldMessenger.of(context).clearSnackBars();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              } catch (e) {
-                                _playAudio('error_audio');
-                                ScaffoldMessenger.of(context).clearSnackBars();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error: $e'),
-                                  ),
-                                );
-                              } finally {
-                                _isProcessingScan = false;
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.blue.shade900,
-                            padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 5,
-                            shadowColor: Colors.black.withOpacity(0.3),
-                          ),
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('submit') ?? 'Submit',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    },
-  );
-}
-  void _debounceScan(String barcode) {
-    if (_debounceTimer?.isActive ?? false) {
-      _debounceTimer!.cancel();
-    }
-    _debounceTimer = Timer(const Duration(milliseconds: 100), () {
-      if (!_isProcessingScan && barcode != _lastBarcode) {
-        _onBarcodeSubmitted(barcode);
-      }
-    });
-  }
- void _focusBarcodeField() {
-  if (_isDisposed || !mounted) return;
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_isDisposed || !mounted) return;
-    try {
-      if (!_barcodeFocusNode.hasFocus) {
-        FocusScope.of(context).requestFocus(_barcodeFocusNode);
-        log.log('Barcode field focused', level: LogLevel.debug);
-      }
-    } catch (e) {
-      log.log('Error focusing barcode field: $e', level: LogLevel.error);
-    }
-  });
-}
- Widget _buildBarcodeField() {
-  return TextField(
-    controller: _barcodeController,
-    focusNode: _barcodeFocusNode,
-    autofocus: true,
-    keyboardType: TextInputType.text,
-    decoration: InputDecoration(
-      labelText: AppLocalizations.of(context)?.translate('barcode') ?? 'Scan Barcode',
-      border: OutlineInputBorder(),
-    ),
-    onSubmitted: (barcode) {
-      _resetInactivityTimer?.call();
-      log.log('Barcode submitted: $barcode', level: LogLevel.debug);
-      _onBarcodeSubmitted(barcode);
-    },
-    onTap: () {
-      _resetInactivityTimer?.call();
-      log.log('Barcode field tapped', level: LogLevel.debug);
-    },
-  );
-}
-  void _onBarcodeSubmitted(String barcode) async {
-    if (_isProcessingScan) return;
-    _isProcessingScan = true;
-    _lastBarcode = barcode; // Track last processed barcode
-    _barcodeController.clear();
-     // Clear dialog's barcode controller
-    log.log('Processing barcode: $barcode', level: LogLevel.debug);
-
-    if (_isLoyaltyScanMode) {
-      try {
-        final customer = await widget.apiService.fetchCustomer(loyaltyCode: barcode);
-        setState(() {
-          _isLoyaltyScanMode = false;
-        });
-        if (customer != null && mounted) {
-          customerInfo = customer;
-          Navigator.of(context).pop(customer); // Close dialog
-          _navigateToInvoiceList(); // Navigate to InvoiceList
-          log.log('Customer found: $customer', level: LogLevel.info);
-        } else {
-          _playAudio('customer_not_found_audio');
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Invalid loyalty code',
-              ),
-            ),
-          );
-          log.log('Customer not found for barcode: $barcode', level: LogLevel.warning);
-        }
-      } catch (e) {
-        _playAudio('error_audio');
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.translate('error') ?? 'Error scanning barcode: $e',
-            ),
-          ),
-        );
-        log.log('Error fetching customer for barcode $barcode: $e', level: LogLevel.error);
-        setState(() {
-          _isLoyaltyScanMode = false;
-        });
-      } finally {
-        _isProcessingScan = false;
-      }
-    } else {
-      _isProcessingScan = false;
-    }
-  }
-
-  Future<void> _onStartShoppingPressed() async {
-    _resetInactivityTimer();
-    final loyaltyCode = await _getStoreLoyaltyCode();
-    if (loyaltyCode == 0) {
-      _navigateToInvoiceList();
-    } else {
-      customerInfo = await _promptForCustomerInfo(context, false);
-      if (customerInfo != null) {
-        _navigateToInvoiceList();
-      }
-    }
-  }
-
-  Future<int> _getStoreLoyaltyCode() async {
-    try {
-      final db = await dbHelper.database;
-      final result = await db.rawQuery('''
-        SELECT s.loyaltyCode 
-        FROM tblStore s
-        JOIN tblStoreCart sc ON s.storeCode = sc.storeCode
-        WHERE sc.cartCode = ?
-      ''', [globals.cartSerialNumber]);
-      return result.isNotEmpty ? (result.first['loyaltyCode'] as int?) ?? 0 : 0;
-    } catch (e) {
-      log.log('Error checking loyalty code: $e', level: LogLevel.error);
-      return 0;
-    }
-  }
-
-  void _navigateToInvoiceList() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => InvoiceList(
-          apiService:widget.apiService,
-          resetInactivityTimer: _resetInactivityTimer,
-          bluetoothService: _bluetoothService,
-        ),
-      ),
-    );
-  }
-
-  void _navigateToMapScreen() {
-    _resetInactivityTimer();
-    Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => MapScreen(),
-        ),
-      );
-      }
-
-  void _showDataErrorDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.translate('connection_error') ?? 'Connection Error'),
-        content: Text(AppLocalizations.of(context)?.translate('unable_to_load_product_data_or_images_Please_check_0your_connection') ??
-            'Unable to load product data or images. Please check your connection.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
-          ),
-        ],
-      ),
-    );
   }
 
   void _handleNetworkAvailable() {
@@ -711,149 +787,266 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
       print('Error toggling mute: $e');
     }
   }
-bool _isPlayingAudio = false;
-Completer<void>? _audioCompleter;
 
- Future<void> _playAudio(String audioKey) async {
-  if (_isPlayingAudio) return;
-  
-  String? fullPath;
-  try {
-    _isPlayingAudio = true;
+  bool _isPlayingAudio = false;
+
+  Future<void> _playAudio(String audioKey) async {
+    if (_isPlayingAudio) return;
     
-    final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
-    if (audioFileName.isEmpty) return;
-
-    final appDir = Directory.current.path;
-    final audioDir = Directory('$appDir/drovver');
-    if (!await audioDir.exists()) {
-      await audioDir.create(recursive: true);
-    }
-
-    fullPath = '${audioDir.path}/$audioFileName';
-    if (!await File(fullPath).exists()) {
-      log.log('Audio file not found: $fullPath', level: LogLevel.error);
-      return;
-    }
-
-    await _audioPlayer.stop();
-    await Future.delayed(const Duration(milliseconds: 50));
-    
-    await _audioPlayer.setPlayerMode(PlayerMode.mediaPlayer);
-    await _audioPlayer.setSource(DeviceFileSource(fullPath));
-    await Future.delayed(const Duration(milliseconds: 1000));
-    
-    // Get audio duration
-    Duration? duration;
+    String? fullPath;
     try {
-      duration = await _audioPlayer.getDuration();
-      log.log('Audio duration: $duration', level: LogLevel.debug);
-    } catch (e) {
-      log.log('Could not get duration: $e', level: LogLevel.debug);
-      duration = const Duration(seconds: 3); // Default fallback
-    }
-    
-    await _audioPlayer.resume();
-    log.log('Audio started, waiting for completion', level: LogLevel.info);
-    
-    // Wait for the actual duration + small buffer
-    if (duration != null) {
-      await Future.delayed(duration + const Duration(milliseconds: 500));
-    } else {
-      await Future.delayed(const Duration(seconds: 3));
-    }
-    
-    log.log('Audio should be completed now', level: LogLevel.info);
-    
-  } catch (e) {
-    log.log('Audio error: $e', level: LogLevel.error);
-  } finally {
-    _isPlayingAudio = false;
-  }
-}
+      _isPlayingAudio = true;
+      
+      final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
+      if (audioFileName.isEmpty) return;
 
+      final appDir = Directory.current.path;
+      final audioDir = Directory('$appDir/drovver');
+      if (!await audioDir.exists()) {
+        await audioDir.create(recursive: true);
+      }
+
+      fullPath = '${audioDir.path}/$audioFileName';
+      if (!await File(fullPath).exists()) {
+        log.log('Audio file not found: $fullPath', level: LogLevel.error);
+        return;
+      }
+
+      await _audioPlayer.stop();
+      await Future.delayed(const Duration(milliseconds: 50));
+      
+      await _audioPlayer.setPlayerMode(PlayerMode.mediaPlayer);
+      await _audioPlayer.setSource(DeviceFileSource(fullPath));
+      await Future.delayed(const Duration(milliseconds: 1000));
+      
+      Duration? duration;
+      try {
+        duration = await _audioPlayer.getDuration();
+        log.log('Audio duration: $duration', level: LogLevel.debug);
+      } catch (e) {
+        log.log('Could not get duration: $e', level: LogLevel.debug);
+        duration = const Duration(seconds: 3);
+      }
+      
+      await _audioPlayer.resume();
+      log.log('Audio started, waiting for completion', level: LogLevel.info);
+      
+      if (duration != null) {
+        await Future.delayed(duration + const Duration(milliseconds: 500));
+      } else {
+        await Future.delayed(const Duration(seconds: 3));
+      }
+      
+      log.log('Audio should be completed now', level: LogLevel.info);
+      
+    } catch (e) {
+      log.log('Audio error: $e', level: LogLevel.error);
+    } finally {
+      _isPlayingAudio = false;
+    }
+  }
+
+  // Enhanced Volume Slider - Center Screen with Black Background (Remove close button)
   void _showVolumeSlider(BuildContext context) {
     _resetInactivityTimer();
-    showMenu(
+    showDialog(
       context: context,
-      position: RelativeRect.fromLTRB(
-        MediaQuery.of(context).size.width - 100,
-        100,
-        0,
-        0,
-      ),
-      elevation: 8,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      color: Colors.white.withOpacity(0.9),
-      items: [
-        PopupMenuItem(
-          enabled: false,
-          child: StatefulBuilder(
-            builder: (BuildContext context, void Function(void Function()) popupSetState) {
-              return Container(
-                width: 80,
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+      barrierColor: Colors.black54,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            width: 550,
+            height: 325, // Reduced height since no close button
+            padding: const EdgeInsets.all(30),
+            child: StatefulBuilder(
+              builder: (BuildContext context, void Function(void Function()) setState) {
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        _toggleMute();
-                        popupSetState(() {});
-                        if (mounted) setState(() {});
-                        Navigator.pop(context);
-                      },
-                      child: Icon(
-                        _isMuted ? Icons.volume_off : Icons.volume_up,
-                        color: Colors.black87,
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    RotatedBox(
-                      quarterTurns: 3,
-                      child: Slider(
-                        value: _currentVolume,
-                        min: 0.0,
-                        max: 100.0,
-                        divisions: 100,
-                        label: '${_currentVolume.round()}%',
-                        activeColor: Colors.blue.shade700,
-                        inactiveColor: Colors.grey.shade300,
-                        onChanged: (value) {
-                          popupSetState(() {
-                            _currentVolume = value;
-                            _isMuted = value == 0.0;
-                          });
-                          _setVolume(value);
-                          if (mounted) setState(() {});
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     Text(
-                      '${_currentVolume.round()}%',
+                      AppLocalizations.of(context)?.translate('volume_control') ?? 'Volume Control',
                       style: const TextStyle(
-                        color: Colors.black87,
+                        color: Colors.white,
+                        fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const SizedBox(height: 30),
+                    GestureDetector(
+                      onTap: () {
+                        _toggleMute();
+                        setState(() {});
+                        if (mounted) this.setState(() {});
+                      },
+                      child: Icon(
+                                                _isMuted ? Icons.volume_off : Icons.volume_up,
+                        color: Colors.white,
+                        size: 60,
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                    Slider(
+                      value: _currentVolume,
+                      min: 0.0,
+                      max: 100.0,
+                      divisions: 100,
+                      label: '${_currentVolume.round()}%',
+                      activeColor: Colors.white,
+                      inactiveColor: Colors.grey.shade600,
+                      thumbColor: Colors.white,
+                      onChanged: (value) {
+                        setState(() {
+                          _currentVolume = value;
+                          _isMuted = value == 0.0;
+                        });
+                        _setVolume(value);
+                        if (mounted) this.setState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      '${_currentVolume.round()}%',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    // Removed close button
                   ],
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        );
+      },
     );
+  }
+
+  // Add this helper method to get native language names
+  String _getNativeLanguageName(String countryCode) {
+    switch (countryCode.toLowerCase()) {
+      case 'es':
+        return 'Español';
+      case 'en':
+        return 'English';
+      case 'fr':
+        return 'Français';
+      case 'de':
+        return 'Deutsch';
+      case 'it':
+        return 'Italiano';
+      case 'pt':
+        return 'Português';
+      case 'ru':
+        return 'Русский';
+      case 'zh':
+        return '中文';
+      case 'ja':
+        return '日本語';
+      case 'ko':
+        return '한국어';
+      case 'ar':
+        return 'العربية';
+      default:
+        return countryCode.toUpperCase();
+    }
+  }
+
+  // Enhanced Language Menu - Center Screen with Black Background (Reduced height)
+  void _showLanguageMenu(BuildContext context) async {
+    _resetInactivityTimer();
+    try {
+      final db = await dbHelper.database;
+      final languages = await db.query('tblLanguage');
+      
+      showDialog(
+        context: context,
+        barrierColor: Colors.black54,
+        builder: (BuildContext context) {
+          return Dialog(
+            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Container(
+              width: 500,
+              height: 320, // Reduced from 400 to 320
+              padding: const EdgeInsets.all(30),
+              child: Column(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)?.translate('select_language') ?? 'Select Language',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 20), // Reduced from 30 to 20
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: languages.length,
+                      itemBuilder: (context, index) {
+                        final lang = languages[index];
+                        final countryCode = lang['countryCodeDomain'] as String;
+                        final description = lang['description'] as String;
+                        
+                        return Container(
+                          margin: const EdgeInsets.symmetric(vertical: 6), // Reduced from 8 to 6
+                          child: ListTile(
+                            onTap: () {
+                              _changeLanguage(Locale(countryCode, ''));
+                              Navigator.pop(context);
+                            },
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: CountryFlag.fromCountryCode(
+                                getCountryCode(countryCode).toUpperCase(),
+                                height: 25, // Reduced from 30 to 25
+                                width: 40, // Reduced from 45 to 40
+                              ),
+                            ),
+                            title: Text(
+                              // Show native language name instead of translated
+                              _getNativeLanguageName(countryCode),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20, // Reduced from 18 to 16
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            tileColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), // Reduced padding
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  // Removed close button
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      log.log('Error showing language menu: $e', level: LogLevel.error);
+    }
   }
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
-    _barcodeController.dispose();
-    _barcodeFocusNode.dispose();
+    _inputController.dispose();
+    _inputFocusNode.dispose();
     _isDisposed = true;
     _audioPlayer.dispose();
     _timer.cancel();
@@ -1014,72 +1207,12 @@ Completer<void>? _audioCompleter;
     }
   }
 
-  void _showLanguageMenu(BuildContext context) async {
-    _resetInactivityTimer();
-    try {
-      final db = await dbHelper.database;
-      final languages = await db.query('tblLanguage');
-      final menuItems = languages.map((lang) {
-        final countryCode = lang['countryCodeDomain'] as String;
-        final description = lang['description'] as String;
-        return PopupMenuItem<Locale>(
-          value: Locale(countryCode, ''),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))],
-            ),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: CountryFlag.fromCountryCode(getCountryCode(countryCode).toUpperCase(), height: 20, width: 30),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    AppLocalizations.of(context)?.translate(description.toLowerCase()) ?? description,
-                    style: const TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.w500, letterSpacing: 0.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList();
-
-      showMenu(
-        context: context,
-        position: RelativeRect.fromLTRB(200, 50, 0, 0),
-        elevation: 8,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        color: Colors.white.withOpacity(0.9),
-        items: menuItems,
-      ).then((Locale? locale) {
-        if (locale != null) _changeLanguage(locale);
-        _resetInactivityTimer();
-      });
-    } catch (e) {
-      log.log('Error showing language menu: $e', level: LogLevel.error);
-    }
-  }
-
   String getCountryCode(String code) {
     switch (code.toLowerCase()) {
       case 'en':
         return 'US';
       default:
         return code;
-    }
-  }
-
-  Future<void> _onStartShoppingWithLoyaltyPressed() async {
-    _resetInactivityTimer();
-    customerInfo = await _promptForCustomerInfo(context, true);
-    if (customerInfo != null) {
-      _navigateToInvoiceList();
     }
   }
 
@@ -1090,143 +1223,13 @@ Completer<void>? _audioCompleter;
       onPointerMove: (_) => _resetInactivityTimer(),
       child: Scaffold(
         appBar: null,
-        body: Stack(
-          fit: StackFit.expand,
+        body: Row(
           children: [
-            Container(
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('images/SplashBackground.png'),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-            Container(color: Colors.black.withOpacity(0.2)),
-            Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.battery_full, color: Colors.white, size: 20),
-                    const SizedBox(width: 5),
-                    Text(
-                      AppLocalizations.of(context)?.translate('battery_percentage').replaceAll('%s', '$batteryPercentage') ?? '$batteryPercentage%',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('current_time').replaceAll('%s', currentTime) ?? currentTime,
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: AnimatedBuilder(
-                  animation: _rotationController,
-                  builder: (context, child) {
-                    return Transform(
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.001)
-                        ..rotateY(_rotationController.value * 2 * math.pi),
-                      alignment: Alignment.center,
-                      child: GestureDetector(
-                        onTap: () => _showLanguageMenu(context),
-                        child: Container(
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.0), shape: BoxShape.circle),
-                          child: const Icon(Icons.language, color: Colors.white, size: 40),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 60.0, right: 10.0),
-                child: GestureDetector(
-                  onTap: () => _showVolumeSlider(context),
-                  child: Container(
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.0), shape: BoxShape.circle),
-                    child: Icon(_isMuted ? Icons.volume_off : Icons.volume_up, color: Colors.white, size: 40),
-                  ),
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.center,
-              child: Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 200,
-                      child: SimpleButton(
-                        icon: Icons.shopping_cart,
-                        text: AppLocalizations.of(context)?.translate('start_shopping') ?? 'Start Shopping',
-                        onPressed: _onStartShoppingPressed,
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    SizedBox(
-                      width: 200,
-                      child: SimpleButton(
-                        icon: Icons.card_giftcard,
-                        text: AppLocalizations.of(context)?.translate('start_shopping_loyalty') ?? 'Start Shopping with Loyalty',
-                        onPressed: _onStartShoppingWithLoyaltyPressed,
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    SizedBox(
-                      width: 200,
-                      child: SimpleButton(
-                        icon: Icons.map, // New button for MapScreen
-                        text: AppLocalizations.of(context)?.translate('view_cart_map') ?? 'View Cart Map',
-                        onPressed: _navigateToMapScreen,
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    SizedBox(
-                      width: 200,
-                      child: SimpleButton(
-                        icon: Icons.help,
-                        text: AppLocalizations.of(context)?.translate('help') ?? 'Help',
-                        onPressed: () {
-                          _resetInactivityTimer();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomRight,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: GestureDetector(
-                  onTap: () {
-                    _resetInactivityTimer();
-                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => SettingsPage()));
-                  },
-                  child: const Icon(Icons.settings, color: Colors.white, size: 40),
-                ),
-              ),
-            ),
+            // Left Panel (65% width)
+            _buildLeftPanel(),
+            
+            // Right Panel (35% width)
+            _buildRightPanel(),
           ],
         ),
       ),
@@ -1234,55 +1237,158 @@ Completer<void>? _audioCompleter;
   }
 }
 
-// SimpleButton and CustomNumericKeyboard remain unchanged; included for completeness
-class SimpleButton extends StatelessWidget {
-  final IconData? icon;
-  final String text;
-  final VoidCallback onPressed;
+// Enhanced Custom Numeric Keyboard Widget with Phone Number Formatting
+class CustomNumericKeyboard extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback? onSubmit;
+  final VoidCallback? onFocusRequest;
+  final String Function(String)? formatPhoneNumber;
 
-  const SimpleButton({super.key, required this.text, required this.onPressed, this.icon});
+  const CustomNumericKeyboard({
+    super.key,
+    required this.controller,
+    this.onSubmit,
+    this.onFocusRequest,
+    this.formatPhoneNumber,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 10, offset: const Offset(4, 4))],
-        gradient: LinearGradient(colors: [Colors.blue.shade800, Colors.blue.shade700], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      ),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 25),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          minimumSize: const Size.fromHeight(40),
-          elevation: 0,
-          shadowColor: Colors.transparent,
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 1.123,
+      mainAxisSpacing: 8, // Reduced spacing
+      crossAxisSpacing: 8, // Reduced spacing
+      children: [
+        // Numbers 1-9
+        for (int i = 1; i <= 9; i++)
+          _buildKeyButton(
+            context,
+            i.toString(),
+            () {
+              _onNumberPressed(i.toString());
+              onFocusRequest?.call();
+            },
+          ),
+        
+        // Backspace button - Fixed color
+        _buildKeyButton(
+          context,
+          '⌫',
+          () {
+            _onBackspacePressed();
+            onFocusRequest?.call();
+          },
+          backgroundColor: Colors.grey.shade300, // Changed to grey
+          textColor: Colors.black87,
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: Colors.white, size: 24),
-              const SizedBox(width: 10),
+        
+        // Zero
+        _buildKeyButton(
+          context,
+          '0',
+          () {
+            _onNumberPressed('0');
+            onFocusRequest?.call();
+          },
+        ),
+        
+        // Submit/Enter button - Fixed color
+        _buildKeyButton(
+          context,
+          '↵',
+          () {
+            onSubmit?.call();
+            onFocusRequest?.call();
+          },
+          backgroundColor: Colors.blue.shade600, // Changed to grey
+          textColor: const Color.fromARGB(255, 255, 255, 255),
+        ),
+      ],
+    );
+  }
+
+  void _onNumberPressed(String number) {
+    final currentText = controller.text;
+    final newText = currentText + number;
+    
+    // Apply phone number formatting if function is provided
+    if (formatPhoneNumber != null) {
+      final formatted = formatPhoneNumber!(newText);
+      controller.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    } else {
+      controller.text = newText;
+    }
+  }
+
+  void _onBackspacePressed() {
+    if (controller.text.isNotEmpty) {
+      final currentText = controller.text;
+      final newText = currentText.substring(0, currentText.length - 1);
+      
+      // Apply phone number formatting if function is provided
+      if (formatPhoneNumber != null) {
+        final formatted = formatPhoneNumber!(newText);
+        controller.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+      } else {
+        controller.text = newText;
+      }
+    }
+  }
+
+  Widget _buildKeyButton(
+    BuildContext context,
+    String text,
+    VoidCallback onPressed, {
+    Color? backgroundColor,
+    Color? textColor,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(12),
+        splashColor: Colors.blue.withOpacity(0.2), // Reduced opacity
+        highlightColor: Colors.blue.withOpacity(0.05),
+                 // Reduced opacity
+        child: Container(
+          decoration: BoxDecoration(
+            color: backgroundColor ?? Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.2),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
             ],
-            Flexible(
-              child: Text(
-                text,
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
+          ),
+          child: Center(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.w600,
+                color: textColor ?? Colors.black87,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+// MyApp State class for locale management
 class _MyAppState extends State<StatefulWidget> {
   void setLocale(Locale locale) {
     setState(() {});
@@ -1292,4 +1398,4 @@ class _MyAppState extends State<StatefulWidget> {
   Widget build(BuildContext context) {
     return Container();
   }
-}
+} 

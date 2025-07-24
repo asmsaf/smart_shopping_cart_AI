@@ -176,7 +176,15 @@
   "not_available":"N/A",
   "debit":"Debit",
   "credit":"Credit",
-  "card":"Card"
+  "card":"Card",
+  "select_language":"Select Language",
+  "volume_control":"Volume Control",
+  "start_shopping_as_guest":"START SHOPPING AS GUEST",
+  "enter_phone_or_loyalty":"Enter phone number or scan loyalty code",
+  "scan_loyalty_or_enter_phone":"PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER",
+  "terms_and_conditions":"Terms and Conditions",
+  "volume":"Volume",
+  "language":"Language"
 
 }
 
