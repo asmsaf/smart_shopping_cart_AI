@@ -1303,8 +1303,10 @@ class CustomNumericKeyboard extends StatelessWidget {
             onSubmit?.call();
             onFocusRequest?.call();
           },
+        
           backgroundColor: Colors.blue.shade600, // Changed to grey
           textColor: const Color.fromARGB(255, 255, 255, 255),
+          fontSize:70,
         ),
       ],
     );
@@ -1345,47 +1347,47 @@ class CustomNumericKeyboard extends StatelessWidget {
   }
 
   Widget _buildKeyButton(
-    BuildContext context,
-    String text,
-    VoidCallback onPressed, {
-    Color? backgroundColor,
-    Color? textColor,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        splashColor: Colors.blue.withOpacity(0.2), // Reduced opacity
-        highlightColor: Colors.blue.withOpacity(0.05),
-                 // Reduced opacity
-        child: Container(
-          decoration: BoxDecoration(
-            color: backgroundColor ?? Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.2),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.w600,
-                color: textColor ?? Colors.black87,
-              ),
+  BuildContext context,
+  String text,
+  VoidCallback onPressed, {
+  Color? backgroundColor,
+  Color? textColor,
+  double? fontSize, // Add this parameter
+}) {
+  return Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(12),
+      splashColor: Colors.blue.withOpacity(0.2),
+      highlightColor: Colors.blue.withOpacity(0.05),
+      child: Container(
+        decoration: BoxDecoration(
+          color: backgroundColor ?? Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: fontSize ?? 42, // Use custom fontSize or default
+              fontWeight: FontWeight.w600,
+              color: textColor ?? Colors.black87,
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+ }
 }
 
 // MyApp State class for locale management

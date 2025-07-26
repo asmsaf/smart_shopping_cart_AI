@@ -27,6 +27,9 @@ import 'checkout_page.dart';
 import 'weight_converter.dart';
 
 
+
+
+
 String cartSerialNumber = "";
 int storeCode = 0;
 double tax = 0.0;
@@ -78,6 +81,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   double _discountAmount = 0.0;
 
   late AnimationController _popupAnimationController;
+  late AnimationController _popupAnimationArrowController;
   late Animation<double> _opacityAnimation;
   late Animation<double> _scaleAnimation;
   late Animation<Offset> _slideAnimation;
@@ -182,14 +186,21 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   bool _isRouteInfoExpanded = false;
   Timer? weightPollingTimer;
   bool _showpluweighting=false;
+  Timer? _countdownTimer;
+  int _timeLeft = 10;
 
   @override
   void initState() {
     super.initState();
+     // Initialize the arrow animation controller
+    _popupAnimationArrowController = AnimationController(
+      duration: const Duration(milliseconds: 1500), // 1.5 seconds for smooth bounce
+      vsync: this,
+    );
     _animationController = AnimationController(
-    duration: const Duration(seconds: 2),
-    vsync: this,
-  )..repeat();
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat();
      _initializeInvoice();
     _tareLoadCell();
     _expectedWeight = 0.0;
@@ -427,19 +438,14 @@ int _isWeightUnique(double weight) {
       _currentScannedProduct = product;
     });
 
-    _popupAnimationController.reset();
-    log.log("Starting popup animation with duration: ${_popupAnimationController.duration!.inMilliseconds}ms", level: LogLevel.debug);
-    _popupAnimationController.forward().then((_) {
-      log.log("Popup animation completed", level: LogLevel.debug);
-    });
-
-  
-
+    _popupAnimationArrowController.repeat();
+    _startCountdownTimer(); // Start the countdown
     // Set a timer to hide the popup after 10 seconds
     _popupTimer?.cancel();
     _popupTimer = Timer(const Duration(seconds: 10), () {
       log.log("Timer complete - hiding popup", level: LogLevel.debug);
-      
+      _popupAnimationArrowController.stop();
+      _stopCountdownTimer(); // Stop the countdown
       if (mounted && !_isDisposed) {
         _hideProductPopup(); // Hide the popup
         _barcodeFocusNode.requestFocus();
@@ -3660,236 +3666,301 @@ void _showManagerOverrideDialog() {
       );
     }
 
-    Widget _buildProductInfoPopup() {
-      final product = _currentScannedProduct!;
-      final image = product['image'];
+  Widget _buildProductInfoPopup() {
+    final product = _currentScannedProduct!;
+    final image = product['image'];
 
-      //log.log("Building product popup widget with animation value: ${_popupAnimationController.value}", level: LogLevel.debug);
-
-      return Positioned(
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: Stack(
-          children: [
-            GestureDetector(
-              onTap: () {
-                widget.resetInactivityTimer?.call();
-                _popupAnimationController.reverse().then((_) {
-                  if (mounted) {
-                    setState(() {
-                      _showProductPopup = false;
-                      _currentScannedProduct = null;
-                    });
-                    log.log("Product popup dismissed", level: LogLevel.info);
-                  }
-                });
-              },
-              child: Container(color: Colors.black.withOpacity(0.6)),
-            ),
-            Center(
-              child: SlideTransition(
-                position: _slideAnimation,
-                child: ScaleTransition(
-                  scale: _scaleAnimation,
-                  child: FadeTransition(
-                    opacity: _opacityAnimation,
-                    child: Material(
-                      elevation: 8,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 500,
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.of(context).size.height * 0.9,
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: () {
+              widget.resetInactivityTimer?.call();
+              setState(() {
+                _showProductPopup = false;
+                _currentScannedProduct = null;
+              });
+              log.log("Product popup dismissed", level: LogLevel.info);
+            },
+            child: Container(color: Colors.black.withOpacity(0.6)),
+          ),
+          Center(
+            child: Material(
+              elevation: 8,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.85,
+                height: MediaQuery.of(context).size.height * 0.85,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    // Product Name Section
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(5),
+                      child: Text(
+                        product['name'] ?? 'Product Details',
+                        style: const TextStyle(
+                          fontSize: 50,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withOpacity(0.7),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    product['name'] ?? 'Product Details',
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Container(
-                                height: 200,
-                                width: 200,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.1),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                  border: Border.all(color: Colors.grey.shade200, width: 2),
-                                  image: image != null && image.isNotEmpty
-                                      ? DecorationImage(
-                                          image: FileImage(File(image)),
-                                          fit: BoxFit.cover,
-                                        )
-                                      : null,
-                                ),
-                                child: image == null || image.isEmpty
-                                    ? const Icon(Icons.image, size: 50, color: Colors.grey)
-                                    : null,
-                              ),
-                              const SizedBox(height: 16),
-                              Row(
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    // Gray line separator
+                    Container(
+                      height: 1,
+                      width: double.infinity,
+                      color: Colors.grey.shade300,
+                    ),
+                    // Main content area
+                    Expanded(
+                      child: Row(
+                        children: [
+                          // Left part - Image and Cart Animation
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  if (product['price'] != product['finalPrice'])
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: Colors.red.shade50,
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      child: Text(
-                                        '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          decoration: TextDecoration.lineThrough,
-                                          color: Colors.red.shade700,
-                                        ),
-                                      ),
-                                    ),
-                                  if (product['price'] != product['finalPrice']) const SizedBox(width: 8),
+                                  // Product Image
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    height:600,
+                                    width: 500,
                                     decoration: BoxDecoration(
-                                      color: Colors.green.shade50,
-                                      borderRadius: BorderRadius.circular(16),
+                                      //borderRadius: BorderRadius.circular(12),                                
+                                      image: image != null && image.isNotEmpty
+                                          ? DecorationImage(
+                                              image: FileImage(File(image)),
+                                              fit: BoxFit.cover,
+                                            )
+                                          : null,
                                     ),
-                                    child: Text(
-                                      '\$${(product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.green.shade700,
+                                    child: image == null || image.isEmpty
+                                        ? const Icon(Icons.image, size: 80, color: Colors.grey)
+                                        : null,
+                                  ),
+                                  const SizedBox(height: 5),
+                                  // Animated Arrow pointing to cart
+                                  AnimatedBuilder(
+                                    animation: _popupAnimationArrowController,
+                                    builder: (context, child) {
+                                      return Transform.translate(
+                                        offset: Offset(0, 10 * sin(_popupAnimationArrowController.value * 2 * pi)),
+                                        child: Column(
+                                          children: [
+                                            Icon(
+                                              Icons.keyboard_arrow_down,
+                                              size: 60,
+                                              color: Colors.blue.shade600,
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                   Icon(
+                                        Icons.shopping_cart,
+                                        size: 100,
+                                        color: Colors.blue.shade600,
+                                      ),
+                                      const SizedBox(height: 8),
+                                ],
+                              ),
+                            ),
+                          ),
+                          // Right part - Price Information
+                          Expanded(
+                            flex: 2,
+                            child: Container(
+                              padding: const EdgeInsets.all(25),
+                              child: Column(
+                                children: [
+                                  // Top part - Price and Savings
+                                  Expanded(
+                                    flex: 1,
+                                    child: Row(
+                                      children: [
+                                        // Price section
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'Price',
+                                                style: TextStyle(
+                                                  fontSize: 25,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.grey.shade700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
+                                                style: const TextStyle(
+                                                  fontSize: 80,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.black87,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        // Vertical separator
+                                        Container(
+                                          width: 1,
+                                          height: 350,
+                                          color: Colors.grey.shade300,
+                                        ),
+                                        // Savings section
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                'Saving',
+                                                style: TextStyle(
+                                                  fontSize: 25,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.grey.shade700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                '\$${((product['price'] ?? 0.0) - (product['finalPrice'] ?? 0.0)).toStringAsFixed(2)}',
+                                                style: TextStyle(
+                                                  fontSize: 80,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.green.shade600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  
+                                  // Bottom part - Final Price with timer
+                                  Expanded(
+                                    flex: 1,
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade100,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'Final Price',
+                                            style: TextStyle(
+                                              fontSize: 25,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 5),
+                                          Text(
+                                            '\$${(product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
+                                            style: TextStyle(
+                                              fontSize: 200,
+                                              fontWeight: FontWeight.bold,
+                                              //color: Colors.green.shade600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Final Price will Apply after 10S,Please drop product in Cart before 10S',
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              color: Colors.grey.shade600,
+                                              height: 1.4,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 16),
+                                          // Timer display
+                                          // Timer display
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                            decoration: BoxDecoration(
+                                              color: _timeLeft <= 3 ? Colors.red.shade100 : Colors.blue.shade100,
+                                              borderRadius: BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: _timeLeft <= 3 ? Colors.red.shade300 : Colors.blue.shade300,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              '${_timeLeft}S',
+                                              style: TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.bold,
+                                                color: _timeLeft <= 3 ? Colors.red.shade700 : Colors.blue.shade700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 16),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  product['description']?.isNotEmpty == true
-                                      ? product['description']
-                                      : 'No description available',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.grey.shade200),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.08),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.withOpacity(0.7),
-                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          'Nutrition Information',
-                                          style: TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    _buildNutritionRowImproved(
-                                      'Calories',
-                                      product['calories']?.toString() ?? 'N/A',
-                                      Icons.local_fire_department,
-                                      Colors.orange,
-                                    ),
-                                    _buildNutritionRowImproved(
-                                      'Protein',
-                                      product['protein']?.toString() ?? 'N/A',
-                                      Icons.fitness_center,
-                                      Colors.blue,
-                                    ),
-                                    _buildNutritionRowImproved(
-                                      'Carbohydrates',
-                                      product['carbohydrates']?.toString() ?? 'N/A',
-                                      Icons.bakery_dining,
-                                      Colors.amber,
-                                    ),
-                                    _buildNutritionRowImproved(
-                                      'Sugar',
-                                      product['sugar']?.toString() ?? 'N/A',
-                                      Icons.cake,
-                                      Colors.red,
-                                    ),
-                                    _buildNutritionRowImproved(
-                                      'Fat',
-                                      product['fat']?.toString() ?? 'N/A',
-                                      Icons.opacity,
-                                      Colors.purple,
-                                      isLast: true,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
+void _startCountdownTimer() {
+  _timeLeft = 10;
+  _countdownTimer?.cancel();
+  
+  _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    if (mounted) {
+      setState(() {
+        if (_timeLeft > 0) {
+          _timeLeft--;
+        } else {
+          _countdownTimer?.cancel();
+          // Handle timer completion here if needed
+        }
+      });
+    } else {
+      timer.cancel();
     }
+  });
+}
+
+void _stopCountdownTimer() {
+  _countdownTimer?.cancel();
+  _timeLeft = 10;
+}
+// Add this method to create the timer stream
+Stream<int> _timerStream() {
+  return Stream.periodic(const Duration(seconds: 1), (i) => 10 - i)
+      .take(11)
+      .where((timeLeft) => timeLeft >= 0);
+}
  void _handleCheckout() {
   _stopWeightPolling();
   Navigator.push(
@@ -6101,6 +6172,8 @@ Widget _buildMapPopup() {
   _weightValidationTimer?.cancel();
   _popupTimer?.cancel();
   _popupAnimationController.dispose();
+  _popupAnimationArrowController.dispose();
+  _countdownTimer?.cancel();
   _barcodeController.dispose();
   _barcodeFocusNode.dispose();
   _dialogBarcodeFocusNode?.dispose();
@@ -8070,16 +8143,16 @@ Future<void> _playAudio(String audioKey) async {
                     child: Stack(
                       children: [
                         Container(
-                          decoration: const BoxDecoration(
+                          /*decoration: const BoxDecoration(
                             image: DecorationImage(
                               image: AssetImage('images/SplashBackground.png'),
                               fit: BoxFit.cover,
                             ),
-                          ),
+                          ),*/
                           child: Row(
                             children: [
                               SizedBox(
-                                width: 400,
+                                width: 750,
                                 child: Column(
                                   children: [
                                   Expanded(
@@ -8552,7 +8625,7 @@ Future<void> _playAudio(String audioKey) async {
                           ),
                         ),
                         if (_isLayoutComplete) _buildBarcodeField(),
-                        if (_showProductPopup && _currentScannedProduct != null) _buildProductInfoPopup(),
+                        if (_showProductPopup && _currentScannedProduct != null) _buildProductInfoPopup(),      
                         if (_showMapPopup && _currentMapProduct != null) _buildMapPopup(),
                         if (_showOfferPopup && _currentOfferProduct != null) _buildAdvertisementPopup(),
                       ],
