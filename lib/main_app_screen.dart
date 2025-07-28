@@ -883,7 +883,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                         if (mounted) this.setState(() {});
                       },
                       child: Icon(
-                                                _isMuted ? Icons.volume_off : Icons.volume_up,
+                        _isMuted ? Icons.volume_off : Icons.volume_up,
                         color: Colors.white,
                         size: 60,
                       ),
@@ -1306,7 +1306,7 @@ class CustomNumericKeyboard extends StatelessWidget {
         
           backgroundColor: Colors.blue.shade600, // Changed to grey
           textColor: const Color.fromARGB(255, 255, 255, 255),
-          fontSize:70,
+          fontSize:60,
         ),
       ],
     );

@@ -2,7 +2,6 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'dart:convert' show json;
 import 'dart:io';
 import 'package:flutter/material.dart';
- // Make sure this package is in your
 
 class ThemeManager {
   static ThemeManager? _instance;
@@ -96,6 +95,24 @@ class ThemeManager {
 
   double getLetterSpacing(String path, {double defaultSpacing = 0.0}) {
     return _getNestedValue(path)?.toDouble() ?? defaultSpacing;
+  }
+
+  double getBorderRadius(String path, {double defaultRadius = 8.0}) {
+    return _getNestedValue(path)?.toDouble() ?? defaultRadius;
+  }
+
+  double getElevation(String path, {double defaultElevation = 0.0}) {
+    return _getNestedValue(path)?.toDouble() ?? defaultElevation;
+  }
+
+  double getOpacity(String path, {double defaultOpacity = 1.0}) {
+    final value = _getNestedValue(path)?.toDouble() ?? defaultOpacity;
+    // Ensure opacity is between 0.0 and 1.0
+    return value.clamp(0.0, 1.0);
+  }
+
+  double getIconSize(String path, {double defaultSize = 24.0}) {
+    return _getNestedValue(path)?.toDouble() ?? defaultSize;
   }
 
   double getNestedValue(String path, {double defaultValue = 0.0}) {

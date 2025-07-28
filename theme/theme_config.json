@@ -204,5 +204,45 @@
         }
       }
     }
+  },
+   "ProductInfoPopup":{
+    "container":{
+      "left":{
+        "image":{
+          "borderRadius":12.0,
+          "icon":{
+            "size":80,
+            "color":"#808080"
+          }
+        },
+        "arrowicon":{
+          "color":"#1E88E5",
+          "size":60
+        },
+        "shoppingcart":{
+          "color":"#1E88E5",
+          "size":100
+        }
+      },
+      "separate":
+      {
+        "background":{
+          "color":"#E0E0E0"
+        }
+      },
+      "mainTitle":{
+        "color":"#FFFFFF",
+        "fontWeight": "bold",
+        "fontSize":50
+      },  
+      "productCard":{
+        "elevation":8.0,
+        "borderRadius":16
+      },
+      "background":{
+          "color":"#000000",
+          "opacity":0.6
+      }
+    }
   }
 }

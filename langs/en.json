@@ -184,7 +184,8 @@
   "scan_loyalty_or_enter_phone":"PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER",
   "terms_and_conditions":"Terms and Conditions",
   "volume":"Volume",
-  "language":"Language"
+  "language":"Language",
+  "final_price_timer_message":"Please place the scanned item in the cart"
 
 }
 
