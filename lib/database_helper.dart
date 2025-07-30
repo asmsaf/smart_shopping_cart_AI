@@ -112,10 +112,18 @@ Future<void> createProductTable() async {
       discountPrice REAL,
       loyaltyPrice REAL,
       couponPrice REAL,
-      barcodeCoupon TEXT NOT NULL UNIQUE
+      barcodeCoupon TEXT NOT NULL UNIQUE,
+      categories INTEGER
 
     )
   ''');
+  await db.execute('''
+  CREATE TABLE IF NOT EXISTS tblProductCategory (
+    code INTEGER,
+    description TEXT,
+    last_updated TEXT
+  )
+''');
 }
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
@@ -176,7 +184,6 @@ Future<void> createProductTable() async {
     storeCode INTEGER
   )
 ''');
-
   }
   String formatDateForDatabase(DateTime date) {
     return "${date.year}-${_padZero(date.month)}-${_padZero(date.day)} "
@@ -520,10 +527,33 @@ Future<void> createProductTable() async {
       );
     }
   }
+   Future<void> insertOrUpdateCategory(List<Map<String, dynamic>> categories) async {
+    final db = await database;
+    for (var category in categories) {
+      await db.insert(
+        'tblProductCategory',
+        category,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+  }
   Future<String?> getLastSyncTimestamp() async {
     final db = await database;
     final result = await db.rawQuery('''
       SELECT last_updated FROM tblproduct
+      ORDER BY last_updated DESC
+      LIMIT 1
+    ''');
+
+    if (result.isNotEmpty) {
+      return result.first['last_updated'] as String?;
+    }
+    return null;
+  }
+   Future<String?> getLastSyncTimestampCategory() async {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT last_updated FROM tblProductCategory
       ORDER BY last_updated DESC
       LIMIT 1
     ''');
@@ -808,7 +838,18 @@ Future<List<Map<String, dynamic>>> getAllProducts() async {
     );
     return result.isNotEmpty;
   }
+  Future<List<Map<String, dynamic>>> getCategories() async {
+    try {
+      final db = await database;
+      final result = await db.query('tblProductCategory');
+      return result;
+    } catch (e) {
+      log.log('Error loading categories: $e', level: LogLevel.error);
+      return [];
+    }
+  }
 }
+
 // Modify your LoggingService to ensure it writes to a persistent file
 /*class LoggingService {
   Future<void> log(String message, {LogLevel level = LogLevel.info}) async {

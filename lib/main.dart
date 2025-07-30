@@ -507,17 +507,13 @@ class _SplashScreenState extends State<SplashScreen> {
   }
   
   Future<void> _syncData() async {
-  try {
-    
-  
-  
-    
+  try {   
     // Get the last sync timestamp
     final lastUpdated = await dbHelper.getLastSyncTimestamp();
-
+    final lastUpdatedCategory = await dbHelper.getLastSyncTimestampCategory();
     // Fetch updated products from the server
     final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z');
-
+    final updatedProductsCategories = await apiService.fetchUpdatedCategories(lastUpdatedCategory ?? '1970-01-01T00:00:00Z');
     if (updatedProducts.isNotEmpty) {
       // Insert or update products in the local database
       await dbHelper.insertOrUpdateProducts(updatedProducts);
@@ -531,6 +527,20 @@ class _SplashScreenState extends State<SplashScreen> {
       log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
     } else {
       log.log('No updated products to sync', level: LogLevel.info);
+    }
+    if (updatedProductsCategories.isNotEmpty) {
+      // Insert or update products in the local database
+      await dbHelper.insertOrUpdateCategory(updatedProductsCategories);
+
+      // Download images for updated products
+      for (var category in updatedProductsCategories) {
+        final categoryCode = category['code'] as String;
+        await apiService.checkAndDownloadCategoryImage(categoryCode);
+      }
+
+      log.log('Synced ${updatedProductsCategories.length} updated categories and their images', level: LogLevel.info);
+    } else {
+      log.log('No updated categories to sync', level: LogLevel.info);
     }
     // Check and download new app version silently
     await _checkAndDownloadAppVersion();
@@ -610,6 +620,12 @@ Future<bool> isLocalDatabaseEmpty() async {
   final int count = result.first['count'] as int;
   return count == 0; // Return true if the database is empty
 }
+Future<bool> isLocalDatabaseEmptyCategories() async {
+  final db = await dbHelper.database;
+  final result = await db.rawQuery('SELECT COUNT(*) as count FROM tblProductCategory');
+  final int count = result.first['count'] as int;
+  return count == 0; // Return true if the database is empty
+}
 bool _initialSyncCompleted = false;
 
 Future<void> _initializeDatabase() async {
@@ -624,10 +640,11 @@ Future<void> _initializeDatabase() async {
     // Sync languages from server
     
     // Create tblproduct table if it doesn't exist
-    await dbHelper.createProductTable();
+    //await dbHelper.createProductTable();
 
     // Check if the local database is empty
     bool isDatabaseEmpty = await isLocalDatabaseEmpty();
+    bool isDatabaseEmptyCategories = await isLocalDatabaseEmptyCategories();
 
     if (isDatabaseEmpty) {
       if (mounted) {
@@ -639,6 +656,7 @@ Future<void> _initializeDatabase() async {
       // Fetch all products from the server (initial sync)
       final products = await apiService.fetchProducts();
 
+    
       if (mounted) {
         setState(() {
           _syncStatus = AppLocalizations.of(context)?.translate('processing_product_data') ?? 'Processing product data...';
@@ -686,6 +704,63 @@ Future<void> _initializeDatabase() async {
       print('Local database already has data. Skipping initial sync.');
     }
 
+    if (isDatabaseEmptyCategories) {
+      if (mounted) {
+        setState(() {
+          _syncStatus = AppLocalizations.of(context)?.translate('fetching_category_data') ?? 'Fetching category data...';
+        });
+      }
+
+      // Fetch all products from the server (initial sync)
+      final categories = await apiService.fetchCategories();
+
+
+      if (mounted) {
+        setState(() {
+          _syncStatus = AppLocalizations.of(context)?.translate('processing_category_data') ?? 'Processing category data...';
+        });
+      }
+
+      // Insert or update products in the local database
+      int totalRecords = categories.length;
+      int processedRecords = 0;
+
+      for (var category in categories) {
+        await dbHelper.insertOrUpdateCategory([category]);
+        processedRecords++;
+
+        // Update progress
+        if (mounted) {
+          setState(() {
+            _syncProgress = processedRecords / totalRecords;
+            _syncStatus = AppLocalizations.of(context)?.translate('processing_category') 
+            .replaceAll('{processedRecords}', '$processedRecords')
+            .replaceAll('{totalRecords}', '$totalRecords')
+            ?? 'Processing category $processedRecords of $totalRecords...';
+          });
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _syncStatus = AppLocalizations.of(context)?.translate('downloading_category_images') ?? 'Downloading category images...';
+          _syncProgress = 0.0; // Reset progress for image download
+        });
+      }
+
+      // Download product images in parallel
+      await _downloadImagesCategories(categories);
+
+      if (mounted) {
+        setState(() {
+          _syncStatus = AppLocalizations.of(context)?.translate('category_images_downloaded_successfully') ?? 'Category images downloaded successfully!';
+          _syncProgress = 1.0; // Mark as 100% complete
+        });
+      }
+    } else {
+      log.log('Local database already has data. Skipping initial sync.', level: LogLevel.info);
+      print('Local database already has data. Skipping initial sync.');
+    }
     if (mounted) {
       setState(() {
         _isLoadingData = false;
@@ -754,6 +829,39 @@ Future<void> _downloadImages(List<Map<String, dynamic>> products) async {
             .replaceAll('{processedRecords}', '$processedRecords')
             .replaceAll('{totalRecords}', '$totalRecords')
             ?? 'Downloading images for product $processedRecords of $totalRecords...';
+    
+        });
+      }
+    }).toList();
+
+    // Download images in the current batch in parallel
+    await Future.wait(batch);
+  }
+}
+Future<void> _downloadImagesCategories(List<Map<String, dynamic>> categories) async {
+  const maxConcurrentDownloads = 200; // Adjust based on network and device capabilities
+  final totalRecords = categories.length;
+  int processedRecords = 0;
+
+  for (var i = 0; i < totalRecords; i += maxConcurrentDownloads) {
+    // Calculate the end index for the current batch
+    final endIndex = (i + maxConcurrentDownloads < totalRecords)
+        ? i + maxConcurrentDownloads
+        : totalRecords;
+
+    // Get the current batch of products
+      final batch = categories.sublist(i, endIndex).map((category) async {
+      final code = (category['code'] as int).toString();
+      await apiService.checkAndDownloadCategoryImage(code);
+
+      if (mounted) {
+        setState(() {
+          processedRecords++;
+          _syncProgress = processedRecords / totalRecords;
+          _syncStatus = AppLocalizations.of(context)?.translate('downloading_images_for_category') 
+            .replaceAll('{processedRecords}', '$processedRecords')
+            .replaceAll('{totalRecords}', '$totalRecords')
+            ?? 'Downloading images for category $processedRecords of $totalRecords...';
     
         });
       }

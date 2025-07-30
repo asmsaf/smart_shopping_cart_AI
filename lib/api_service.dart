@@ -677,6 +677,32 @@ class ApiService {
       throw Exception('Failed to fetch products: $e');
     }
   }
+  Future<List<Map<String, dynamic>>> fetchCategories() async {
+    try {
+      final response = await http.get(Uri.parse('$baseUrl/api/categories'));
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
+
+        if (responseData.containsKey('categories') && responseData['categories'] is List) {
+          final List<Map<String, dynamic>> categories = List<Map<String, dynamic>>.from(responseData['categories']);
+
+          for (var category in categories) {
+            if (!category.containsKey('last_updated')) {
+              category['last_updated'] = DateTime.now().toIso8601String();
+            }
+          }
+
+          return categories;
+        } else {
+          throw Exception('Invalid API response format: Expected a list of categories');
+        }
+      } else {
+        throw Exception('Failed to load categories: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Failed to fetch categories: $e');
+    }
+  }
 
   Future<List<Map<String, dynamic>>> fetchUpdatedProducts(String lastUpdated) async {
     try {
@@ -694,7 +720,71 @@ class ApiService {
       throw Exception('Failed to fetch updated products: $e');
     }
   }
+  Future<List<Map<String, dynamic>>> fetchUpdatedCategories(String lastUpdated) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/categories/updated?last_updated=$lastUpdated'),
+      );
 
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
+        return List<Map<String, dynamic>>.from(responseData['categories']);
+      } else {
+        throw Exception('Failed to load updated categories: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Failed to fetch updated categories: $e');
+    }
+  }
+  Future<String?> checkAndDownloadCategoryImage(String categoryCode) async {
+    try {
+      final appDir = Directory.current.path;
+
+      final String imagePath = '$appDir/drovver/images/categories/$categoryCode.png';
+      final directory = Directory('$appDir/drovver/images/categories/');
+      if (!await directory.exists()) {
+        await directory.create(recursive: true);
+      }
+
+      final file = File(imagePath);
+      if (await file.exists()) {
+        log.log('Category image already exists: $imagePath', level: LogLevel.info);
+        return imagePath;
+      }
+
+      bool downloadResult = await downloadCategoryImage(categoryCode, imagePath);
+      if (downloadResult) {
+        log.log('Category image downloaded successfully: $imagePath', level: LogLevel.info);
+        return imagePath;
+      } else {
+        log.log('Failed to download category image: $categoryCode', level: LogLevel.warning);
+        return null;
+      }
+    } catch (e) {
+      log.log('Error checking/downloading category image: $e', level: LogLevel.error);
+      return null;
+    }
+  }
+  Future<bool> downloadCategoryImage(String categorycode, String savePath) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/category_images/$categorycode.png'),
+        headers: {'Content-Type': 'application/json'},
+      );
+
+      if (response.statusCode == 200) {
+        final file = File(savePath);
+        await file.writeAsBytes(response.bodyBytes);
+        return true;
+      } else {
+        log.log('Failed to download category image: ${response.statusCode}', level: LogLevel.warning);
+        return false;
+      }
+    } catch (e) {
+      log.log('Error downloading category image: $e', level: LogLevel.error);
+      return false;
+    }
+  }
   Future<String?> checkAndDownloadProductImage(String barcode) async {
     try {
       final appDir = Directory.current.path;

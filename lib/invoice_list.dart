@@ -6347,11 +6347,63 @@ Widget _buildMapPopup() {
     super.dispose();
   }
 //////////////////////////////////////////task bar //////////////////////////////////////
+///// Add these to your class variables
+// Add this method to handle search within dialog
+void _onSearchChangedInDialog(StateSetter setDialogState) async {
+  if (_isDisposed || !mounted) return;
+  final query = _searchController.text.trim().toLowerCase();
+  
+  // Show products if categories are selected OR if there's search text
+  if (query.isEmpty && _selectedCategories.isEmpty) {
+    setDialogState(() {
+      _searchResults = [];
+    });
+    return;
+  }
+
+  try {
+    final allProducts = await dbHelper.getAllProducts();
+    
+    List<Map<String, dynamic>> filtered = allProducts;
+    
+    // First filter by categories if any are selected
+    if (_selectedCategories.isNotEmpty) {
+      filtered = filtered.where((product) {
+        final productCategory = product['categories'];
+        if (productCategory == null) return false;
+        
+        // Check if product's category matches any selected category
+        return _selectedCategories.contains(productCategory);
+      }).toList();
+    }
+    
+    // Then filter by search text if provided
+    if (query.isNotEmpty) {
+      filtered = filtered.where((product) {
+        final name = product['name']?.toString().toLowerCase() ?? '';
+        final barcode = product['barcode']?.toString().toLowerCase() ?? '';
+        return name.startsWith(query) || barcode.startsWith(query);
+      }).toList();
+    }
+
+    if (mounted) {
+      setDialogState(() {
+        _searchResults = filtered;
+      });
+    }
+  } catch (e) {
+    log.log('Error searching products: $e', level: LogLevel.error);
+  }
+}
+
+List<int> _selectedCategories = [];
 Timer? _debounce;
 void _onSearchChanged() async {
   if (_isDisposed || !mounted) return;
   final query = _searchController.text.trim().toLowerCase();
-  if (query.isEmpty) {
+  
+  // Show products if categories are selected OR if there's search text
+  if (query.isEmpty && _selectedCategories.isEmpty) {
     setState(() {
       _searchResults = [];
     });
@@ -6360,11 +6412,28 @@ void _onSearchChanged() async {
 
   try {
     final allProducts = await dbHelper.getAllProducts();
-    final filtered = allProducts.where((product) {
-      final name = product['name']?.toString().toLowerCase() ?? '';
-      final barcode = product['barcode']?.toString().toLowerCase() ?? '';
-      return name.startsWith(query) || barcode.startsWith(query) ; // Changed from contains to startsWith
-    }).toList();
+    
+    List<Map<String, dynamic>> filtered = allProducts;
+    
+    // First filter by categories if any are selected
+    if (_selectedCategories.isNotEmpty) {
+      filtered = filtered.where((product) {
+        final productCategory = product['categories'];
+        if (productCategory == null) return false;
+        
+        // Check if product's category matches any selected category
+        return _selectedCategories.contains(productCategory);
+      }).toList();
+    }
+    
+    // Then filter by search text if provided
+    if (query.isNotEmpty) {
+      filtered = filtered.where((product) {
+        final name = product['name']?.toString().toLowerCase() ?? '';
+        final barcode = product['barcode']?.toString().toLowerCase() ?? '';
+        return name.startsWith(query) || barcode.startsWith(query);
+      }).toList();
+    }
 
     if (mounted) {
       setState(() {
@@ -6375,16 +6444,26 @@ void _onSearchChanged() async {
     log.log('Error searching products: $e', level: LogLevel.error);
   }
 }
-
+Future<List<Map<String, dynamic>>> _loadCategories() async {
+  try {
+    // Use your existing database helper
+    final result = await dbHelper.getCategories(); // or however you access categories
+    return result;
+  } catch (e) {
+    log.log('Error loading categories: $e', level: LogLevel.error);
+    return [];
+  }
+}
 void _showSearchDialog() {
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
-    _showKeyboard = true; // Set keyboard to show initially
+    _showKeyboard = true;
     _searchController.clear();
     _searchResults = [];
+    _selectedCategories = [];
   });
-
+  final appDir = Directory.current.path;
   final focusNode = FocusNode();
 
   showDialog(
@@ -6410,8 +6489,8 @@ void _showSearchDialog() {
                 child: CustomKeyboard(
                   controller: _searchController,
                   onDone: () {
-                    Navigator.pop(context); // Close bottom sheet
-                    _showKeyboard = false; // Update flag directly
+                    Navigator.pop(context);
+                    _showKeyboard = false;
                     focusNode.requestFocus();
                   },
                   locale: Localizations.localeOf(context),
@@ -6433,9 +6512,8 @@ void _showSearchDialog() {
             try {
               log.log('Text changed: "${_searchController.text}"', level: LogLevel.debug);
               _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 300), () {
-                _onSearchChanged();
-                setDialogState(() {});
+              _debounce = Timer(const Duration(milliseconds: 500), () {
+                _onSearchChangedInDialog(setDialogState); // Use the new method
               });
             } catch (e, stackTrace) {
               log.log('Error in textChangeListener: $e\n$stackTrace', level: LogLevel.error);
@@ -6452,213 +6530,418 @@ void _showSearchDialog() {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               content: SizedBox(
                 width: MediaQuery.of(context).size.width * 0.9,
-                height: MediaQuery.of(context).size.height * 0.8,
-                child: Column(
+                height: MediaQuery.of(context).size.height * 0.95,
+                child: Stack(
                   children: [
-                    TextField(
-                      controller: _searchController,
-                      focusNode: focusNode,
-                      decoration: InputDecoration(
-                        labelText: 'Search Products',
-                        border: const OutlineInputBorder(),
-                        filled: true,
-                        fillColor: Colors.grey.shade50,
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                      onTap: () {
-                        if (!_showKeyboard) {
-                          setDialogState(() {
-                            _showKeyboard = true;
-                          });
-                          showModalBottomSheet(
-                            context: context,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                            ),
-                            isScrollControlled: true,
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.of(context).size.width * 0.9,
-                              minWidth: MediaQuery.of(context).size.width * 0.9,
-                            ),
-                            builder: (context) => Container(
-                              padding: const EdgeInsets.all(16),
-                              child: CustomKeyboard(
-                                controller: _searchController,
-                                onDone: () {
-                                  Navigator.pop(context);
-                                  setDialogState(() {
-                                    _showKeyboard = false;
-                                  });
-                                  focusNode.requestFocus();
-                                },
-                                locale: Localizations.localeOf(context),
-                              ),
-                            ),
-                          ).whenComplete(() {
-                            setDialogState(() {
-                              _showKeyboard = false;
-                            });
-                            focusNode.requestFocus();
-                          });
-                        }
-                      },
-                      onChanged: (value) {
-                        try {
-                          log.log('TextField onChanged: "$value"', level: LogLevel.debug);
-                          _searchController.text = value;
-                          _searchController.selection = TextSelection.fromPosition(
-                            TextPosition(offset: value.length),
-                          );
-                        } catch (e, stackTrace) {
-                          log.log('Error in onChanged: $e\n$stackTrace', level: LogLevel.error);
-                        }
-                      },
-                      onSubmitted: (value) {
-                        focusNode.requestFocus();
+                    Column(
+                      children: [
+                        // Categories Section
+                        Container(
+                          height: 120,
+                          child: FutureBuilder<List<Map<String, dynamic>>>(
+                            future: _loadCategories(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState == ConnectionState.waiting) {
+                                return const Center(child: CircularProgressIndicator());
+                              }
+                              
+                              if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                                return const Center(child: Text('No categories found'));
+                              }
 
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () {
-                          log.log('Product list tapped', level: LogLevel.debug);
-                          focusNode.requestFocus();
-                        },
-                        child: _searchResults.isEmpty
-                            ? const Center(child: Text('No products found', style: TextStyle(fontSize: 16)))
-                            : GridView.builder(
-                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: _calculateCrossAxisCount(context),
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 0.77, // Adjusted for more content
-                                ),
-                                itemCount: _searchResults.length,
+                              final categories = snapshot.data!;
+                              return ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: categories.length,
                                 itemBuilder: (context, index) {
-                                  try {
-                                    final product = _searchResults[index];
-                                    
-                                    return GestureDetector(
-                                      onTap: () {
-                                        log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
-                                        if (product['plu'] == 1) {
-                                         
-                                          
-                                          _showPluProductPopup(context, product);
+                                  final category = categories[index];
+                                  final isSelected = _selectedCategories.contains(category['code']);
+                                  
+                                  return GestureDetector(
+                                    onTap: () {
+                                      setDialogState(() {
+                                        if (isSelected) {
+                                          _selectedCategories.remove(category['code']);
                                         } else {
-                                         
-                                           
-                                          _showNonPluProductInfoPopup(context, product);
+                                          _selectedCategories.add(category['code']);
                                         }
-                                      },
-                                      child: Card(
-                                        elevation: 4,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8.0),
-                                          child: Column(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            crossAxisAlignment: CrossAxisAlignment.center,
-                                            children: [
-                                              // Product Image
-                                              _buildProductImage(product['barcode'], product['image']),
-                                              const SizedBox(height: 8),
-                                              // Product Name
-                                             Text(
-                                                  (product['name'] ?? 'Unnamed').length > 20 
-                                                    ? '${(product['name'] ?? 'Unnamed').substring(0, 20)}...' 
-                                                    : (product['name'] ?? 'Unnamed'),
-                                                  style: const TextStyle(
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                  maxLines: 2,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                              const SizedBox(height: 4),
-                                               Row(
-                                                crossAxisAlignment: CrossAxisAlignment.center,
-                                                children: [
-                                                
-                                              // Price
-                                              Text(
-                                                'Price: \$${product['price']?.toStringAsFixed(2) ?? 'N/A'}',
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                  decoration: TextDecoration.lineThrough,
-                                                  color: Colors.red,
-                                                ),
-                                              ),
-                                              
-                                              const SizedBox(width: 15),                                              // Final Price
-                                              Text(
-                                                _getPriceText(product),
-                                                style: TextStyle(
-                                                  fontSize: 13,
-                                                  color: product['final_price'] != null &&
-                                                          product['final_price'] < product['price']
-                                                      ? Colors.green
-                                                      : Colors.black87,
-                                                  ),
-                                                
-                                                 ),
-                                                ]
-                                               ),
-                                              const SizedBox(height: 4),
-                                              Row(
-                                                crossAxisAlignment: CrossAxisAlignment.center,
-                                                children: [
-                                                
-                                                // Aisle and Shelve
-                                                Text(
-                                                  'Aisle: ${product['aisle'] ?? ''}',
-                                                  style: const TextStyle(fontSize: 13, color: Colors.grey),
-                                                ),
-                                                const SizedBox(width: 15),
-                                                Text(
-                                                  'Shelf: ${product['shelve'] ?? ''}',
-                                                  style: const TextStyle(fontSize: 13, color: Colors.grey),
-                                                ),
-                                                const SizedBox(width: 15),
-                                                Text(
-                                                  product['plu'] == 1
-                                                    ? 'Plu No: ${product['barcode'].substring(0, 4) ?? ''}' 
-                                                    : '',
-                                                  style: const TextStyle(fontSize: 13, color: Colors.grey),
-                                                ),
-                                        
-                                              ]
-                                              ),
-                                            ],
-                                          ),
+                                      });
+                                      // Trigger search with new category filter and keep focus
+                                      _onSearchChangedInDialog(setDialogState); // Use the new method
+                                      // Keep focus on text field after category selection
+                                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                                        if (mounted) {
+                                          focusNode.requestFocus();
+                                        }
+                                      });
+                                    },
+                                    child: Container(
+                                      width: 100,
+                                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: isSelected ? Colors.blue : Colors.grey,
+                                          width: isSelected ? 3 : 1,
                                         ),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Container(
+                                            height: 60,
+                                            width: 60,
+                                            child: Image.file(
+                                              File('$appDir/drovver/images/categories/${category['code']}.png'),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) {
+                                                return const Icon(Icons.category, size: 40);
+                                              },
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            category['description'] ?? '',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                              color: isSelected ? Colors.blue : Colors.black,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Search TextField with category indicators
+                        Row(
+                          children: [
+                            // Selected category indicators
+                            if (_selectedCategories.isNotEmpty)
+                              Container(
+                                height: 100,
+                                child: ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  shrinkWrap: true,
+                                  itemCount: _selectedCategories.length,
+                                  itemBuilder: (context, index) {
+                                    final categoryCode = _selectedCategories[index];
+                                    return Container(
+                                      margin: const EdgeInsets.only(right: 8),
+                                      child: Stack(
+                                        children: [
+                                          Container(
+                                            width: 100,
+                                            height: 100,
+                                            decoration: BoxDecoration(
+                                              border: Border.all(color: Colors.blue, width: 2),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Image.file(
+                                              File('$appDir/drovver/images/categories/$categoryCode.png'),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) {
+                                                return const Icon(Icons.category, size: 30);
+                                              },
+                                            ),
+                                          ),
+                                          Positioned(
+                                            top: -5,
+                                            right: -5,
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                setDialogState(() {
+                                                  _selectedCategories.remove(categoryCode);
+                                                });
+                                                _onSearchChangedInDialog(setDialogState); // Use the new method
+                                                // Keep focus on text field after removing category
+                                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                  if (mounted) {
+                                                    focusNode.requestFocus();
+                                                  }
+                                                });
+                                              },
+                                              child: Container(
+                                                width: 30,
+                                                height: 30,
+                                                decoration: const BoxDecoration(
+                                                  color: Colors.red,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.close,
+                                                  color: Colors.white,
+                                                  size: 14,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
-                                  } catch (e, stackTrace) {
-                                    log.log('Error building GridView item: $e\n$stackTrace', level: LogLevel.error);
-                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                              ),
+                            
+                            // Search TextField
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                focusNode: focusNode,
+                                decoration: InputDecoration(
+                                  labelText: 'Search Products',
+                                  border: const OutlineInputBorder(),
+                                  filled: true,
+                                  fillColor: Colors.grey.shade50,
+                                  prefixIcon: const Icon(Icons.search),
+                                  contentPadding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+                                ),
+                                style: const TextStyle(fontSize: 40),
+                                onTap: () {
+                                  if (!_showKeyboard) {
+                                    setDialogState(() {
+                                      _showKeyboard = true;
+                                    });
+                                    showModalBottomSheet(
+                                      context: context,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                                      ),
+                                      isScrollControlled: true,
+                                      constraints: BoxConstraints(
+                                        maxWidth: MediaQuery.of(context).size.width * 0.9,
+                                        minWidth: MediaQuery.of(context).size.width * 0.9,
+                                      ),
+                                      builder: (context) => Container(
+                                        padding: const EdgeInsets.all(16),
+                                        child: CustomKeyboard(
+                                          controller: _searchController,
+                                          onDone: () {
+                                            Navigator.pop(context);
+                                            setDialogState(() {
+                                              _showKeyboard = false;
+                                            });
+                                            focusNode.requestFocus();
+                                          },
+                                          locale: Localizations.localeOf(context),
+                                        ),
+                                      ),
+                                    ).whenComplete(() {
+                                      setDialogState(() {
+                                        _showKeyboard = false;
+                                      });
+                                      focusNode.requestFocus();
+                                    });
                                   }
                                 },
+                                onChanged: (value) {
+                                  try {
+                                    log.log('TextField onChanged: "$value"', level: LogLevel.debug);
+                                    _searchController.text = value;
+                                    _searchController.selection = TextSelection.fromPosition(
+                                      TextPosition(offset: value.length),
+                                    );
+                                  } catch (e, stackTrace) {
+                                    log.log('Error in onChanged: $e\n$stackTrace', level: LogLevel.error);
+                                  }
+                                },
+                                onSubmitted: (value) {
+                                  focusNode.requestFocus();
+                                },
                               ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Products Grid
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              log.log('Product list tapped', level: LogLevel.debug);
+                              focusNode.requestFocus();
+                            },
+                            child: _searchResults.isEmpty
+                                ? Center(
+                                    child: Text(
+                                      _selectedCategories.isNotEmpty 
+                                        ? 'No products found in selected categories' 
+                                        : 'No products found',
+                                      style: const TextStyle(fontSize: 25)
+                                    )
+                                  )
+                                : GridView.builder(
+                                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: _calculateCrossAxisCount(context),
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                      childAspectRatio: 0.77,
+                                    ),
+                                    itemCount: _searchResults.length,
+                                    itemBuilder: (context, index) {
+                                      // Your existing itemBuilder code remains the same
+                                      try {
+                                        final product = _searchResults[index];
+                                        
+                                        return GestureDetector(
+                                          onTap: () {
+                                            log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
+                                            if (product['plu'] == 1) {
+                                              _showPluProductPopup(context, product);
+                                            } else {
+                                              _showNonPluProductInfoPopup(context, product);
+                                            }
+                                          },
+                                          child: Card(
+                                            elevation: 5,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(10.0),
+                                              child: Column(
+                                                children: [
+                                                  // Your existing product card content
+                                                  SizedBox(
+                                                    height: 200,
+                                                    width: 350,
+                                                    child: _buildProductImage(product['barcode'], product['image']),
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Text(
+                                                    (product['name'] ?? 'Unnamed').length > 20 
+                                                      ? '${(product['name'] ?? 'Unnamed').substring(0, 15)}...' 
+                                                      : (product['name'] ?? 'Unnamed'),
+                                                    style: const TextStyle(
+                                                      fontSize: 30,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                    textAlign: TextAlign.center,
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 15),
+                                                  Row(
+                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                    children: [
+                                                      // Aisle and Shelf info
+                                                      Expanded(
+                                                        child: Row(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                           
+                                                                // Price - Made larger and removed "Price:" prefix
+                                                                Text(
+                                                                  '\$${product['price']?.toStringAsFixed(2) ?? 'N/A'}',
+                                                                  style:  TextStyle(
+                                                                    fontSize: 30, // Increased font size
+                                                                    fontWeight: FontWeight.bold,
+                                                                    //color: Colors.black87,
+                                                                    decoration: product['final_price'] < product['price'] 
+                                                                    ? TextDecoration.lineThrough
+                                                                    : TextDecoration.none,
+                                                                    color: product['final_price'] < product['price']
+                                                                      ? Colors.red 
+                                                                      : Colors.green,
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(width: 20),
+                                                              
+                                                               if (product['final_price'] < product['price']) ...[
+                                                                // Final Price
+                                                                Text(
+                                                                  _getPriceText(product),
+                                                                     style: TextStyle(
+                                                                    fontSize: 30,
+                                                                    color: product['final_price'] != null &&
+                                                                            product['final_price'] < product['price']
+                                                                        ? Colors.green
+                                                                        : Colors.black87,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                           ],
+                                                          ),
+                                                         ),
+                                                       ],
+                                                   ),
+
+                                                  const SizedBox(height: 15),
+                                                  Row(
+                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                    children: [
+                                                      // Aisle and Shelf info
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Text(
+                                                              'Aisle: ${product['aisle'] ?? ''}',
+                                                              style: const TextStyle(fontSize: 25, color: Color.fromARGB(255, 61, 61, 61)),
+                                                            ),
+                                                            Text(
+                                                              'Shelf: ${product['shelve'] ?? ''}',
+                                                              style: const TextStyle(fontSize: 25, color: Color.fromARGB(255, 61, 61, 61)),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      // Location button
+                                                      IconButton(
+                                                        onPressed: () {
+                                                          Navigator.of(context).pop();
+                                                          _showMapPopupDialog(product);
+                                                        },
+                                                        icon: const Icon(Icons.location_on),
+                                                        iconSize: 70,
+                                                        color: Colors.blue.shade600,
+                                                        padding: EdgeInsets.zero,
+                                                        constraints: const BoxConstraints(),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      } catch (e, stackTrace) {
+                                        log.log('Error building GridView item: $e\n$stackTrace', level: LogLevel.error);
+                                        return const SizedBox.shrink();
+                                      }
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    // X button in top right corner
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: IconButton(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          setState(() {
+                            _isSearchDialogOpen = false;
+                            _showKeyboard = false;
+                            _selectedCategories = [];
+                          });
+                        },
+                        icon: const Icon(Icons.close),
+                        iconSize: 30,
                       ),
                     ),
                   ],
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    setState(() {
-                      _isSearchDialogOpen = false;
-                      _showKeyboard = false;
-                    });
-                  },
-                  child: const Text('Close'),
-                ),
-              ],
             ),
           );
         },
@@ -6670,13 +6953,11 @@ void _showSearchDialog() {
     _searchController.clear();
     focusNode.dispose();
     _barcodeFocusNode.requestFocus();
-   
-    //_stopWeightValidation();
-    //_startWeightPolling();
     if (mounted) {
       setState(() {
         _isSearchDialogOpen = false;
         _showKeyboard = false;
+        _selectedCategories = [];
       });
     }
   });
@@ -6696,12 +6977,12 @@ String _getPriceText(Map<String, dynamic> product) {
     finalPrice = product['price']-(product['discountPrice']+product['couponPrice']+product['loyaltyPrice']);
   }
   if (product['plu']==1 && product['perEachPLU']==1){
-    return "Price: \$${finalPrice.toStringAsFixed(2)+ ' each' ?? 'N/A'}";
+    return "\$${finalPrice.toStringAsFixed(2)+ ' each' ?? 'N/A'}";
   }else if(product['plu']==1 && product['perEachPLU']==0 ){
     String unit = mainglobals.weightUnitCode == 2 ? ' per lbs' : ' per kg';
-    return 'Price: \$${finalPrice.toStringAsFixed(2)+ unit ?? 'N/A'}';
+    return '\$${finalPrice.toStringAsFixed(2)+ unit ?? 'N/A'}';
   }else if(product['plu']==0 && product['perEachPLU']==0 ){
-    return 'Price: \$${finalPrice.toStringAsFixed(2) ?? 'N/A'}';
+    return '\$${finalPrice.toStringAsFixed(2) ?? 'N/A'}';
   }else{
     return '';
   }
@@ -6804,7 +7085,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
                     borderRadius: BorderRadius.circular(ThemeManager.instance.getBorderRadius('ProductInfoPopup.container.borderRadius') ?? 16),
                     child: Container(
                       width: MediaQuery.of(context).size.width * 0.36,
-                      height: MediaQuery.of(context).size.height * 0.22,
+                      height: MediaQuery.of(context).size.height * 0.15,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(ThemeManager.instance.getBorderRadius('ProductInfoPopup.container.borderRadius') ?? 16),
@@ -6844,47 +7125,14 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
                           
                           // Main message
                           const Text(
-                            'You should scan this product or navigate to product',
+                            'You should scan this product',
                             style: TextStyle(
                               fontSize: 25,
                               color: Colors.black87,
                               fontWeight: FontWeight.w500,
                             ),
                             textAlign: TextAlign.center,
-                          ),
-                          
-                          const SizedBox(height: 50),
-                          
-                          // Buttons row
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              // Navigate button
-                              ElevatedButton(
-                                onPressed: () {
-                                  log.log('Navigate button pressed in non-PLU popup', level: LogLevel.debug);
-                                  setState(() {
-                                    _isNonPluPopupOpen = false;
-                                  });
-                                  Navigator.of(context).pop(); // Close this dialog
-                                  Navigator.of(context).pop(); // Close search dialog
-                                  _showMapPopupDialog(product);
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 12),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Navigate',
-                                  style: TextStyle(fontSize: 25),
-                                ),
-                              ),
-                            ],
-                          ),
+                          ), 
                         ],
                       ),
                     ),
@@ -7193,28 +7441,21 @@ Widget _buildMainViewPlu(
                           Text(
                             '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
                             style: TextStyle(
-                              fontSize: 80,
+                              fontSize: 50,
                               fontWeight: FontWeight.bold,
                               decoration: TextDecoration.lineThrough,
                               color: Colors.red.shade700,
                             ),
                           ),
                           if (product['price'] != finalPrice) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Price',
-                              style: TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
+                            const SizedBox(height: 4),
+                           
                             Text(
                               isPerEach
                                   ? '\$${finalPrice.toStringAsFixed(2)} each'
                                   : '\$${finalPrice.toStringAsFixed(2)} ${mainglobals.weightUnitCode == 2 ? 'per lbs' : 'per kg'}',
                               style: TextStyle(
-                                fontSize: 50,
+                                fontSize: 80,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.green.shade600,
                               ),
@@ -7341,7 +7582,7 @@ Widget _buildMainViewPlu(
                         AppLocalizations.of(context)?.translate('final_price_timer_message') ?? 'Final Price will Apply after 10S, Please drop product in Cart before 10S',
                         style: TextStyle(
                           fontSize: 25,
-                                                    color: Colors.grey.shade600,
+                          color: Colors.grey.shade600,
                           height: 1.4,
                         ),
                         textAlign: TextAlign.center,
@@ -7438,7 +7679,7 @@ Widget _buildMainViewPlu(
                   // Add to List Button
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: (isPerEach ? quantityplu > 0 : (isStable && quantityOrWeight > 0)) 
+                      backgroundColor: (isPerEach ? (isStable && quantityplu > 0) : (isStable && quantityOrWeight > 0)) 
                           ? Colors.green.shade600 
                           : Colors.grey,
                       foregroundColor: Colors.white,
@@ -7447,11 +7688,11 @@ Widget _buildMainViewPlu(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    onPressed: (isPerEach ? quantityplu > 0 : (isStable && quantityOrWeight > 0)) 
+                    onPressed: (isPerEach ? (isStable && quantityplu > 0) : (isStable && quantityOrWeight > 0)) 
                         ? onAddToList 
                         : null,
                     child: const Text(
-                      'Add to List',
+                      'Add to Cart',
                       style: TextStyle(
                         fontSize: 45,
                         fontWeight: FontWeight.bold,
