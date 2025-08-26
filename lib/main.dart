@@ -534,7 +534,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // Download images for updated products
       for (var category in updatedProductsCategories) {
-        final categoryCode = category['code'] as String;
+        final categoryCode  = (category['code'] as int).toString();
         await apiService.checkAndDownloadCategoryImage(categoryCode);
       }
 

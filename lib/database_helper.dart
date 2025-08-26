@@ -119,7 +119,7 @@ Future<void> createProductTable() async {
   ''');
   await db.execute('''
   CREATE TABLE IF NOT EXISTS tblProductCategory (
-    code INTEGER,
+    code INTEGER PRIMARY KEY,
     description TEXT,
     last_updated TEXT
   )
