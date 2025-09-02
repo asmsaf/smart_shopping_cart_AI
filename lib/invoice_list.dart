@@ -4144,6 +4144,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
 
 Future<void> _cleanupExistingCameraProcesses() async {
     try {
+
       final result = await Process.run('killall', ['libcamera-vid']);
       if (result.exitCode == 0) {
         log.log('Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
@@ -4155,18 +4156,38 @@ Future<void> _cleanupExistingCameraProcesses() async {
       log.log('Error when cleaning up existing processes: $e', level: LogLevel.error);
     }
   }
-
+  // Helper method for camera availability check
+  Future<bool> _isCameraAvailable(int cameraIndex) async {
+    try {
+      final result = await Process.run('libcamera-hello', [
+        '--list-cameras'
+      ]);
+      
+      if (result.exitCode != 0) {
+        return false;
+      }
+      
+      final output = result.stdout.toString();
+      // Check if camera index exists in the output
+      return output.contains('$cameraIndex :') || 
+            output.contains('[$cameraIndex]') ||
+            output.contains('Camera $cameraIndex');
+    } catch (e) {
+      log.log('Error checking camera availability: $e', level: LogLevel.error);
+      return false;
+    }
+  }
   Future<void> _startUdpStream() async {
   try {
     // Bind socket for Camera 1 (port 8080)
     _udpSocket1 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
-    log.log('UDP socket for Camera 1 bound to 0.0.0.0:7070', level: LogLevel.info);
+    log.log('UDP socket for Camera 1 bound to 0.0.0.0:8080', level: LogLevel.info);
 
     // Bind socket for Camera 2 (port 8081)
     _udpSocket2 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8081);
-    log.log('UDP socket for Camera 2 bound to 0.0.0.0:7071', level: LogLevel.info);
+    log.log('UDP socket for Camera 2 bound to 0.0.0.0:8081', level: LogLevel.info);
 
-    // Start both cameras
+    // Start both cameras simultaneously like your original code
     await Future.wait([
       _startCamera(0, isCamera1: true), // Camera 1
       _startCamera(1, isCamera1: false), // Camera 2
@@ -4177,7 +4198,6 @@ Future<void> _cleanupExistingCameraProcesses() async {
       if (event == RawSocketEvent.read) {
         Datagram? dg = _udpSocket1!.receive();
         if (dg != null) {
-          //log.log('Received UDP packet for Camera 1: ${dg.data.length} bytes', level: LogLevel.debug);
           List<int> buffer = dg.data;
           int start = -1;
           int end = -1;
@@ -4190,16 +4210,10 @@ Future<void> _cleanupExistingCameraProcesses() async {
           }
           if (start != -1 && end != -1 && end > start) {
             final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-            //log.log('Detected JPEG frame for Camera 1: ${frame.length} bytes', level: LogLevel.debug);
             setState(() {
               _currentFrame1 = frame;
-              //log.log('Frame set for Camera 1: ${frame.length} bytes', level: LogLevel.debug);
             });
-          } else {
-            //log.log('No complete JPEG frame found for Camera 1 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
           }
-        } else {
-          //log.log('Received null datagram for Camera 1', level: LogLevel.warning);
         }
       }
     });
@@ -4209,23 +4223,20 @@ Future<void> _cleanupExistingCameraProcesses() async {
       if (event == RawSocketEvent.read) {
         Datagram? dg = _udpSocket2!.receive();
         if (dg != null) {
-          //log.log('Received UDP packet for Camera 2: ${dg.data.length} bytes', level: LogLevel.debug);
           List<int> buffer = dg.data;
           int start = -1;
           int end = -1;
           for (int i = 0; i < buffer.length - 1; i++) {
             if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) start = i;
             if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
-              end = i + 2; // Fixed: Changed 'aufz2' to '2'
+              end = i + 2;
               break;
             }
           }
           if (start != -1 && end != -1 && end > start) {
             final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-            //log.log('Detected JPEG frame for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
             setState(() {
               _currentFrame2 = frame;
-              ///log.log('Frame set for Camera 2: ${frame.length} bytes', level: LogLevel.debug);
             });
           } else {
             log.log('No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
@@ -4243,7 +4254,7 @@ Future<void> _cleanupExistingCameraProcesses() async {
   }
 }
 
-  Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
+Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
   try {
     // Stop the existing process for the respective camera
     if (isCamera1 && _libcameraProcess1 != null) {
@@ -4259,8 +4270,8 @@ Future<void> _cleanupExistingCameraProcesses() async {
     }
 
     // Check for lingering processes
-    final psResult = await Process.run('ps', ['aux', '|', 'grep', 'libcamera-vid']);
-    if (psResult.stdout.toString().contains('libcamera-vid')) {
+    final psResult = await Process.run('pgrep', ['-f', 'libcamera-vid']);
+    if (psResult.exitCode == 0) {
       log.log('Found lingering libcamera-vid process, killing it', level: LogLevel.info);
       await Process.run('killall', ['libcamera-vid']);
       await Future.delayed(const Duration(seconds: 1));
@@ -4368,42 +4379,48 @@ void stopStream() {
 
       for (int i = 0; i < media.length; i++) {
         if (media[i]['isVideo']) {
-          try {
-            final player = Player();
-            final controller = VideoController(player);
-            final file = File(media[i]['path']);
-            if (!await file.exists()) {
-              log.log('Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
-              media[i] = {'path': '', 'isVideo': false};
-              continue;
-            }
-            await player.open(Media(media[i]['path']));
-            log.log('Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
-            player.stream.error.listen((error) {
-              log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
-              if (mounted) {
-                setState(() {
-                   media[i] = {'path': '', 'isVideo': false};
-                  _videoPlayers[i] = null;
-                  _videoControllers[i] = null;
-                });
-              }
-            });
-            player.stream.playing.listen((playing) {
-              if (playing) {
-                //log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
-              }
-            });
-            player.stream.completed.listen((_) {
-              //log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
-            });
-            _videoPlayers[i] = player;
-            _videoControllers[i] = controller;
-          } catch (e, stackTrace) {
-            log.log('Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+        try {
+          // Simple Player creation without unsupported configuration
+          final player = Player();
+          final controller = VideoController(player);
+          final file = File(media[i]['path']);
+          if (!await file.exists()) {
+            log.log('Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
             media[i] = {'path': '', 'isVideo': false};
+            continue;
           }
+
+          await player.open(Media(media[i]['path']));
+          log.log('Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
+          
+          player.stream.error.listen((error) {
+            log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
+            if (mounted) {
+              setState(() {
+                media[i] = {'path': '', 'isVideo': false};
+                _videoPlayers[i] = null;
+                _videoControllers[i] = null;
+              });
+            }
+          });
+          
+          player.stream.playing.listen((playing) {
+            if (playing) {
+              //log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
+            }
+          });
+          
+          player.stream.completed.listen((_) {
+            //log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
+          });
+          
+          _videoPlayers[i] = player;
+          _videoControllers[i] = controller;
+        } catch (e, stackTrace) {
+          log.log('Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+          media[i] = {'path': '', 'isVideo': false};
         }
+      }
       }
 
       if (mounted) {
@@ -4457,12 +4474,12 @@ void stopStream() {
     if (_isDisposed || !mounted || _pageController == null) return;
     try {
       setState(() {
-        _currentPage = (_currentPage + 1) % 7;
+        _currentPage = (_currentPage + 1) % 6;
         log.log('Advancing to page $_currentPage', level: LogLevel.debug);
       });
       _pageController!.animateToPage(
         _currentPage,
-        duration: const Duration(milliseconds: 500),
+        duration: const Duration(milliseconds: 1000),
         curve: Curves.easeInOut,
       ).then((_) {
         _startSliderTimer();
@@ -4937,81 +4954,118 @@ Future<Map<String, double>?> _getBeaconPosition(String beaconId) async {
       ),
     );
   }
+  // When creating video controllers, try these settings:
+// Correct initialization for media_kit
+Future<void> _initializeVideoController(String videoPath, int index) async {
+  try {
+    // Create Player instance
+    final player = Player();
+    
+    // Create VideoController
+    final controller = VideoController(player);
+    
+    // Configure player settings to fix dark/negative video
+    await player.setAudioTrack(AudioTrack.no()); // Disable audio if not needed
+    await player.setVideoTrack(VideoTrack.auto());
+    
+    // Try these settings to fix video rendering issues:
+    await player.setPlaylistMode(PlaylistMode.none);
+    await player.setRate(1.0);
+    
+    // Open the video file
+    await player.open(Media(videoPath));
+    
+    _videoPlayers[index] = player;
+    _videoControllers[index] = controller;
+    
+    if (mounted) {
+      setState(() {});
+    }
+  } catch (e) {
+    print('Error initializing video controller: $e');
+  }
+}
+ Widget _buildSpecialOffersSlider() {
+  return Container(
+    margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(0.2),
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.2),
+          blurRadius: 10,
+          offset: const Offset(4, 4),
+        ),
+      ],
+    ),
+    child: _sliderMedia.isEmpty
+        ? const Center(child: Text('No media available'))
+        : PageView.builder(
+            controller: _pageController,
+            itemCount: _sliderMedia.length,
+            onPageChanged: (index) {
+              if (!mounted) return;
+              setState(() => _currentPage = index);
+              _startSliderTimer();
+            },
+            itemBuilder: (context, index) {
+              final media = _sliderMedia[index];
 
-  Widget _buildSpecialOffersSlider() {
-    return Container(
-      width: 400,
-      //height: 220,
-      margin: const EdgeInsets.symmetric(horizontal: 1,vertical: 1),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.8),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.5),
-            blurRadius: 10,
-            offset: const Offset(4, 4),
-          ),
-        ],
-      ),
-      child: _sliderMedia.isEmpty
-          ? const Center(child: Text('No media available'))
-          : PageView.builder(
-              controller: _pageController,
-              itemCount: _sliderMedia.length,
-              onPageChanged: (index) {
-                if (!mounted) return;
-                setState(() => _currentPage = index);
-                _startSliderTimer();
-              },
-              itemBuilder: (context, index) {
-                final media = _sliderMedia[index];
-
-                if (media['isVideo']) {
-                  final player = _videoPlayers[index];
-                  final controller = _videoControllers[index];
-                  if (player == null || controller == null) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.error, color: Colors.red, size: 40),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Video error',
-                            style: TextStyle(color: Colors.grey[600]),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Video(
-                      controller: controller,
-                      controls: NoVideoControls,
-                      aspectRatio: 1366 / 720,
-                      fit: BoxFit.cover,
-                    ),
-                  );
-                } else {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.file(
-                      File(media['path']),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Center(child: Icon(Icons.broken_image, size: 40));
-                      },
+              if (media['isVideo']) {
+                final player = _videoPlayers[index];
+                final controller = _videoControllers[index];
+                if (player == null || controller == null) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error, color: Colors.red, size: 40),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Video error',
+                          style: TextStyle(color: Colors.grey[600]),
+                        ),
+                      ],
                     ),
                   );
                 }
-              },
-            ),
-    );
-  }
 
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Material( // Add Material wrapper to fix overlay context
+                    color: Colors.transparent,
+                    child: Container(
+                      color: Colors.white,
+                      child: RepaintBoundary(
+                        key: ValueKey('video_${index}_${DateTime.now().millisecondsSinceEpoch}'), // Fixed: removed underscore
+                        child: Video(
+                          controller: controller,
+                          controls: NoVideoControls,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              } else {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.file(
+                    File(media['path']),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Center(
+                        child: Icon(Icons.broken_image, size: 40),
+                      );
+                    },
+                  ),
+                );
+              }
+            },
+          ),
+  );
+}
   
  //////////////////////////////////////////////////////////////////////////
  // Fetch cart position from Python FastAPI server
@@ -6444,23 +6498,33 @@ void _onSearchChanged() async {
     log.log('Error searching products: $e', level: LogLevel.error);
   }
 }
+List<Map<String, dynamic>>? _cachedCategories;
 Future<List<Map<String, dynamic>>> _loadCategories() async {
+  // Return cached data if available
+  if (_cachedCategories != null) {
+    return _cachedCategories!;
+  }
+  
   try {
     // Use your existing database helper
-    final result = await dbHelper.getCategories(); // or however you access categories
-    return result;
+    final result = await dbHelper.getCategories();
+    
+    // Cache the result
+    _cachedCategories = result;
+    return _cachedCategories!;
   } catch (e) {
     log.log('Error loading categories: $e', level: LogLevel.error);
     return [];
   }
 }
 // Updated method for PLU product search - based on your _onSearchChanged pattern
+// Updated method for PLU product search - based on your _onSearchChanged pattern
 void _onLookUpSearchChanged(StateSetter setDialogState) async {
   if (_isDisposed || !mounted) return;
   final query = _searchController.text.trim().toLowerCase();
   
-  // Show PLU products if there's search text
-  if (query.isEmpty) {
+  // Show PLU products if categories are selected OR if there's search text
+  if (query.isEmpty && _selectedCategories.isEmpty) {
     setDialogState(() {
       _searchResults = [];
     });
@@ -6468,26 +6532,35 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
   }
 
   try {
-    // Get all products first
     final allProducts = await dbHelper.getAllProducts();
     
-    // Filter to get only PLU products (plu = 1)
+    // First filter to get only PLU products (plu = 1)
     List<Map<String, dynamic>> pluProducts = allProducts.where((product) {
       final isPlu = product['plu'] == 1;
       return isPlu;
     }).toList();
     
-    // Then filter PLU products by search text
-    List<Map<String, dynamic>> filtered = pluProducts.where((product) {
-      final name = product['name']?.toString().toLowerCase() ?? '';
-      final barcode = product['barcode']?.toString().toLowerCase() ?? '';
-      final description = product['description']?.toString().toLowerCase() ?? '';
-      return name.startsWith(query) || 
-             barcode.startsWith(query) || 
-             description.startsWith(query);
-    }).toList();
-
-    log.log('Found ${filtered.length} PLU products for query: "$query"', level: LogLevel.debug);
+    List<Map<String, dynamic>> filtered = pluProducts;
+    
+    // Then filter by categories if any are selected
+    if (_selectedCategories.isNotEmpty) {
+      filtered = filtered.where((product) {
+        final productCategory = product['categories'];
+        if (productCategory == null) return false;
+        
+        // Check if product's category matches any selected category
+        return _selectedCategories.contains(productCategory);
+      }).toList();
+    }
+    
+    // Then filter by search text if provided
+    if (query.isNotEmpty) {
+      filtered = filtered.where((product) {
+        final name = product['name']?.toString().toLowerCase() ?? '';
+        final barcode = product['barcode']?.toString().toLowerCase() ?? '';
+        return name.startsWith(query) || barcode.startsWith(query);
+      }).toList();
+    }
 
     if (mounted) {
       setDialogState(() {
@@ -6496,11 +6569,6 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
     }
   } catch (e) {
     log.log('Error searching PLU products: $e', level: LogLevel.error);
-    if (mounted) {
-      setDialogState(() {
-        _searchResults = [];
-      });
-    }
   }
 }
 // New Look Up Dialog Method - Shows only PLU products without categories
@@ -6508,9 +6576,10 @@ void _showLookUpDialog() {
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
-    _showKeyboard = true;
+    _showKeyboard = false;
     _searchController.clear();
     _searchResults = [];
+    _selectedCategories = [4]; // Add this for category filtering
   });
 
   final focusNode = FocusNode();
@@ -6523,40 +6592,46 @@ void _showLookUpDialog() {
       if (_showKeyboard) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && _showKeyboard) {
-            showModalBottomSheet(
-              context: context,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              isScrollControlled: true,
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.9,
-                minWidth: MediaQuery.of(context).size.width * 0.9,
-              ),
-              builder: (context) => Container(
-                padding: const EdgeInsets.all(16),
-                child: CustomKeyboard(
-                  controller: _searchController,
-                  onDone: () {
-                    Navigator.pop(context);
-                    _showKeyboard = false;
-                    focusNode.requestFocus();
-                  },
-                  locale: Localizations.localeOf(context),
-                ),
-              ),
-            ).whenComplete(() {
-              if (mounted) {
-                _showKeyboard = false;
-                focusNode.requestFocus();
-              }
-            });
-          }
+      showModalBottomSheet(
+        context: context,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        isScrollControlled: true,
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.9,
+          minWidth: MediaQuery.of(context).size.width * 0.9,
+        ),
+        builder: (context) => Container(
+          padding: const EdgeInsets.all(16),
+          child: CustomKeyboard(
+            controller: _searchController,
+            onDone: () {
+              Navigator.pop(context);
+              _showKeyboard = false;
+              focusNode.requestFocus();
+            },
+            locale: Localizations.localeOf(context),
+          ),
+        ),
+      ).whenComplete(() {
+        if (mounted) {
+          _showKeyboard = false;
+          focusNode.requestFocus();
+        }
+      });
+    }
         });
       }
 
       return StatefulBuilder(
         builder: (context, setDialogState) {
+           // Trigger initial search with pre-selected Fruits category
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _searchResults.isEmpty && _selectedCategories.isNotEmpty) {
+              _onLookUpSearchChanged(setDialogState);
+            }
+          });
           void textChangeListener() {
             try {
               log.log('Look Up text changed: "${_searchController.text}"', level: LogLevel.debug);
@@ -6584,19 +6659,7 @@ void _showLookUpDialog() {
                   children: [
                     Column(
                       children: [
-                        // Title
-                       /* Container(
-                          padding: const EdgeInsets.all(16),
-                          child: const Text(
-                            'Look Up PLU Products',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.blue,
-                            ),
-                          ),
-                        ),*/
-                         const SizedBox(height: 45),
+                        const SizedBox(height: 45),
                         // Search TextField
                         TextField(
                           controller: _searchController,
@@ -6664,165 +6727,193 @@ void _showLookUpDialog() {
                         ),
                         const SizedBox(height: 16),
                         
-                        // PLU Products Grid
+                        // Main content area with categories (30%) and PLU products (70%)
                         Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              log.log('PLU product list tapped', level: LogLevel.debug);
-                              focusNode.requestFocus();
-                            },
-                            child: _searchResults.isEmpty
-                                ? const Center(
-                                    child: Text(
-                                      'No PLU products found',
-                                      style: TextStyle(fontSize: 25)
-                                    )
-                                  )
-                                : GridView.builder(
-                                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: _calculateCrossAxisCount(context),
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 12,
-                                      childAspectRatio: 0.77,
-                                    ),
-                                    itemCount: _searchResults.length,
-                                    itemBuilder: (context, index) {
-                                      try {
-                                        final product = _searchResults[index];
-                                        
-                                        return GestureDetector(
-                                          onTap: () {
-                                            log.log('PLU Product tapped: ${product['name']}', level: LogLevel.debug);
-                                            _showPluProductPopup(context, product);
-                                          },
-                                          child: Card(
-                                            elevation: 5,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                            child: Padding(
-                                              padding: const EdgeInsets.all(10.0),
-                                              child: Column(
-                                                children: [
-                                                  // Product Image
-                                                  SizedBox(
-                                                    height: 200,
-                                                    width: 350,
-                                                    child: _buildProductImage(product['barcode'], product['image']),
-                                                  ),
-                                                  const SizedBox(height: 10),
-                                                  // Product Name
-                                                  Text(
-                                                    (product['name'] ?? 'Unnamed').length > 20 
-                                                      ? '${(product['name'] ?? 'Unnamed').substring(0, 15)}...' 
-                                                      : (product['name'] ?? 'Unnamed'),
-                                                    style: const TextStyle(
-                                                      fontSize: 30,
-                                                      fontWeight: FontWeight.w600,
+                          child: Row(
+                            children: [
+                              // Categories Section - 30% width
+                              Container(
+                                width: MediaQuery.of(context).size.width * 0.9 * 0.1,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    
+                                    Expanded(
+                                      child: FutureBuilder<List<Map<String, dynamic>>>(
+                                        future: _loadCategories(),
+                                        builder: (context, snapshot) {
+                                          if (snapshot.connectionState == ConnectionState.waiting) {
+                                            return const Center(child: CircularProgressIndicator());
+                                          }
+                                          
+                                          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                                            return const Center(child: Text('No categories found'));
+                                          }
+
+                                          // Deduplicate by 'code'
+                                          final seen = <dynamic>{};
+                                          final categories = snapshot.data!
+                                              .where((c) => c['code'] != null)
+                                              .where((c) => seen.add(c['code']))
+                                              .toList();
+                                          final appDir = Directory.current.path;
+                                          
+                                          return ListView.builder(
+                                            itemCount: categories.length,
+                                            itemBuilder: (context, index) {
+                                              final category = categories[index];
+                                              final isSelected = _selectedCategories.contains(category['code']);
+                                              
+                                              return GestureDetector(
+                                                onTap: () {
+                                                  setDialogState(() {
+                                                    if (isSelected) {
+                                                      _selectedCategories.remove(category['code']);
+                                                    } else {
+                                                      _selectedCategories.add(category['code']);
+                                                    }
+                                                  });
+                                                  // Trigger search with new category filter
+                                                  _onLookUpSearchChanged(setDialogState);
+                                                  // Keep focus on text field after category selection
+                                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                    if (mounted) {
+                                                      focusNode.requestFocus();
+                                                    }
+                                                  });
+                                                },
+                                                child: Container(
+                                                  margin: const EdgeInsets.symmetric(vertical: 4),
+                                                  padding: const EdgeInsets.all(5),
+                                                  decoration: BoxDecoration(
+                                                    border: Border.all(
+                                                      color: isSelected ? Colors.blue : Colors.grey,
+                                                      width: isSelected ? 3 : 1,
                                                     ),
-                                                    textAlign: TextAlign.center,
-                                                    maxLines: 2,
-                                                    overflow: TextOverflow.ellipsis,
+                                                    borderRadius: BorderRadius.circular(8),
+                                                    color: isSelected ? Colors.blue.shade50 : Colors.white,
                                                   ),
-                                                  const SizedBox(height: 15),
-                                                  // Price Section
-                                                  Row(
-                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  child: Column(
                                                     children: [
-                                                      // Price - Made scrollable horizontally
-                                                      Expanded(
-                                                        child: SingleChildScrollView(
-                                                          scrollDirection: Axis.horizontal,
-                                                          child: Row(
-                                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                                            children: [
-                                                              // Original Price
-                                                              Text(
-                                                                '\$${product['price']?.toStringAsFixed(2) ?? 'N/A'}',
-                                                                style: TextStyle(
-                                                                  fontSize: 30,
-                                                                  fontWeight: FontWeight.bold,
-                                                                  decoration: product['final_price'] < product['price'] 
-                                                                  ? TextDecoration.lineThrough
-                                                                  : TextDecoration.none,
-                                                                  color: product['final_price'] < product['price']
-                                                                    ? Colors.red 
-                                                                    : Colors.green,
-                                                                ),
-                                                              ),
-                                                              const SizedBox(width: 20),
-                                                            
-                                                            if (product['final_price'] < product['price']) ...[
-                                                              // Final Price
-                                                              Text(
-                                                                _getPriceText(product),
-                                                                style: TextStyle(
-                                                                  fontSize: 30,
-                                                                  color: product['final_price'] != null &&
-                                                                          product['final_price'] < product['price']
-                                                                      ? Colors.green
-                                                                      : Colors.black87,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ],
+                                                      // Category Image
+                                                      Container(
+                                                        height: 120,
+                                                        width: 120,
+                                                        child: Image.file(
+                                                          File('$appDir/drovver/images/categories/${category['code']}.png'),
+                                                          fit: BoxFit.cover,
+                                                          errorBuilder: (context, error, stackTrace) {
+                                                            return const Icon(Icons.category, size: 40);
+                                                          },
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 8),
+                                                      // Category Description
+                                                      Text(
+                                                        category['description'] ?? '',
+                                                        style: TextStyle(
+                                                          fontSize: 20,
+                                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                                          color: isSelected ? Colors.blue : Colors.black,
+                                                        ),
+                                                        textAlign: TextAlign.center,
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              
+                              const SizedBox(width: 16),
+                              
+                              // PLU Products Grid - 70% width
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    log.log('PLU product list tapped', level: LogLevel.debug);
+                                    focusNode.requestFocus();
+                                  },
+                                  child: _searchResults.isEmpty
+                                      ? Center(
+                                          child: Text(
+                                            _selectedCategories.isNotEmpty 
+                                              ? 'No PLU products found in selected categories' 
+                                              : 'No PLU products found',
+                                            style: const TextStyle(fontSize: 25)
+                                          )
+                                        )
+                                      : GridView.builder(
+                                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: _calculateCrossAxisCount(context) - 1, // Adjust for smaller space
+                                            crossAxisSpacing: 12,
+                                            mainAxisSpacing: 12,
+                                            childAspectRatio: 0.9, // Adjusted for simpler layout
+                                          ),
+                                          itemCount: _searchResults.length,
+                                          itemBuilder: (context, index) {
+                                            try {
+                                              final product = _searchResults[index];
+                                              
+                                              return GestureDetector(
+                                                onTap: () {
+                                                  log.log('PLU Product tapped: ${product['name']}', level: LogLevel.debug);
+                                                  _showPluProductPopup(context, product);
+                                                },
+                                                child: Card(
+                                                  elevation: 5,
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.all(10.0),
+                                                    child: Column(
+                                                      children: [
+                                                        // Product Image
+                                                        Expanded(
+                                                          flex: 3,
+                                                          child: Container(
+                                                            width: double.infinity,
+                                                            child: _buildProductImage(product['barcode'], product['image']),
                                                           ),
                                                         ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 15),
-                                                  // Unit Type and Location
-                                                  Row(
-                                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                    children: [
-                                                      // Unit type and location info
-                                                      Expanded(
-                                                        child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                                          children: [
-                                                           /* Text(
-                                                              product['per_each'] == 1 ? 'Per Each' : 'Per Kg',
-                                                              style: const TextStyle(
-                                                                fontSize: 20, 
-                                                                color: Colors.blue,
-                                                                fontWeight: FontWeight.bold,
-                                                              ),
-                                                            ),*/
-                                                            Text(
-                                                              'Aisle: ${product['aisle'] ?? ''}',
-                                                              style: const TextStyle(fontSize: 25, color: Color.fromARGB(255, 61, 61, 61)),
+                                                        const SizedBox(height: 10),
+                                                        // Product Name
+                                                        Expanded(
+                                                          flex: 1,
+                                                          child: Text(
+                                                            (product['name'] ?? 'Unnamed').length > 20 
+                                                              ? '${(product['name'] ?? 'Unnamed').substring(0, 15)}...' 
+                                                              : (product['name'] ?? 'Unnamed'),
+                                                            style: const TextStyle(
+                                                              fontSize: 24,
+                                                              fontWeight: FontWeight.w600,
                                                             ),
-                                                            Text(
-                                                              'Shelf: ${product['shelve'] ?? ''}',
-                                                              style: const TextStyle(fontSize: 25, color: Color.fromARGB(255, 61, 61, 61)),
-                                                            ),
-                                                          ],
+                                                            textAlign: TextAlign.center,
+                                                            maxLines: 2,
+                                                            overflow: TextOverflow.ellipsis,
+                                                          ),
                                                         ),
-                                                      ),
-                                                      // Location button
-                                                      IconButton(
-                                                        onPressed: () {
-                                                          Navigator.of(context).pop();
-                                                          _showMapPopupDialog(product);
-                                                        },
-                                                        icon: const Icon(Icons.location_on),
-                                                        iconSize: 70,
-                                                        color: Colors.blue.shade600,
-                                                        padding: EdgeInsets.zero,
-                                                        constraints: const BoxConstraints(),
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      } catch (e, stackTrace) {
-                                        log.log('Error building PLU GridView item: $e\n$stackTrace', level: LogLevel.error);
-                                        return const SizedBox.shrink();
-                                      }
-                                    },
-                                  ),
+                                                ),
+                                              );
+                                            } catch (e, stackTrace) {
+                                              log.log('Error building PLU GridView item: $e\n$stackTrace', level: LogLevel.error);
+                                              return const SizedBox.shrink();
+                                            }
+                                          },
+                                        ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -6837,6 +6928,7 @@ void _showLookUpDialog() {
                           setState(() {
                             _isSearchDialogOpen = false;
                             _showKeyboard = false;
+                            _selectedCategories = [];
                           });
                         },
                         icon: const Icon(Icons.close),
@@ -6861,6 +6953,7 @@ void _showLookUpDialog() {
       setState(() {
         _isSearchDialogOpen = false;
         _showKeyboard = false;
+        _selectedCategories = [];
       });
     }
   });
@@ -6871,11 +6964,12 @@ void _showLookUpDialog() {
     }
   });
 }
+
 void _showSearchDialog() {
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
-    _showKeyboard = true;
+    _showKeyboard = false; // Change this to false
     _searchController.clear();
     _searchResults = [];
     _selectedCategories = [];
@@ -6966,7 +7060,13 @@ void _showSearchDialog() {
                                 return const Center(child: Text('No categories found'));
                               }
 
-                              final categories = snapshot.data!;
+                              // Deduplicate by 'code'
+                              final seen = <dynamic>{};
+                              final categories = snapshot.data!
+                                  .where((c) => c['code'] != null)
+                                  .where((c) => seen.add(c['code']))
+                                  .toList();
+
                               return ListView.builder(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: categories.length,
@@ -6993,7 +7093,7 @@ void _showSearchDialog() {
                                       });
                                     },
                                     child: Container(
-                                      width: 100,
+                                      width: 120,
                                       margin: const EdgeInsets.symmetric(horizontal: 2),
                                       decoration: BoxDecoration(
                                         border: Border.all(
@@ -7006,8 +7106,8 @@ void _showSearchDialog() {
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Container(
-                                            height: 60,
-                                            width: 60,
+                                            height: 80,
+                                            width: 100,
                                             child: Image.file(
                                               File('$appDir/drovver/images/categories/${category['code']}.png'),
                                               fit: BoxFit.cover,
@@ -8464,6 +8564,60 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
   final cellNoController = TextEditingController();
   final cellNoFocusNode = FocusNode();
   bool keyboardVisible = true; // Show keyboard by default
+  String statusMessage = ''; // For displaying messages instead of SnackBar
+
+  // Enhanced phone number formatting method (same as main screen)
+  String _formatPhoneNumber(String input) {
+    final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
+    
+    if (digitsOnly.length <= 10) {
+      if (digitsOnly.length <= 3) {
+        return digitsOnly;
+      } else if (digitsOnly.length <= 6) {
+        return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
+      } else if (digitsOnly.length <= 10) {
+        return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 6)}-${digitsOnly.substring(6)}';
+      }
+    }
+    
+    return digitsOnly;
+  }
+
+  void _focusDialogInputField() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!cellNoFocusNode.hasFocus) {
+        FocusScope.of(context).requestFocus(cellNoFocusNode);
+      }
+    });
+  }
+
+  void _onDialogInputSubmitted(String input, StateSetter setDialogState) async {
+    if (input.trim().isEmpty) {
+      _playAudio('please_enter_cell_number_audio');
+      setDialogState(() {
+        statusMessage = AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 'Please enter cell number';
+      });
+      return;
+    }
+
+    setDialogState(() {
+      statusMessage = 'Searching...';
+    });
+
+    final customer = await widget.apiService.fetchCustomer(cellNo: input.trim());
+    if (customer != null) {
+      setState(() {
+        _isLoyaltyScanMode = false;
+      });
+      globals.customerInfo = customer; // Update global customerInfo
+      Navigator.pop(context, customer);
+    } else {
+      _playAudio('customer_not_found_audio');
+      setDialogState(() {
+        statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found';
+      });
+    }
+  }
 
   // Trigger barcode scanning
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -8481,7 +8635,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
     barrierDismissible: checkfix,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54, // Dark overlay for emphasis
-    transitionDuration: const Duration(milliseconds: 5000),
+    transitionDuration: const Duration(milliseconds: 500), // Reduced from 5000
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       return ScaleTransition(
         scale: Tween<double>(begin: 0.8, end: 1.0).animate(
@@ -8498,182 +8652,203 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
     },
     pageBuilder: (context, animation, secondaryAnimation) {
       return Dialog(
-        backgroundColor: Colors.transparent, // Transparent to use custom container
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
         elevation: 0,
         child: StatefulBuilder(
-          builder: (dialogContext, setState) {
+          builder: (dialogContext, setDialogState) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                cellNoFocusNode.requestFocus();
-                log.log('Focus requested on cell number text field', level: LogLevel.debug);
-              }
+              _focusDialogInputField();
+              log.log('Focus requested on cell number text field', level: LogLevel.debug);
             });
 
             return Container(
               constraints: const BoxConstraints(
-                maxWidth: 320, // Fixed max width for compact dialog
-                minWidth: 280, // Minimum width to ensure content fits
+                maxWidth: 650, // Increased width for better keyboard layout
+                minWidth: 600, // Increased minimum width
               ),
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20), // Rounded corners
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 10,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
                 children: [
-                  // Header with icon
-                  Row(
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.phone_outlined,
-                        color: Colors.white,
-                        size: 30,
+                      const SizedBox(height: 30), // Space for close button
+                      
+                      // Input instruction text
+                      Text(
+                        AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
+                        'Scan loyalty code or enter phone number',
+                        style: const TextStyle(
+                          fontSize: 30,
+                          color: Colors.white,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                      const SizedBox(height: 15),
+
+                      // Enhanced Input Display Area
+                      Container(
+                        width: double.infinity,
+                        height: 100, // Increased height
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey.shade300, width: 2),
+                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.white, // Changed from grey.shade50 to white
+                        ),
+                        child: Center(
+                          child: TextField(
+                            controller: cellNoController,
+                            focusNode: cellNoFocusNode,
+                            showCursor: false, // Hide cursor like main screen
+                            enableInteractiveSelection: false, // Disable text selection
+                            style: const TextStyle(
+                              fontSize: 36, // Much larger font size
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                              letterSpacing: 2.0,
+                            ),
+                            textAlign: TextAlign.center,
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              hintText: AppLocalizations.of(context)?.translate('enter_phone_or_loyalty') ?? 'Enter phone or loyalty code',
+                              hintStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 22, // Larger hint text
+                                fontWeight: FontWeight.normal,
+                              ),
+                            ),
+                            keyboardType: TextInputType.none, // Disable system keyboard
+                            onSubmitted: (value) => _onDialogInputSubmitted(value, setDialogState),
+                            onChanged: (value) {
+                              widget.resetInactivityTimer?.call();
+                              
+                              // Clear status message when user starts typing
+                              if (statusMessage.isNotEmpty) {
+                                setDialogState(() {
+                                  statusMessage = '';
+                                });
+                              }
+                              
+                              // Enhanced phone number formatting
+                              final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
+                              
+                              // Only format if it looks like a phone number (10 digits or less)
+                              if (digitsOnly.length <= 10) {
+                                final formatted = _formatPhoneNumber(value);
+                                if (formatted != value) {
+                                  // Calculate new cursor position
+                                  int newCursorPosition = formatted.length;
+                                  
+                                  cellNoController.value = TextEditingValue(
+                                    text: formatted,
+                                    selection: TextSelection.collapsed(
+                                      offset: newCursorPosition,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                // For loyalty numbers (more than 10 digits), don't format
+                                if (digitsOnly != value) {
+                                  cellNoController.value = TextEditingValue(
+                                    text: digitsOnly,
+                                    selection: TextSelection.collapsed(
+                                      offset: digitsOnly.length,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            onTap: () {
+                              setDialogState(() {
+                                keyboardVisible = true;
+                              });
+                              widget.resetInactivityTimer?.call();
+                              log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
+                            },
+                          ),
+                        ),
+                      ),
+                      
+                      const SizedBox(height: 15),
+
+                      // Status Message Area (replaces SnackBar)
+                      Container(
+                        width: double.infinity,
+                        height: 50,
+                        child: Center(
+                          child: statusMessage.isNotEmpty
+                              ? Text(
+                                  statusMessage,
+                                  style: TextStyle(
+                                    fontSize: 25,
+                                    fontWeight: FontWeight.w600,
+                                    color: statusMessage.contains('not found') || statusMessage.contains('enter') 
+                                        ? Colors.red.shade300 
+                                        : Colors.white70,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      // Enhanced Custom numeric keyboard
+                      if (keyboardVisible) ...[
+                        Container(
+                          height: 610, // Fixed height for consistent layout
+                          decoration: BoxDecoration(
                             color: Colors.white,
-                            letterSpacing: 1.2,
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(color: Colors.grey.shade300, width: 2),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: CustomJustNumericKeyboard(
+                              controller: cellNoController,
+                              onFocusRequest: _focusDialogInputField,
+                              formatPhoneNumber: _formatPhoneNumber,
+                              onSubmit: () => _onDialogInputSubmitted(cellNoController.text, setDialogState), // Added onSubmit
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 20),
-                  // Cell number input
-                  TextField(
-                    controller: cellNoController,
-                    focusNode: cellNoFocusNode,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context)?.translate('cell_information') ?? 'Cell Number',
-                      hintText: AppLocalizations.of(context)?.translate('enter_your_cell_number') ?? 'Enter your cell number',
-                      labelStyle: const TextStyle(color: Colors.white70),
-                      hintStyle: const TextStyle(color: Colors.white54),
-                      filled: true,
-                      fillColor: Colors.white.withOpacity(0.1),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
+                  
+                  // Close button (X) in top right corner
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pop(dialogContext);
+                        setState(() {
+                          _isLoyaltyScanMode = false;
+                        });
+                        widget.resetInactivityTimer?.call();
+                        log.log('Inactivity timer reset due to dialog close', level: LogLevel.debug);
+                      },
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 24,
+                        ),
                       ),
                     ),
-                    style: const TextStyle(color: Colors.white),
-                    showCursor: true,
-                    readOnly: true,
-                    onTap: () {
-                      setState(() {
-                        keyboardVisible = true;
-                      });
-                      widget.resetInactivityTimer?.call();
-                      log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Custom numeric keyboard
-                  if (keyboardVisible) ...[
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: CustomNumericKeyboard(
-                        controller: cellNoController,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  // Actions
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(dialogContext);
-                          setState(() {
-                            _isLoyaltyScanMode = false;
-                          });
-                          widget.resetInactivityTimer?.call();
-                          log.log('Inactivity timer reset due to dialog cancel', level: LogLevel.debug);
-                        },
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.white70,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      ElevatedButton(
-                        onPressed: () async {
-                          final cellNo = cellNoController.text.trim();
-                          if (cellNo.isEmpty) {
-                            _playAudio('please_enter_cell_number_audio');
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 'Please enter cell number',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-                          final customer = await widget.apiService.fetchCustomer(cellNo: cellNo);
-                          if (customer != null) {
-                            setState(() {
-                              _isLoyaltyScanMode = false;
-                            });
-                            globals.customerInfo = customer; // Update global customerInfo
-                            Navigator.pop(dialogContext, customer);
-                          } else {
-                            _playAudio('customer_not_found_audio');
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.blue.shade900,
-                          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 5,
-                          shadowColor: Colors.black.withOpacity(0.3),
-                        ),
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('submit') ?? 'Submit',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -8806,7 +8981,7 @@ Widget build(BuildContext context) {
                       Row(
                         children: [
                          _buildTaskbarStaticButton(
-                            icon: Icons.search_outlined,
+                            icon: Icons.shopping_basket_outlined,
                             label: 'Look Up',
                             onPressed: _showLookUpDialog,
                           ),
@@ -8827,7 +9002,7 @@ Widget build(BuildContext context) {
                             label: 'Profile',
                             onPressed: () {
                               widget.resetInactivityTimer?.call();
-                              log.log('Profile button pressed', level: LogLevel.debug);
+                              //log.log('Profile button pressed', level: LogLevel.debug);
                               if (globals.customerInfo != null) {
                                 _showCustomerInfoDialog();
                               } else {
@@ -8863,7 +9038,7 @@ Widget build(BuildContext context) {
                   child: Stack(
                     children: [
                       Container(
-                        margin: const EdgeInsets.all(5),
+                        margin: const EdgeInsets.fromLTRB(5,5,5,10),
                         child: Row(
                           children: [
                             // Left side - 45% (Daily Offers + Special Offers Slider)
@@ -9022,7 +9197,7 @@ Widget build(BuildContext context) {
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withOpacity(0.5),
-                                      blurRadius: 10,
+                                      //blurRadius: 10,
                                       offset: const Offset(4, 4),
                                     ),
                                   ],
@@ -9283,7 +9458,7 @@ Widget build(BuildContext context) {
                                     ),
                                     
                                     // Bottom section with cameras and summary
-                                    Container(
+                                      Container(
                                       height: 310, // Fixed height for bottom section
                                       padding: const EdgeInsets.all(16),
                                       decoration: BoxDecoration(
@@ -9292,83 +9467,7 @@ Widget build(BuildContext context) {
                                       ),
                                       child: Row(
                                         children: [
-                                          // Left side - Cameras (Picture in Picture style)
-                                          Expanded(
-                                            flex: 1,
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                color: Colors.black.withOpacity(0.7),
-                                                borderRadius: BorderRadius.circular(8),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: Colors.black.withOpacity(0.3),
-                                                    blurRadius: 5,
-                                                    offset: const Offset(2, 2),
-                                                  ),
-                                                ],
-                                              ),
-                                              child: Stack(
-                                                children: [
-                                                  // Main camera (Camera 1) - Full background
-                                                  ClipRRect(
-                                                    borderRadius: BorderRadius.circular(8.0),
-                                                    child: _currentFrame1 != null
-                                                        ? Image.memory(
-                                                            _currentFrame1!,
-                                                            gaplessPlayback: true,
-                                                            width: double.infinity,
-                                                            height: double.infinity,
-                                                            fit: BoxFit.cover,
-                                                          )
-                                                        : _isStreaming
-                                                            ? const Center(child: CircularProgressIndicator())
-                                                            : const Center(
-                                                                child: Text(
-                                                                  'No stream available (Camera 1)',
-                                                                  style: TextStyle(color: Colors.white),
-                                                                ),
-                                                              ),
-                                                  ),
-                                                  // Picture in Picture (Camera 2) - Top right corner
-                                                  Positioned(
-                                                    top: 10,
-                                                    right: 10,
-                                                    child: Container(
-                                                      width: 110,
-                                                      height: 90,
-                                                      decoration: BoxDecoration(
-                                                        border: Border.all(color: Colors.white, width: 2),
-                                                        borderRadius: BorderRadius.circular(8),
-                                                      ),
-                                                      child: ClipRRect(
-                                                        borderRadius: BorderRadius.circular(6.0),
-                                                        child: _currentFrame2 != null
-                                                            ? Image.memory(
-                                                                _currentFrame2!,
-                                                                gaplessPlayback: true,
-                                                                width: 110,
-                                                                height: 90,
-                                                                fit: BoxFit.cover,
-                                                              )
-                                                            : _isStreaming
-                                                                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                                                                : const Center(
-                                                                    child: Text(
-                                                                      'No stream (Cam 2)',
-                                                                      style: TextStyle(color: Colors.white, fontSize: 10),
-                                                                    ),
-                                                                  ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          
-                                          const SizedBox(width: 16),
-                                          
-                                          // Right side - Summary and Checkout
+                                          // Left side - Summary and Checkout (moved from right)
                                           Expanded(
                                             flex: 2,
                                             child: Column(
@@ -9493,6 +9592,82 @@ Widget build(BuildContext context) {
                                               ],
                                             ),
                                           ),
+                                          
+                                          const SizedBox(width: 16),
+                                          
+                                          // Right side - Cameras (Picture in Picture style) (moved from left)
+                                          Expanded(
+                                            flex: 1,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                color: Colors.black.withOpacity(0.7),
+                                                borderRadius: BorderRadius.circular(8),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.black.withOpacity(0.3),
+                                                    blurRadius: 5,
+                                                    offset: const Offset(2, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Stack(
+                                                children: [
+                                                  // Main camera (Camera 1) - Full background
+                                                  ClipRRect(
+                                                    borderRadius: BorderRadius.circular(8.0),
+                                                    child: _currentFrame1 != null
+                                                        ? Image.memory(
+                                                            _currentFrame1!,
+                                                            gaplessPlayback: true,
+                                                            width: double.infinity,
+                                                            height: double.infinity,
+                                                            fit: BoxFit.cover,
+                                                          )
+                                                        : _isStreaming
+                                                            ? const Center(child: CircularProgressIndicator())
+                                                            : const Center(
+                                                                child: Text(
+                                                                  'No stream available (Camera 1)',
+                                                                  style: TextStyle(color: Colors.white),
+                                                                ),
+                                                              ),
+                                                  ),
+                                                  // Picture in Picture (Camera 2) - Top right corner
+                                                  Positioned(
+                                                    top: 10,
+                                                    right: 10,
+                                                    child: Container(
+                                                      width: 110,
+                                                      height: 90,
+                                                      decoration: BoxDecoration(
+                                                        border: Border.all(color: Colors.white, width: 2),
+                                                        borderRadius: BorderRadius.circular(8),
+                                                      ),
+                                                      child: ClipRRect(
+                                                        borderRadius: BorderRadius.circular(6.0),
+                                                        child: _currentFrame2 != null
+                                                            ? Image.memory(
+                                                                _currentFrame2!,
+                                                                gaplessPlayback: true,
+                                                                width: 110,
+                                                                height: 90,
+                                                                fit: BoxFit.cover,
+                                                              )
+                                                            : _isStreaming
+                                                                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                                                                : const Center(
+                                                                    child: Text(
+                                                                      'No stream (Cam 2)',
+                                                                      style: TextStyle(color: Colors.white, fontSize: 10),
+                                                                    ),
+                                                                  ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -9542,7 +9717,7 @@ Widget _buildTaskbarStaticButton({
   return GestureDetector(
     onTap: onPressed,
     child: Container(
-      height:80, // Reduced from 300 to fit taskbar
+      height:70, // Reduced from 300 to fit taskbar
       width: 80, // Fixed width for taskbar
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
@@ -11395,4 +11570,156 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
       ),
     );
   }
+}
+// Enhanced Custom Numeric Keyboard Widget with Phone Number Formatting
+class CustomJustNumericKeyboard extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback? onSubmit;
+  final VoidCallback? onFocusRequest;
+  final String Function(String)? formatPhoneNumber;
+
+  const CustomJustNumericKeyboard({
+    super.key,
+    required this.controller,
+    this.onSubmit,
+    this.onFocusRequest,
+    this.formatPhoneNumber,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 1.36,
+      mainAxisSpacing: 8, // Reduced spacing
+      crossAxisSpacing: 8, // Reduced spacing
+      children: [
+        // Numbers 1-9
+        for (int i = 1; i <= 9; i++)
+          _buildKeyButton(
+            context,
+            i.toString(),
+            () {
+              _onNumberPressed(i.toString());
+              onFocusRequest?.call();
+            },
+          ),
+        
+        // Backspace button - Fixed color
+        _buildKeyButton(
+          context,
+          '⌫',
+          () {
+            _onBackspacePressed();
+            onFocusRequest?.call();
+          },
+          backgroundColor: Colors.grey.shade300, // Changed to grey
+          textColor: Colors.black87,
+        ),
+        
+        // Zero
+        _buildKeyButton(
+          context,
+          '0',
+          () {
+            _onNumberPressed('0');
+            onFocusRequest?.call();
+          },
+        ),
+        
+        // Submit/Enter button - Fixed color
+        _buildKeyButton(
+          context,
+          '↵',
+          () {
+            onSubmit?.call();
+            onFocusRequest?.call();
+          },
+        
+          backgroundColor: Colors.blue.shade600, // Changed to grey
+          textColor: const Color.fromARGB(255, 255, 255, 255),
+          fontSize:60,
+        ),
+      ],
+    );
+  }
+
+  void _onNumberPressed(String number) {
+    final currentText = controller.text;
+    final newText = currentText + number;
+    
+    // Apply phone number formatting if function is provided
+    if (formatPhoneNumber != null) {
+      final formatted = formatPhoneNumber!(newText);
+      controller.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    } else {
+      controller.text = newText;
+    }
+  }
+
+  void _onBackspacePressed() {
+    if (controller.text.isNotEmpty) {
+      final currentText = controller.text;
+      final newText = currentText.substring(0, currentText.length - 1);
+      
+      // Apply phone number formatting if function is provided
+      if (formatPhoneNumber != null) {
+        final formatted = formatPhoneNumber!(newText);
+        controller.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+      } else {
+        controller.text = newText;
+      }
+    }
+  }
+
+  Widget _buildKeyButton(
+  BuildContext context,
+  String text,
+  VoidCallback onPressed, {
+  Color? backgroundColor,
+  Color? textColor,
+  double? fontSize, // Add this parameter
+}) {
+  return Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(12),
+      splashColor: Colors.blue.withOpacity(0.2),
+      highlightColor: Colors.blue.withOpacity(0.05),
+      child: Container(
+        decoration: BoxDecoration(
+          color: backgroundColor ?? Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: fontSize ?? 42, // Use custom fontSize or default
+              fontWeight: FontWeight.w600,
+              color: textColor ?? Colors.black87,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+ }
 }

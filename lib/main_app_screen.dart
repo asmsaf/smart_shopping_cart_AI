@@ -317,22 +317,22 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
             ),
             const SizedBox(height: 10),
             Text(
-                        'A Smarter Shopping Experience',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2.0,
-                          shadows: [
-                            Shadow(
-                              offset: Offset(2, 2),
-                              blurRadius: 4,
-                              color: Color.fromARGB(255, 255, 254, 254),
-                            ),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
+                  'A Smarter Shopping Experience',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 48,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2.0,
+                    shadows: [
+                      Shadow(
+                        offset: Offset(2, 2),
+                        blurRadius: 4,
+                        color: Color.fromARGB(255, 255, 254, 254),
                       ),
+                    ],
+                  ),
+                  textAlign: TextAlign.center,
+                ),
             const SizedBox(height: 200),
             // Horizontal Static Buttons (No Animation) - Much Larger
             Expanded(
@@ -441,7 +441,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
               color: Colors.white,
               size: 150, // Increased from 64
             ),
-            const SizedBox(height: 18), // Increased spacing
+            const SizedBox(height: 10), // Increased spacing
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
@@ -1258,7 +1258,7 @@ class CustomNumericKeyboard extends StatelessWidget {
       crossAxisCount: 3,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.123,
+      childAspectRatio: 1.36,
       mainAxisSpacing: 8, // Reduced spacing
       crossAxisSpacing: 8, // Reduced spacing
       children: [
