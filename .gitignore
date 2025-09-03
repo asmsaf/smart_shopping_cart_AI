@@ -1,0 +1,5 @@
+.dart_tool/
+*.mp4
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
