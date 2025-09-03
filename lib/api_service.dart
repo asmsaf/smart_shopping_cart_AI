@@ -747,10 +747,10 @@ class ApiService {
       }
 
       final file = File(imagePath);
-      if (await file.exists()) {
+      /*if (await file.exists()) {
         log.log('Category image already exists: $imagePath', level: LogLevel.info);
         return imagePath;
-      }
+      }*/
 
       bool downloadResult = await downloadCategoryImage(categoryCode, imagePath);
       if (downloadResult) {
@@ -796,10 +796,10 @@ class ApiService {
       }
 
       final file = File(imagePath);
-      if (await file.exists()) {
+      /*if (await file.exists()) {
         log.log('Product image already exists: $imagePath', level: LogLevel.info);
         return imagePath;
-      }
+      }*/
 
       bool downloadResult = await downloadProductImage(barcode, imagePath);
       if (downloadResult) {
@@ -1203,6 +1203,38 @@ Future<bool> sendWeightMeasurement({
     } catch (e) {
       log.log('Error syncing managers: $e', level: LogLevel.error);
       print('Error syncing managers: $e');
+    }
+  }
+  ////////////////////////////////////////////////////////////////////MyShoppingList/////////////////////////////////////////////////////////////
+  // Add this method to your ApiService class
+  Future<List<Map<String, dynamic>>> fetchShoppingList(String loyaltyCode) async {
+    try {
+      if (_offlineMode) {
+        log.log('Offline mode: Cannot fetch shopping list', level: LogLevel.info);
+        return [];
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/get_shopping_list'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'loyaltyCode': loyaltyCode}),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['shoppingList'] != null) {
+          return List<Map<String, dynamic>>.from(data['shoppingList']);
+        } else {
+          log.log('Shopping list fetch failed: ${data['error'] ?? 'Unknown error'}', level: LogLevel.error);
+          return [];
+        }
+      } else {
+        log.log('Failed to fetch shopping list: ${response.statusCode}', level: LogLevel.error);
+        return [];
+      }
+    } catch (e) {
+      log.log('Error fetching shopping list: $e', level: LogLevel.error);
+      return [];
     }
   }
 }

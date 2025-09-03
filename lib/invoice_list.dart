@@ -2283,6 +2283,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             await dbHelper.updateInvoiceItemQuantity(_currentInvoiceCode, id, newQuantity);
             _calculateTotalWeight();
               _calculateTotal();
+            _updateShoppingListStatus();
             anyProductUpdated = true;
             log.log('Product quantity updated to $newQuantity', level: LogLevel.debug);
           }
@@ -2508,6 +2509,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         _calculateTotal();
         _stopWeightPolling();
         _startWeightPolling();
+        _updateShoppingListStatus();
       });
 
       try {
@@ -6498,6 +6500,44 @@ void _onSearchChanged() async {
     log.log('Error searching products: $e', level: LogLevel.error);
   }
 }
+List<Map<String, dynamic>>? _cachedCategoriesPLU;
+Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
+
+  // Return cached data if available
+  if (_cachedCategoriesPLU != null) {
+    return _cachedCategoriesPLU!;
+  }
+  
+  try {
+    // Get all categories
+    final allCategories = await dbHelper.getCategories();
+    
+    // Get all PLU products
+    final allProducts = await dbHelper.getAllProducts();
+    final pluProducts = allProducts.where((product) => product['plu'] == 1).toList();
+    
+    // Get unique category codes that have PLU products
+    final categoriesWithProducts = <dynamic>{};
+    for (final product in pluProducts) {
+      final productCategory = product['categories'];
+      if (productCategory != null) {
+        categoriesWithProducts.add(productCategory);
+      }
+    }
+    
+    // Filter categories to only include those with PLU products
+    final filteredCategories = allCategories.where((category) {
+      return category['code'] != null && categoriesWithProducts.contains(category['code']);
+    }).toList();
+    
+    // Cache the filtered result
+    _cachedCategoriesPLU = filteredCategories;
+    return _cachedCategoriesPLU!;
+  } catch (e) {
+    log.log('Error loading categories: $e', level: LogLevel.error);
+    return [];
+  }
+}
 List<Map<String, dynamic>>? _cachedCategories;
 Future<List<Map<String, dynamic>>> _loadCategories() async {
   // Return cached data if available
@@ -6506,11 +6546,29 @@ Future<List<Map<String, dynamic>>> _loadCategories() async {
   }
   
   try {
-    // Use your existing database helper
-    final result = await dbHelper.getCategories();
+    // Get all categories
+    final allCategories = await dbHelper.getCategories();
     
-    // Cache the result
-    _cachedCategories = result;
+    // Get all PLU products
+    final allProducts = await dbHelper.getAllProducts();
+    //final pluProducts = allProducts.where((product) => (product['plu'] == 1 || product['plu'] == 0)).toList();
+    
+    // Get unique category codes that have PLU products
+    final categoriesWithProducts = <dynamic>{};
+    for (final product in allProducts) {
+      final productCategory = product['categories'];
+      if (productCategory != null) {
+        categoriesWithProducts.add(productCategory);
+      }
+    }
+    
+    // Filter categories to only include those with PLU products
+    final filteredCategories = allCategories.where((category) {
+      return category['code'] != null && categoriesWithProducts.contains(category['code']);
+    }).toList();
+    
+    // Cache the filtered result
+    _cachedCategories = filteredCategories;
     return _cachedCategories!;
   } catch (e) {
     log.log('Error loading categories: $e', level: LogLevel.error);
@@ -6740,7 +6798,7 @@ void _showLookUpDialog() {
                                     
                                     Expanded(
                                       child: FutureBuilder<List<Map<String, dynamic>>>(
-                                        future: _loadCategories(),
+                                        future: _loadCategoriesPLU(),
                                         builder: (context, snapshot) {
                                           if (snapshot.connectionState == ConnectionState.waiting) {
                                             return const Center(child: CircularProgressIndicator());
@@ -7993,7 +8051,9 @@ Widget _buildMainViewPlu(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Weight',
+                            isPerEach
+                                 ? 'Count'
+                                 : 'Weight', 
                             style: TextStyle(
                               fontSize: 40,
                               fontWeight: FontWeight.w600,
@@ -8406,8 +8466,8 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.black54, // Dark overlay for emphasis
-    transitionDuration: const Duration(milliseconds: 5000),
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 500),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       return ScaleTransition(
         scale: Tween<double>(begin: 0.8, end: 1.0).animate(
@@ -8423,99 +8483,110 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
       );
     },
     pageBuilder: (context, animation, secondaryAnimation) {
-      
       return Dialog(
-        backgroundColor: Colors.transparent, // Transparent to use custom container
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
         elevation: 0,
         child: Container(
-          constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.35, // 85% of screen width // Fixed max width for compact dialog
-            minWidth: 280, // Minimum width to ensure content fits
+          constraints: const BoxConstraints(
+            maxWidth: 650,
+            minWidth: 600,
           ),
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20), // Rounded corners
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 10,
-                spreadRadius: 2,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              // Header with icon
-              Row(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.person_outline,
-                    color: Colors.white,
-                    size: 30,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        letterSpacing: 1.2,
-                      ),
+                  const SizedBox(height: 30),
+                  
+                
+                  const SizedBox(height: 20),
+                  
+                  // Customer details container with image
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade300, width: 2),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Customer details on the left
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildInfoRow(
+                                'Name',
+                                globals.customerInfo?['name'] ?? 'N/A',
+                              ),
+                              const SizedBox(height: 12),
+                              _buildInfoRow(
+                                'Last Name',
+                                globals.customerInfo?['lastName'] ?? 'N/A',
+                              ),
+                              const SizedBox(height: 12),
+                              _buildInfoRow(
+                                'Phone Number',
+                                globals.customerInfo?['cellNo'] ?? 'N/A',
+                              ),
+                            ],
+                          ),
+                        ),
+                        
+                        const SizedBox(width: 20),
+                        
+                        // Customer image on the right
+                        Container(
+                          width: 150,
+                          height: 150,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade300, width: 2),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: _buildCustomerImage(),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  // Close button
+                  
                 ],
               ),
-              const SizedBox(height: 20),
-              // Customer details
-              _buildInfoRow(
-                'Name',
-                globals.customerInfo?['name'] ?? 'N/A',
-              ),
-              const SizedBox(height: 12),
-              _buildInfoRow(
-                'Last Name',
-                globals.customerInfo?['lastName'] ?? 'N/A',
-              ),
-              const SizedBox(height: 12),
-              _buildInfoRow(
-                'Phone Number',
-                globals.customerInfo?['cellNo'] ?? 'N/A',
-              ),
-              const SizedBox(height: 20),
-              // Close button
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton(
-                  onPressed: () {
+              
+              // Close button (X) in top right corner
+              Positioned(
+                top: 0,
+                right: 0,
+                child: GestureDetector(
+                  onTap: () {
                     Navigator.of(context).pop();
                     resetInactivityTimer?.call();
-                    debugPrint('Inactivity timer reset due to dialog close'); // Replaced log.log with debugPrint
+                    debugPrint('Inactivity timer reset due to dialog close');
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white, // White button for contrast
-                    foregroundColor: Colors.blue.shade900, // Text/icon color
-                    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withOpacity(0.3)),
                     ),
-                    elevation: 5,
-                    shadowColor: Colors.black.withOpacity(0.3),
-                  ),
-                  child: Text(
-                    AppLocalizations.of(context)?.translate('close') ?? 'Close',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 24,
                     ),
                   ),
                 ),
@@ -8528,31 +8599,36 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
   );
 }
 
-// Helper method to build info rows
+// Updated _buildInfoRow method
 Widget _buildInfoRow(String label, String value) {
-  return Column(
+  return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        label,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: Colors.white70,
+      SizedBox(
+        width: 200,
+        child: Text(
+          '$label:',
+          style: const TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
       ),
-      const SizedBox(height: 4),
-      Text(
-        value,
-        style: const TextStyle(
-          fontSize: 16,
-          color: Colors.white,
-          fontWeight: FontWeight.w400,
+      Expanded(
+        child: Text(
+          value,
+          style: const TextStyle(
+            fontSize: 25,
+            color: Colors.black87,
+          ),
         ),
       ),
     ],
   );
 }
+
+
 void _showCustomerInfoDialog() {
   if (globals.customerInfo == null) return;
   showCustomCustomerInfoDialog(context,widget.resetInactivityTimer);
@@ -8904,9 +8980,145 @@ Future<void> _playAudio(String audioKey) async {
       log.log('Error fetching offer products: $e', level: LogLevel.error);
     }
   }
+/////////////////////////////////////////////////////////////my Shopping List /////////////////////////////////////////
+// Add these variables to your class
+List<Map<String, dynamic>> _shoppingListProducts = [];
+bool _showShoppingList1 = false;
 
- 
-/////////////////
+// Add the shopping list button handler
+void _showShoppingList() async {
+  widget.resetInactivityTimer?.call();
+  
+  // Check if customer is logged in
+  if (globals.customerInfo == null) {
+    final customer = await _promptForCustomerInfo(context, false);
+    if (customer != null && mounted) {
+      setState(() {
+        globals.customerInfo = customer;
+        _recalculateProductPrices();
+        _updateTotal();
+      });
+    } else {
+      return; // User cancelled or no customer found
+    }
+  }
+  
+  // If we have customer info, show shopping list
+  if (globals.customerInfo != null) {
+    await _loadAndShowShoppingList();
+  }
+}
+
+Future<void> _loadAndShowShoppingList() async {
+  try {
+    final loyaltyCode = globals.customerInfo?['loyaltyCode']?.toString() ?? '';
+    if (loyaltyCode.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.translate('no_loyalty_code') ?? 'No loyalty code found',
+          ),
+        ),
+      );
+      return;
+    }
+    
+    // Fetch shopping list from server
+    final shoppingListItems = await widget.apiService.fetchShoppingList(loyaltyCode);
+    
+    if (shoppingListItems.isNotEmpty && mounted) {
+      // Get product details from local database for each shopping list item
+      final List<Map<String, dynamic>> enrichedItems = [];
+      
+      for (final item in shoppingListItems) {
+        final productId = item['id_product'];
+        final product = await dbHelper.getProductById(productId);
+        
+        if (product != null) {
+          // Check if this product is already in the cart
+          bool isInCart = _products.any((cartProduct) => 
+            cartProduct['id'].toString() == productId.toString()
+          );
+          
+          final appDir = Directory.current.path;
+          enrichedItems.add({
+            'code': item['code'],
+            'id_product': productId,
+            'loyaltyCode': item['loyaltyCode'],
+            'id': product['id'],
+            'name': product['name'],
+            'price': product['price'],
+            'final_price': product['final_price'],
+            'image': '$appDir/drovver/images/products/${product['barcode']}.png',
+            'barcode': product['barcode'],
+            'description': product['description'],
+            'tax': product['tax'],
+            'aisle': product['aisle'],
+            'shelve': product['shelve'],
+            'productX': product['productX'],
+            'productY': product['productY'],
+            'adv': product['adv'],
+            'discountPrice': product['discountPrice'],
+            'loyaltyPrice': product['loyaltyPrice'],
+            'couponPrice': product['couponPrice'],
+            'isInCart': isInCart,
+          });
+        }
+      }
+      
+      setState(() {
+        _shoppingListProducts = enrichedItems;
+        _showShoppingList1 = true;
+      });
+      
+      // Hide shopping list after 20 seconds and show daily offers again
+      Timer(const Duration(seconds: 20), () {
+        if (mounted) {
+          setState(() {
+            _showShoppingList1 = false;
+          });
+        }
+      });
+      
+      log.log('Shopping list loaded with ${_shoppingListProducts.length} items', level: LogLevel.info);
+    } else {
+      // Show message that shopping list is empty
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.translate('shopping_list_empty') ?? 'Your shopping list is empty',
+          ),
+        ),
+      );
+    }
+  } catch (e) {
+    log.log('Error loading shopping list: $e', level: LogLevel.error);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)?.translate('error_loading_shopping_list') ?? 'Error loading shopping list',
+        ),
+      ),
+    );
+  }
+}
+// Update the shopping list status checking method to be more efficient:
+void _updateShoppingListStatus() {
+  if (_showShoppingList1 && _shoppingListProducts.isNotEmpty) {
+    setState(() {
+      for (int i = 0; i < _shoppingListProducts.length; i++) {
+        final productId = _shoppingListProducts[i]['id_product'];
+        bool isInCart = _products.any((cartProduct) => 
+          cartProduct['id'].toString() == productId.toString()
+        );
+        _shoppingListProducts[i]['isInCart'] = isInCart;
+      }
+    });
+  }
+}
+
+
+///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
   return LayoutBuilder(
@@ -8991,38 +9203,23 @@ Widget build(BuildContext context) {
                             label: 'Search',
                             onPressed: _showSearchDialog,
                           ),
+                          const SizedBox(width: 15),
+                          _buildTaskbarStaticButton(
+                            icon: Icons.shopping_cart_outlined,
+                            label: 'Shopping List',
+                            onPressed: _showShoppingList,
+                          ),
                         ],
                       ),
                       
                       // Right side buttons
                       Row(
                         children: [
-                          _buildTaskbarStaticButton(
-                            icon: Icons.person,
-                            label: 'Profile',
-                            onPressed: () {
-                              widget.resetInactivityTimer?.call();
-                              //log.log('Profile button pressed', level: LogLevel.debug);
-                              if (globals.customerInfo != null) {
-                                _showCustomerInfoDialog();
-                              } else {
-                                _promptForCustomerInfo(context, false).then((customer) {
-                                  if (customer != null && mounted) {
-                                    setState(() {
-                                      globals.customerInfo = customer;
-                                      _recalculateProductPrices();
-                                      _updateTotal();
-                                    });
-                                    _showCustomerInfoDialog();
-                                  }
-                                });
-                              }
-                            },
-                          ),
+                          _buildProfileButton(), // Use custom profile button
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
-                            icon: Icons.settings,
-                            label: 'Settings',
+                            icon: Icons.help,
+                            label: 'Help',
                             onPressed: () {
                               print('Settings button pressed');
                             },
@@ -9046,7 +9243,7 @@ Widget build(BuildContext context) {
                               flex: 45,
                               child: Column(
                                 children: [
-                                  // Daily Offers - Top section
+                                  // Daily Offers / Shopping List - Top section
                                   Expanded(
                                     flex: 5, // 70% of left side height
                                     child: Container(
@@ -9067,13 +9264,15 @@ Widget build(BuildContext context) {
                                           Container(
                                             padding: const EdgeInsets.all(10),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF2196F3).withOpacity(0.7),
+                                              color: _showShoppingList1 
+                                                  ? Colors.green.withOpacity(0.7) 
+                                                  : const Color(0xFF2196F3).withOpacity(0.7),
                                               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                                             ),
-                                            child: const Center(
+                                            child: Center(
                                               child: Text(
-                                                'Daily Offers',
-                                                style: TextStyle(
+                                                _showShoppingList1 ? 'My Shopping List' : 'Daily Offers',
+                                                style: const TextStyle(
                                                   fontSize: 25,
                                                   fontWeight: FontWeight.bold,
                                                   color: Colors.white,
@@ -9082,89 +9281,9 @@ Widget build(BuildContext context) {
                                             ),
                                           ),
                                           Expanded(
-                                            child: _offerProducts.isEmpty
-                                                ? const Center(child: Text('No offers available'))
-                                                : ListView.builder(
-                                                    itemCount: _offerProducts.length,
-                                                    itemBuilder: (context, index) {
-                                                      final product = _offerProducts[index];
-                                                      final image = product['image'];
-                                                      // Replace the ListTile section in Daily Offers with this:
-                                                      return Card(
-                                                        margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-                                                        elevation: 2,
-                                                        child: Padding(
-                                                          padding: const EdgeInsets.all(12.0),
-                                                          child: Row(
-                                                            crossAxisAlignment: CrossAxisAlignment.center,
-                                                            children: [
-                                                              // Image with custom height
-                                                              image != null && image.isNotEmpty
-                                                                  ? Container(
-                                                                      width: 100,
-                                                                      height: 100, // This will now work properly
-                                                                      decoration: BoxDecoration(
-                                                                        borderRadius: BorderRadius.circular(8),
-                                                                        image: DecorationImage(
-                                                                          image: FileImage(File(image)),
-                                                                          fit: BoxFit.cover, // Changed from fill to cover for better aspect ratio
-                                                                        ),
-                                                                      ),
-                                                                    )
-                                                                  : Container(
-                                                                      width: 100,
-                                                                      height: 100,
-                                                                      decoration: BoxDecoration(
-                                                                        color: Colors.grey.shade200,
-                                                                        borderRadius: BorderRadius.circular(8),
-                                                                      ),
-                                                                      child: Center(
-                                                                        child: Text(
-                                                                          product['name']?.substring(0, 1) ?? '?',
-                                                                          style: const TextStyle(fontSize: 24),
-                                                                        ),
-                                                                      ),
-                                                                    ),
-                                                              
-                                                              const SizedBox(width: 12),
-                                                              
-                                                              // Product info
-                                                              Expanded(
-                                                                child: Column(
-                                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                                  children: [
-                                                                    Text(
-                                                                      product['name'] ?? 'Unnamed Product',
-                                                                      style: const TextStyle(fontSize: 30),
-                                                                      maxLines: 2,
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                    ),
-                                                                    const SizedBox(height: 4),
-                                                                    Text(
-                                                                      '\$${product['final_price']?.toStringAsFixed(2) ?? '0.00'}',
-                                                                      style: const TextStyle(fontSize: 25, color: Colors.green, fontWeight: FontWeight.bold),
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                              
-                                                              // Map button
-                                                              IconButton(
-                                                                icon: const Icon(Icons.map_rounded, size: 30),
-                                                                onPressed: () {
-                                                                  if (_isDisposed || !mounted) return;
-                                                                  print('Map icon clicked for product: ${product['name']}');
-                                                                  _showMapPopupDialog(product);
-                                                                },
-                                                                tooltip: 'Show on Map',
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
+                                            child: _showShoppingList1
+                                                ? _buildShoppingListView()
+                                                : _buildDailyOffersView(),
                                           ),
                                         ],
                                       ),
@@ -9695,7 +9814,354 @@ Widget build(BuildContext context) {
     },
   );
 }
+Widget _buildProfileButton() {
+  return GestureDetector(
+    onTap: () {
+      widget.resetInactivityTimer?.call();
+      if (globals.customerInfo != null) {
+        _showCustomerInfoDialog();
+      } else {
+        _promptForCustomerInfo(context, false).then((customer) {
+          if (customer != null && mounted) {
+            setState(() {
+              globals.customerInfo = customer;
+              _recalculateProductPrices();
+              _updateTotal();
+            });
+            _showCustomerInfoDialog();
+          }
+        });
+      }
+    },
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withOpacity(0.3)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildProfileIcon(),
+          const SizedBox(height: 1),
+          const Text(
+            'Profile',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
+Widget _buildProfileIcon() {
+  final hasCustomer = globals.customerInfo != null;
+  final loyaltyCode = globals.customerInfo?['loyaltyCode'];
+  
+  if (hasCustomer && loyaltyCode != null) {
+    // Show customer image
+    final imageUrl = '${widget.apiService.baseUrl}/api/loyalty_images/$loyaltyCode.png';
+    
+    return Container(
+      width: 35,
+      height: 35,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 1),
+      ),
+      child: ClipOval(
+        child: Image.network(
+          imageUrl,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return const Icon(
+              Icons.person,
+              color: Colors.white,
+              size: 30,
+            );
+          },
+          loadingBuilder: (context, child, loadingProgress) {
+            if (loadingProgress == null) return child;
+            return const Icon(
+              Icons.person,
+              color: Colors.white,
+              size: 30,
+            );
+          },
+        ),
+      ),
+    );
+  } else {
+    // Show default person icon
+    return const Icon(
+      Icons.person,
+      color: Colors.white,
+      size: 30,
+    );
+  }
+}
+
+// Helper method to build customer image for dialog
+Widget _buildCustomerImage() {
+  final loyaltyCode = globals.customerInfo?['loyaltyCode'];
+  
+  if (loyaltyCode == null) {
+    return Container(
+      color: Colors.grey.shade200,
+      child: const Icon(
+        Icons.person,
+        size: 60,
+        color: Colors.grey,
+      ),
+    );
+  }
+
+  // Construct the image URL
+  final imageUrl = '${widget.apiService.baseUrl}/api/loyalty_images/$loyaltyCode.png';
+  
+  return Image.network(
+    imageUrl,
+    fit: BoxFit.cover,
+    errorBuilder: (context, error, stackTrace) {
+      return Container(
+        color: Colors.grey.shade200,
+        child: const Icon(
+          Icons.person,
+          size: 60,
+          color: Colors.grey,
+        ),
+      );
+    },
+    loadingBuilder: (context, child, loadingProgress) {
+      if (loadingProgress == null) return child;
+      return Container(
+        color: Colors.grey.shade200,
+        child: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    },
+  );
+}
+Widget _buildShoppingListView() {
+  if (_shoppingListProducts.isEmpty) {
+    return const Center(
+      child: Text(
+        'Your shopping list is empty',
+        style: TextStyle(fontSize: 18),
+      ),
+    );
+  }
+  
+  return ListView.builder(
+    itemCount: _shoppingListProducts.length,
+    itemBuilder: (context, index) {
+      final item = _shoppingListProducts[index];
+      final image = item['image'];
+      final isInCart = item['isInCart'] ?? false;
+      
+      return Card(
+        margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+        elevation: 2,
+        color: isInCart ? Colors.green.shade50 : Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Image
+              image != null && image.isNotEmpty && File(image).existsSync()
+                  ? Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        image: DecorationImage(
+                          image: FileImage(File(image)),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Center(
+                        child: Text(
+                          item['name']?.substring(0, 1) ?? '?',
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      ),
+                    ),
+              
+              const SizedBox(width: 12),
+              
+              // Product info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      item['name'] ?? 'Unnamed Product',
+                      style: TextStyle(
+                        fontSize: 24, 
+                        fontWeight: FontWeight.w500,
+                        color: isInCart ? Colors.green.shade700 : Colors.black,
+                        decoration: isInCart ? TextDecoration.lineThrough : null,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '\$${(item['price'] ?? 0.0).toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontSize: 20, 
+                        color: isInCart ? Colors.green.shade600 : Colors.green, 
+                        fontWeight: FontWeight.bold,
+                        decoration: isInCart ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    if (isInCart)
+                      Text(
+                        'Added to Cart',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.green.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              
+              // Check mark indicator (no button, just visual indicator)
+              Container(
+                width: 60,
+                height: 60,
+                child: Center(
+                  child: isInCart
+                      ? Icon(
+                          Icons.check_circle,
+                          color: Colors.green,
+                          size: 40,
+                        )
+                      : Icon(
+                          Icons.radio_button_unchecked,
+                          color: Colors.grey.shade400,
+                          size: 40,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Widget _buildDailyOffersView() {
+  if (_offerProducts.isEmpty) {
+    return const Center(child: Text('No offers available'));
+  }
+  
+  return ListView.builder(
+    itemCount: _offerProducts.length,
+    itemBuilder: (context, index) {
+      final product = _offerProducts[index];
+      final image = product['image'];
+      
+      return Card(
+        margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+        elevation: 2,
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Image with custom height
+              image != null && image.isNotEmpty
+                  ? Container(
+                      width: 100,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        image: DecorationImage(
+                          image: FileImage(File(image)),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      width: 100,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Center(
+                        child: Text(
+                          product['name']?.substring(0, 1) ?? '?',
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      ),
+                    ),
+              
+              const SizedBox(width: 12),
+              
+              // Product info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      product['name'] ?? 'Unnamed Product',
+                      style: const TextStyle(fontSize: 30),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '\$${product['final_price']?.toStringAsFixed(2) ?? '0.00'}',
+                      style: const TextStyle(
+                        fontSize: 25, 
+                        color: Colors.green, 
+                        fontWeight: FontWeight.bold
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              // Map button
+              IconButton(
+                icon: const Icon(Icons.map_rounded, size: 30),
+                onPressed: () {
+                  if (_isDisposed || !mounted) return;
+                  print('Map icon clicked for product: ${product['name']}');
+                  _showMapPopupDialog(product);
+                },
+                tooltip: 'Show on Map',
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helper method to calculate total savings
 double _calculateTotalSavings() {
   double totalSavings = 0.0;
@@ -9710,65 +10176,35 @@ double _calculateTotalSavings() {
 
 // Taskbar Static Button Builder Method - Exactly like your _buildStaticButton but smaller
 Widget _buildTaskbarStaticButton({
-  required IconData icon,
+  dynamic icon, // Changed from IconData to dynamic
   required String label,
   required VoidCallback onPressed,
 }) {
   return GestureDetector(
     onTap: onPressed,
     child: Container(
-      height:70, // Reduced from 300 to fit taskbar
-      width: 80, // Fixed width for taskbar
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.3),
-            Colors.white.withOpacity(0.1),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.3),
-            blurRadius: 15,
-            offset: const Offset(5, 5),
-          ),
-          BoxShadow(
-            color: Colors.white.withOpacity(0.1),
-            blurRadius: 15,
-            offset: const Offset(-5, -5),
-          ),
-        ],
-        border: Border.all(
-          color: Colors.white.withOpacity(0.2),
-          width: 1,
-        ),
+        color: Colors.white.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withOpacity(0.3)),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: Colors.white,
-            size: 42, // Reduced from 150 to fit taskbar
-          ),
-          const SizedBox(height: 4), // Reduced spacing
-         /* Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12, // Reduced from 28 to fit taskbar
-                fontWeight: FontWeight.w600,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1, // Changed from 2 to 1 for taskbar
-              overflow: TextOverflow.ellipsis,
+          // Handle both IconData and Widget
+          icon is IconData 
+            ? Icon(icon, color: Colors.white, size: 30)
+            : icon as Widget,
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w500,
             ),
-          ),*/
+          ),
         ],
       ),
     ),
