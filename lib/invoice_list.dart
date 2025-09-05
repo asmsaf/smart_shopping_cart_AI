@@ -503,19 +503,19 @@ int _isWeightUnique(double weight) {
                   Navigator.pop(context);
                 },
                 child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
+                      ),
+                    ),
               ),
             ),
           ],
@@ -2254,19 +2254,19 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                     _focusBarcodeField();
                   },
                   child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.3)),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.close,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -3754,19 +3754,19 @@ void _showManagerOverrideDialog() {
                         _focusBarcodeField();
                       },
                       child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(35),
                           border: Border.all(color: Colors.white.withOpacity(0.3)),
                         ),
-                        child: const Icon(
-                          Icons.close,
-                          color: Colors.white,
-                          size: 24,
-                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
                       ),
+                    ),
                     ),
                   ),
                 ],
@@ -3879,19 +3879,19 @@ void _showManagerOverrideDialog() {
                   _focusBarcodeField();
                 },
                 child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
+                      ),
+                    ),
               ),
             ),
           ],
@@ -5654,19 +5654,19 @@ void _showDestinationReachedDialog() {
                   });
                 },
                 child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
+                      ),
+                    ),
               ),
             ),
           ],
@@ -5677,66 +5677,6 @@ void _showDestinationReachedDialog() {
 }
 
 
- Future<bool> _assetExists(String path) async {
-  try {
-    await DefaultAssetBundle.of(context).load(path);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-// Then use it in your load method:
-Future<ui.Image?> _loadFloorPlanImage() async {
-  try {
-    // Check different possible paths
-    List<String> possiblePaths = [
-      'images/floorplan.png',
-      'assets/images/floorplan.png',
-      'lib/images/floorplan.png',
-    ];
-    
-    String? validPath;
-    for (String path in possiblePaths) {
-      if (await _assetExists(path)) {
-        validPath = path;
-        print('Found asset at: $path');
-        break;
-      }
-    }
-    
-    if (validPath == null) {
-      print('Asset not found in any of the expected paths: $possiblePaths');
-      return null;
-    }
-    
-    final byteData = await DefaultAssetBundle.of(context).load(validPath);
-    final codec = await ui.instantiateImageCodec(byteData.buffer.asUint8List());
-    final frame = await codec.getNextFrame();
-    
-    print('Floor plan image loaded successfully from: $validPath');
-    return frame.image;
-  } catch (e, stackTrace) {
-    print('Failed to load floor plan image: $e\nStack trace: $stackTrace');
-    return null;
-  }
-}
-
-// Wrap _loadFloorPlanImage with a timeout to prevent infinite loading
-Future<ui.Image?> _loadFloorPlanImageWithTimeout() async {
-  try {
-    return await _loadFloorPlanImage().timeout(
-      const Duration(seconds: 10),
-      onTimeout: () {
-        print('Floor plan image loading timed out after 10 seconds');
-        return null;
-      },
-    );
-  } catch (e) {
-    print('Error in _loadFloorPlanImageWithTimeout: $e');
-    return null;
-  }
-}
 Future<Map<String, double>?> fetchCartPosition() async {
   try {
     // Use the new smoothed endpoint
@@ -5822,17 +5762,9 @@ Map<String, double> _applyAdvancedSmoothing() {
   return smoothed;
 }
 
-// Add these as class variables at the top of your widget class
-Future<ui.Image?>? _floorPlanImageFuture;
-ui.Image? _cachedFloorPlanImage;
 
-// Add this method to initialize the future once
-void _initializeFloorPlanImage() {
-  if (_floorPlanImageFuture == null) {
-    print('Initializing floor plan image future');
-    _floorPlanImageFuture = _loadFloorPlanImageWithTimeout();
-  }
-}
+
+
 // Add validation before showing map popup
 void _showMapPopupDialog(Map<String, dynamic> product) {
   if (_isDisposed || !mounted) return;
@@ -5850,9 +5782,6 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
     return;
   }
 
-  // Initialize the floor plan image future
-  _initializeFloorPlanImage();
-
   setState(() {
     _currentMapProduct = product;
     _showMapPopup = true;
@@ -5865,8 +5794,7 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
     // Start fetching cart position
     _fetchAndUpdateCartPosition();
     _positionUpdateTimer?.cancel();
-    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 3
-    ), (timer) {
+    _positionUpdateTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
       _fetchAndUpdateCartPosition();
     });
   });
@@ -6008,21 +5936,10 @@ Widget _buildMapMarker({required IconData icon, required Color color}) {
   );
 }
 
-Widget _buildFallbackMap(double productX, double productY, String aisle, String shelf) {
-  return Container(
-    color: Colors.grey[200],
-    child: Center(
-      child: Text(
-        'Floor plan unavailable\nProduct at: (${productX.toStringAsFixed(1)}, ${productY.toStringAsFixed(1)})\nAisle: $aisle, Shelf: $shelf',
-        textAlign: TextAlign.center,
-      ),
-    ),
-  );
-}
-
+// Update your existing _convertX and _convertY methods to use the new canvas size
 double _convertX(double xMeters) {
   const double storeWidthMeters = 20.0;
-  const canvasWidth = 1100.0;
+  const canvasWidth = 1500.0; // Updated from 1100.0 to 1500.0
   
   // Direct conversion without wrong offset
   double clampedX = xMeters.clamp(0.0, storeWidthMeters);
@@ -6032,7 +5949,7 @@ double _convertX(double xMeters) {
 
 double _convertY(double yMeters) {
   const double storeHeightMeters = 12.0;
-  const canvasHeight = 700.0;
+  const canvasHeight = 800.0; // Updated from 700.0 to 800.0
   
   // Direct conversion without wrong offset
   double clampedY = yMeters.clamp(0.0, storeHeightMeters);
@@ -6056,11 +5973,11 @@ Future<void> _fetchStoreLayout() async {
   }
 }
 
-Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double productY, String aisle, String shelf, String productName) {
+Widget _buildSimpleMap(double productX, double productY, String aisle, String shelf, String productName) {
   const double storeWidthMeters = 20.0;
   const double storeHeightMeters = 12.0;
-  const canvasWidth = 1100.0;
-  const canvasHeight = 700.0;
+  const canvasWidth = 1500.0;  // Changed from 1100.0 to 1500.0
+  const canvasHeight = 800.0;  // Changed from 700.0 to 800.0
 
   // Fetch store layout if not already loaded
   if (_storeLayout == null) {
@@ -6071,7 +5988,7 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
     width: canvasWidth,
     height: canvasHeight,
     decoration: BoxDecoration(
-      color: Colors.grey[200],
+      color: Colors.grey[100], // Simple background color instead of image
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: Colors.grey.shade300),
     ),
@@ -6080,14 +5997,6 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
-          // Floor plan background
-          Positioned.fill(
-            child: CustomPaint(
-              size: const Size(canvasWidth, canvasHeight),
-              painter: FloorPlanPainter(floorPlanImage),
-              child: Container(),
-            ),
-          ),
           // Store layout (aisles in gray)
           if (_storeLayout != null)
             Positioned.fill(
@@ -6095,7 +6004,6 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 size: const Size(canvasWidth, canvasHeight),
                 painter: StoreLayoutPainter(
                   aisles: _storeLayout!['aisles'] ?? [],
-                  
                   storeWidthMeters: storeWidthMeters,
                   storeHeightMeters: storeHeightMeters,
                   canvasWidth: canvasWidth,
@@ -6103,6 +6011,7 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 ),
               ),
             ),
+            
           // Navigation path overlay
           if (_navigationPath.isNotEmpty && !_isLoadingPath)
             Positioned.fill(
@@ -6114,6 +6023,7 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 ),
               ),
             ),
+            
           // Debug grid
           if (_showDebugGrid)
             Positioned.fill(
@@ -6122,6 +6032,7 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 painter: CoordinateGridPainter(),
               ),
             ),
+            
           // Loading overlay
           if (_isLoadingPath)
             Positioned.fill(
@@ -6142,25 +6053,28 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 ),
               ),
             ),
+            
           // Product marker
           Positioned(
-            left: _convertX(productX) - 30,
-            top: _convertY(productY) - 10,
+            left: _convertX(productX) - 15, // Use the updated _convertX method
+            top: _convertY(productY) - 15,  // Use the updated _convertY method
             child: _buildMapMarker(
               icon: Icons.local_offer,
               color: Colors.red,
             ),
           ),
+
           // Cart marker
           if (cartX > 0 && cartY > 0)
             Positioned(
-              left: (_convertX(cartX) - 30),//.clamp(15.0, canvasWidth - 45.0), // Keep icon fully visible
-              top: (_convertY(cartY) - 10),//.clamp(15.0, canvasHeight - 45.0),
+              left: _convertX(cartX) - 15,  // Use the updated _convertX method
+              top: _convertY(cartY) - 15,   // Use the updated _convertY method
               child: _buildMapMarker(
                 icon: Icons.shopping_cart,
                 color: Colors.blue,
               ),
             ),
+            
           // Route information panel
           if (_navigationPath.isNotEmpty && !_isLoadingPath)
             Positioned(
@@ -6168,7 +6082,7 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
               right: 10,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: canvasWidth * 0.3,
+                  maxWidth: canvasWidth * 0.25, // Adjusted for larger canvas
                   maxHeight: canvasHeight * 0.7,
                 ),
                 child: Column(
@@ -6345,61 +6259,12 @@ Widget _buildFloorPlanMap(ui.Image floorPlanImage, double productX, double produ
                 ),
               ),
             ),
-          // Debug info
-          Positioned(
-            top: 10,
-            left: 10,
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.8),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Navigation Debug:',
-                    style: TextStyle(
-                      color: Colors.yellow,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'Floor Plan: ${floorPlanImage.width}x${floorPlanImage.height}px',
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  ),
-                  Text(
-                    'Store: ${storeWidthMeters}x${storeHeightMeters}m',
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  ),
-                  Text(
-                    'Canvas: ${canvasWidth}x${canvasHeight}px',
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  ),
-                  const Divider(color: Colors.grey, height: 8),
-                  Text(
-                    'Cart: (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})m',
-                    style: const TextStyle(color: Colors.lightBlue, fontSize: 11),
-                  ),
-                  Text(
-                    'Product: (${productX.toStringAsFixed(1)}, ${productY.toStringAsFixed(1)})m',
-                    style: const TextStyle(color: Colors.lightGreen, fontSize: 11),
-                  ),
-                  if (_navigationPath.isNotEmpty)
-                    Text(
-                      'Path: ${_navigationPath.length} points',
-                      style: const TextStyle(color: Colors.orange, fontSize: 11),
-                    ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     ),
   );
 }
+
 
 // Compact helper widget for route metrics
 Widget _buildCompactRouteMetric({
@@ -6467,386 +6332,456 @@ Widget _buildMapPopup() {
 
   return Positioned.fill(
     child: Container(
-      color: Colors.black.withOpacity(0.6),
+      color: Colors.black.withOpacity(0.7),
       child: Center(
         child: Material(
-          elevation: 8,
-          borderRadius: BorderRadius.circular(16),
+          color: Colors.transparent,
           child: Container(
-            width: 1100,
-            padding: const EdgeInsets.all(16),
+            width: 1850,
+            height: 960,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFF1E3A8A), // Deep blue
+                  const Color(0xFF3B82F6), // Bright blue
+                  const Color(0xFF1E40AF), // Medium blue
+                ],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                  spreadRadius: 5,
+                ),
+              ],
+              border: Border.all(
+                color: Colors.white.withOpacity(0.2),
+                width: 2,
+              ),
             ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Header with product info
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.7),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          '$productName Location',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+            padding: const EdgeInsets.all(5),
+            child: Stack(
+              children: [
+                // Main layout: Left panel (full height) and Right side (header + map)
+                Row(
+                  children: [
+                    // Left Panel - Controls and Information Only (Full Height)
+                    Expanded(
+                      flex: 1,
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 5),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 2,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Aisle: $aisle | Shelf: $shelf',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Map container
-                  FutureBuilder<ui.Image?>(
-                    future: _floorPlanImageFuture,
-                    builder: (context, snapshot) {
-                      print('=== FutureBuilder State ===');
-                      print('ConnectionState: ${snapshot.connectionState}');
-                      print('HasData: ${snapshot.hasData}');
-                      print('HasError: ${snapshot.hasError}');
-                      print('Data is null: ${snapshot.data == null}');
-                      if (snapshot.hasError) {
-                        print('Error: ${snapshot.error}');
-                      }
-                      print('========================');
-
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        print('Still waiting for image to load...');
-                        return Container(
-                          color: Colors.yellow[100],
-                          child: const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircularProgressIndicator(),
-                                SizedBox(height: 16),
-                                Text('Loading floor plan...'),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-
-                      if (snapshot.hasError) {
-                        print('FutureBuilder has error: ${snapshot.error}');
-                        return Container(
-                          color: Colors.red[100],
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.error, size: 48, color: Colors.red),
-                                const SizedBox(height: 16),
-                                Text('Error: ${snapshot.error}'),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-
-                      if (snapshot.data == null) {
-                        print('Snapshot data is null, showing fallback');
-                        return Container(
-                          color: Colors.orange[100],
-                          child: _buildFallbackMap(productX, productY, aisle, shelf),
-                        );
-                      }
-
-                      print('SUCCESS: Image loaded, building floor plan map');
-                      _cachedFloorPlanImage = snapshot.data;
-                      return _buildFloorPlanMap(
-                        snapshot.data!,
-                        productX,
-                        productY,
-                        aisle,
-                        shelf,
-                        productName,
-                      );
-                    },
-                  ),
-
-                  // Control buttons and legend
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                    margin: const EdgeInsets.only(top: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      children: [
-                        // Navigation status info
-                        if (_isNavigating)
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            margin: const EdgeInsets.only(bottom: 12),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.green.withOpacity(0.3)),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.navigation, color: Colors.green, size: 16),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Navigation Active - ${(_routeProgress * 100).toInt()}% Complete',
-                                  style: const TextStyle(
-                                    color: Colors.green,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        // Route info
-                        if (_navigationPath.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            margin: const EdgeInsets.only(bottom: 12),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(Icons.straighten, size: 16, color: Colors.blue),
-                                    const SizedBox(width: 4),
-                                    Text('${_routeDistance.toStringAsFixed(1)}m'),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.timeline, size: 16, color: Colors.blue),
-                                    const SizedBox(width: 4),
-                                    Text('${_navigationPath.length} waypoints'),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.timer, size: 16, color: Colors.blue),
-                                    const SizedBox(width: 4),
-                                    Text('~${(_routeDistance / 1.2).ceil()}s'),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                        // Main control buttons
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 12,
-                          runSpacing: 8,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Close Map button
-                            ElevatedButton(
-                              onPressed: () {
-                                if (_isDisposed || !mounted) return;
-                                setState(() {
-                                  _showMapPopup = false;
-                                  _currentMapProduct = null;
-                                  _positionUpdateTimer?.cancel();
-                                  _pathUpdateTimer?.cancel();
-                                  _navigationPath.clear();
-                                  _isNavigating = false;
-                                });
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.grey[600],
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.close, color: Colors.white),
-                                  SizedBox(width: 8),
-                                  Text('Close Map', style: TextStyle(color: Colors.white)),
-                                ],
-                              ),
-                            ),
-
-                            // Find Route button (only show if cart position is available)
-                            if (cartX > 0 && cartY > 0)
-                              ElevatedButton(
-                                onPressed: (_isLoadingPath || _isNavigating) ? null : () async {
-                                  final success = await _calculateNavigationPath(productX, productY);
-                                  if (success) {
-                                    // Route calculated successfully
-                                    print('Route calculated successfully');
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.green,
-                                  disabledBackgroundColor: Colors.grey,
+                            // Navigation status info
+                            if (_isNavigating)
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                margin: const EdgeInsets.only(bottom: 16),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.green.withOpacity(0.2),
+                                      Colors.green.withOpacity(0.1),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.green.withOpacity(0.4), width: 2),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                child: Column(
                                   children: [
-                                    if (_isLoadingPath)
-                                      const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    else
-                                      const Icon(Icons.route, color: Colors.white),
-                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.withOpacity(0.3),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.navigation, color: Colors.white, size: 24),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Navigation Active',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
                                     Text(
-                                      _isLoadingPath 
-                                        ? 'Calculating...' 
-                                        : 'Find Route',
-                                      style: const TextStyle(color: Colors.white),
+                                      '${(_routeProgress * 100).toInt()}% Complete',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 14,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
 
-                            // Start Navigation button (show after route is calculated)
-                            if (_navigationPath.isNotEmpty && !_isNavigating)
-                              ElevatedButton(
-                                onPressed: () {
-                                  _startNavigation(productX, productY);
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue,
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.navigation, color: Colors.white),
-                                    SizedBox(width: 8),
-                                    Text('Start Navigation', style: TextStyle(color: Colors.white)),
-                                  ],
-                                ),
-                              ),
-
-                            // Stop Navigation button (show when navigating)
-                            if (_isNavigating)
-                              ElevatedButton(
-                                onPressed: _stopNavigation,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red,
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.stop, color: Colors.white),
-                                    SizedBox(width: 8),
-                                    Text('Stop Navigation', style: TextStyle(color: Colors.white)),
-                                  ],
-                                ),
-                              ),
-
-                            // Clear Route button
+                            // Route info
                             if (_navigationPath.isNotEmpty)
-                              ElevatedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _navigationPath.clear();
-                                    _routeDistance = 0.0;
-                                    _isNavigating = false;
-                                    _routeProgress = 0.0;
-                                    _currentWaypointIndex = 0;
-                                  });
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.orange,
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                margin: const EdgeInsets.only(bottom: 20),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.blue.withOpacity(0.2),
+                                      Colors.blue.withOpacity(0.1),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.blue.withOpacity(0.4), width: 2),
                                 ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                child: Column(
                                   children: [
-                                    Icon(Icons.clear, color: Colors.white),
-                                    SizedBox(width: 8),
-                                    Text('Clear Route', style: TextStyle(color: Colors.white)),
+                                    _buildRouteInfoItem(
+                                      icon: Icons.straighten,
+                                      label: 'Distance',
+                                      value: '${_routeDistance.toStringAsFixed(1)}m',
+                                      color: Colors.blue,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _buildRouteInfoItem(
+                                      icon: Icons.timeline,
+                                      label: 'Waypoints',
+                                      value: '${_navigationPath.length}',
+                                      color: Colors.orange,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _buildRouteInfoItem(
+                                      icon: Icons.timer,
+                                      label: 'Est. Time',
+                                      value: '${(_routeDistance / 1.2).ceil()}s',
+                                      color: Colors.purple,
+                                    ),
                                   ],
                                 ),
                               ),
 
-                            // Debug Grid Toggle button
-                            IconButton(
-                              onPressed: _toggleDebugGrid,
-                              icon: Icon(
-                                _showDebugGrid ? Icons.grid_off : Icons.grid_on,
-                                color: _showDebugGrid ? Colors.orange : Colors.grey,
+                            // Control buttons
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Find Route button
+                                  if (cartX > 0 && cartY > 0)
+                                    Container(
+                                      width: double.infinity,
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      child: _buildStyledButton(
+                                        onPressed: (_isLoadingPath || _isNavigating) ? null : () async {
+                                          final success = await _calculateNavigationPath(productX, productY);
+                                          if (success) {
+                                            print('Route calculated successfully');
+                                          }
+                                        },
+                                        icon: _isLoadingPath ? null : Icons.route,
+                                        label: _isLoadingPath ? 'Calculating...' : 'Find Route',
+                                        color: Colors.green,
+                                        isLoading: _isLoadingPath,
+                                      ),
+                                    ),
+
+                                  // Start Navigation button
+                                  if (_navigationPath.isNotEmpty && !_isNavigating)
+                                    Container(
+                                      width: double.infinity,
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      child: _buildStyledButton(
+                                        onPressed: () {
+                                          _startNavigation(productX, productY);
+                                        },
+                                        icon: Icons.navigation,
+                                        label: 'Start Navigation',
+                                        color: Colors.blue,
+                                      ),
+                                    ),
+
+                                  // Stop Navigation button
+                                  if (_isNavigating)
+                                    Container(
+                                      width: double.infinity,
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      child: _buildStyledButton(
+                                        onPressed: _stopNavigation,
+                                        icon: Icons.stop,
+                                        label: 'Stop Navigation',
+                                        color: Colors.red,
+                                      ),
+                                    ),
+
+                                  // Clear Route button
+                                  if (_navigationPath.isNotEmpty)
+                                    Container(
+                                      width: double.infinity,
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      child: _buildStyledButton(
+                                        onPressed: () {
+                                          setState(() {
+                                            _navigationPath.clear();
+                                            _routeDistance = 0.0;
+                                            _isNavigating = false;
+                                            _routeProgress = 0.0;
+                                            _currentWaypointIndex = 0;
+                                          });
+                                        },
+                                        icon: Icons.clear,
+                                        label: 'Clear Route',
+                                        color: Colors.orange,
+                                      ),
+                                    ),
+
+                                  // Debug Grid Toggle button
+                                  Container(
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.only(bottom: 20),
+                                    child: _buildStyledButton(
+                                      onPressed: _toggleDebugGrid,
+                                      icon: _showDebugGrid ? Icons.grid_off : Icons.grid_on,
+                                      label: _showDebugGrid ? 'Hide Grid' : 'Show Grid',
+                                      color: _showDebugGrid ? Colors.orange : Colors.grey[600]!,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              tooltip: 'Toggle Debug Grid',
+                            ),
+
+                            // Cart status info
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: cartX <= 0 || cartY <= 0
+                                      ? [
+                                          Colors.orange.withOpacity(0.2),
+                                          Colors.orange.withOpacity(0.1),
+                                        ]
+                                      : [
+                                          Colors.green.withOpacity(0.2),
+                                          Colors.green.withOpacity(0.1),
+                                        ],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: cartX <= 0 || cartY <= 0
+                                      ? Colors.orange.withOpacity(0.4)
+                                      : Colors.green.withOpacity(0.4),
+                                  width: 2,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: cartX <= 0 || cartY <= 0
+                                          ? Colors.orange.withOpacity(0.3)
+                                          : Colors.green.withOpacity(0.3),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      cartX <= 0 || cartY <= 0 ? Icons.warning : Icons.shopping_cart,
+                                      color: Colors.white,
+                                      size: 24,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    cartX <= 0 || cartY <= 0
+                                        ? 'Waiting for cart position...'
+                                        : 'Cart Position',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (cartX > 0 && cartY > 0)
+                                    Text(
+                                      '(${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-
-                        // Cart status info
-                        const SizedBox(height: 8),
-                        if (cartX <= 0 || cartY <= 0)
+                      ),
+                    ),
+                    
+                    // Right Side - Product Header + Map
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        children: [
+                          // Product Info Section (moved back to right side top)
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
+                            margin: const EdgeInsets.only(bottom: 5),
                             decoration: BoxDecoration(
-                              color: Colors.orange.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.orange.withOpacity(0.3)),
-                            ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.warning, color: Colors.orange, size: 16),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Waiting for cart position...',
-                                  style: TextStyle(color: Colors.orange),
+                              color: Colors.white.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.3),
+                                width: 2,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
-                          )
-                        else
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            child: Column(
                               children: [
-                                const Icon(Icons.shopping_cart, color: Colors.green, size: 16),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Cart: (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
-                                  style: const TextStyle(color: Colors.green),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(
+                                        Icons.location_on,
+                                        color: Colors.white,
+                                        size: 32,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Text(
+                                        '$productName Location',
+                                        style: const TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                          letterSpacing: 0.5,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    'Aisle: $aisle | Shelf: $shelf',
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.white,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                      ],
+                          
+                          // Map Panel
+                          Expanded(
+                            child: Container(
+                              margin: const EdgeInsets.fromLTRB(5, 0, 0, 0),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.3),
+                                  width: 3,
+                                ),
+                                                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.2),
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 8),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(17),
+                                child: _buildSimpleMap(
+                                  productX,
+                                  productY,
+                                  aisle,
+                                  shelf,
+                                  productName,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                
+                // Enhanced Close button (X) in top right corner
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: GestureDetector(
+                    onTap: () {
+                      if (_isDisposed || !mounted) return;
+                      setState(() {
+                        _showMapPopup = false;
+                        _currentMapProduct = null;
+                        _positionUpdateTimer?.cancel();
+                        _pathUpdateTimer?.cancel();
+                        _navigationPath.clear();
+                        _isNavigating = false;
+                      });
+                    },
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -6854,8 +6789,134 @@ Widget _buildMapPopup() {
     ),
   );
 }
+                                
 
+// Helper method for route info items
+Widget _buildRouteInfoItem({
+  required IconData icon,
+  required String label,
+  required String value,
+  required Color color,
+}) {
+  return Column(
+    children: [
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.3),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          color: Colors.white,
+          size: 24,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: Colors.white70,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        value,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+    ],
+  );
+}
 
+// Helper method for styled buttons
+Widget _buildStyledButton({
+  required VoidCallback? onPressed,
+  IconData? icon,
+  required String label,
+  required Color color,
+  bool isLoading = false,
+}) {
+  return ElevatedButton(
+    onPressed: onPressed,
+    style: ElevatedButton.styleFrom(
+      backgroundColor: color,
+      disabledBackgroundColor: Colors.grey[600],
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      elevation: 8,
+      shadowColor: color.withOpacity(0.4),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isLoading)
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          )
+        else if (icon != null)
+          Icon(
+            icon,
+            color: Colors.white,
+            size: 20,
+          ),
+        if (icon != null || isLoading) const SizedBox(width: 12),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+// Helper method for styled icon buttons
+Widget _buildStyledIconButton({
+  required VoidCallback onPressed,
+  required IconData icon,
+  required Color color,
+  required String tooltip,
+}) {
+  return Container(
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: [
+        BoxShadow(
+          color: color.withOpacity(0.4),
+          blurRadius: 8,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: IconButton(
+      onPressed: onPressed,
+      icon: Icon(
+        icon,
+        color: Colors.white,
+        size: 24,
+      ),
+      
+      padding: const EdgeInsets.all(12),
+    ),
+  );
+}
 
 ///////////////////////////////////////////////////////////////////////////
   @override
@@ -7505,7 +7566,7 @@ void _showLookUpDialog() {
                           });
                         },
                         icon: const Icon(Icons.close),
-                        iconSize: 30,
+                        iconSize: 45,
                       ),
                     ),
                   ],
@@ -7761,17 +7822,21 @@ void _showSearchDialog() {
                                                 });
                                               },
                                               child: Container(
-                                                width: 30,
-                                                height: 30,
-                                                decoration: const BoxDecoration(
-                                                  color: Colors.red,
-                                                  shape: BoxShape.circle,
+                                               child: Container(
+                                                  width: 60,
+                                                  height: 60,
+                                                  decoration: BoxDecoration(
+                                                      color: Colors.white.withOpacity(0.2),
+                                                      borderRadius: BorderRadius.circular(35),
+                                                      border: Border.all(color: Colors.white.withOpacity(0.3)),
+                                                    ),
+                                                  child: const Icon(
+                                                    Icons.close,
+                                                    color: Colors.white,
+                                                    size: 45,
+                                                  ),
                                                 ),
-                                                child: const Icon(
-                                                  Icons.close,
-                                                  color: Colors.white,
-                                                  size: 14,
-                                                ),
+                                              
                                               ),
                                             ),
                                           ),
@@ -8026,7 +8091,7 @@ void _showSearchDialog() {
                           });
                         },
                         icon: const Icon(Icons.close),
-                        iconSize: 30,
+                        iconSize: 45,
                       ),
                     ),
                   ],
@@ -8567,7 +8632,7 @@ Widget _buildMainViewPlu(
                         children: [
                           Text(
                             isPerEach
-                                 ? 'Count'
+                                 ? 'Quantity'
                                  : 'Weight', 
                             style: TextStyle(
                               fontSize: 40,
@@ -9013,11 +9078,7 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 30),
-                  
-                
-                  const SizedBox(height: 20),
-                  
+                  const SizedBox(height: 65),
                   // Customer details container with image
                   Container(
                     width: double.infinity,
@@ -9091,18 +9152,19 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
                     debugPrint('Inactivity timer reset due to dialog close');
                   },
                   child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.3)),
-                    ),
-                    child: const Icon(
-                      Icons.close,
-                      color: Colors.white,
-                      size: 24,
-                    ),
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
+                      ),
+                    
                   ),
                 ),
               ),
@@ -9264,7 +9326,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 30), // Space for close button
+                      const SizedBox(height: 60), // Space for close button
                       
                       // Input instruction text
                       Text(
@@ -9426,19 +9488,19 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                         log.log('Inactivity timer reset due to dialog close', level: LogLevel.debug);
                       },
                       child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(35),
                           border: Border.all(color: Colors.white.withOpacity(0.3)),
                         ),
                         child: const Icon(
-                          Icons.close,
-                          color: Colors.white,
-                          size: 24,
-                        ),
+                        Icons.close,
+                        color: Colors.white,
+                        size: 45,
                       ),
+                    ),
                     ),
                   ),
                 ],
@@ -12677,4 +12739,36 @@ class CustomJustNumericKeyboard extends StatelessWidget {
     ),
   );
  }
+}
+class SimpleBackgroundPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.grey.shade200
+      ..strokeWidth = 1;
+
+    // Draw a simple grid
+    const gridSpacing = 50.0;
+    
+    // Vertical lines
+    for (double x = 0; x <= size.width; x += gridSpacing) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        paint,
+      );
+    }
+    
+    // Horizontal lines
+    for (double y = 0; y <= size.height; y += gridSpacing) {
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
