@@ -472,6 +472,7 @@ int _isWeightUnique(double weight) {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
+                      widget.resetInactivityTimer?.call();
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -500,6 +501,7 @@ int _isWeightUnique(double weight) {
               right: 0,
               child: GestureDetector(
                 onTap: () {
+                  widget.resetInactivityTimer?.call();
                   Navigator.pop(context);
                 },
                 child: Container(
@@ -961,167 +963,236 @@ int _isWeightUnique(double weight) {
   bool notpartial =false;
 
   void _showSimplifiedRemovalDialog() {
-    if (_isDisposed || !mounted || _isRemovalDialogShowing) {
-      log.log('Removal dialog already showing or widget disposed', level: LogLevel.info);
-      return;
+  if (_isDisposed || !mounted || _isRemovalDialogShowing) {
+    log.log('Removal dialog already showing or widget disposed', level: LogLevel.info);
+    return;
+  }
+
+  setState(() {
+    _isRemovalDialogShowing = true;
+  });
+
+  log.log('Showing removal dialog', level: LogLevel.info);
+  final TextEditingController barcodeController = TextEditingController();
+  
+  bool _showKeyboard = false;
+  CancelableOperation? stabilizationOperation;
+  
+  _productsPendingRemoval.clear();
+  _productsPendingRemovalOriginally.clear();
+
+  double weightDifference = double.parse((_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs().toStringAsFixed(3));
+  log.log('Weight difference detected: $weightDifference kg', level: LogLevel.debug);
+
+  // Generate combinations of products (up to 4 products)
+  List<List<Map<String, dynamic>>> generateCombinations(List<Map<String, dynamic>> products, double targetWeight) {
+    List<List<Map<String, dynamic>>> validCombinations = [];
+    Map<String, dynamic>? originalProduct;
+
+    // Helper function to check if products can be combined
+    bool canCombineProducts(List<Map<String, dynamic>> combination) {
+      Map<String, int> usedQuantities = {};
+      
+      for (var product in combination) {
+        String key = product['barcode'] ?? product['name'];
+        int qty = product['removeQuantity'] ?? 1;
+        usedQuantities[key] = (usedQuantities[key] ?? 0) + qty;
+        
+        // Check if we're exceeding the available quantity
+        try {
+          originalProduct = _products.firstWhere(
+            (p) => (p['barcode'] ?? p['name']) == key,
+          );
+        } catch (e) {
+          originalProduct = null;
+        }
+        if (originalProduct == null) return false;
+        
+        int maxQty = originalProduct?['quantity']?.toInt() ?? 1;
+        if (usedQuantities[key]! > maxQty) return false;
+      }
+      
+      return true;
+    }
+    // Helper function to check if all products in combination are PLU
+    bool areAllProductsPLU(List<Map<String, dynamic>> combination) {
+      return combination.every((product) => product['isPlu'] == true);
     }
 
-    setState(() {
-      _isRemovalDialogShowing = true;
-    });
-
-    log.log('Showing removal dialog', level: LogLevel.info);
-    final TextEditingController barcodeController = TextEditingController();
-    
-    bool _showKeyboard = false;
-    CancelableOperation? stabilizationOperation;
-    
-    _productsPendingRemoval.clear();
-    _productsPendingRemovalOriginally.clear();
-
-    double weightDifference = double.parse((_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs().toStringAsFixed(3));
-    log.log('Weight difference detected: $weightDifference kg', level: LogLevel.debug);
-
-    // Generate combinations of products (up to 4 products)
-    List<List<Map<String, dynamic>>> generateCombinations(List<Map<String, dynamic>> products, double targetWeight) {
-      List<List<Map<String, dynamic>>> validCombinations = [];
-      Map<String, dynamic>? originalProduct;
-
-      // Helper function to check if products can be combined
-      bool canCombineProducts(List<Map<String, dynamic>> combination) {
-        Map<String, int> usedQuantities = {};
-        
-        for (var product in combination) {
-          String key = product['barcode'] ?? product['name'];
-          int qty = product['removeQuantity'] ?? 1;
-          usedQuantities[key] = (usedQuantities[key] ?? 0) + qty;
+    // Try combinations of 2 products
+    for (int i = 0; i < products.length; i++) {
+      for (int j = i + 1; j < products.length; j++) {
+        var combination = [products[i], products[j]];
+        if (canCombineProducts(combination) && areAllProductsPLU(combination)) {
           
-          // Check if we're exceeding the available quantity
-          try {
-            originalProduct = _products.firstWhere(
-              (p) => (p['barcode'] ?? p['name']) == key,
-            );
-          } catch (e) {
-            originalProduct = null;
+          double combinedWeight = products[i]['effectiveWeight'] + products[j]['effectiveWeight'];
+          if (combinedWeight <= targetWeight + 0.01) {
+            validCombinations.add(combination);
           }
-          if (originalProduct == null) return false;
-          
-          int maxQty = originalProduct?['quantity']?.toInt() ?? 1;
-          if (usedQuantities[key]! > maxQty) return false;
         }
-        
-        return true;
       }
-      // Helper function to check if all products in combination are PLU
-      bool areAllProductsPLU(List<Map<String, dynamic>> combination) {
-        return combination.every((product) => product['isPlu'] == true);
-      }
-
-      // Try combinations of 2 products
-      for (int i = 0; i < products.length; i++) {
-        for (int j = i + 1; j < products.length; j++) {
-          var combination = [products[i], products[j]];
-          if (canCombineProducts(combination) && areAllProductsPLU(combination)) {
+    }
+    
+    // Try combinations of 3 products
+    for (int i = 0; i < products.length; i++) {
+      for (int j = i + 1; j < products.length; j++) {
+        for (int k = j + 1; k < products.length; k++) {
+          var combination = [products[i], products[j], products[k]];
+          if (canCombineProducts(combination)  && areAllProductsPLU(combination)) {
             
-            double combinedWeight = products[i]['effectiveWeight'] + products[j]['effectiveWeight'];
+            double combinedWeight = products[i]['effectiveWeight'] + 
+                                  products[j]['effectiveWeight'] + 
+                                  products[k]['effectiveWeight'];
             if (combinedWeight <= targetWeight + 0.01) {
-              validCombinations.add(combination);
+              validCombinations.add([products[i], products[j], products[k]]);
             }
           }
         }
       }
-      
-      // Try combinations of 3 products
-      for (int i = 0; i < products.length; i++) {
-        for (int j = i + 1; j < products.length; j++) {
-          for (int k = j + 1; k < products.length; k++) {
-            var combination = [products[i], products[j], products[k]];
+    }
+    
+    // Try combinations of 4 products
+    for (int i = 0; i < products.length; i++) {
+      for (int j = i + 1; j < products.length; j++) {
+        for (int k = j + 1; k < products.length; k++) {
+          for (int l = k + 1; l < products.length; l++) {
+            var combination = [products[i], products[j], products[k], products[l]];
             if (canCombineProducts(combination)  && areAllProductsPLU(combination)) {
-              
+             
               double combinedWeight = products[i]['effectiveWeight'] + 
                                     products[j]['effectiveWeight'] + 
-                                    products[k]['effectiveWeight'];
+                                    products[k]['effectiveWeight'] +
+                                    products[l]['effectiveWeight'];
               if (combinedWeight <= targetWeight + 0.01) {
-                validCombinations.add([products[i], products[j], products[k]]);
+                validCombinations.add([products[i], products[j], products[k], products[l]]);
               }
             }
           }
         }
       }
-      
-      // Try combinations of 4 products
-      for (int i = 0; i < products.length; i++) {
-        for (int j = i + 1; j < products.length; j++) {
-          for (int k = j + 1; k < products.length; k++) {
-            for (int l = k + 1; l < products.length; l++) {
-              var combination = [products[i], products[j], products[k], products[l]];
-              if (canCombineProducts(combination)  && areAllProductsPLU(combination)) {
-               
-                double combinedWeight = products[i]['effectiveWeight'] + 
-                                      products[j]['effectiveWeight'] + 
-                                      products[k]['effectiveWeight'] +
-                                      products[l]['effectiveWeight'];
-                if (combinedWeight <= targetWeight + 0.01) {
-                  validCombinations.add([products[i], products[j], products[k], products[l]]);
-                }
-              }
-            }
-          }
-        }
+    }
+    
+    return validCombinations;
+  }
+
+  List<Map<String, dynamic>> availableProducts = [];
+  void processCombinationSelection(Map<String, dynamic> selectedItem, StateSetter setDialogState) {
+    if (selectedItem['isCombination'] == true) {
+      // Add all products in the combination
+      List<Map<String, dynamic>> combinationProducts = selectedItem['combinationProducts'] ?? [];
+      for (var product in combinationProducts) {
+        _productsPendingRemoval.add(product);
       }
-      
-      return validCombinations;
+      log.log('Added combination: ${selectedItem['name']}', level: LogLevel.debug);
+      // Check if all products in the combination are PLU
+      if (_isAllPLU(combinationProducts)) {
+        setDialogState(() {
+          availableProducts.clear(); // Clear available products
+          _candidates.clear(); // Clear candidates if all are PLU
+        });
+      } else {
+        setDialogState(() {
+          availableProducts.clear(); // Clear available products only
+        });
+      }
+    } else {
+      // Add single product
+      _productsPendingRemoval.add(selectedItem);
+      log.log('Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
+      // Check if the added product is PLU
+      if (selectedItem['isPlu'] == true) {
+        setDialogState(() {
+          availableProducts.clear(); // Clear available products
+          _candidates.clear(); // Clear candidates for PLU product
+        });
+      } else {
+        setDialogState(() {
+          availableProducts.clear(); // Clear available products only
+        });
+      }
+    }
+  }
+
+  // Enhanced function to find all possible combinations
+  List<Map<String, dynamic>> findProductCombinations(double targetWeight) {
+    if (_productsPendingRemoval.isNotEmpty) {
+      return [];
     }
 
-    List<Map<String, dynamic>> availableProducts = [];
-    void processCombinationSelection(Map<String, dynamic> selectedItem, StateSetter setDialogState) {
-      if (selectedItem['isCombination'] == true) {
-        // Add all products in the combination
-        List<Map<String, dynamic>> combinationProducts = selectedItem['combinationProducts'] ?? [];
-        for (var product in combinationProducts) {
-          _productsPendingRemoval.add(product);
-        }
-        log.log('Added combination: ${selectedItem['name']}', level: LogLevel.debug);
-        // Check if all products in the combination are PLU
-        if (_isAllPLU(combinationProducts)) {
-          setDialogState(() {
-            availableProducts.clear(); // Clear available products
-            _candidates.clear(); // Clear candidates if all are PLU
+    List<Map<String, dynamic>> allCandidates = [];
+    
+    log.log('Finding products for weight difference: $targetWeight', level: LogLevel.debug);
+
+    // First check for unique matches (both PLU and non-PLU)
+    for (var product in _products) {
+      final bool isPLU = product['isPlu'] ?? false;
+      final double productWeight = product['weight']?.toDouble() ?? 0.0;
+      final int quantity = product['quantity']?.toInt() ?? 1;
+      
+      if (productWeight <= 0) continue;
+
+      if (isPLU) {
+        double totalWeight = productWeight;
+        totalWeight = double.parse(totalWeight.toStringAsFixed(3));
+        targetWeight = double.parse(targetWeight.toStringAsFixed(3));
+        if((totalWeight - targetWeight).abs()>0.003) notpartial=true;
+        if ((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)==1) {
+          _productsPendingRemoval.add({
+            ...product,
+            'effectiveWeight': totalWeight,
+            'removeQuantity': 1,
+            'maxRemovable': 1,
           });
-        } else {
-          setDialogState(() {
-            availableProducts.clear(); // Clear available products only
-          });
+          return [];
         }
       } else {
-        // Add single product
-        _productsPendingRemoval.add(selectedItem);
-        log.log('Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
-        // Check if the added product is PLU
-        if (selectedItem['isPlu'] == true) {
-          setDialogState(() {
-            availableProducts.clear(); // Clear available products
-            _candidates.clear(); // Clear candidates for PLU product
-          });
-        } else {
-          setDialogState(() {
-            availableProducts.clear(); // Clear available products only
-          });
+        for (int i = 1; i <= quantity; i++) {
+          double totalWeight = productWeight * i;
+          totalWeight = double.parse(totalWeight.toStringAsFixed(3));
+          targetWeight = double.parse(targetWeight.toStringAsFixed(3));
+
+          if ((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)==1) {
+            _productsPendingRemoval.add({
+              ...product,
+              'effectiveWeight': totalWeight,
+              'removeQuantity': i,
+              'maxRemovable': quantity,
+            });
+            return [];
+          }else if((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)>1)
+          {
+             _productsPendingRemovalOriginally.add({
+              ...product,
+              'effectiveWeight': totalWeight,
+              'removeQuantity': i,
+              'maxRemovable': quantity,
+            });
+          }
         }
       }
     }
 
-    // Enhanced function to find all possible combinations
-    List<Map<String, dynamic>> findProductCombinations(double targetWeight) {
-      if (_productsPendingRemoval.isNotEmpty) {
-        return [];
-      }
-
-      List<Map<String, dynamic>> allCandidates = [];
+    // If no unique match found, add only PLU products with similar weights to candidates
+    for (var product in _products) {
+      final bool isPLU = product['isPlu'] ?? false;
+      final double productWeight = product['weight']?.toDouble() ?? 0.0;
       
-      log.log('Finding products for weight difference: $targetWeight', level: LogLevel.debug);
+      if (productWeight <= 0) continue;
 
-      // First check for unique matches (both PLU and non-PLU)
+      // Only add PLU products to candidates
+      if (isPLU && (productWeight - targetWeight).abs() <= 0.003) {
+        allCandidates.add({
+          ...product,
+          'effectiveWeight': productWeight,
+          'removeQuantity': 1,
+          'maxRemovable': 1,
+        });
+      }
+    }
+
+    // If no exact non-PLU match and no PLU candidates, prepare for combinations
+    if (allCandidates.isEmpty && targetWeight > 0.05) {
+      // Add all products for combinations
       for (var product in _products) {
         final bool isPLU = product['isPlu'] ?? false;
         final double productWeight = product['weight']?.toDouble() ?? 0.0;
@@ -1130,373 +1201,260 @@ int _isWeightUnique(double weight) {
         if (productWeight <= 0) continue;
 
         if (isPLU) {
-          double totalWeight = productWeight;
-          totalWeight = double.parse(totalWeight.toStringAsFixed(3));
-          targetWeight = double.parse(targetWeight.toStringAsFixed(3));
-          if((totalWeight - targetWeight).abs()>0.003) notpartial=true;
-          if ((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)==1) {
-            _productsPendingRemoval.add({
+          if (productWeight <= targetWeight + 0.01) {
+            availableProducts.add({
               ...product,
-              'effectiveWeight': totalWeight,
+              'effectiveWeight': productWeight,
               'removeQuantity': 1,
               'maxRemovable': 1,
             });
-            return [];
           }
         } else {
           for (int i = 1; i <= quantity; i++) {
             double totalWeight = productWeight * i;
-            totalWeight = double.parse(totalWeight.toStringAsFixed(3));
-            targetWeight = double.parse(targetWeight.toStringAsFixed(3));
-
-            if ((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)==1) {
-              _productsPendingRemoval.add({
+            if (totalWeight <= targetWeight + 0.01) {
+              availableProducts.add({
                 ...product,
                 'effectiveWeight': totalWeight,
                 'removeQuantity': i,
                 'maxRemovable': quantity,
-              });
-              return [];
-            }else if((totalWeight - targetWeight).abs() <= 0.003 + 0.000001 && _isWeightUnique(totalWeight)>1)
-            {
-               _productsPendingRemovalOriginally.add({
-                ...product,
-                'effectiveWeight': totalWeight,
-                'removeQuantity': i,
-                'maxRemovable': quantity,
+                'forCombinationOnly': true,
               });
             }
           }
         }
       }
 
-      // If no unique match found, add only PLU products with similar weights to candidates
-      for (var product in _products) {
-        final bool isPLU = product['isPlu'] ?? false;
-        final double productWeight = product['weight']?.toDouble() ?? 0.0;
-        
-        if (productWeight <= 0) continue;
-
-        // Only add PLU products to candidates
-        if (isPLU && (productWeight - targetWeight).abs() <= 0.003) {
-          allCandidates.add({
-            ...product,
-            'effectiveWeight': productWeight,
+      // Generate combinations
+      List<List<Map<String, dynamic>>> combinations = generateCombinations(availableProducts, targetWeight);
+      
+      // Create a list for combinations with their weights before adding to allCandidates
+      List<Map<String, dynamic>> tempCombinations = [];
+      
+      for (var combination in combinations) {
+        double totalWeight = combination.fold(0.0, (sum, item) => sum + item['effectiveWeight']);
+        if ((totalWeight - targetWeight).abs() <= 0.01 + diffrenceWeightTolerance) {
+          String combinationName = combination.map((p) => "${p['name']} (${p['removeQuantity']})").join(" + ");
+          tempCombinations.add({
+            'name': combinationName,
+            'isCombination': true,
+            'combinationProducts': combination,
+            'weight': totalWeight,
             'removeQuantity': 1,
-            'maxRemovable': 1,
+            'tax': combination.any((p) => p['tax'] == 1) ? 1 : 0,
           });
         }
       }
 
-      // If no exact non-PLU match and no PLU candidates, prepare for combinations
-      if (allCandidates.isEmpty && targetWeight > 0.05) {
-        // Add all products for combinations
-        for (var product in _products) {
-          final bool isPLU = product['isPlu'] ?? false;
-          final double productWeight = product['weight']?.toDouble() ?? 0.0;
-          final int quantity = product['quantity']?.toInt() ?? 1;
-          
-          if (productWeight <= 0) continue;
+      // Sort combinations by total weight (closest to target weight first)
+      tempCombinations.sort((a, b) {
+        double diffA = (a['weight'] - targetWeight).abs();
+        double diffB = (b['weight'] - targetWeight).abs();
+        return diffA.compareTo(diffB);
+      });
 
-          if (isPLU) {
-            if (productWeight <= targetWeight + 0.01) {
-              availableProducts.add({
-                ...product,
-                'effectiveWeight': productWeight,
-                'removeQuantity': 1,
-                'maxRemovable': 1,
-              });
-            }
-          } else {
-            for (int i = 1; i <= quantity; i++) {
-              double totalWeight = productWeight * i;
-              if (totalWeight <= targetWeight + 0.01) {
-                availableProducts.add({
-                  ...product,
-                  'effectiveWeight': totalWeight,
-                  'removeQuantity': i,
-                  'maxRemovable': quantity,
-                  'forCombinationOnly': true,
-                });
-              }
-            }
-          }
-        }
-
-        // Generate combinations
-        List<List<Map<String, dynamic>>> combinations = generateCombinations(availableProducts, targetWeight);
+      if (tempCombinations.length == 1 && _isWeightUnique(_totalWeight)>1) {
+        Map<String, dynamic> singleCombination = tempCombinations.first;
+        List<Map<String, dynamic>> combinationProducts = 
+            singleCombination['combinationProducts'] as List<Map<String, dynamic>>;
         
-        // Create a list for combinations with their weights before adding to allCandidates
-        List<Map<String, dynamic>> tempCombinations = [];
-        
-        for (var combination in combinations) {
-          double totalWeight = combination.fold(0.0, (sum, item) => sum + item['effectiveWeight']);
-          if ((totalWeight - targetWeight).abs() <= 0.01 + diffrenceWeightTolerance) {
-            String combinationName = combination.map((p) => "${p['name']} (${p['removeQuantity']})").join(" + ");
-            tempCombinations.add({
-              'name': combinationName,
-              'isCombination': true,
-              'combinationProducts': combination,
-              'weight': totalWeight,
-              'removeQuantity': 1,
-              'tax': combination.any((p) => p['tax'] == 1) ? 1 : 0,
-            });
-          }
+        for (var product in combinationProducts) {
+          _productsPendingRemoval.add(product);
         }
-
-        // Sort combinations by total weight (closest to target weight first)
-        tempCombinations.sort((a, b) {
-          double diffA = (a['weight'] - targetWeight).abs();
-          double diffB = (b['weight'] - targetWeight).abs();
-          return diffA.compareTo(diffB);
-        });
-
-        if (tempCombinations.length == 1 && _isWeightUnique(_totalWeight)>1) {
-          Map<String, dynamic> singleCombination = tempCombinations.first;
-          List<Map<String, dynamic>> combinationProducts = 
-              singleCombination['combinationProducts'] as List<Map<String, dynamic>>;
-          
-          for (var product in combinationProducts) {
-            _productsPendingRemoval.add(product);
-          }
-          log.log('Automatically added single combination: ${singleCombination['name']}', 
-              level: LogLevel.debug);
-          return []; // Return empty list since products are already added to pending
-        }
-        // Add sorted combinations to allCandidates
-        allCandidates.addAll(tempCombinations);
+        log.log('Automatically added single combination: ${singleCombination['name']}', 
+            level: LogLevel.debug);
+        return []; // Return empty list since products are already added to pending
       }
-
-      return allCandidates;
+      // Add sorted combinations to allCandidates
+      allCandidates.addAll(tempCombinations);
     }
 
-    // Initialize candidates
-    setState(() {
-      _candidates = findProductCombinations(weightDifference);
+    return allCandidates;
+  }
+
+  // Initialize candidates
+  setState(() {
+    _candidates = findProductCombinations(weightDifference);
+  });
+  
+  log.log('Found ${_candidates.length} candidates (including combinations)', level: LogLevel.debug);
+
+  barcodeController.clear();
+
+  // Function to refocus the dialog text field
+  void refocusDialogTextField() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isDisposed && _isRemovalDialogShowing) {
+        _dialogBarcodeFocusNode.requestFocus();
+      }
     });
-    
-    log.log('Found ${_candidates.length} candidates (including combinations)', level: LogLevel.debug);
-
-    barcodeController.clear();
-
-    // Function to refocus the dialog text field
-    void refocusDialogTextField() {
+  }
+  
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54, // Changed to match customer dialog
+    transitionDuration: const Duration(milliseconds: 500), // Reduced from 5000 to match customer dialog
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_isDisposed && _isRemovalDialogShowing) {
+        if (_dialogBarcodeFocusNode.canRequestFocus) {
           _dialogBarcodeFocusNode.requestFocus();
         }
       });
-    }
-    
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: ThemeManager.instance.getColor('dialog.removal.container.barrierColor').withOpacity(0.5),
-      transitionDuration: const Duration(milliseconds: 5000),
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return ScaleTransition(
-          scale: Tween<double>(begin: 0.8, end: 1.0).animate(
-            CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-            ),
-          ),
-          child: FadeTransition(
-            opacity: animation,
-            child: child,
-          ),
-        );
-      },
-      pageBuilder: (context, animation, secondaryAnimation) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_dialogBarcodeFocusNode.canRequestFocus) {
-            _dialogBarcodeFocusNode.requestFocus();
-          }
-        });
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: WillPopScope(
-            onWillPop: () async => false,
-            child: StatefulBuilder(
-              builder: (dialogContext, setDialogState) {
-                final dialogWidth = _showKeyboard ? 900.0 : 800.0;
-                final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
-                // Cancel previous stabilization operation if exists
-                List<double> measurementHistory = [];
-                final int stabilityHistorySize = 5; // Number of readings to determine stability
-                final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
-                bool isStable = false;
-                double? lastStableWeight;
-                stabilizationOperation?.cancel();
-                stabilizationOperation = CancelableOperation.fromFuture(
-                  Future.delayed(const Duration(seconds: 1), () async {
-                    if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
-                      log.log('Widget disposed before weight stabilization check', level: LogLevel.info);
-                      return;
-                    }
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'), // Match customer dialog background
+        elevation: 0,
+        child: WillPopScope(
+          onWillPop: () async => false,
+          child: StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              final dialogWidth = _showKeyboard ? 900.0 : 800.0;
+              final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
+              // Cancel previous stabilization operation if exists
+              List<double> measurementHistory = [];
+              final int stabilityHistorySize = 5; // Number of readings to determine stability
+              final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
+              bool isStable = false;
+              double? lastStableWeight;
+              stabilizationOperation?.cancel();
+              stabilizationOperation = CancelableOperation.fromFuture(
+                Future.delayed(const Duration(seconds: 1), () async {
+                  if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
+                                        log.log('Widget disposed before weight stabilization check', level: LogLevel.info);
+                    return;
+                  }
 
-                    try {
-                      final newResponse = await http.get(Uri.parse('http://localhost:8002/weight'));
+                  try {
+                    final newResponse = await http.get(Uri.parse('http://localhost:8002/weight'));
+                    if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
+                    if (newResponse.statusCode == 200) {
+                      final newData = json.decode(newResponse.body);
                       if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
-                      if (newResponse.statusCode == 200) {
-                        final newData = json.decode(newResponse.body);
-                        if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
-                        if (newData.containsKey('weight')) {
-                          final stabilizedWeight = double.parse(newData['weight']?.toStringAsFixed(3) ?? '0.0');
-                          // Add to measurement history
-                          measurementHistory.add(stabilizedWeight);
-                          if (measurementHistory.length > stabilityHistorySize) {
-                            measurementHistory.removeAt(0);
-                          }
-                          // Calculate smoothed weight
-                          double smoothedWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
-                          smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
-                          if (measurementHistory.length >= stabilityHistorySize) {
-                            double maxDiff = 0.0;
-                            for (int i = 1; i < measurementHistory.length; i++) {
-                              double diff = (measurementHistory[i] - measurementHistory[i - 1]).abs();
-                              maxDiff = max(maxDiff, diff);
-                            }
-                            
-                            isStable = maxDiff < stabilityThreshold;
+                      if (newData.containsKey('weight')) {
+                        final stabilizedWeight = double.parse(newData['weight']?.toStringAsFixed(3) ?? '0.0');
+                        // Add to measurement history
+                        measurementHistory.add(stabilizedWeight);
+                        if (measurementHistory.length > stabilityHistorySize) {
+                          measurementHistory.removeAt(0);
+                        }
+                        // Calculate smoothed weight
+                        double smoothedWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+                        smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
+                        if (measurementHistory.length >= stabilityHistorySize) {
+                          double maxDiff = 0.0;
+                          for (int i = 1; i < measurementHistory.length; i++) {
+                            double diff = (measurementHistory[i] - measurementHistory[i - 1]).abs();
+                            maxDiff = max(maxDiff, diff);
                           }
                           
-                          if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
-                            log.log('Widget disposed after stabilization check', level: LogLevel.info);
-                            return;
-                          }
+                          isStable = maxDiff < stabilityThreshold;
+                        }
+                        
+                        if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
+                          log.log('Widget disposed after stabilization check', level: LogLevel.info);
+                          return;
+                        }
 
-                          setState(() {
-                            _currentWeight = smoothedWeight;
-                          });
+                        setState(() {
+                          _currentWeight = smoothedWeight;
+                        });
 
-                          final double updatedWeightDifference = (_weightBeforeRemoval - smoothedWeight).abs();
+                        final double updatedWeightDifference = (_weightBeforeRemoval - smoothedWeight).abs();
 
-                          if (updatedWeightDifference > 0.01) {
-                            log.log('Weight stabilized, difference: $updatedWeightDifference', level: LogLevel.debug);
-                            if (_isRemovalDialogShowing && isStable) {
-                              List<Map<String, dynamic>> newCandidates = findProductCombinations(updatedWeightDifference);
-                              setDialogState(() {
-                                _candidates = newCandidates;
-                                log.log('Updated candidates: ${_candidates.length}', level: LogLevel.debug);
-                              });
-                            }
-                          } else {
-                            if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
-                            setState(() {
-                              _isProductRemovalDialogShowing = false;
-                              _isRemovalDialogShowing = false;
+                        if (updatedWeightDifference > 0.01) {
+                          log.log('Weight stabilized, difference: $updatedWeightDifference', level: LogLevel.debug);
+                          if (_isRemovalDialogShowing && isStable) {
+                            List<Map<String, dynamic>> newCandidates = findProductCombinations(updatedWeightDifference);
+                            setDialogState(() {
+                              _candidates = newCandidates;
+                              log.log('Updated candidates: ${_candidates.length}', level: LogLevel.debug);
                             });
-                            stabilizationOperation?.cancel();
-                            if (Navigator.canPop(dialogContext)) {
-                              log.log('Dismissed removal dialog due to weight return', level: LogLevel.info);
-                            }
+                          }
+                        } else {
+                          if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
+                          setState(() {
+                            _isProductRemovalDialogShowing = false;
+                            _isRemovalDialogShowing = false;
+                          });
+                          stabilizationOperation?.cancel();
+                          if (Navigator.canPop(dialogContext)) {
+                            log.log('Dismissed removal dialog due to weight return', level: LogLevel.info);
                           }
                         }
                       }
-                    } catch (e) {
-                      log.log('Error fetching stabilized weight: $e', level: LogLevel.error);
                     }
-                  }),
-                );
+                  } catch (e) {
+                    log.log('Error fetching stabilized weight: $e', level: LogLevel.error);
+                  }
+                }),
+              );
 
-                return GestureDetector(
-                  onTap: refocusDialogTextField,
-                  child: Container(
-                    constraints: BoxConstraints(
-                      maxWidth: dialogWidth,
-                      minWidth: 600,
-                    ),
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
-                          blurRadius: 10,
-                          spreadRadius: 2,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
+              return Container(
+                constraints: BoxConstraints(
+                  maxWidth: dialogWidth,
+                  minWidth: 600,
+                ),
+                padding: const EdgeInsets.all(20),
+                child: Stack(
+                  children: [
+                    Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Header with icon
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.remove_shopping_cart,
-                              color: ThemeManager.instance.getColor('dialog.removal.mainTitle.icon.color'),
-                              size: ThemeManager.instance.getNestedValue('dialog.removal.mainTitle.icon.size', defaultValue: 30.0),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                AppLocalizations.of(context)?.translate('product_removed') ?? 'Product Removed',
-                                style: TextStyle(
-                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.mainTitle.fontSize'),
-                                  fontWeight: FontWeight.bold,
-                                  color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 60), // Space for close button like customer dialog
+                        
+                        // Header with icon - styled like customer dialog
+                        Text(
+                          AppLocalizations.of(context)?.translate('product_removed') ?? 'Product Removed',
+                          style: const TextStyle(
+                            fontSize: 30, // Match customer dialog title size
+                            color: Colors.white, // Match customer dialog title color
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
                  
-                        const SizedBox(height: 20),
-                      // MODIFIED: Horizontal Weight Panel with Refresh Button
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
-                            ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1),
+                        const SizedBox(height: 15), // Match customer dialog spacing
+                        
+                        // Weight Panel with white background like customer dialog input
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(15),
+                          decoration: BoxDecoration(
+                            color: Colors.white, // White background like customer dialog
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.shade300, width: 2),
                           ),
-                          borderRadius: BorderRadius.circular(
-                            ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0),
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            // Weight information row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                // Expected Weight
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      AppLocalizations.of(context)?.translate('please_remove_the_whole') ?? 'Please remove the whole item one by one',
-                                      style: TextStyle(
-                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.removal_message.fontSize'),
-                                        fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.removal_message.fontWeight'),
-                                        color: ThemeManager.instance.getColor('dialog.removal.sections.removal_message.color'),
-                                      ),
-                                    ),
-                                  
-                                  ],
-                                ),
-                              ],
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('please_remove_the_whole') ?? 'Please remove the whole item one by one',
+                            style: const TextStyle(
+                              fontSize: 22, // Larger font like customer dialog
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87, // Dark text on white background
                             ),
-                          ],
+                            textAlign: TextAlign.center,
+                          ),
                         ),
-                      ),
-                                // Current Weight
-                        const SizedBox(height: 20),
-                        // Two-column layout
+                        
+                        const SizedBox(height: 15),
+                        
+                        // Two-column layout with white backgrounds
                         SizedBox(
                           height: 400,
                           child: Row(
@@ -1506,25 +1464,21 @@ int _isWeightUnique(double weight) {
                               Expanded(
                                 flex: 2,
                                 child: Container(
-                                  padding: const EdgeInsets.all(8),
+                                  padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
-                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1)
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0)
-                                    ),
+                                    color: Colors.white, // White background
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey.shade300, width: 2),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         AppLocalizations.of(context)?.translate('detected_removed_products') ?? 'Detected Removed Products',
-                                        style: TextStyle(
-                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
-                                          fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
-                                          color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
-                                          letterSpacing: ThemeManager.instance.getLetterSpacing('dialog.removal.sections.header.letterSpacing'),
+                                        style: const TextStyle(
+                                          fontSize: 20, // Consistent with customer dialog
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
@@ -1535,13 +1489,14 @@ int _isWeightUnique(double weight) {
                                                 child: Text(
                                                   AppLocalizations.of(context)?.translate('no_products_selected') ?? 'No products selected for removal.',
                                                   style: TextStyle(
-                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.noItemsText.fontSize'),
-                                                    color: ThemeManager.instance.getColor('dialog.removal.sections.noItemsText.color'),
-                                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.noItemsText.fontWeight'),
+                                                    fontSize: 18,
+                                                    color: Colors.grey.shade600,
+                                                    fontWeight: FontWeight.normal,
                                                   ),
                                                 ),
                                               )
                                             : ListView.builder(
+                                               physics: const AlwaysScrollableScrollPhysics(),
                                                 key: ValueKey(_productsPendingRemoval.length),
                                                 shrinkWrap: true,
                                                 itemCount: _productsPendingRemoval.length,
@@ -1559,11 +1514,10 @@ int _isWeightUnique(double weight) {
                                                   
                                                   return Card(
                                                     margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
-                                                    elevation: ThemeManager.instance.getNestedValue('dialog.removal.productCard.elevation', defaultValue: 2.0),
+                                                    elevation: 2.0,
+                                                    color: Colors.grey.shade50, // Light background for cards
                                                     shape: RoundedRectangleBorder(
-                                                      borderRadius: BorderRadius.circular(
-                                                        ThemeManager.instance.getNestedValue('dialog.removal.productCard.borderRadius', defaultValue: 10.0)
-                                                      ),
+                                                      borderRadius: BorderRadius.circular(10.0),
                                                     ),
                                                     child: Padding(
                                                       padding: const EdgeInsets.all(8.0),
@@ -1587,15 +1541,15 @@ int _isWeightUnique(double weight) {
                                                                   width: 50,
                                                                   height: 50,
                                                                   decoration: BoxDecoration(
-                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.background'),
+                                                                    color: Colors.grey.shade200,
                                                                     borderRadius: BorderRadius.circular(8),
                                                                   ),
                                                                   child: Center(
                                                                     child: Text(
                                                                       product['name']?.substring(0, 1) ?? '?',
-                                                                      style: TextStyle(
-                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.placeholder.fontSize'),
-                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.color'),
+                                                                      style: const TextStyle(
+                                                                        fontSize: 16,
+                                                                        color: Colors.black54,
                                                                       ),
                                                                     ),
                                                                   ),
@@ -1608,10 +1562,10 @@ int _isWeightUnique(double weight) {
                                                               children: [
                                                                 Text(
                                                                   product['name'] ?? 'Unknown Product',
-                                                                  style: TextStyle(
-                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.name.fontSize'),
-                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
-                                                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.name.fontWeight'),
+                                                                  style: const TextStyle(
+                                                                    fontSize: 16,
+                                                                    color: Colors.black87,
+                                                                    fontWeight: FontWeight.w600,
                                                                   ),
                                                                   maxLines: 2,
                                                                   overflow: TextOverflow.ellipsis,
@@ -1622,8 +1576,8 @@ int _isWeightUnique(double weight) {
                                                                     '\$${price.toStringAsFixed(2)}',
                                                                     style: TextStyle(
                                                                       decoration: TextDecoration.lineThrough,
-                                                                      fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.strikethrough.fontSize'),
-                                                                      color: ThemeManager.instance.getColor('dialog.removal.productCard.price.strikethrough.color'),
+                                                                      fontSize: 14,
+                                                                      color: Colors.grey.shade600,
                                                                     ),
                                                                   ),
                                                                 Row(
@@ -1636,9 +1590,9 @@ int _isWeightUnique(double weight) {
                                                                                 : '\$${finalPricePlu.toStringAsFixed(2)} per kg')
                                                                             : '\$${finalPricePlu.toStringAsFixed(2)} each')
                                                                         : '\$${finalPrice.toStringAsFixed(2)}',
-                                                                      style: TextStyle(
-                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
-                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.price.regular.color'),
+                                                                      style: const TextStyle(
+                                                                        fontSize: 14,
+                                                                        color: Colors.black87,
                                                                       ),
                                                                     ),
                                                                     if (tax == 1)
@@ -1647,8 +1601,8 @@ int _isWeightUnique(double weight) {
                                                                         child: Text(
                                                                           '(A)',
                                                                           style: TextStyle(
-                                                                            fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.tax.fontSize'),
-                                                                            color: ThemeManager.instance.getColor('dialog.removal.productCard.tax.color'),
+                                                                            fontSize: 12,
+                                                                            color: Colors.red.shade600,
                                                                           ),
                                                                         ),
                                                                       ),
@@ -1667,10 +1621,10 @@ int _isWeightUnique(double weight) {
                                                                       ? ''
                                                                       : 'Qty: $quantityplu')
                                                                   : 'Qty: $removeQuantity',
-                                                                style: TextStyle(
-                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
-                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
-                                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.quantity.fontWeight'),
+                                                                style: const TextStyle(
+                                                                  fontSize: 14,
+                                                                  color: Colors.black87,
+                                                                  fontWeight: FontWeight.w600,
                                                                 ),
                                                               ),
                                                               const SizedBox(height: 4),
@@ -1681,10 +1635,10 @@ int _isWeightUnique(double weight) {
                                                                       : '\$${(finalPrice).toStringAsFixed(2)}')
                                                                   : '\$${(removeQuantity * finalPrice).toStringAsFixed(2)}',
                                                                 
-                                                                style: TextStyle(
-                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.total.fontSize'),
-                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.total.color'),
-                                                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.total.fontWeight'),
+                                                                style: const TextStyle(
+                                                                  fontSize: 14,
+                                                                  color: Colors.black87,
+                                                                  fontWeight: FontWeight.bold,
                                                                 ),
                                                               ),
                                                             ],
@@ -1701,105 +1655,137 @@ int _isWeightUnique(double weight) {
                                 ),
                               ),
                               const SizedBox(width: 16),
+                              
                               // Right: Candidates and Barcode Input
                               Expanded(
                                 flex: 3,
                                 child: Container(
-                                  padding: const EdgeInsets.all(8),
+                                  padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: ThemeManager.instance.getColor('dialog.removal.sections.background.color').withOpacity(
-                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.background.opacity', defaultValue: 0.1)
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      ThemeManager.instance.getNestedValue('dialog.removal.sections.borderRadius', defaultValue: 12.0)
-                                    ),
+                                    color: Colors.white, // White background
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey.shade300, width: 2),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         AppLocalizations.of(context)?.translate('select_products_or_scan') ?? 'Select Products or Scan Barcode',
-                                        style: TextStyle(
-                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
-                                          fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
-                                          color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
-                                          letterSpacing: ThemeManager.instance.getLetterSpacing('dialog.removal.sections.header.letterSpacing'),
+                                        style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
-                                      const SizedBox(height: 8),
-                                      // Barcode Input
-                                      TextField(
-                                        controller: barcodeController,
-                                        focusNode: _dialogBarcodeFocusNode,
-                                        decoration: InputDecoration(
-                                          labelText: AppLocalizations.of(context)?.translate('barcode') ?? 'Scan or Enter Barcode',
-                                          hintText: AppLocalizations.of(context)?.translate('enter_barcode') ?? 'Scan or enter barcode',
-                                          labelStyle: TextStyle(
-                                            color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.label.color'),
-                                            fontSize: ThemeManager.instance.getFontSize('dialog.removal.barcodeInput.label.fontSize'),
-                                          ),
-                                          hintStyle: TextStyle(
-                                            color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.hint.color'),
-                                            fontSize: ThemeManager.instance.getFontSize('dialog.removal.barcodeInput.hint.fontSize'),
-                                          ),
-                                          filled: true,
-                                          fillColor: ThemeManager.instance.getColor('dialog.removal.barcodeInput.background.color').withOpacity(
-                                            ThemeManager.instance.getNestedValue('dialog.removal.barcodeInput.background.opacity', defaultValue: 0.1)
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              ThemeManager.instance.getNestedValue('dialog.removal.barcodeInput.borderRadius', defaultValue: 12.0)
+                                      const SizedBox(height: 15),
+                                      
+                                      // Barcode Input styled like customer dialog
+                                      Container(
+                                        width: double.infinity,
+                                        height: 80,
+                                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+                                        decoration: BoxDecoration(
+                                          border: Border.all(color: Colors.grey.shade300, width: 2),
+                                          borderRadius: BorderRadius.circular(12),
+                                          color: Colors.grey.shade50,
+                                        ),
+                                        child: Center(
+                                          child: TextField(
+                                            controller: barcodeController,
+                                                                                        focusNode: _dialogBarcodeFocusNode,
+                                            showCursor: false, // Hide cursor like customer dialog
+                                            enableInteractiveSelection: false,
+                                            style: const TextStyle(
+                                              fontSize: 24, // Larger font like customer dialog
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.black87,
+                                              letterSpacing: 1.5,
                                             ),
-                                            borderSide: BorderSide.none,
-                                          ),
-                                          suffixIcon: IconButton(
-                                            icon: Icon(
-                                              _showKeyboard ? Icons.keyboard_hide : Icons.keyboard,
-                                              color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.icon.color'),
-                                              size: ThemeManager.instance.getNestedValue('dialog.removal.barcodeInput.icon.size', defaultValue: 24.0),
+                                            textAlign: TextAlign.center,
+                                            decoration: InputDecoration(
+                                              border: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              hintText: AppLocalizations.of(context)?.translate('enter_barcode') ?? 'Scan or enter barcode',
+                                              hintStyle: TextStyle(
+                                                color: Colors.grey.shade400,
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.normal,
+                                              ),
                                             ),
-                                            onPressed: () {
-                                              setDialogState(() {
-                                                _showKeyboard = !_showKeyboard;
-                                              });
-                                              _dialogBarcodeFocusNode.requestFocus();
+                                            keyboardType: TextInputType.none, // Disable system keyboard
+                                            onChanged: (value) {
+                                              handleBarcodeInput(value, setDialogState);
+                                              widget.resetInactivityTimer?.call();
+                                            },
+                                            onSubmitted: (barcode) {
+                                              log.log('TextField submitted barcode: $barcode', level: LogLevel.debug);
+                                              if (barcode.isNotEmpty) {
+                                                setState(() {
+                                                  _isWeightPollingPaused = true;
+                                                });
+                                                _processBarcodeForRemoval(barcode, setDialogState, _dialogBarcodeFocusNode);
+                                                barcodeController.clear();
+                                                setState(() {
+                                                  _isWeightPollingPaused = false;
+                                                });
+                                                _dialogBarcodeFocusNode.requestFocus();
+                                              }
                                             },
                                           ),
                                         ),
-                                        style: TextStyle(
-                                          color: ThemeManager.instance.getColor('dialog.removal.barcodeInput.text.color'),
-                                          fontSize: ThemeManager.instance.getFontSize('dialog.removal.barcodeInput.text.fontSize'),
-                                        ),
-                                        keyboardType: TextInputType.text,
-                                        onChanged: (value) {
-                                          handleBarcodeInput(value, setDialogState);
-                                        },
-                                        onSubmitted: (barcode) {
-                                          log.log('TextField submitted barcode: $barcode', level: LogLevel.debug);
-                                          if (barcode.isNotEmpty) {
-                                            setState(() {
-                                              _isWeightPollingPaused = true;
-                                            });
-                                            _processBarcodeForRemoval(barcode, setDialogState, _dialogBarcodeFocusNode);
-                                            barcodeController.clear();
-                                            setState(() {
-                                              _isWeightPollingPaused = false;
+                                      ),
+                                      
+                                      // Keyboard toggle button styled consistently
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton.icon(
+                                          onPressed: () {
+                                            widget.resetInactivityTimer?.call();
+                                            setDialogState(() {
+                                              _showKeyboard = !_showKeyboard;
                                             });
                                             _dialogBarcodeFocusNode.requestFocus();
-                                          }
-                                        },
+                                          },
+                                          icon: Icon(
+                                            _showKeyboard ? Icons.keyboard_hide : Icons.keyboard,
+                                            color: Colors.blue.shade600,
+                                            size: 20,
+                                          ),
+                                          label: Text(
+                                            _showKeyboard ? 'Hide Keyboard' : 'Show Keyboard',
+                                            style: TextStyle(
+                                              color: Colors.blue.shade600,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
                                       ),
+                                      
                                       if (_showKeyboard) ...[
                                         const SizedBox(height: 8),
-                                        CustomNumericKeyboard(
-                                          controller: barcodeController,
-                                          onKeyPress: (String value) {
-                                            handleBarcodeInput(barcodeController.text + value, setDialogState);
-                                          },
+                                        Container(
+                                          height: 200, // Reduced height for keyboard
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.shade50,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: Colors.grey.shade300, width: 1),
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(8),
+                                            child: CustomNumericKeyboard(
+                                              controller: barcodeController,
+                                              onKeyPress: (String value) {
+                                                handleBarcodeInput(barcodeController.text + value, setDialogState);
+                                              },
+                                            ),
+                                          ),
                                         ),
                                       ],
+                                      
                                       const SizedBox(height: 8),
+                                      
                                       // Candidates List
                                       Expanded(
                                         child: _candidates.isEmpty
@@ -1809,13 +1795,15 @@ int _isWeightUnique(double weight) {
                                                       ? AppLocalizations.of(context)?.translate('please_return_item') ?? 'Please return the removed item to the cart'
                                                       : '',
                                                   style: TextStyle(
-                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.noItemsTextRight.fontSize'),
-                                                    color: ThemeManager.instance.getColor('dialog.removal.sections.noItemsTextRight.color'),
-                                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.noItemsTextRight.fontWeight'),
+                                                    fontSize: 18,
+                                                    color: Colors.grey.shade600,
+                                                    fontWeight: FontWeight.normal,
                                                   ),
+                                                  textAlign: TextAlign.center,
                                                 ),
                                               )
                                             : ListView.builder(
+                                                physics: const AlwaysScrollableScrollPhysics(),
                                                 shrinkWrap: true,
                                                 itemCount: _candidates.length,
                                                 itemBuilder: (context, index) {
@@ -1832,39 +1820,36 @@ int _isWeightUnique(double weight) {
                                                   final isWeightBased = candidate['isPerEach'];
 
                                                   return Card(
-                                                    margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
+                                                    margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 3),
                                                     color: isCombination 
-                                                        ? ThemeManager.instance.getColor('dialog.removal.combinationCard.background')
-                                                        : ThemeManager.instance.getColor('dialog.removal.productCard.background'),
+                                                        ? Colors.blue.shade50
+                                                        : Colors.grey.shade50,
                                                     shape: RoundedRectangleBorder(
-                                                      borderRadius: BorderRadius.circular(
-                                                        ThemeManager.instance.getNestedValue('dialog.removal.productCard.borderRadius', defaultValue: 10.0)
-                                                      ),
+                                                      borderRadius: BorderRadius.circular(8.0),
                                                     ),
-                                                    elevation: ThemeManager.instance.getNestedValue('dialog.removal.productCard.elevation', defaultValue: 2.0),
+                                                    elevation: 1.0,
                                                     child: ListTile(
+                                                      dense: true,
                                                       leading: isCombination
                                                           ? Container(
-                                                              width: 50,
-                                                              height: 50,
+                                                              width: 40,
+                                                              height: 40,
                                                               decoration: BoxDecoration(
-                                                                color: ThemeManager.instance.getColor('dialog.removal.combinationCard.icon.background'),
-                                                                borderRadius: BorderRadius.circular(8),
+                                                                color: Colors.blue.shade100,
+                                                                borderRadius: BorderRadius.circular(6),
                                                               ),
-                                                              child: Center(
-                                                                child: Icon(
-                                                                  Icons.group_work,
-                                                                  color: ThemeManager.instance.getColor('dialog.removal.combinationCard.icon.color'),
-                                                                  size: ThemeManager.instance.getNestedValue('dialog.removal.combinationCard.icon.size', defaultValue: 24.0),
-                                                                ),
+                                                              child: Icon(
+                                                                Icons.group_work,
+                                                                color: Colors.blue.shade700,
+                                                                size: 20,
                                                               ),
                                                             )
                                                           : (image != null && image.toString().isNotEmpty
                                                               ? Container(
-                                                                  width: 50,
-                                                                  height: 50,
+                                                                  width: 40,
+                                                                  height: 40,
                                                                   decoration: BoxDecoration(
-                                                                    borderRadius: BorderRadius.circular(8),
+                                                                    borderRadius: BorderRadius.circular(6),
                                                                     image: DecorationImage(
                                                                       image: FileImage(File(image.toString())),
                                                                       fit: BoxFit.cover,
@@ -1872,18 +1857,19 @@ int _isWeightUnique(double weight) {
                                                                   ),
                                                                 )
                                                               : Container(
-                                                                  width: 50,
-                                                                  height: 50,
+                                                                  width: 40,
+                                                                  height: 40,
                                                                   decoration: BoxDecoration(
-                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.background'),
-                                                                    borderRadius: BorderRadius.circular(8),
+                                                                    color: Colors.grey.shade200,
+                                                                    borderRadius: BorderRadius.circular(6),
                                                                   ),
                                                                   child: Center(
                                                                     child: Text(
                                                                       candidate['name']?.substring(0, 1) ?? '?',
-                                                                      style: TextStyle(
-                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.placeholder.fontSize'),
-                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.placeholder.color'),
+                                                                      style: const TextStyle(
+                                                                        fontSize: 16,
+                                                                        color: Colors.black54,
+                                                                        fontWeight: FontWeight.bold,
                                                                       ),
                                                                     ),
                                                                   ),
@@ -1892,15 +1878,13 @@ int _isWeightUnique(double weight) {
                                                         candidate['name'] ?? 'Unknown Product',
                                                         style: TextStyle(
                                                           fontWeight: isCombination 
-                                                              ? ThemeManager.instance.getFontWeight('dialog.removal.combinationCard.name.fontWeight')
-                                                              : ThemeManager.instance.getFontWeight('dialog.removal.productCard.name.fontWeight'),
-                                                          color: isCombination
-                                                              ? ThemeManager.instance.getColor('dialog.removal.combinationCard.name.color')
-                                                              : ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
-                                                          fontSize: ThemeManager.instance.getFontSize(isCombination 
-                                                              ? 'dialog.removal.combinationCard.name.fontSize'
-                                                              : 'dialog.removal.productCard.name.fontSize'),
+                                                              ? FontWeight.bold
+                                                              : FontWeight.w600,
+                                                          color: Colors.black87,
+                                                          fontSize: 14,
                                                         ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
                                                       ),
                                                       subtitle: Column(
                                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1909,29 +1893,28 @@ int _isWeightUnique(double weight) {
                                                             Text(
                                                               AppLocalizations.of(context)?.translate('product_combination') ?? 'Product Combination',
                                                               style: TextStyle(
-                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.combinationCard.indicator.fontSize'),
+                                                                fontSize: 12,
                                                                 fontStyle: FontStyle.italic,
-                                                                color: ThemeManager.instance.getColor('dialog.removal.combinationCard.indicator.color'),
+                                                                color: Colors.blue.shade600,
                                                               ),
                                                             )
-                                                          else
+                                                          else ...[
                                                             Text(
                                                               isPLU
                                                                   ? (!isWeightBased ? 'Weight-based PLU' : 'Quantity-based PLU')
                                                                   : 'Regular Product',
                                                               style: TextStyle(
-                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.pluIndicator.fontSize'),
-                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.pluIndicator.color'),
+                                                                fontSize: 11,
+                                                                color: Colors.grey.shade600,
                                                               ),
                                                             ),
-                                                          if (!isCombination) ...[
                                                             if (price != finalPrice)
                                                               Text(
                                                                 '\$${price.toStringAsFixed(2)}',
                                                                 style: TextStyle(
                                                                   decoration: TextDecoration.lineThrough,
-                                                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.strikethrough.fontSize'),
-                                                                  color: ThemeManager.instance.getColor('dialog.removal.productCard.price.strikethrough.color'),
+                                                                  fontSize: 11,
+                                                                  color: Colors.grey.shade600,
                                                                 ),
                                                               ),
                                                             Row(
@@ -1940,13 +1923,14 @@ int _isWeightUnique(double weight) {
                                                                   isPLU
                                                                     ? (!isWeightBased
                                                                         ? (mainglobals.weightUnitCode == 2 
-                                                                            ? '\$${finalPricePlu.toStringAsFixed(2)} per lbs'
-                                                                            : '\$${finalPricePlu.toStringAsFixed(2)} per kg')
-                                                                        : '\$${finalPricePlu.toStringAsFixed(2)} each')
+                                                                            ? '\$${finalPricePlu?.toStringAsFixed(2)} per lbs'
+                                                                            : '\$${finalPricePlu?.toStringAsFixed(2)} per kg')
+                                                                        : '\$${finalPricePlu?.toStringAsFixed(2)} each')
                                                                     : '\$${finalPrice.toStringAsFixed(2)}',
-                                                                  style: TextStyle(
-                                                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
-                                                                    color: ThemeManager.instance.getColor('dialog.removal.productCard.price.regular.color'),
+                                                                  style: const TextStyle(
+                                                                    fontSize: 12,
+                                                                    color: Colors.black87,
+                                                                    fontWeight: FontWeight.w500,
                                                                   ),
                                                                 ),
                                                                 if (tax == 1)
@@ -1955,8 +1939,9 @@ int _isWeightUnique(double weight) {
                                                                     child: Text(
                                                                       '(A)',
                                                                       style: TextStyle(
-                                                                        fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.tax.fontSize'),
-                                                                        color: ThemeManager.instance.getColor('dialog.removal.productCard.tax.color'),
+                                                                        fontSize: 10,
+                                                                        color: Colors.red.shade600,
+                                                                        fontWeight: FontWeight.bold,
                                                                       ),
                                                                     ),
                                                                   ),
@@ -1973,25 +1958,36 @@ int _isWeightUnique(double weight) {
                                                               isPLU
                                                                   ? (!isWeightBased ? '' : 'Qty: $quantityplu')
                                                                   : 'Qty: $removeQuantity',
-                                                              style: TextStyle(
-                                                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
-                                                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.productCard.quantity.fontWeight'),
-                                                                color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
+                                                              style: const TextStyle(
+                                                                fontSize: 12,
+                                                                fontWeight: FontWeight.w600,
+                                                                color: Colors.black87,
                                                               ),
                                                             ),
-                                                          const SizedBox(width: 10),
-                                                          if (!isCombination || (isCombination && 
+                                                          const SizedBox(width: 8),
+                                                          if (!isCombination || 
+                                                              (isCombination && 
                                                               (candidate['combinationProducts'] as List<Map<String, dynamic>>)
                                                               .every((product) => product['isPlu'] == true)))
-                                                            IconButton(
-                                                              icon: Icon(
-                                                                Icons.shopping_cart,
-                                                                color: ThemeManager.instance.getColor('dialog.removal.buttons.add.color'),
-                                                                size: ThemeManager.instance.getNestedValue('dialog.removal.buttons.add.size', defaultValue: 24.0),
+                                                            Container(
+                                                              width: 32,
+                                                              height: 32,
+                                                              decoration: BoxDecoration(
+                                                                color: Colors.blue.shade600,
+                                                                borderRadius: BorderRadius.circular(6),
                                                               ),
-                                                              onPressed: () {
-                                                                processCombinationSelection(candidate, setDialogState);
-                                                              },
+                                                              child: IconButton(
+                                                                padding: EdgeInsets.zero,
+                                                                icon: const Icon(
+                                                                  Icons.add_shopping_cart,
+                                                                  color: Colors.white,
+                                                                  size: 16,
+                                                                ),
+                                                                onPressed: () {
+                                                                  widget.resetInactivityTimer?.call();
+                                                                  processCombinationSelection(candidate, setDialogState);
+                                                                },
+                                                              ),
                                                             ),
                                                         ],
                                                       ),
@@ -2008,73 +2004,91 @@ int _isWeightUnique(double weight) {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        // Actions
+                        
+                        // Actions with updated styling
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _isProductRemovalDialogShowing = false;
-                                  _productsPendingRemoval.clear();
-                                  _isWeightPollingPaused = false;
-                                  _candidates.clear(); // Clear candidates on cancel
-                                });
-                                stabilizationOperation?.cancel();
-                                Navigator.pop(dialogContext);
-                                _barcodeFocusNode.requestFocus();
-                              },
-                              child: Text(
-                                AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                                style: TextStyle(
-                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.cancel.fontSize'),
-                                  color: ThemeManager.instance.getColor('dialog.removal.buttons.cancel.color'),
-                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.cancel.fontWeight'),
+                            // Cancel button styled like customer dialog
+                            Container(
+                              height: 50,
+                              child: TextButton(
+                                onPressed: () {
+                                  widget.resetInactivityTimer?.call();
+                                  setState(() {
+                                    _isProductRemovalDialogShowing = false;
+                                    _productsPendingRemoval.clear();
+                                    _isWeightPollingPaused = false;
+                                    _candidates.clear();
+                                  });
+                                  stabilizationOperation?.cancel();
+                                  Navigator.pop(dialogContext);
+                                  _barcodeFocusNode.requestFocus();
+                                },
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(color: Colors.grey.shade300),
+                                  ),
+                                ),
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.black87,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
                             const SizedBox(width: 16),
-                            ElevatedButton(
-                              onPressed: _productsPendingRemoval.isNotEmpty
-                                  ? () {
-                                      setState(() {
-                                        _isWeightPollingPaused = true;
-                                      });
-                                      stabilizationOperation?.cancel();
-                                      _removeScannedProducts();
-                                      _productsPendingRemovalLast = _productsPendingRemoval.map((map) => Map<String, dynamic>.from(map)).toList();
+                            
+                            // Remove button with enhanced styling
+                            Container(
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: _productsPendingRemoval.isNotEmpty
+                                    ? () {
+                                        widget.resetInactivityTimer?.call();
+                                        setState(() {
+                                          _isWeightPollingPaused = true;
+                                        });
+                                        stabilizationOperation?.cancel();
+                                        _removeScannedProducts();
+                                        _productsPendingRemovalLast = _productsPendingRemoval.map((map) => Map<String, dynamic>.from(map)).toList();
 
-                                      setState(() {
-                                        _isRemovalDialogShowing = false;
-                                        _isProductRemovalDialogShowing = false;
-                                        _candidates.clear(); // Clear candidates on remove
-                                      });
-                                      if (Navigator.canPop(dialogContext)) {
-                                        Navigator.pop(dialogContext);
+                                        setState(() {
+                                          _isRemovalDialogShowing = false;
+                                          _isProductRemovalDialogShowing = false;
+                                          _candidates.clear();
+                                        });
+                                        if (Navigator.canPop(dialogContext)) {
+                                          Navigator.pop(dialogContext);
+                                        }
+                                        setState(() {
+                                                                                    _isWeightPollingPaused = false;
+                                        });
+                                        _focusBarcodeField();
                                       }
-                                      setState(() {
-                                        _isWeightPollingPaused = false;
-                                      });
-                                      _focusBarcodeField();
-                                    }
-                                  : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)
+                                    : null,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _productsPendingRemoval.isNotEmpty 
+                                      ? Colors.red.shade600 
+                                      : Colors.grey.shade400,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
+                                  elevation: _productsPendingRemoval.isNotEmpty ? 3 : 0,
                                 ),
-                                elevation: 5,
-                                shadowColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.shadowColor').withOpacity(0.3),
-                              ),
-                              child: Text(
-                                AppLocalizations.of(context)?.translate('remove') ?? 'Remove',
-                                style: TextStyle(
-                                  color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
-                                  fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
-                                  fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('remove') ?? 'Remove',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2082,34 +2096,69 @@ int _isWeightUnique(double weight) {
                         ),
                       ],
                     ),
-                  ),
-                );
-              },
-            ),
+                    
+                    // Close button (X) in top right corner - matching customer dialog
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: GestureDetector(
+                        onTap: () {
+                          widget.resetInactivityTimer?.call();
+                          setState(() {
+                            _isProductRemovalDialogShowing = false;
+                            _productsPendingRemoval.clear();
+                            _isWeightPollingPaused = false;
+                            _candidates.clear();
+                          });
+                          stabilizationOperation?.cancel();
+                          Navigator.pop(dialogContext);
+                          _barcodeFocusNode.requestFocus();
+                        },
+                        child: Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(35),
+                            border: Border.all(color: Colors.white.withOpacity(0.3)),
+                          ),
+                          child: const Icon(
+                            Icons.close,
+                            color: Colors.white,
+                            size: 45,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
-        );
-      },
-    ).whenComplete(() {
-      stabilizationOperation?.cancel();
-      barcodeController.dispose();
-      _dialogBarcodeFocusNode.dispose();
-      setState(() {
-        _isWeightPollingPaused = false;
-        _isProductRemovalDialogShowing = false;
-        _isRemovalDialogShowing = false;
-        _productsPendingRemoval.clear();
-        _candidates.clear();
-        notpartial=false;
-      });
-      _focusBarcodeField();
+        ),
+      );
+    },
+  ).whenComplete(() {
+    stabilizationOperation?.cancel();
+    barcodeController.dispose();
+    _dialogBarcodeFocusNode.dispose();
+    setState(() {
+      _isWeightPollingPaused = false;
+      _isProductRemovalDialogShowing = false;
+      _isRemovalDialogShowing = false;
+      _productsPendingRemoval.clear();
+      _candidates.clear();
+      notpartial = false;
     });
+    _focusBarcodeField();
+  });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_isDisposed && _dialogBarcodeFocusNode.canRequestFocus) {
-        _dialogBarcodeFocusNode.requestFocus();
-      }
-    });
-  }
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && !_isDisposed && _dialogBarcodeFocusNode.canRequestFocus) {
+      _dialogBarcodeFocusNode.requestFocus();
+    }
+  });
+}
 
 // Add this function near the top of your _showSimplifiedRemovalDialog method:
 void handleBarcodeInput(String value, StateSetter setDialogState) {
@@ -2222,6 +2271,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
+                        widget.resetInactivityTimer?.call();
                         Navigator.pop(context);
                         _focusBarcodeField();
                       },
@@ -2250,6 +2300,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                 right: 0,
                 child: GestureDetector(
                   onTap: () {
+                    widget.resetInactivityTimer?.call();
                     Navigator.pop(context);
                     _focusBarcodeField();
                   },
@@ -2343,6 +2394,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               actions: [
                 TextButton(
                   onPressed: () {
+                    widget.resetInactivityTimer?.call();
                     Navigator.pop(context);
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted && !_isDisposed && dialogFocusNode != null) {
@@ -2366,6 +2418,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             actions: [
               TextButton(
                 onPressed: () {
+                  widget.resetInactivityTimer?.call();
                   Navigator.pop(context);
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted && !_isDisposed && dialogFocusNode != null) {
@@ -2390,6 +2443,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             actions: [
               TextButton(
                 onPressed: () {
+                  widget.resetInactivityTimer?.call();
                   Navigator.pop(context);
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted && !_isDisposed && dialogFocusNode != null) {
@@ -2807,6 +2861,7 @@ void _showManagerOverrideDialog() {
                 }
               Future<void> refreshWeights() async {
                 try {
+                  widget.resetInactivityTimer?.call();
                   log.log('Refreshing weights...', level: LogLevel.debug);
                   final response = await http.get(Uri.parse('http://localhost:8001/weight'));
                   if (response.statusCode == 200) {
@@ -2837,6 +2892,7 @@ void _showManagerOverrideDialog() {
               }
               return GestureDetector(
                 onTap: () {
+                  widget.resetInactivityTimer?.call();
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     if (mounted && !_isDisposed) {
                       _barcodeFocusNode.requestFocus();
@@ -3033,6 +3089,7 @@ void _showManagerOverrideDialog() {
                                               ),
                                             )
                                           : ListView.builder(
+                                              physics: const AlwaysScrollableScrollPhysics(),
                                               shrinkWrap: true,
                                               itemCount: _products.length,
                                               itemBuilder: (context, index) {
@@ -3175,6 +3232,7 @@ void _showManagerOverrideDialog() {
                                                               onPressed: quantity <= 1
                                                                   ? null
                                                                   : () {
+                                                                    widget.resetInactivityTimer?.call();
                                                                      setState(() {
                                                                         setDialogState(() {
                                                                           if (isPLU && isWeightBased) {
@@ -3204,6 +3262,7 @@ void _showManagerOverrideDialog() {
                                                             IconButton(
                                                               icon: const Icon(Icons.add),
                                                               onPressed: () {
+                                                                widget.resetInactivityTimer?.call();
                                                                 setState(() {
                                                                   setDialogState(() {
                                                                     if (isPLU && isWeightBased) {
@@ -3223,6 +3282,7 @@ void _showManagerOverrideDialog() {
                                                           IconButton(
                                                               icon: const Icon(Icons.delete, color: Colors.red),
                                                               onPressed: () {
+                                                                widget.resetInactivityTimer?.call();
                                                                 setState(() {
                                                                   setDialogState(() {
                                                                     _productsPendingRemoval.add({
@@ -3292,6 +3352,7 @@ void _showManagerOverrideDialog() {
                                               ),
                                             )
                                           : ListView.builder(
+                                              physics: const AlwaysScrollableScrollPhysics(),
                                               key: UniqueKey(), // Ensure list rebuilds correctly
                                               shrinkWrap: true,
                                               itemCount: _productsPendingRemovalLast.length,
@@ -3488,6 +3549,7 @@ void _showManagerOverrideDialog() {
                               ),
                             ),
                             onPressed: () {
+                              widget.resetInactivityTimer?.call();
                               if (_isDisposed || !mounted) return;
                               bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
                               setState(() {
@@ -3589,6 +3651,7 @@ void _showManagerOverrideDialog() {
         actions: [
           TextButton(
             onPressed: () {
+              widget.resetInactivityTimer?.call();
               Navigator.pop(context);
               _focusBarcodeField();
             },
@@ -3722,6 +3785,7 @@ void _showManagerOverrideDialog() {
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () {
+                            widget.resetInactivityTimer?.call();
                             Navigator.pop(context);
                             _focusBarcodeField();
                           },
@@ -3750,6 +3814,7 @@ void _showManagerOverrideDialog() {
                     right: 0,
                     child: GestureDetector(
                       onTap: () {
+                        widget.resetInactivityTimer?.call();
                         Navigator.pop(context);
                         _focusBarcodeField();
                       },
@@ -3847,6 +3912,7 @@ void _showManagerOverrideDialog() {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
+                      widget.resetInactivityTimer?.call();
                       Navigator.pop(context);
                       _focusBarcodeField();
                     },
@@ -3875,6 +3941,7 @@ void _showManagerOverrideDialog() {
               right: 0,
               child: GestureDetector(
                 onTap: () {
+                  widget.resetInactivityTimer?.call();
                   Navigator.pop(context);
                   _focusBarcodeField();
                 },
@@ -4288,6 +4355,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                   // Details Button
                   ElevatedButton(
                     onPressed: () {
+                      widget.resetInactivityTimer?.call();
                       setState(() {
                         _showDetails = true;
                       });
@@ -4469,6 +4537,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                 // Back button - styled same as Cancel and Details
                 ElevatedButton(
                   onPressed: () {
+                    widget.resetInactivityTimer?.call();
                     setState(() {
                       _showDetails = false;
                     });
@@ -4501,6 +4570,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
 
  void _handleCheckout() {
   _stopWeightPolling();
+  widget.resetInactivityTimer?.call();
   Navigator.push(
     context,
     MaterialPageRoute(
@@ -4933,10 +5003,10 @@ void _checkAdvertisementProximity() {
     final barcode = offer['barcode'] as String?;
     final id = offer['id'] as int;
     if (adv != 1 || productX == null || productY == null || productX <= 0 || productY <= 0 || barcode == null || _dismissedOfferIds.contains(id)) {
-      log.log(
+      /*log.log(
         'Skipping product ${offer['name']}: adv=$adv, productX=$productX, productY=$productY, barcode=$barcode, dismissed=${_dismissedOfferIds.contains(id)}',
         level: LogLevel.debug,
-      );
+      );*/
       continue;
     }
 
@@ -5037,7 +5107,7 @@ Widget _buildAdvertisementPopup() {
       children: [
         // Background overlay with tap to dismiss
         GestureDetector(
-          onTap: _dismissPopupSafely,
+          onTap:(){ _dismissPopupSafely;widget.resetInactivityTimer?.call();},
           child: Container(color: Colors.black.withOpacity(0.6)),
         ),
         // Animated popup content
@@ -5537,6 +5607,7 @@ void _updateNavigationProgress() {
 }
 
 void _stopNavigation() {
+  widget.resetInactivityTimer?.call();
   setState(() {
     _isNavigating = false;
     _routeProgress = 0.0;
@@ -5547,7 +5618,7 @@ void _stopNavigation() {
 
 void _showDestinationReachedDialog() {
   if (!mounted) return;
-  
+  widget.resetInactivityTimer?.call();
   showDialog(
     context: context,
     barrierColor: Colors.black54,
@@ -5614,6 +5685,7 @@ void _showDestinationReachedDialog() {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
+                      widget.resetInactivityTimer?.call();
                       Navigator.of(context).pop();
                       setState(() {
                         _showMapPopup = false;
@@ -5646,6 +5718,7 @@ void _showDestinationReachedDialog() {
               right: 0,
               child: GestureDetector(
                 onTap: () {
+                  widget.resetInactivityTimer?.call();
                   Navigator.of(context).pop();
                   setState(() {
                     _showMapPopup = false;
@@ -6214,6 +6287,7 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                       ),
                     GestureDetector(
                       onTap: () {
+                        widget.resetInactivityTimer?.call();
                         setState(() {
                           _isRouteInfoExpanded = !_isRouteInfoExpanded;
                         });
@@ -6310,6 +6384,7 @@ Widget _buildCompactRouteMetric({
 
 // Add method to toggle debug grid
 void _toggleDebugGrid() {
+  widget.resetInactivityTimer?.call();
   setState(() {
     _showDebugGrid = !_showDebugGrid;
   });
@@ -6491,6 +6566,7 @@ Widget _buildMapPopup() {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       child: _buildStyledButton(
                                         onPressed: (_isLoadingPath || _isNavigating) ? null : () async {
+                                          widget.resetInactivityTimer?.call();
                                           final success = await _calculateNavigationPath(productX, productY);
                                           if (success) {
                                             print('Route calculated successfully');
@@ -6510,6 +6586,7 @@ Widget _buildMapPopup() {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       child: _buildStyledButton(
                                         onPressed: () {
+                                          widget.resetInactivityTimer?.call();
                                           _startNavigation(productX, productY);
                                         },
                                         icon: Icons.navigation,
@@ -6538,6 +6615,7 @@ Widget _buildMapPopup() {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       child: _buildStyledButton(
                                         onPressed: () {
+                                          widget.resetInactivityTimer?.call();
                                           setState(() {
                                             _navigationPath.clear();
                                             _routeDistance = 0.0;
@@ -6755,6 +6833,7 @@ Widget _buildMapPopup() {
                   right: 0,
                   child: GestureDetector(
                     onTap: () {
+                      widget.resetInactivityTimer?.call();
                       if (_isDisposed || !mounted) return;
                       setState(() {
                         _showMapPopup = false;
@@ -7207,6 +7286,7 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
 }
 // New Look Up Dialog Method - Shows only PLU products without categories
 void _showLookUpDialog() {
+  widget.resetInactivityTimer?.call();
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
@@ -7308,6 +7388,7 @@ void _showLookUpDialog() {
                           ),
                           style: const TextStyle(fontSize: 40),
                           onTap: () {
+                            widget.resetInactivityTimer?.call();
                             if (!_showKeyboard) {
                               setDialogState(() {
                                 _showKeyboard = true;
@@ -7346,6 +7427,7 @@ void _showLookUpDialog() {
                           },
                           onChanged: (value) {
                             try {
+                              widget.resetInactivityTimer?.call();
                               log.log('Look Up TextField onChanged: "$value"', level: LogLevel.debug);
                               _searchController.text = value;
                               _searchController.selection = TextSelection.fromPosition(
@@ -7393,6 +7475,7 @@ void _showLookUpDialog() {
                                           final appDir = Directory.current.path;
                                           
                                           return ListView.builder(
+                                            physics: const AlwaysScrollableScrollPhysics(),
                                             itemCount: categories.length,
                                             itemBuilder: (context, index) {
                                               final category = categories[index];
@@ -7400,6 +7483,7 @@ void _showLookUpDialog() {
                                               
                                               return GestureDetector(
                                                 onTap: () {
+                                                  widget.resetInactivityTimer?.call();
                                                   setDialogState(() {
                                                     if (isSelected) {
                                                       _selectedCategories.remove(category['code']);
@@ -7473,6 +7557,7 @@ void _showLookUpDialog() {
                               Expanded(
                                 child: GestureDetector(
                                   onTap: () {
+                                    widget.resetInactivityTimer?.call();
                                     log.log('PLU product list tapped', level: LogLevel.debug);
                                     focusNode.requestFocus();
                                   },
@@ -7499,6 +7584,7 @@ void _showLookUpDialog() {
                                               
                                               return GestureDetector(
                                                 onTap: () {
+                                                  widget.resetInactivityTimer?.call();
                                                   log.log('PLU Product tapped: ${product['name']}', level: LogLevel.debug);
                                                   _showPluProductPopup(context, product);
                                                 },
@@ -7558,6 +7644,7 @@ void _showLookUpDialog() {
                       right: 0,
                       child: IconButton(
                         onPressed: () {
+                          widget.resetInactivityTimer?.call();
                           Navigator.pop(context);
                           setState(() {
                             _isSearchDialogOpen = false;
@@ -7600,6 +7687,7 @@ void _showLookUpDialog() {
 }
 
 void _showSearchDialog() {
+  widget.resetInactivityTimer?.call();
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
@@ -7702,6 +7790,7 @@ void _showSearchDialog() {
                                   .toList();
 
                               return ListView.builder(
+                                physics: const AlwaysScrollableScrollPhysics(),
                                 scrollDirection: Axis.horizontal,
                                 itemCount: categories.length,
                                 itemBuilder: (context, index) {
@@ -7710,6 +7799,7 @@ void _showSearchDialog() {
                                   
                                   return GestureDetector(
                                     onTap: () {
+                                      widget.resetInactivityTimer?.call();
                                       setDialogState(() {
                                         if (isSelected) {
                                           _selectedCategories.remove(category['code']);
@@ -7781,6 +7871,7 @@ void _showSearchDialog() {
                               Container(
                                 height: 100,
                                 child: ListView.builder(
+                                  physics: const AlwaysScrollableScrollPhysics(),
                                   scrollDirection: Axis.horizontal,
                                   shrinkWrap: true,
                                   itemCount: _selectedCategories.length,
@@ -7810,6 +7901,7 @@ void _showSearchDialog() {
                                             right: -5,
                                             child: GestureDetector(
                                               onTap: () {
+                                                widget.resetInactivityTimer?.call();
                                                 setDialogState(() {
                                                   _selectedCategories.remove(categoryCode);
                                                 });
@@ -7862,6 +7954,7 @@ void _showSearchDialog() {
                                 ),
                                 style: const TextStyle(fontSize: 40),
                                 onTap: () {
+                                  widget.resetInactivityTimer?.call();
                                   if (!_showKeyboard) {
                                     setDialogState(() {
                                       _showKeyboard = true;
@@ -7900,6 +7993,7 @@ void _showSearchDialog() {
                                 },
                                 onChanged: (value) {
                                   try {
+                                    widget.resetInactivityTimer?.call();
                                     log.log('TextField onChanged: "$value"', level: LogLevel.debug);
                                     _searchController.text = value;
                                     _searchController.selection = TextSelection.fromPosition(
@@ -7922,6 +8016,7 @@ void _showSearchDialog() {
                         Expanded(
                           child: GestureDetector(
                             onTap: () {
+                              widget.resetInactivityTimer?.call();
                               log.log('Product list tapped', level: LogLevel.debug);
                               focusNode.requestFocus();
                             },
@@ -7949,6 +8044,7 @@ void _showSearchDialog() {
                                         
                                         return GestureDetector(
                                           onTap: () {
+                                            widget.resetInactivityTimer?.call();
                                             log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
                                             if (product['plu'] == 1) {
                                               _showPluProductPopup(context, product);
@@ -8051,6 +8147,7 @@ void _showSearchDialog() {
                                                       // Location button
                                                       IconButton(
                                                         onPressed: () {
+                                                          widget.resetInactivityTimer?.call();
                                                           Navigator.of(context).pop();
                                                           _showMapPopupDialog(product);
                                                         },
@@ -8083,6 +8180,7 @@ void _showSearchDialog() {
                       right: 0,
                       child: IconButton(
                         onPressed: () {
+                          widget.resetInactivityTimer?.call();
                           Navigator.pop(context);
                           setState(() {
                             _isSearchDialogOpen = false;
@@ -8216,6 +8314,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
         },
         child: GestureDetector(
           onTap: () {
+            widget.resetInactivityTimer?.call();
             log.log('Non-PLU popup closed via outside tap', level: LogLevel.debug);
             setState(() {
               _isNonPluPopupOpen = false;
@@ -8232,6 +8331,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
               Center(
                 child: GestureDetector(
                   onTap: () {
+                    widget.resetInactivityTimer?.call();
                     // Keep focus on barcode field when tapping dialog content
                     _barcodeFocusNode.requestFocus();
                   },
@@ -8648,6 +8748,7 @@ Widget _buildMainViewPlu(
                                 IconButton(
                                   icon: const Icon(Icons.remove, size: 30),
                                   onPressed: () {
+                                    widget.resetInactivityTimer?.call();
                                     if (quantityplu > 1) {
                                       onQuantityChanged(quantityplu - 1);
                                     }
@@ -8664,6 +8765,7 @@ Widget _buildMainViewPlu(
                                 IconButton(
                                   icon: const Icon(Icons.add, size: 30),
                                   onPressed: () {
+                                    widget.resetInactivityTimer?.call();
                                     if (quantityplu < 100) {
                                       onQuantityChanged(quantityplu + 1);
                                     }
@@ -9416,6 +9518,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                               }
                             },
                             onTap: () {
+                              
                               setDialogState(() {
                                 keyboardVisible = true;
                               });
@@ -9798,6 +9901,7 @@ Widget build(BuildContext context) {
                             icon: Icons.help,
                             label: 'Help',
                             onPressed: () {
+                              widget.resetInactivityTimer?.call();
                               print('Settings button pressed');
                             },
                           ),
@@ -9963,6 +10067,7 @@ Widget build(BuildContext context) {
                                               ),
                                             )
                                           : ListView.builder(
+                                              physics: const AlwaysScrollableScrollPhysics(),
                                               itemCount: _products.length,
                                               itemBuilder: (context, index) {
                                                 final product = _products[_products.length - 1 - index];
@@ -10538,6 +10643,7 @@ Widget _buildShoppingListView() {
   }
   
   return ListView.builder(
+    physics: const AlwaysScrollableScrollPhysics(),
     itemCount: _shoppingListProducts.length,
     itemBuilder: (context, index) {
       final item = _shoppingListProducts[index];
@@ -10655,6 +10761,7 @@ Widget _buildDailyOffersView() {
   }
   
   return ListView.builder(
+    physics: const AlwaysScrollableScrollPhysics(),
     itemCount: _offerProducts.length,
     itemBuilder: (context, index) {
       final product = _offerProducts[index];
@@ -10727,6 +10834,7 @@ Widget _buildDailyOffersView() {
               IconButton(
                 icon: const Icon(Icons.map_rounded, size: 30),
                 onPressed: () {
+                  widget.resetInactivityTimer?.call();
                   if (_isDisposed || !mounted) return;
                   print('Map icon clicked for product: ${product['name']}');
                   _showMapPopupDialog(product);
@@ -10908,6 +11016,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                         Navigator.pop(dialogContext, value);
                       },
                       onTap: () {
+                        widget.resetInactivityTimer?.call();
                         setState(() {
                           keyboardVisible = true;
                         });
@@ -10934,6 +11043,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                       children: [
                         TextButton(
                           onPressed: () {
+                            widget.resetInactivityTimer?.call();
                             Navigator.pop(dialogContext);
                           },
                           child: Text(
@@ -10948,6 +11058,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                         const SizedBox(width: 16),
                         ElevatedButton(
                           onPressed: () {
+                            widget.resetInactivityTimer?.call();
                             Navigator.pop(dialogContext, barcodeController.text.trim());
                           },
                           style: ElevatedButton.styleFrom(

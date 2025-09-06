@@ -105,22 +105,22 @@ class _CustomKeyboardState extends State<CustomKeyboard>
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ñ'],
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ñ' to 'm'
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'ñ', '⌫', 'More'],  // Move 'ñ' here
         ];
       case 'de':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö'],
-          ['Shift', 'y', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ö' to 'm'
+          ['Shift', 'y', 'x', 'c', 'v', 'b', 'n', 'ö', '⌫', 'More'],  // Move 'ö' here
         ];
       case 'tr':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'ı', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ş'],
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ş' to 'm'
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'ş', '⌫', 'More'],  // Move 'ş' here
         ];
       case 'zh':
         return [
@@ -140,14 +140,14 @@ class _CustomKeyboardState extends State<CustomKeyboard>
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ò'],
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ò' to 'm'
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'ò', '⌫', 'More'],  // Move 'ò' here
         ];
       default:
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '.'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],
           ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
         ];
     }

@@ -990,6 +990,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                   const SizedBox(height: 20), // Reduced from 30 to 20
                   Expanded(
                     child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       itemCount: languages.length,
                       itemBuilder: (context, index) {
                         final lang = languages[index];

@@ -198,6 +198,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                               ],
                             ),
                             child: ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
                               itemCount: _availableNetworks.length,
                               itemBuilder: (context, index) {
                                 final network = _availableNetworks[index];

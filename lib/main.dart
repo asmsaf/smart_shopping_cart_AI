@@ -15,6 +15,8 @@ import 'version_manager.dart';
 import 'package:path/path.dart' as path;
 import 'package:http/http.dart' as http;
 import 'them_manager.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 //import 'package:flutter/foundation.dart';
 
 // Global variables for API service and DB helper
@@ -77,6 +79,7 @@ Future<void> setBluetooth_Advertising_Data() async {
   }
 }
 void main() async {
+  
   WidgetsFlutterBinding.ensureInitialized();
   final log = LoggingService();
   await ThemeManager.instance.loadConfig();
@@ -387,6 +390,13 @@ Future<List<Locale>> _getSupportedLocales() async {
       final supportedLocales = snapshot.data ?? [const Locale('en', ''), const Locale('es', ''), const Locale('de', ''), const Locale('ch', ''),
       const Locale('fr', ''), const Locale('tr', ''), const Locale('gr', ''), const Locale('ar', ''), const Locale('it', '')];
     return MaterialApp(
+          scrollBehavior: const MaterialScrollBehavior().copyWith(
+            dragDevices: {
+              PointerDeviceKind.touch,
+              PointerDeviceKind.mouse,
+              PointerDeviceKind.stylus,
+            },
+          ),
           debugShowCheckedModeBanner: false,
           title: '', 
           supportedLocales: supportedLocales,
