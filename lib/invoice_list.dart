@@ -263,7 +263,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       if (!isRequesting) {
         _updateCartPosition();
       } else {
-        print("Skipping request - previous request still in progress");
+        print(AppLocalizations.of(context)?.translate('skipping_request_in_progress') ?? "Skipping request - previous request still in progress");
       }
     });
     // Start proximity check timer
@@ -287,8 +287,8 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
             _navigationPath = [];
             //_navigationPath = null;
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('🎯 Destination reached!'),
+              SnackBar(
+                content: Text(AppLocalizations.of(context)?.translate('destination_reached') ?? '🎯 Destination reached!'),
                 backgroundColor: Colors.green,
               ),
             );
@@ -307,21 +307,22 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data['status'] == 'success' || data['status'] == 'partial') {
-          log.log('Load cell tared, current weight: ${data['weight']}', level: LogLevel.info);
+          log.log(AppLocalizations.of(context)?.translate('load_cell_tared_weight') ?? 'Load cell tared, current weight: ${data['weight']}', level: LogLevel.info);
           setState(() {
             _currentWeight = 0.0;
             if (_totalWeight == 0.0) _expectedWeight = 0.0;
           });
         } else {
-          log.log('Tare failed: ${data['error']}', level: LogLevel.error);
+          log.log(AppLocalizations.of(context)?.translate('tare_failed_error') ?? 'Tare failed: ${data['error']}', level: LogLevel.error);
         }
       } else {
-        log.log('HTTP error taring load cell: ${response.statusCode}', level: LogLevel.error);
+        log.log(AppLocalizations.of(context)?.translate('http_error_taring_load_cell') ?? 'HTTP error taring load cell: ${response.statusCode}', level: LogLevel.error);
       }
     } catch (e) {
-      log.log('Error taring load cell: $e', level: LogLevel.error);
+      log.log(AppLocalizations.of(context)?.translate('error_taring_load_cell') ?? 'Error taring load cell: $e', level: LogLevel.error);
     }
   }
+
 int _isWeightUnique(double weight) {
   if (weight <= 0) return 3;
   
@@ -344,14 +345,14 @@ int _isWeightUnique(double weight) {
     if (isPLU) {
       if ((productWeight - weight).abs() <= tolerance) {
         matches.add({...product, 'matchType': 'PLU'});
-        log.log('Found PLU weight match: ${product['name']}, Weight: $productWeight', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('found_plu_weight_match') ?? 'Found PLU weight match: ${product['name']}, Weight: $productWeight', level: LogLevel.debug);
       }
     } else {
       for (int i = 1; i <= quantity; i++) {
         double totalWeight = double.parse((productWeight * i).toStringAsFixed(3));
         if ((totalWeight - weight).abs() <= tolerance) {
           matches.add({...product, 'matchType': 'nonPLU', 'quantity': i});
-          log.log('Found non-PLU weight match: ${product['name']} x$i, Weight: $totalWeight', level: LogLevel.debug);
+          log.log(AppLocalizations.of(context)?.translate('found_non_plu_weight_match') ?? 'Found non-PLU weight match: ${product['name']} x$i, Weight: $totalWeight', level: LogLevel.debug);
         }
       }
     }
@@ -360,15 +361,14 @@ int _isWeightUnique(double weight) {
   // Log all matches for debugging
   if (matches.length > 1) {
     
-    log.log('Multiple matches found for weight $weight:', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('multiple_matches_found_weight') ?? 'Multiple matches found for weight $weight:', level: LogLevel.debug);
     for (var match in matches) {
-      log.log('Match: ${match['name']}, Type: ${match['matchType']}, Weight: ${match['weight']}', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('match_details') ?? 'Match: ${match['name']}, Type: ${match['matchType']}, Weight: ${match['weight']}', level: LogLevel.debug);
     }
   }
   
   return matches.length ;
 }
-
 
     // Function to calculate total weight
   void _calculateTotalWeight() {
@@ -392,7 +392,7 @@ int _isWeightUnique(double weight) {
     });
 
     log.log(
-      'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
+      AppLocalizations.of(context)?.translate('calculated_weights_debug') ?? 'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
       level: LogLevel.debug,
     );
 
@@ -432,10 +432,10 @@ int _isWeightUnique(double weight) {
                       size: 30,
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Weight Limit Exceeded',
-                        style: TextStyle(
+                        AppLocalizations.of(context)?.translate('weight_limit_exceeded') ?? 'Weight Limit Exceeded',
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -455,9 +455,9 @@ int _isWeightUnique(double weight) {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
-                    'The cart cannot continue as the total weight has reached or exceeded 40 kg. Please remove some items.',
-                    style: TextStyle(
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('cart_weight_limit_message') ?? 'The cart cannot continue as the total weight has reached or exceeded 40 kg. Please remove some items.',
+                    style: const TextStyle(
                       fontSize: 18,
                       color: Colors.black87,
                     ),
@@ -483,9 +483,9 @@ int _isWeightUnique(double weight) {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'OK',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -526,9 +526,10 @@ int _isWeightUnique(double weight) {
     ),
   );
 }
+
   void _showProductInfoPopup(Map<String, dynamic> product) {
     widget.resetInactivityTimer?.call();
-    log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('showing_product_popup') ?? "Showing product popup for: ${product['name']}", level: LogLevel.info);
     if (_isDisposed || !mounted || _isValidating) return;
     setState(() {
       _showProductPopup = true;
@@ -550,10 +551,11 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
+
   void _startWeightValidation(Map<String, dynamic> product) {
     if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
       log.log(
-        'Validation skipped: disposed=$_isDisposed, mounted=$mounted, validating=$_isValidating, cooldown=$_isProductAddCooldown',
+        AppLocalizations.of(context)?.translate('validation_skipped_debug') ?? 'Validation skipped: disposed=$_isDisposed, mounted=$mounted, validating=$_isValidating, cooldown=$_isProductAddCooldown',
         level: LogLevel.warning,
       );
       if (_isProductAddCooldown) {
@@ -610,15 +612,14 @@ int _isWeightUnique(double weight) {
               isStable = maxDiff < stabilityThreshold;
               
               log.log(
-                'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA Weight validation - Raw: $rawMeasuredWeight, Smoothed: ${measurementHistory.reduce((a, b) => a + b) / measurementHistory.length}, Stable: $isStable, MaxDiff: $maxDiff',
+                AppLocalizations.of(context)?.translate('weight_validation_debug') ?? 'Weight validation - Raw: $rawMeasuredWeight, Smoothed: ${measurementHistory.reduce((a, b) => a + b) / measurementHistory.length}, Stable: $isStable, MaxDiff: $maxDiff',
                 level: LogLevel.debug,
               );
               
               if (isStable) {
                 double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
                 measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
-                
-                setState(() {
+                                setState(() {
                   _currentWeight = measuredWeight;
                   
                 });
@@ -656,7 +657,7 @@ int _isWeightUnique(double weight) {
                       if (_incorrectOverlay != null) {
                         _incorrectOverlay?.remove();
                         _incorrectOverlay = null;
-                        log.log('Closed incorrect product dialog', level: LogLevel.info);
+                        log.log(AppLocalizations.of(context)?.translate('closed_incorrect_product_dialog') ?? 'Closed incorrect product dialog', level: LogLevel.info);
                       }
                     }
                   });
@@ -685,13 +686,13 @@ int _isWeightUnique(double weight) {
                           setState(() => _isIncorrectProductDialogShowing = false);
                           _incorrectOverlay?.remove();
                           _incorrectOverlay = null;
-                          log.log('Incorrect product panel closed manually', level: LogLevel.info);
+                          log.log(AppLocalizations.of(context)?.translate('incorrect_product_panel_closed_manually') ?? 'Incorrect product panel closed manually', level: LogLevel.info);
                         },
                       ),
                     );
                     Overlay.of(context).insert(_incorrectOverlay!);
                    
-                    log.log('Showed incorrect product panel', level: LogLevel.info);
+                    log.log(AppLocalizations.of(context)?.translate('showed_incorrect_product_panel') ?? 'Showed incorrect product panel', level: LogLevel.info);
                   }
                 }
                 
@@ -709,28 +710,29 @@ int _isWeightUnique(double weight) {
                   if (_incorrectOverlay != null) {
                     _incorrectOverlay?.remove();
                     _incorrectOverlay = null;
-                    log.log('Closed incorrect product dialog after removal', level: LogLevel.info);
+                    log.log(AppLocalizations.of(context)?.translate('closed_incorrect_product_dialog_after_removal') ?? 'Closed incorrect product dialog after removal', level: LogLevel.info);
                   }
                   _stopWeightValidation();
                 }
               }
             }
           } else {
-            log.log('Server error: ${data['error']}', level: LogLevel.error);
+            log.log(AppLocalizations.of(context)?.translate('server_error') ?? 'Server error: ${data['error']}', level: LogLevel.error);
           }
         } else {
-          log.log('HTTP error: ${response.statusCode}', level: LogLevel.error);
+          log.log(AppLocalizations.of(context)?.translate('http_error') ?? 'HTTP error: ${response.statusCode}', level: LogLevel.error);
         }
       } catch (e) {
-        log.log('Exception in weight validation: $e', level: LogLevel.error);
+        log.log(AppLocalizations.of(context)?.translate('exception_weight_validation') ?? 'Exception in weight validation: $e', level: LogLevel.error);
       }
     });
   }
+
   DateTime? _lastStableUpdateTime;
   void _startWeightPolling() {
     if (_isDisposed || !mounted) return;
     if (_weightPollingTimer != null) {
-    print('Warning: Attempting to start polling while timer exists'); // Debug log
+    print(AppLocalizations.of(context)?.translate('warning_attempting_start_polling') ?? 'Warning: Attempting to start polling while timer exists'); // Debug log
     _weightPollingTimer?.cancel();
     _weightPollingTimer = null;
   }
@@ -779,15 +781,10 @@ int _isWeightUnique(double weight) {
             isStable = maxDiff < stabilityThreshold;
             
             // Log stability information
-            // Log stability information
             log.log(
-              'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB  Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
+              AppLocalizations.of(context)?.translate('weight_polling_debug') ?? 'Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
               level: LogLevel.debug,
             );
-           /* log.log(
-              'BBBBBBBB diffrenceWeightTolerance: $diffrenceWeightTolerance',
-              level: LogLevel.debug,
-            );*/
           }
           
           // Only update the weight and check conditions if:
@@ -808,11 +805,6 @@ int _isWeightUnique(double weight) {
               _currentWeight = smoothedWeight;
             });
 
-           /* log.log(
-              'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC  _currentWeight: $_currentWeight, _totalWeight: $_totalWeight, _expectedWeight: $_expectedWeight, _weightBeforeRemoval: $_weightBeforeRemoval',
-              level: LogLevel.debug,
-            );*/
-
             // Check if unscanned product has been removed
             if (_isUnscannedProductDialogShowing && ((_currentWeight ?? 0.0) - _expectedWeight).abs() <= 0.005) {
               if (_isDisposed || !mounted) return;
@@ -824,7 +816,7 @@ int _isWeightUnique(double weight) {
               _unscannedOverlay?.remove();
               _unscannedOverlay = null;
 
-                log.log('Closed unscanned product dialog', level: LogLevel.info);
+                log.log(AppLocalizations.of(context)?.translate('closed_unscanned_product_dialog') ?? 'Closed unscanned product dialog', level: LogLevel.info);
               }
             }
 
@@ -837,7 +829,7 @@ int _isWeightUnique(double weight) {
                 !_showProductPopup &&
                 (_currentWeight  ?? 0.0) > _totalWeight + 0.005) {
               log.log(
-                'Unscanned product detected: measured weight ($_currentWeight) > total weight ($_totalWeight)',
+                AppLocalizations.of(context)?.translate('unscanned_product_detected') ?? 'Unscanned product detected: measured weight ($_currentWeight) > total weight ($_totalWeight)',
                 level: LogLevel.warning,
               );
               _expectedWeight = _totalWeight;
@@ -862,7 +854,7 @@ int _isWeightUnique(double weight) {
                       });
                       _unscannedOverlay?.remove();
                       _unscannedOverlay = null;
-                      log.log('Unscanned product panel closed manually', level: LogLevel.info);
+                      log.log(AppLocalizations.of(context)?.translate('unscanned_product_panel_closed_manually') ?? 'Unscanned product panel closed manually', level: LogLevel.info);
                     },
                   ),
                 );
@@ -881,7 +873,7 @@ int _isWeightUnique(double weight) {
               if (_incorrectOverlay!=null) {
                 _incorrectOverlay?.remove();
                 _incorrectOverlay = null;
-                log.log('Closed incorrect product dialog', level: LogLevel.info);
+                log.log(AppLocalizations.of(context)?.translate('closed_incorrect_product_dialog') ?? 'Closed incorrect product dialog', level: LogLevel.info);
               }
             }
            
@@ -897,7 +889,7 @@ int _isWeightUnique(double weight) {
                 )
                  {
               log.log(
-                'Significant weight decrease detected: $_currentWeight < $_totalWeight',
+                AppLocalizations.of(context)?.translate('significant_weight_decrease_detected') ?? 'Significant weight decrease detected: $_currentWeight < $_totalWeight',
                 level: LogLevel.warning,
               );
 
@@ -922,7 +914,7 @@ int _isWeightUnique(double weight) {
             // Auto-dismiss removal dialog if product was returned
             if (_isProductRemovalDialogShowing && ((_currentWeight ?? 0.0) >= _totalWeight - 0.005-diffrenceWeightTolerance)) {
               log.log(
-                'Products returned to basket: measuredWeight=$_currentWeight, _totalWeight=${_totalWeight - 0.002 - diffrenceWeightTolerance}',
+                AppLocalizations.of(context)?.translate('products_returned_to_basket') ?? 'Products returned to basket: measuredWeight=$_currentWeight, _totalWeight=${_totalWeight - 0.002 - diffrenceWeightTolerance}',
                 level: LogLevel.info,
               );
 
@@ -935,27 +927,28 @@ int _isWeightUnique(double weight) {
               });
               if (Navigator.canPop(context)) {
                 Navigator.pop(context);
-                log.log('Closed product removal dialog', level: LogLevel.info);
+                log.log(AppLocalizations.of(context)?.translate('closed_product_removal_dialog') ?? 'Closed product removal dialog', level: LogLevel.info);
               }
             }
           } else {
             // If weight is not stable, log but don't make decisions
-            log.log('Weight not stable yet, waiting for stability...', level: LogLevel.debug);
+            log.log(AppLocalizations.of(context)?.translate('weight_not_stable_waiting') ?? 'Weight not stable yet, waiting for stability...', level: LogLevel.debug);
           }
         } else {
-          log.log('HTTP error: ${response.statusCode}', level: LogLevel.error);
+          log.log(AppLocalizations.of(context)?.translate('http_error') ?? 'HTTP error: ${response.statusCode}', level: LogLevel.error);
           setState(() {
             _currentWeight = _totalWeight; // Fallback to last known weight
           });
         }
       } catch (e) {
-        log.log('Exception in weight polling: $e', level: LogLevel.error);
+        log.log(AppLocalizations.of(context)?.translate('exception_weight_polling') ?? 'Exception in weight polling: $e', level: LogLevel.error);
         setState(() {
           _currentWeight = _totalWeight; // Fallback to last known weight
         });
       }
     });
   }
+
   bool _isAllPLU(List<Map<String, dynamic>> combination) {
     return combination.every((product) => product['isPlu'] == true);
   }
@@ -964,7 +957,7 @@ int _isWeightUnique(double weight) {
 
   void _showSimplifiedRemovalDialog() {
   if (_isDisposed || !mounted || _isRemovalDialogShowing) {
-    log.log('Removal dialog already showing or widget disposed', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('removal_dialog_already_showing') ?? 'Removal dialog already showing or widget disposed', level: LogLevel.info);
     return;
   }
 
@@ -972,7 +965,7 @@ int _isWeightUnique(double weight) {
     _isRemovalDialogShowing = true;
   });
 
-  log.log('Showing removal dialog', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('showing_removal_dialog') ?? 'Showing removal dialog', level: LogLevel.info);
   final TextEditingController barcodeController = TextEditingController();
   
   bool _showKeyboard = false;
@@ -982,7 +975,7 @@ int _isWeightUnique(double weight) {
   _productsPendingRemovalOriginally.clear();
 
   double weightDifference = double.parse((_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs().toStringAsFixed(3));
-  log.log('Weight difference detected: $weightDifference kg', level: LogLevel.debug);
+  log.log(AppLocalizations.of(context)?.translate('weight_difference_detected') ?? 'Weight difference detected: $weightDifference kg', level: LogLevel.debug);
 
   // Generate combinations of products (up to 4 products)
   List<List<Map<String, dynamic>>> generateCombinations(List<Map<String, dynamic>> products, double targetWeight) {
@@ -1083,7 +1076,7 @@ int _isWeightUnique(double weight) {
       for (var product in combinationProducts) {
         _productsPendingRemoval.add(product);
       }
-      log.log('Added combination: ${selectedItem['name']}', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('added_combination') ?? 'Added combination: ${selectedItem['name']}', level: LogLevel.debug);
       // Check if all products in the combination are PLU
       if (_isAllPLU(combinationProducts)) {
         setDialogState(() {
@@ -1098,7 +1091,7 @@ int _isWeightUnique(double weight) {
     } else {
       // Add single product
       _productsPendingRemoval.add(selectedItem);
-      log.log('Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('added_single_product') ?? 'Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
       // Check if the added product is PLU
       if (selectedItem['isPlu'] == true) {
         setDialogState(() {
@@ -1121,7 +1114,7 @@ int _isWeightUnique(double weight) {
 
     List<Map<String, dynamic>> allCandidates = [];
     
-    log.log('Finding products for weight difference: $targetWeight', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('finding_products_weight_difference') ?? 'Finding products for weight difference: $targetWeight', level: LogLevel.debug);
 
     // First check for unique matches (both PLU and non-PLU)
     for (var product in _products) {
@@ -1261,7 +1254,7 @@ int _isWeightUnique(double weight) {
         for (var product in combinationProducts) {
           _productsPendingRemoval.add(product);
         }
-        log.log('Automatically added single combination: ${singleCombination['name']}', 
+        log.log(AppLocalizations.of(context)?.translate('automatically_added_single_combination') ?? 'Automatically added single combination: ${singleCombination['name']}', 
             level: LogLevel.debug);
         return []; // Return empty list since products are already added to pending
       }
@@ -1277,7 +1270,7 @@ int _isWeightUnique(double weight) {
     _candidates = findProductCombinations(weightDifference);
   });
   
-  log.log('Found ${_candidates.length} candidates (including combinations)', level: LogLevel.debug);
+  log.log(AppLocalizations.of(context)?.translate('found_candidates_including_combinations') ?? 'Found ${_candidates.length} candidates (including combinations)', level: LogLevel.debug);
 
   barcodeController.clear();
 
@@ -1333,9 +1326,9 @@ int _isWeightUnique(double weight) {
               double? lastStableWeight;
               stabilizationOperation?.cancel();
               stabilizationOperation = CancelableOperation.fromFuture(
-                Future.delayed(const Duration(seconds: 1), () async {
+                                Future.delayed(const Duration(seconds: 1), () async {
                   if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
-                                        log.log('Widget disposed before weight stabilization check', level: LogLevel.info);
+                    log.log(AppLocalizations.of(context)?.translate('widget_disposed_before_stabilization') ?? 'Widget disposed before weight stabilization check', level: LogLevel.info);
                     return;
                   }
 
@@ -1366,7 +1359,7 @@ int _isWeightUnique(double weight) {
                         }
                         
                         if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
-                          log.log('Widget disposed after stabilization check', level: LogLevel.info);
+                          log.log(AppLocalizations.of(context)?.translate('widget_disposed_after_stabilization') ?? 'Widget disposed after stabilization check', level: LogLevel.info);
                           return;
                         }
 
@@ -1377,12 +1370,12 @@ int _isWeightUnique(double weight) {
                         final double updatedWeightDifference = (_weightBeforeRemoval - smoothedWeight).abs();
 
                         if (updatedWeightDifference > 0.01) {
-                          log.log('Weight stabilized, difference: $updatedWeightDifference', level: LogLevel.debug);
+                          log.log(AppLocalizations.of(context)?.translate('weight_stabilized_difference') ?? 'Weight stabilized, difference: $updatedWeightDifference', level: LogLevel.debug);
                           if (_isRemovalDialogShowing && isStable) {
                             List<Map<String, dynamic>> newCandidates = findProductCombinations(updatedWeightDifference);
                             setDialogState(() {
                               _candidates = newCandidates;
-                              log.log('Updated candidates: ${_candidates.length}', level: LogLevel.debug);
+                              log.log(AppLocalizations.of(context)?.translate('updated_candidates') ?? 'Updated candidates: ${_candidates.length}', level: LogLevel.debug);
                             });
                           }
                         } else {
@@ -1393,13 +1386,13 @@ int _isWeightUnique(double weight) {
                           });
                           stabilizationOperation?.cancel();
                           if (Navigator.canPop(dialogContext)) {
-                            log.log('Dismissed removal dialog due to weight return', level: LogLevel.info);
+                            log.log(AppLocalizations.of(context)?.translate('dismissed_removal_dialog_weight_return') ?? 'Dismissed removal dialog due to weight return', level: LogLevel.info);
                           }
                         }
                       }
                     }
                   } catch (e) {
-                    log.log('Error fetching stabilized weight: $e', level: LogLevel.error);
+                    log.log(AppLocalizations.of(context)?.translate('error_fetching_stabilized_weight') ?? 'Error fetching stabilized weight: $e', level: LogLevel.error);
                   }
                 }),
               );
@@ -1442,7 +1435,7 @@ int _isWeightUnique(double weight) {
                             border: Border.all(color: Colors.grey.shade300, width: 2),
                           ),
                           child: Text(
-                            AppLocalizations.of(context)?.translate('please_remove_the_whole') ?? 'Please remove the whole item one by one',
+                            AppLocalizations.of(context)?.translate('please_remove_whole_item') ?? 'Please remove the whole item one by one',
                             style: const TextStyle(
                               fontSize: 22, // Larger font like customer dialog
                               fontWeight: FontWeight.w600,
@@ -1487,7 +1480,7 @@ int _isWeightUnique(double weight) {
                                         child: _productsPendingRemoval.isEmpty
                                             ? Center(
                                                 child: Text(
-                                                  AppLocalizations.of(context)?.translate('no_products_selected') ?? 'No products selected for removal.',
+                                                  AppLocalizations.of(context)?.translate('no_products_selected_removal') ?? 'No products selected for removal.',
                                                   style: TextStyle(
                                                     fontSize: 18,
                                                     color: Colors.grey.shade600,
@@ -1561,7 +1554,7 @@ int _isWeightUnique(double weight) {
                                                               crossAxisAlignment: CrossAxisAlignment.start,
                                                               children: [
                                                                 Text(
-                                                                  product['name'] ?? 'Unknown Product',
+                                                                  product['name'] ?? (AppLocalizations.of(context)?.translate('unknown_product') ?? 'Unknown Product'),
                                                                   style: const TextStyle(
                                                                     fontSize: 16,
                                                                     color: Colors.black87,
@@ -1586,9 +1579,9 @@ int _isWeightUnique(double weight) {
                                                                       isPLU
                                                                         ? (!isWeightBased
                                                                             ? (mainglobals.weightUnitCode == 2 
-                                                                                ? '\$${finalPricePlu.toStringAsFixed(2)} per lbs'
-                                                                                : '\$${finalPricePlu.toStringAsFixed(2)} per kg')
-                                                                            : '\$${finalPricePlu.toStringAsFixed(2)} each')
+                                                                                ? '\$${finalPricePlu.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_lbs') ?? 'per lbs'}'
+                                                                                : '\$${finalPricePlu.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_kg') ?? 'per kg'}')
+                                                                            : '\$${finalPricePlu.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ?? 'each'}')
                                                                         : '\$${finalPrice.toStringAsFixed(2)}',
                                                                       style: const TextStyle(
                                                                         fontSize: 14,
@@ -1619,8 +1612,8 @@ int _isWeightUnique(double weight) {
                                                                 isPLU
                                                                   ? (!isWeightBased
                                                                       ? ''
-                                                                      : 'Qty: $quantityplu')
-                                                                  : 'Qty: $removeQuantity',
+                                                                      : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $quantityplu')
+                                                                  : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $removeQuantity',
                                                                 style: const TextStyle(
                                                                   fontSize: 14,
                                                                   color: Colors.black87,
@@ -1667,7 +1660,7 @@ int _isWeightUnique(double weight) {
                                     border: Border.all(color: Colors.grey.shade300, width: 2),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                                        crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         AppLocalizations.of(context)?.translate('select_products_or_scan') ?? 'Select Products or Scan Barcode',
@@ -1693,7 +1686,7 @@ int _isWeightUnique(double weight) {
                                         child: Center(
                                           child: TextField(
                                             controller: barcodeController,
-                                                                                        focusNode: _dialogBarcodeFocusNode,
+                                            focusNode: _dialogBarcodeFocusNode,
                                             showCursor: false, // Hide cursor like customer dialog
                                             enableInteractiveSelection: false,
                                             style: const TextStyle(
@@ -1720,7 +1713,7 @@ int _isWeightUnique(double weight) {
                                               widget.resetInactivityTimer?.call();
                                             },
                                             onSubmitted: (barcode) {
-                                              log.log('TextField submitted barcode: $barcode', level: LogLevel.debug);
+                                              log.log(AppLocalizations.of(context)?.translate('textfield_submitted_barcode') ?? 'TextField submitted barcode: $barcode', level: LogLevel.debug);
                                               if (barcode.isNotEmpty) {
                                                 setState(() {
                                                   _isWeightPollingPaused = true;
@@ -1754,7 +1747,7 @@ int _isWeightUnique(double weight) {
                                             size: 20,
                                           ),
                                           label: Text(
-                                            _showKeyboard ? 'Hide Keyboard' : 'Show Keyboard',
+                                            _showKeyboard ? (AppLocalizations.of(context)?.translate('hide_keyboard') ?? 'Hide Keyboard') : (AppLocalizations.of(context)?.translate('show_keyboard') ?? 'Show Keyboard'),
                                             style: TextStyle(
                                               color: Colors.blue.shade600,
                                               fontSize: 14,
@@ -1792,7 +1785,7 @@ int _isWeightUnique(double weight) {
                                             ? Center(
                                                 child: Text(
                                                   _candidates.isEmpty && _productsPendingRemoval.isEmpty && _productsPendingRemovalOriginally.isEmpty && notpartial
-                                                      ? AppLocalizations.of(context)?.translate('please_return_item') ?? 'Please return the removed item to the cart'
+                                                      ? (AppLocalizations.of(context)?.translate('please_return_item') ?? 'Please return the removed item to the cart')
                                                       : '',
                                                   style: TextStyle(
                                                     fontSize: 18,
@@ -1875,7 +1868,7 @@ int _isWeightUnique(double weight) {
                                                                   ),
                                                                 )),
                                                       title: Text(
-                                                        candidate['name'] ?? 'Unknown Product',
+                                                        candidate['name'] ?? (AppLocalizations.of(context)?.translate('unknown_product') ?? 'Unknown Product'),
                                                         style: TextStyle(
                                                           fontWeight: isCombination 
                                                               ? FontWeight.bold
@@ -1901,8 +1894,8 @@ int _isWeightUnique(double weight) {
                                                           else ...[
                                                             Text(
                                                               isPLU
-                                                                  ? (!isWeightBased ? 'Weight-based PLU' : 'Quantity-based PLU')
-                                                                  : 'Regular Product',
+                                                                  ? (!isWeightBased ? (AppLocalizations.of(context)?.translate('weight_based_plu') ?? 'Weight-based PLU') : (AppLocalizations.of(context)?.translate('quantity_based_plu') ?? 'Quantity-based PLU'))
+                                                                  : (AppLocalizations.of(context)?.translate('regular_product') ?? 'Regular Product'),
                                                               style: TextStyle(
                                                                 fontSize: 11,
                                                                 color: Colors.grey.shade600,
@@ -1923,9 +1916,9 @@ int _isWeightUnique(double weight) {
                                                                   isPLU
                                                                     ? (!isWeightBased
                                                                         ? (mainglobals.weightUnitCode == 2 
-                                                                            ? '\$${finalPricePlu?.toStringAsFixed(2)} per lbs'
-                                                                            : '\$${finalPricePlu?.toStringAsFixed(2)} per kg')
-                                                                        : '\$${finalPricePlu?.toStringAsFixed(2)} each')
+                                                                            ? '\$${finalPricePlu?.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_lbs') ?? 'per lbs'}'
+                                                                            : '\$${finalPricePlu?.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_kg') ?? 'per kg'}')
+                                                                        : '\$${finalPricePlu?.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ?? 'each'}')
                                                                     : '\$${finalPrice.toStringAsFixed(2)}',
                                                                   style: const TextStyle(
                                                                     fontSize: 12,
@@ -1956,8 +1949,8 @@ int _isWeightUnique(double weight) {
                                                           if (!isCombination)
                                                             Text(
                                                               isPLU
-                                                                  ? (!isWeightBased ? '' : 'Qty: $quantityplu')
-                                                                  : 'Qty: $removeQuantity',
+                                                                  ? (!isWeightBased ? '' : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $quantityplu')
+                                                                  : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $removeQuantity',
                                                               style: const TextStyle(
                                                                 fontSize: 12,
                                                                 fontWeight: FontWeight.w600,
@@ -2009,7 +2002,7 @@ int _isWeightUnique(double weight) {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            // Cancel button styled like customer dialog
+                                                        // Cancel button styled like customer dialog
                             Container(
                               height: 50,
                               child: TextButton(
@@ -2067,7 +2060,7 @@ int _isWeightUnique(double weight) {
                                           Navigator.pop(dialogContext);
                                         }
                                         setState(() {
-                                                                                    _isWeightPollingPaused = false;
+                                          _isWeightPollingPaused = false;
                                         });
                                         _focusBarcodeField();
                                       }
@@ -2182,22 +2175,19 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   }
 }
 
-
-
-
   // Process a barcode for product removal
   void _processBarcodeForRemoval(String barcode, Function(void Function()) setDialogState, FocusNode dialogFocusNode) async {
    
-    log.log('Processing barcode: $barcode', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('processing_barcode') ?? 'Processing barcode: $barcode', level: LogLevel.debug);
     if (_isDisposed || !mounted || barcode.isEmpty) {
-      log.log('Invalid state: disposed=$_isDisposed, mounted=$mounted, barcode=$barcode', level: LogLevel.warning);
+      log.log(AppLocalizations.of(context)?.translate('invalid_state_debug') ?? 'Invalid state: disposed=$_isDisposed, mounted=$mounted, barcode=$barcode', level: LogLevel.warning);
       return;
     }
 
     String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
     bool isManagerBarcode = cleanedBarcode.startsWith('999');
     if (isManagerBarcode) {
-    log.log('Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('manager_barcode_detected') ?? 'Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
     _showManagerOverrideDialog();
     return;
   }
@@ -2233,10 +2223,10 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                         size: 30,
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Invalid Barcode',
-                          style: TextStyle(
+                          AppLocalizations.of(context)?.translate('invalid_barcode') ?? 'Invalid Barcode',
+                          style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
@@ -2255,9 +2245,9 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
-                      'The scanned barcode contains no valid numeric data.',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 'The scanned barcode contains no valid numeric data.',
+                      style: const TextStyle(
                         fontSize: 18,
                         color: Colors.black87,
                       ),
@@ -2283,9 +2273,9 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      child: const Text(
-                        'OK',
-                        style: TextStyle(
+                      child: Text(
+                        AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2329,11 +2319,11 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   }
 
     try {
-      log.log('Querying database for barcode: $cleanedBarcode', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('querying_database_barcode') ?? 'Querying database for barcode: $cleanedBarcode', level: LogLevel.debug);
       final product = await dbHelper.getProductByBarcode(cleanedBarcode);
 
       if (_isDisposed || !mounted) {
-        log.log('Aborted: disposed or unmounted', level: LogLevel.warning);
+        log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
         return;
       }
 
@@ -2373,7 +2363,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               });
 
               final newWeightDifference = (_weightBeforeRemoval - stabilizedWeight).abs();
-              log.log('Updated weight difference: $newWeightDifference', level: LogLevel.debug);
+              log.log(AppLocalizations.of(context)?.translate('updated_weight_difference') ?? 'Updated weight difference: $newWeightDifference', level: LogLevel.debug);
 
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted && !_isDisposed && dialogFocusNode != null) {
@@ -2382,15 +2372,15 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               });
             }
           } catch (e) {
-            log.log('Error fetching weight: $e', level: LogLevel.error);
+            log.log(AppLocalizations.of(context)?.translate('error_fetching_weight') ?? 'Error fetching weight: $e', level: LogLevel.error);
           }
         } else {
-          log.log('Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
+          log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Text('Product Not Found'),
-              content: Text('Barcode "$cleanedBarcode" not found in the cart.'),
+              title: Text(AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found'),
+              content: Text(AppLocalizations.of(context)?.translate('barcode_not_found_in_cart') ?? 'Barcode "$cleanedBarcode" not found in the cart.'),
               actions: [
                 TextButton(
                   onPressed: () {
@@ -2402,19 +2392,19 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                       }
                     });
                   },
-                  child: const Text('OK'),
+                  child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
                 ),
               ],
             ),
           );
         }
       } else {
-        log.log('Barcode $cleanedBarcode not in database', level: LogLevel.warning);
+                log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? 'Barcode $cleanedBarcode not in database', level: LogLevel.warning);
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Product Not Found'),
-            content: Text('Barcode "$cleanedBarcode" not in database.'),
+            title: Text(AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found'),
+            content: Text(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? 'Barcode "$cleanedBarcode" not in database.'),
             actions: [
               TextButton(
                 onPressed: () {
@@ -2426,7 +2416,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                     }
                   });
                 },
-                child: const Text('OK'),
+                child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
               ),
             ],
           ),
@@ -2434,12 +2424,12 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       }
     } catch (e) {
       if (!_isDisposed && mounted) {
-        log.log('Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+        log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Error'),
-            content: Text('Failed to process barcode: ${e.toString()}'),
+            title: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error'),
+            content: Text(AppLocalizations.of(context)?.translate('failed_to_process_barcode') ?? 'Failed to process barcode: ${e.toString()}'),
             actions: [
               TextButton(
                 onPressed: () {
@@ -2451,7 +2441,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                     }
                   });
                 },
-                child: const Text('OK'),
+                child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
               ),
             ],
           ),
@@ -2466,7 +2456,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   void _removeScannedProducts() async {
    
     if (_productsPendingRemoval.isEmpty || _isProcessingRemoval) {
-      log.log('No products to remove or removal in progress', level: LogLevel.warning);
+      log.log(AppLocalizations.of(context)?.translate('no_products_to_remove') ?? 'No products to remove or removal in progress', level: LogLevel.warning);
       return;
     }
     
@@ -2477,7 +2467,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     
     try {
       // Log initial state
-      log.log('Before removal: products count=${_products.length}, totalWeight=$_totalWeight', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('before_removal_debug') ?? 'Before removal: products count=${_products.length}, totalWeight=$_totalWeight', level: LogLevel.debug);
       
       // Track removal status for debugging
       bool anyProductRemoved = false;
@@ -2491,10 +2481,10 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         final id = productToRemove['id'];
         final removeQuantity = productToRemove['removeQuantity']?.toInt() ?? 1;
         if (barcode == null || id == null) {
-          log.log('Invalid product data: barcode=$barcode, id=$id', level: LogLevel.error);
+          log.log(AppLocalizations.of(context)?.translate('invalid_product_data') ?? 'Invalid product data: barcode=$barcode, id=$id', level: LogLevel.error);
           continue;
         }
-        log.log('Processing removal: barcode=$barcode, id=$id, removeQty=$removeQuantity', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('processing_removal_debug') ?? 'Processing removal: barcode=$barcode, id=$id, removeQty=$removeQuantity', level: LogLevel.debug);
         
         // Find the product index - using manual loop to avoid exceptions
         int productIndex = -1;
@@ -2509,7 +2499,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           final currentQuantity = _products[productIndex]['quantity']?.toInt() ?? 1;
           final newQuantity = currentQuantity - removeQuantity;
           
-          log.log('Found product at index $productIndex: currentQty=$currentQuantity, newQty=$newQuantity', level: LogLevel.debug);
+          log.log(AppLocalizations.of(context)?.translate('found_product_at_index') ?? 'Found product at index $productIndex: currentQty=$currentQuantity, newQty=$newQuantity', level: LogLevel.debug);
           
           if (newQuantity <= 0) {
             // Store product info before removal for debugging
@@ -2525,7 +2515,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               _calculateTotal();
             //double weightAfter = _totalWeight;
             anyProductRemoved = true;
-            log.log('Product completely removed: $removedProduct', level: LogLevel.debug);
+            log.log(AppLocalizations.of(context)?.translate('product_completely_removed') ?? 'Product completely removed: $removedProduct', level: LogLevel.debug);
           } else {
             // Update quantity
             final originalProduct = Map<String, dynamic>.from(_products[productIndex]);
@@ -2544,10 +2534,10 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               _calculateTotal();
             _updateShoppingListStatus();
             anyProductUpdated = true;
-            log.log('Product quantity updated to $newQuantity', level: LogLevel.debug);
+            log.log(AppLocalizations.of(context)?.translate('product_quantity_updated') ?? 'Product quantity updated to $newQuantity', level: LogLevel.debug);
           }
         } else {
-          log.log('Product not found for removal: barcode=$barcode, id=$id', level: LogLevel.warning);
+          log.log(AppLocalizations.of(context)?.translate('product_not_found_for_removal') ?? 'Product not found for removal: barcode=$barcode, id=$id', level: LogLevel.warning);
         }
       }
       // Fetch latest weight to verify
@@ -2556,43 +2546,48 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         if (_isDisposed || !mounted) return;
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          final stabilizedWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
-          setState(() {
-            _currentWeight = stabilizedWeight;
-          });
-
-          final weightDifference = (_totalWeight - stabilizedWeight).abs();
-          log.log('Final weight difference after removal: $weightDifference', level: LogLevel.debug);
-
-          // Clear pending removal and close dialog if weight matches or no products were removed
-          if (weightDifference <= 0.01 || (!anyProductRemoved && !anyProductUpdated)) {
+          if (_isDisposed || !mounted) return;
+          if (data.containsKey('weight')) {
+            final stabilizedWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
             setState(() {
-              _productsPendingRemoval.clear();
-              _isProductRemovalDialogShowing = false;
-              _isRemovalDialogShowing = false;
-              _expectedWeight = _totalWeight;
-              _weightBeforeRemoval = _totalWeight;
-              _previousWeight = _totalWeight;
+              _currentWeight = stabilizedWeight;
             });
+
+            final weightDifference = (_totalWeight - stabilizedWeight).abs();
+            log.log(AppLocalizations.of(context)?.translate('final_weight_difference_after_removal') ?? 'Final weight difference after removal: $weightDifference', level: LogLevel.debug);
+
+            // Clear pending removal and close dialog if weight matches or no products were removed
+            if (weightDifference <= 0.01 || (!anyProductRemoved && !anyProductUpdated)) {
+              setState(() {
+                _productsPendingRemoval.clear();
+                _isProductRemovalDialogShowing = false;
+                _isRemovalDialogShowing = false;
+                _expectedWeight = _totalWeight;
+                _weightBeforeRemoval = _totalWeight;
+                _previousWeight = _totalWeight;
+              });
+            } else {
+              log.log(AppLocalizations.of(context)?.translate('weight_mismatch_after_removal') ?? 'Weight mismatch after removal, keeping dialog open', level: LogLevel.warning);
+              // Keep dialog open, but allow user to retry
+            }
           } else {
-            log.log('Weight mismatch after removal, keeping dialog open', level: LogLevel.warning);
-            // Keep dialog open, but allow user to retry
+            log.log(AppLocalizations.of(context)?.translate('failed_to_fetch_weight_status') ?? 'Failed to fetch weight: status=${response.statusCode}', level: LogLevel.error);
           }
         } else {
-          log.log('Failed to fetch weight: status=${response.statusCode}', level: LogLevel.error);
+          log.log(AppLocalizations.of(context)?.translate('failed_to_fetch_weight_status') ?? 'Failed to fetch weight: status=${response.statusCode}', level: LogLevel.error);
         }
       } catch (e) {
-        log.log('Error fetching final weight: $e', level: LogLevel.error);
+        log.log(AppLocalizations.of(context)?.translate('error_fetching_final_weight') ?? 'Error fetching final weight: $e', level: LogLevel.error);
         // Keep dialog open to allow retry
       }
       // Log the changes that were made
-      log.log('Products removed: $removedProducts', level: LogLevel.debug);
-      log.log('Any product removed: $anyProductRemoved, Any product updated: $anyProductUpdated', level: LogLevel.debug);
-      log.log('Current products after removal: ${_products.map((p) => "${p['barcode']}-${p['id']}: qty=${p['quantity']}").toList()}', level: LogLevel.debug);
-      log.log('About to call _calculateTotalWeight()', level: LogLevel.debug);
-      log.log('After removal: products count=${_products.length}, totalWeight=$_totalWeight', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('products_removed_debug') ?? 'Products removed: $removedProducts', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('any_product_removed_updated') ?? 'Any product removed: $anyProductRemoved, Any product updated: $anyProductUpdated', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('current_products_after_removal') ?? 'Current products after removal: ${_products.map((p) => "${p['barcode']}-${p['id']}: qty=${p['quantity']}").toList()}', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('about_to_call_calculate_total_weight') ?? 'About to call _calculateTotalWeight()', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('after_removal_debug') ?? 'After removal: products count=${_products.length}, totalWeight=$_totalWeight', level: LogLevel.debug);
     } catch (e) {
-      log.log('Error in _removeScannedProducts: $e', level: LogLevel.error);
+      log.log(AppLocalizations.of(context)?.translate('error_in_remove_scanned_products') ?? 'Error in _removeScannedProducts: $e', level: LogLevel.error);
     } finally {
       setState(() {
         _isProcessingRemoval = false;
@@ -2600,7 +2595,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       });
     }
   }
-
 
   void _stopWeightValidation() {
     _weightValidationTimer?.cancel();
@@ -2625,7 +2619,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     // Show toast or message to the user
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Please wait ${(remainingMs / 1000).toStringAsFixed(1)} seconds before scanning again'),
+        content: Text(AppLocalizations.of(context)?.translate('please_wait_seconds_before_scanning') ?? 'Please wait ${(remainingMs / 1000).toStringAsFixed(1)} seconds before scanning again'),
         duration: Duration(milliseconds: min(remainingMs, 2000)),
         
       ),
@@ -2650,17 +2644,16 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           _startWeightPolling();
           _stopWeightValidation();
         });
-        log.log("Popup hidden", level: LogLevel.info);
+        log.log(AppLocalizations.of(context)?.translate('popup_hidden') ?? "Popup hidden", level: LogLevel.info);
       }
   }
- 
   void _addProduct(Map<String, dynamic> product,[Map<String, dynamic>? productOrigin]) async {
     if (_isDisposed || !mounted) return;
 
     // Pause weight polling during validation
     setState(() => _isWeightPollingPaused = true);
 
-    log.log('Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('starting_add_product') ?? 'Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
 
     try {
       final id = product['id'];
@@ -2773,21 +2766,21 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
       try {
         await dbHelper.addToInvoice(_currentInvoiceCode, id);
-        log.log('Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
+        log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
       } catch (e) {
-        log.log('Error adding to invoice: $e', level: LogLevel.error);
+        log.log(AppLocalizations.of(context)?.translate('error_adding_to_invoice') ?? 'Error adding to invoice: $e', level: LogLevel.error);
       }
     } finally {
       // Resume weight polling after adding the product
       couponPriceOrigin=0.0;
       setState(() => _isWeightPollingPaused = false);
-      log.log('Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
     }
   }
 
 void _showManagerOverrideDialog() {
   if (_isDisposed || !mounted) {
-    log.log('Manager override dialog not shown: widget disposed', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
     return;
   }
   // Stop polling weight
@@ -2797,7 +2790,7 @@ void _showManagerOverrideDialog() {
       if (_unscannedOverlay != null) {
         _unscannedOverlay?.remove();
         _unscannedOverlay = null;
-        log.log('Cleared unscanned product dialog via manager override', level: LogLevel.info);
+        log.log(AppLocalizations.of(context)?.translate('cleared_unscanned_product_dialog_manager') ?? 'Cleared unscanned product dialog via manager override', level: LogLevel.info);
       }
     }
      if (_isIncorrectProductDialogShowing) {
@@ -2805,7 +2798,7 @@ void _showManagerOverrideDialog() {
       if (_incorrectOverlay != null) {
         _incorrectOverlay?.remove();
         _incorrectOverlay = null;
-        log.log('Cleared unscanned product dialog via manager override', level: LogLevel.info);
+        log.log(AppLocalizations.of(context)?.translate('cleared_incorrect_product_dialog_manager') ?? 'Cleared incorrect product dialog via manager override', level: LogLevel.info);
       }
     }
 
@@ -2813,7 +2806,7 @@ void _showManagerOverrideDialog() {
     _isRemovalDialogShowing = true; // Prevent multiple dialogs
   });
 
-  log.log('Showing manager override dialog', level: LogLevel.info);
+  log.log(AppLocalizations.of(context)?.translate('showing_manager_override_dialog') ?? 'Showing manager override dialog', level: LogLevel.info);
   
   showGeneralDialog(
     context: context,
@@ -2862,7 +2855,7 @@ void _showManagerOverrideDialog() {
               Future<void> refreshWeights() async {
                 try {
                   widget.resetInactivityTimer?.call();
-                  log.log('Refreshing weights...', level: LogLevel.debug);
+                  log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
                   final response = await http.get(Uri.parse('http://localhost:8001/weight'));
                   if (response.statusCode == 200) {
                     final data = json.decode(response.body);
@@ -2877,17 +2870,17 @@ void _showManagerOverrideDialog() {
                           });
                          
                           log.log(
-                            'Weights refreshed - Expected: ${newExpectedWeight.toStringAsFixed(2)} kg, Current: ${newCurrentWeight.toStringAsFixed(2)} kg, Difference: ${(newCurrentWeight - newExpectedWeight).toStringAsFixed(2)} kg',
+                            AppLocalizations.of(context)?.translate('weights_refreshed_debug') ?? 'Weights refreshed - Expected: ${newExpectedWeight.toStringAsFixed(2)} kg, Current: ${newCurrentWeight.toStringAsFixed(2)} kg, Difference: ${(newCurrentWeight - newExpectedWeight).toStringAsFixed(2)} kg',
                             level: LogLevel.info
                           );
                         
                       }
                     }
                   } else {
-                    log.log('Failed to fetch weight: ${response.statusCode}', level: LogLevel.error);
+                    log.log(AppLocalizations.of(context)?.translate('failed_to_fetch_weight_status') ?? 'Failed to fetch weight: ${response.statusCode}', level: LogLevel.error);
                   }
                 } catch (e) {
-                  log.log('Error refreshing weights: $e', level: LogLevel.error);
+                  log.log(AppLocalizations.of(context)?.translate('error_refreshing_weights') ?? 'Error refreshing weights: $e', level: LogLevel.error);
                 }
               }
               return GestureDetector(
@@ -3002,7 +2995,7 @@ void _showManagerOverrideDialog() {
                                         fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
                                         fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
                                         color: ThemeManager.instance.getColor('dialog.removal.sections.header.color'),
-                                      ),
+                                                                            ),
                                     ),
                                     Text(
                                       '${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse(currentWeight.toStringAsFixed(3))) : currentWeight.toStringAsFixed(3) + 'kg'}',
@@ -3155,7 +3148,7 @@ void _showManagerOverrideDialog() {
                                                             crossAxisAlignment: CrossAxisAlignment.start,
                                                             children: [
                                                               Text(
-                                                                product['name'] ?? 'Unknown Product',
+                                                                product['name'] ?? (AppLocalizations.of(context)?.translate('unknown_product') ?? 'Unknown Product'),
                                                                 style: TextStyle(
                                                                   fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.name.fontSize'),
                                                                   color: ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
@@ -3180,9 +3173,9 @@ void _showManagerOverrideDialog() {
                                                                     isPLU
                                                                       ? (!isWeightBased
                                                                           ? (mainglobals.weightUnitCode == 2 
-                                                                              ? '\$${finalPrice.toStringAsFixed(2)} per lbs'
-                                                                              : '\$${finalPrice.toStringAsFixed(2)} per kg')
-                                                                          : '\$${finalPrice.toStringAsFixed(2)} each')
+                                                                              ? '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_lbs') ?? 'per lbs'}'
+                                                                              : '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_kg') ?? 'per kg'}')
+                                                                          : '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ?? 'each'}')
                                                                       : '\$${finalPrice.toStringAsFixed(2)}',
                                                                     style: TextStyle(
                                                                       fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
@@ -3242,7 +3235,7 @@ void _showManagerOverrideDialog() {
                                                                           }
                                                                           _calculateTotalWeight();
                                                                           _updateTotal();
-                                                                          log.log('Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
+                                                                          log.log(AppLocalizations.of(context)?.translate('decreased_quantity_for_product') ?? 'Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                         });
                                                                       });
                                                                       
@@ -3272,7 +3265,7 @@ void _showManagerOverrideDialog() {
                                                                     }
                                                                     _calculateTotalWeight();
                                                                     _updateTotal();
-                                                                    log.log('Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
+                                                                    log.log(AppLocalizations.of(context)?.translate('increased_quantity_for_product') ?? 'Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                   });
                                                                 });
                                                               },
@@ -3293,7 +3286,7 @@ void _showManagerOverrideDialog() {
                                                                     _products.removeAt(index);
                                                                     _calculateTotalWeight();
                                                                     _updateTotal();
-                                                                    log.log('Removed ${product['name']} from cart', level: LogLevel.debug);
+                                                                                                                                        log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                   });
                                                                 });
                                                               },
@@ -3329,7 +3322,7 @@ void _showManagerOverrideDialog() {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      AppLocalizations.of(context)?.translate('product_removed') ?? 'Removed Products',
+                                      AppLocalizations.of(context)?.translate('removed_products') ?? 'Removed Products',
                                       style: TextStyle(
                                         fontSize: ThemeManager.instance.getFontSize('dialog.removal.sections.header.fontSize'),
                                         fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.sections.header.fontWeight'),
@@ -3417,7 +3410,7 @@ void _showManagerOverrideDialog() {
                                                             crossAxisAlignment: CrossAxisAlignment.start,
                                                             children: [
                                                               Text(
-                                                                product['name'] ?? 'Unknown Product',
+                                                                product['name'] ?? (AppLocalizations.of(context)?.translate('unknown_product') ?? 'Unknown Product'),
                                                                 style: TextStyle(
                                                                   fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.name.fontSize'),
                                                                   color: ThemeManager.instance.getColor('dialog.removal.productCard.name.color'),
@@ -3442,9 +3435,9 @@ void _showManagerOverrideDialog() {
                                                                     isPLU
                                                                       ? (!isWeightBased
                                                                           ? (mainglobals.weightUnitCode == 2 
-                                                                              ? '\$${finalPrice.toStringAsFixed(2)} per lbs'
-                                                                              : '\$${finalPrice.toStringAsFixed(2)} per kg')
-                                                                          : '\$${finalPrice.toStringAsFixed(2)} each')
+                                                                              ? '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_lbs') ?? 'per lbs'}'
+                                                                              : '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_kg') ?? 'per kg'}')
+                                                                          : '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ?? 'each'}')
                                                                       : '\$${finalPrice.toStringAsFixed(2)}',
                                                                     style: TextStyle(
                                                                       fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.price.regular.fontSize'),
@@ -3475,8 +3468,8 @@ void _showManagerOverrideDialog() {
                                                               isPLU
                                                                   ? (!isWeightBased
                                                                       ? ''
-                                                                      : 'Qty: $quantityplu')
-                                                                  : 'Qty: $removeQuantity',
+                                                                      : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $quantityplu')
+                                                                  : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $removeQuantity',
                                                               style: TextStyle(
                                                                 fontSize: ThemeManager.instance.getFontSize('dialog.removal.productCard.quantity.fontSize'),
                                                                 color: ThemeManager.instance.getColor('dialog.removal.productCard.quantity.color'),
@@ -3562,11 +3555,11 @@ void _showManagerOverrideDialog() {
                               // Check if removal dialog is still in the navigation stack and pop it
                               if (wasRemovalDialogShowing && Navigator.canPop(context)) {
                                 Navigator.pop(context);
-                                log.log('Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
+                                log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
                               } else {
-                                log.log('Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
+                                log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_no_removal') ?? 'Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
                               }
-                              log.log('Manager override dialog confirmed', level: LogLevel.info);
+                              log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_confirmed') ?? 'Manager override dialog confirmed', level: LogLevel.info);
                             },
                             child: Text(
                               AppLocalizations.of(context)?.translate('confirm') ?? 'Confirm',
@@ -3591,7 +3584,6 @@ void _showManagerOverrideDialog() {
   );
 }
 
-    
  void _onBarcodeSubmitted(String barcode) async {
   _barcodeController.clear();
 
@@ -3606,7 +3598,7 @@ void _showManagerOverrideDialog() {
         _showCustomerInfoDialog();
         _recalculateProductPrices();
         _updateTotal();
-        log.log('Customer info updated from barcode: $customer', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('customer_info_updated_from_barcode') ?? 'Customer info updated from barcode: $customer', level: LogLevel.debug);
       } else {
         _playAudio('customer_not_found_audio');
         ScaffoldMessenger.of(context).showSnackBar(
@@ -3623,7 +3615,7 @@ void _showManagerOverrideDialog() {
 
   if (_isValidating || _isProductAddCooldown) {
     log.log(
-      'Scan ignored: validating=$_isValidating, cooldown=$_isProductAddCooldown, barcode=$barcode',
+      AppLocalizations.of(context)?.translate('scan_ignored_validation_cooldown') ?? 'Scan ignored: validating=$_isValidating, cooldown=$_isProductAddCooldown, barcode=$barcode',
       level: LogLevel.warning,
     );
     if (_isProductAddCooldown) {
@@ -3636,7 +3628,7 @@ void _showManagerOverrideDialog() {
   String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
   bool isManagerBarcode = cleanedBarcode.startsWith('999');
   if (isManagerBarcode) {
-    log.log('Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('manager_barcode_detected') ?? 'Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
     _showManagerOverrideDialog();
     return;
   }
@@ -3646,8 +3638,8 @@ void _showManagerOverrideDialog() {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Invalid Barcode'),
-        content: const Text('The scanned barcode contains no valid numeric data.'),
+        title: Text(AppLocalizations.of(context)?.translate('invalid_barcode') ?? 'Invalid Barcode'),
+        content: Text(AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 'The scanned barcode contains no valid numeric data.'),
         actions: [
           TextButton(
             onPressed: () {
@@ -3655,7 +3647,7 @@ void _showManagerOverrideDialog() {
               Navigator.pop(context);
               _focusBarcodeField();
             },
-            child: const Text('OK'),
+            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
           ),
         ],
       ),
@@ -3666,12 +3658,12 @@ void _showManagerOverrideDialog() {
   try {
     setState(() => _isScanning = true);
 
-    log.log('Processing barcode: $cleanedBarcode', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('processing_barcode') ?? 'Processing barcode: $cleanedBarcode', level: LogLevel.debug);
 
     final coupon = await dbHelper.getCouponByBarcode(cleanedBarcode);
 
     if (_isDisposed || !mounted) {
-      log.log('Aborted: disposed or unmounted', level: LogLevel.warning);
+      log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
       return;
     }
 
@@ -3747,10 +3739,10 @@ void _showManagerOverrideDialog() {
                             size: 30,
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Product Not Found',
-                              style: TextStyle(
+                              AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
+                              style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -3770,7 +3762,7 @@ void _showManagerOverrideDialog() {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'Barcode "$cleanedBarcode" not in database',
+                          AppLocalizations.of(context)?.translate('barcode_not_in_database_message') ?? 'Barcode "$cleanedBarcode" not in database',
                           style: const TextStyle(
                             fontSize: 18,
                             color: Colors.black87,
@@ -3797,9 +3789,9 @@ void _showManagerOverrideDialog() {
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          child: const Text(
-                            'OK',
-                            style: TextStyle(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -3844,7 +3836,7 @@ void _showManagerOverrideDialog() {
   } catch (e) {
     if (!mounted || _isDisposed) return;
 
-    log.log('Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
    await showDialog(
     context: context,
     barrierDismissible: false,
@@ -3874,10 +3866,10 @@ void _showManagerOverrideDialog() {
                       size: 30,
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Error',
-                        style: TextStyle(
+                        AppLocalizations.of(context)?.translate('error') ?? 'Error',
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -3897,7 +3889,7 @@ void _showManagerOverrideDialog() {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Failed to check barcode: ${e.toString()}',
+                    AppLocalizations.of(context)?.translate('failed_to_check_barcode') ?? 'Failed to check barcode: ${e.toString()}',
                     style: const TextStyle(
                       fontSize: 18,
                       color: Colors.black87,
@@ -3924,9 +3916,9 @@ void _showManagerOverrideDialog() {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'OK',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -3974,22 +3966,22 @@ void _showManagerOverrideDialog() {
   }
 }
     
-    void _focusBarcodeField() {
-      if (_isDisposed || !mounted) return;
+void _focusBarcodeField() {
+  if (_isDisposed || !mounted) return;
 
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_isDisposed || !mounted) return;
-        try {
-          if (!_barcodeFocusNode.hasFocus) {
-            FocusScope.of(context).requestFocus(_barcodeFocusNode);
-          }
-        } catch (e) {
-          log.log('Error focusing barcode field: $e', level: LogLevel.error);
-        }
-      });
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_isDisposed || !mounted) return;
+    try {
+      if (!_barcodeFocusNode.hasFocus) {
+        FocusScope.of(context).requestFocus(_barcodeFocusNode);
+      }
+    } catch (e) {
+      log.log(AppLocalizations.of(context)?.translate('error_focusing_barcode_field') ?? 'Error focusing barcode field: $e', level: LogLevel.error);
     }
+  });
+}
 
-  Widget _buildBarcodeField() {
+Widget _buildBarcodeField() {
   return SizedBox(
     width: 0,
     height: 0,
@@ -4006,29 +3998,30 @@ void _showManagerOverrideDialog() {
       showCursor: false,
       onSubmitted: (barcode) {
         widget.resetInactivityTimer?.call();
-        log.log('Barcode submitted: $barcode', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('barcode_submitted') ?? 'Barcode submitted: $barcode', level: LogLevel.debug);
         
         // Check if non-PLU popup is open
         if (_isNonPluPopupOpen) {
-          log.log('Barcode scanned while non-PLU popup is open: $barcode', level: LogLevel.debug);
+          log.log(AppLocalizations.of(context)?.translate('barcode_scanned_non_plu_popup_open') ?? 'Barcode scanned while non-PLU popup is open: $barcode', level: LogLevel.debug);
           _handleBarcodeInNonPluPopup(barcode);
         } else if (_isSearchDialogOpen) {
-          log.log('Barcode scanned while search dialog is open: $barcode', level: LogLevel.debug);
+          log.log(AppLocalizations.of(context)?.translate('barcode_scanned_search_dialog_open') ?? 'Barcode scanned while search dialog is open: $barcode', level: LogLevel.debug);
           _closeAllDialogsAndProcessBarcode(barcode);
         } else {
-          log.log('Normal barcode processing: $barcode', level: LogLevel.debug);
+                    log.log(AppLocalizations.of(context)?.translate('normal_barcode_processing') ?? 'Normal barcode processing: $barcode', level: LogLevel.debug);
           _onBarcodeSubmitted(barcode);
         }
       },
       onTap: () {
         widget.resetInactivityTimer?.call();
-        log.log('Inactivity timer reset due to barcode field tap', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('inactivity_timer_reset_barcode_tap') ?? 'Inactivity timer reset due to barcode field tap', level: LogLevel.debug);
       },
     ),
   );
 }
+
 void _handleBarcodeInNonPluPopup(String barcode) {
-  log.log('Handling barcode in non-PLU popup: $barcode', level: LogLevel.debug);
+  log.log(AppLocalizations.of(context)?.translate('handling_barcode_non_plu_popup') ?? 'Handling barcode in non-PLU popup: $barcode', level: LogLevel.debug);
   
   // Close the non-PLU popup
   if (_isNonPluPopupOpen) {
@@ -4049,15 +4042,16 @@ void _handleBarcodeInNonPluPopup(String barcode) {
   
   // Process the barcode after dialogs are closed
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    log.log('Processing barcode after closing non-PLU popup: $barcode', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('processing_barcode_after_closing_non_plu') ?? 'Processing barcode after closing non-PLU popup: $barcode', level: LogLevel.debug);
     _onBarcodeSubmitted(barcode);
   });
 }
+
 void _closeAllDialogsAndProcessBarcode(String barcode) {
-  log.log('Closing all dialogs and processing barcode: $barcode', level: LogLevel.debug);
+  log.log(AppLocalizations.of(context)?.translate('closing_all_dialogs_processing_barcode') ?? 'Closing all dialogs and processing barcode: $barcode', level: LogLevel.debug);
   
   if (_isNonPluPopupOpen) {
-    log.log('Closing non-PLU popup', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('closing_non_plu_popup') ?? 'Closing non-PLU popup', level: LogLevel.debug);
     Navigator.of(context).pop();
     setState(() {
       _isNonPluPopupOpen = false;
@@ -4065,7 +4059,7 @@ void _closeAllDialogsAndProcessBarcode(String barcode) {
   }
   
   if (_isSearchDialogOpen) {
-    log.log('Closing search dialog', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('closing_search_dialog') ?? 'Closing search dialog', level: LogLevel.debug);
     Navigator.of(context).pop();
     setState(() {
       _isSearchDialogOpen = false;
@@ -4074,10 +4068,11 @@ void _closeAllDialogsAndProcessBarcode(String barcode) {
   }
   
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    log.log('Processing barcode after dialog closure: $barcode', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('processing_barcode_after_dialog_closure') ?? 'Processing barcode after dialog closure: $barcode', level: LogLevel.debug);
     _onBarcodeSubmitted(barcode);
   });
 }
+
 bool _showDetails = false; // Add this as a class variable
 
 Widget _buildProductInfoPopup() {
@@ -4115,7 +4110,7 @@ Widget _buildProductInfoPopup() {
                       color: Colors.blue.shade600,
                     ),
                     child: Text(
-                      product['name'] ?? AppLocalizations.of(context)?.translate('product_details') ?? 'Product Details',
+                      product['name'] ?? (AppLocalizations.of(context)?.translate('product_details') ?? 'Product Details'),
                       style: TextStyle(
                         fontSize: ThemeManager.instance.getFontSize('ProductInfoPopup.container.mainTitle.fontSize') ?? 50,
                         fontWeight: ThemeManager.instance.getFontWeight('ProductInfoPopup.container.mainTitle.fontWeight') ?? FontWeight.bold,
@@ -4186,7 +4181,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Price',
+                            AppLocalizations.of(context)?.translate('price') ?? 'Price',
                             style: TextStyle(
                               fontSize: 40,
                               fontWeight: FontWeight.w600,
@@ -4217,7 +4212,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Saving',
+                            AppLocalizations.of(context)?.translate('saving') ?? 'Saving',
                             style: TextStyle(
                               fontSize: 40,
                               fontWeight: FontWeight.w600,
@@ -4254,7 +4249,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Final Price',
+                        AppLocalizations.of(context)?.translate('final_price') ?? 'Final Price',
                         style: TextStyle(
                           fontSize: 40,
                           fontWeight: FontWeight.w600,
@@ -4264,7 +4259,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                       const SizedBox(height: 5),
                       Text(
                         '\$${(product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 200,
                           fontWeight: FontWeight.bold,
                         ),
@@ -4333,7 +4328,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         _stopWeightValidation();
                         _startWeightPolling();
                       });
-                      log.log("Product popup dismissed via Cancel button", level: LogLevel.info);
+                      log.log(AppLocalizations.of(context)?.translate('product_popup_dismissed_cancel') ?? "Product popup dismissed via Cancel button", level: LogLevel.info);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey.shade600,
@@ -4343,9 +4338,9 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'Cancel',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                      style: const TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
                       ),
@@ -4368,9 +4363,9 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'Details',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('details') ?? 'Details',
+                      style: const TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
                       ),
@@ -4408,7 +4403,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                       children: [
                         // Description section
                         Text(
-                          'Description',
+                          AppLocalizations.of(context)?.translate('description') ?? 'Description',
                           style: TextStyle(
                             fontSize: 35,
                             fontWeight: FontWeight.bold,
@@ -4417,7 +4412,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          product['description'] ?? 'No description available',
+                          product['description'] ?? (AppLocalizations.of(context)?.translate('no_description_available') ?? 'No description available'),
                           style: TextStyle(
                             fontSize: 28,
                             color: Colors.grey.shade700,
@@ -4451,7 +4446,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                                 ),
                                 child: Center(
                                   child: Text(
-                                    'Nutrition Information',
+                                    AppLocalizations.of(context)?.translate('nutrition_information') ?? 'Nutrition Information',
                                     style: const TextStyle(
                                       fontSize: 30,
                                       fontWeight: FontWeight.bold,
@@ -4461,32 +4456,32 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                                 ),
                               ),
                               _buildNutritionRowImproved(
-                                'Calories',
-                                product['calories']?.toString() ?? 'N/A',
+                                AppLocalizations.of(context)?.translate('calories') ?? 'Calories',
+                                product['calories']?.toString() ?? (AppLocalizations.of(context)?.translate('not_available') ?? 'N/A'),
                                 Icons.local_fire_department,
                                 Colors.orange,
                               ),
                               _buildNutritionRowImproved(
-                                'Protein',
-                                product['protein']?.toString() ?? 'N/A',
+                                AppLocalizations.of(context)?.translate('protein') ?? 'Protein',
+                                product['protein']?.toString() ?? (AppLocalizations.of(context)?.translate('not_available') ?? 'N/A'),
                                 Icons.fitness_center,
                                 Colors.blue,
                               ),
                               _buildNutritionRowImproved(
-                                'Carbohydrates',
-                                product['carbohydrates']?.toString() ?? 'N/A',
+                                AppLocalizations.of(context)?.translate('carbohydrates') ?? 'Carbohydrates',
+                                product['carbohydrates']?.toString() ?? (AppLocalizations.of(context)?.translate('not_available') ?? 'N/A'),
                                 Icons.bakery_dining,
                                 Colors.amber,
                               ),
                               _buildNutritionRowImproved(
-                                'Sugar',
-                                product['sugar']?.toString() ?? 'N/A',
+                                AppLocalizations.of(context)?.translate('sugar') ?? 'Sugar',
+                                product['sugar']?.toString() ?? (AppLocalizations.of(context)?.translate('not_available') ?? 'N/A'),
                                 Icons.cake,
                                 Colors.red,
                               ),
                               _buildNutritionRowImproved(
-                                'Fat',
-                                product['fat']?.toString() ?? 'N/A',
+                                AppLocalizations.of(context)?.translate('fat') ?? 'Fat',
+                                product['fat']?.toString() ?? (AppLocalizations.of(context)?.translate('not_available') ?? 'N/A'),
                                 Icons.opacity,
                                 Colors.purple,
                                 isLast: true,
@@ -4550,9 +4545,9 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Back',
-                    style: TextStyle(
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('back') ?? 'Back',
+                    style: const TextStyle(
                       fontSize: 40,
                       fontWeight: FontWeight.bold,
                     ),
@@ -4567,8 +4562,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
   );
 }
 
-
- void _handleCheckout() {
+void _handleCheckout() {
   _stopWeightPolling();
   widget.resetInactivityTimer?.call();
   Navigator.push(
@@ -4585,88 +4579,89 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
     ),
   );
 }
-    void _calculateTotal() {
-      if (_isDisposed || !mounted) return;
 
-      double subtotal = 0;
-      _discountAmount = 0;
-      _taxAmount = 0;
+void _calculateTotal() {
+  if (_isDisposed || !mounted) return;
 
-      for (var product in _products) {
-        final price = product['price'] ?? 0.0;
-        final finalPrice = product['finalPrice'];
-        final quantity = product['quantity'] ?? 1;
-        final taxDatabase = product['tax'] ?? 0;
-        final isPlu = product['isPlu'] ?? false;
-        final isPerEach = product['isPerEach'] ?? false;
-        final total = product['total'] ?? 0;
-        double productTotal=0.0;
-        if(isPlu)
-        {
-          productTotal=total;
-        }else
-        {
-          productTotal = quantity * finalPrice;
-        }
-        subtotal += productTotal;
+  double subtotal = 0;
+  _discountAmount = 0;
+  _taxAmount = 0;
 
-        _discountAmount += quantity * (price - finalPrice);
-
-        if (taxDatabase == 1) {
-          _taxAmount += productTotal * (tax / 100);
-        }
-      }
-
-      setState(() {
-        _total = subtotal + _taxAmount;
-      });
+  for (var product in _products) {
+    final price = product['price'] ?? 0.0;
+    final finalPrice = product['finalPrice'];
+    final quantity = product['quantity'] ?? 1;
+    final taxDatabase = product['tax'] ?? 0;
+    final isPlu = product['isPlu'] ?? false;
+    final isPerEach = product['isPerEach'] ?? false;
+    final total = product['total'] ?? 0;
+    double productTotal=0.0;
+    if(isPlu)
+    {
+      productTotal=total;
+    }else
+    {
+      productTotal = quantity * finalPrice;
     }
-  //////////////////////////////////////////////////////////////WEIGHT//////////////////////////////
+    subtotal += productTotal;
+
+    _discountAmount += quantity * (price - finalPrice);
+
+    if (taxDatabase == 1) {
+      _taxAmount += productTotal * (tax / 100);
+    }
+  }
+
+  setState(() {
+    _total = subtotal + _taxAmount;
+  });
+}
 
 Future<void> _cleanupExistingCameraProcesses() async {
-    try {
-
-      final result = await Process.run('killall', ['libcamera-vid']);
-      if (result.exitCode == 0) {
-        log.log('Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
-        await Future.delayed(const Duration(seconds: 2));
-      } else {
-        log.log('No existing libcamera-vid processes found', level: LogLevel.info);
-      }
-    } catch (e) {
-      log.log('Error when cleaning up existing processes: $e', level: LogLevel.error);
+  try {
+    final result = await Process.run('killall', ['libcamera-vid']);
+    if (result.exitCode == 0) {
+      log.log(AppLocalizations.of(context)?.translate('killed_existing_libcamera_processes') ?? 'Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
+      await Future.delayed(const Duration(seconds: 2));
+    } else {
+      log.log(AppLocalizations.of(context)?.translate('no_existing_libcamera_processes') ?? 'No existing libcamera-vid processes found', level: LogLevel.info);
     }
+  } catch (e) {
+    log.log(AppLocalizations.of(context)?.translate('error_cleaning_up_processes') ?? 'Error when cleaning up existing processes: $e', level: LogLevel.error);
   }
-  // Helper method for camera availability check
-  Future<bool> _isCameraAvailable(int cameraIndex) async {
-    try {
-      final result = await Process.run('libcamera-hello', [
-        '--list-cameras'
-      ]);
-      
-      if (result.exitCode != 0) {
-        return false;
-      }
-      
-      final output = result.stdout.toString();
-      // Check if camera index exists in the output
-      return output.contains('$cameraIndex :') || 
-            output.contains('[$cameraIndex]') ||
-            output.contains('Camera $cameraIndex');
-    } catch (e) {
-      log.log('Error checking camera availability: $e', level: LogLevel.error);
+}
+
+// Helper method for camera availability check
+Future<bool> _isCameraAvailable(int cameraIndex) async {
+  try {
+    final result = await Process.run('libcamera-hello', [
+      '--list-cameras'
+    ]);
+    
+    if (result.exitCode != 0) {
       return false;
     }
+    
+    final output = result.stdout.toString();
+    // Check if camera index exists in the output
+    return output.contains('$cameraIndex :') || 
+          output.contains('[$cameraIndex]') ||
+          output.contains('Camera $cameraIndex');
+  } catch (e) {
+    log.log(AppLocalizations.of(context)?.translate('error_checking_camera_availability') ?? 'Error checking camera availability: $e', level: LogLevel.error);
+    return false;
   }
-  Future<void> _startUdpStream() async {
+}
+
+Future<void> _startUdpStream() async {
   try {
     // Bind socket for Camera 1 (port 8080)
     _udpSocket1 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
-    log.log('UDP socket for Camera 1 bound to 0.0.0.0:8080', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('udp_socket_camera1_bound') ?? 'UDP socket for Camera 1 bound to 0.0.0.0:8080', level: LogLevel.info);
 
     // Bind socket for Camera 2 (port 8081)
     _udpSocket2 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8081);
-    log.log('UDP socket for Camera 2 bound to 0.0.0.0:8081', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('udp_socket_camera2_bound') ?? 'UDP socket for Camera 2 bound to 0.0.0.0:8081', level: LogLevel.info);
 
     // Start both cameras simultaneously like your original code
     await Future.wait([
@@ -4720,17 +4715,17 @@ Future<void> _cleanupExistingCameraProcesses() async {
               _currentFrame2 = frame;
             });
           } else {
-            log.log('No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
+            log.log(AppLocalizations.of(context)?.translate('no_complete_jpeg_frame_camera2') ?? 'No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
           }
         } else {
-          log.log('Received null datagram for Camera 2', level: LogLevel.warning);
+          log.log(AppLocalizations.of(context)?.translate('received_null_datagram_camera2') ?? 'Received null datagram for Camera 2', level: LogLevel.warning);
         }
       }
     });
 
     setState(() => _isStreaming = true);
   } catch (e) {
-    log.log('UDP streaming error: $e', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('udp_streaming_error') ?? 'UDP streaming error: $e', level: LogLevel.error);
     setState(() => _isStreaming = false);
   }
 }
@@ -4740,12 +4735,12 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     // Stop the existing process for the respective camera
     if (isCamera1 && _libcameraProcess1 != null) {
       _libcameraProcess1!.kill(ProcessSignal.sigkill);
-      log.log('Previous libcamera-vid for Camera 1 stopped', level: LogLevel.info);
+      log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera1_stopped') ?? 'Previous libcamera-vid for Camera 1 stopped', level: LogLevel.info);
       await Future.delayed(const Duration(seconds: 2));
       _libcameraProcess1 = null;
     } else if (!isCamera1 && _libcameraProcess2 != null) {
       _libcameraProcess2!.kill(ProcessSignal.sigkill);
-      log.log('Previous libcamera-vid for Camera 2 stopped', level: LogLevel.info);
+      log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera2_stopped') ?? 'Previous libcamera-vid for Camera 2 stopped', level: LogLevel.info);
       await Future.delayed(const Duration(seconds: 2));
       _libcameraProcess2 = null;
     }
@@ -4753,7 +4748,7 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     // Check for lingering processes
     final psResult = await Process.run('pgrep', ['-f', 'libcamera-vid']);
     if (psResult.exitCode == 0) {
-      log.log('Found lingering libcamera-vid process, killing it', level: LogLevel.info);
+      log.log(AppLocalizations.of(context)?.translate('found_lingering_libcamera_process') ?? 'Found lingering libcamera-vid process, killing it', level: LogLevel.info);
       await Process.run('killall', ['libcamera-vid']);
       await Future.delayed(const Duration(seconds: 1));
     }
@@ -4762,7 +4757,7 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     final process = await Process.start(
       'libcamera-vid',
       [
-        '-t', '0',
+                '-t', '0',
         '--width', '1280',
         '--height', '720',
         '--framerate', '15',
@@ -4782,18 +4777,19 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
 
     // Log process output
     process.stdout.transform(utf8.decoder).listen((data) {
-      log.log('libcamera-vid output (Camera $cameraIndex): $data', level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('libcamera_output') ?? 'libcamera-vid output (Camera $cameraIndex): $data', level: LogLevel.debug);
     });
 
     process.stderr.transform(utf8.decoder).listen((data) {
-      log.log('libcamera-vid error (Camera $cameraIndex): $data', level: LogLevel.error);
+      log.log(AppLocalizations.of(context)?.translate('libcamera_error') ?? 'libcamera-vid error (Camera $cameraIndex): $data', level: LogLevel.error);
     });
 
-    log.log('Started libcamera-vid for Camera $cameraIndex', level: LogLevel.info);
+    log.log(AppLocalizations.of(context)?.translate('started_libcamera_camera') ?? 'Started libcamera-vid for Camera $cameraIndex', level: LogLevel.info);
   } catch (e) {
-    log.log('Error starting libcamera-vid for Camera $cameraIndex: $e', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('error_starting_libcamera_camera') ?? 'Error starting libcamera-vid for Camera $cameraIndex: $e', level: LogLevel.error);
   }
 }
+
 void stopStream() {
   _libcameraProcess1?.kill(ProcessSignal.sigkill);
   _libcameraProcess2?.kill(ProcessSignal.sigkill);
@@ -4801,191 +4797,186 @@ void stopStream() {
   _udpSocket2?.close();
   setState(() => _isStreaming = false);
 }
- 
-  /////////////////////////////////////////////////end camera/////////////////////////////
 
- Future<void> _loadSliderMedia() async {
-    try {
-      final appDir = Directory.current.path;
-      final directory = Directory('$appDir/drovver/images/specialOffers');
+Future<void> _loadSliderMedia() async {
+  try {
+    final appDir = Directory.current.path;
+    final directory = Directory('$appDir/drovver/images/specialOffers');
 
-      if (!await directory.exists()) {
-        log.log('Directory does not exist: ${directory.path}', level: LogLevel.warning);
-        setState(() {
-          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-        });
-        return;
-      }
-
-      final files = await directory
-          .list()
-          .where((file) => file is File)
-          .cast<File>()
-          .toList();
-
-      List<Map<String, dynamic>> media = files
-          .where((file) {
-            final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
-            return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
-          })
-          .map((file) => {
-                'path': file.path,
-                'isVideo': file.path.toLowerCase().endsWith('.mp4'),
-              })
-          .toList();
-
-      log.log('Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
-
-      if (media.isEmpty) {
-        media = List.generate(7, (_) => {'path': '', 'isVideo': false});
-      } else if (media.length < 7) {
-        final needed = 7 - media.length;
-        for (int i = 0; i < needed; i++) {
-          media.add(media[i % media.length]);
-        }
-      } else if (media.length > 7) {
-        media = media.sublist(0, 7);
-      }
-
-      for (var player in _videoPlayers) {
-        try {
-          await player?.dispose();
-        } catch (e) {
-          log.log('Error disposing player: $e', level: LogLevel.error);
-        }
-      }
-
-      _videoPlayers = List.generate(7, (_) => null);
-      _videoControllers = List.generate(7, (_) => null);
-
-      for (int i = 0; i < media.length; i++) {
-        if (media[i]['isVideo']) {
-        try {
-          // Simple Player creation without unsupported configuration
-          final player = Player();
-          final controller = VideoController(player);
-          final file = File(media[i]['path']);
-          if (!await file.exists()) {
-            log.log('Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
-            media[i] = {'path': '', 'isVideo': false};
-            continue;
-          }
-
-          await player.open(Media(media[i]['path']));
-          log.log('Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
-          
-          player.stream.error.listen((error) {
-            log.log('Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
-            if (mounted) {
-              setState(() {
-                media[i] = {'path': '', 'isVideo': false};
-                _videoPlayers[i] = null;
-                _videoControllers[i] = null;
-              });
-            }
-          });
-          
-          player.stream.playing.listen((playing) {
-            if (playing) {
-              //log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
-            }
-          });
-          
-          player.stream.completed.listen((_) {
-            //log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
-          });
-          
-          _videoPlayers[i] = player;
-          _videoControllers[i] = controller;
-        } catch (e, stackTrace) {
-          log.log('Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-          media[i] = {'path': '', 'isVideo': false};
-        }
-      }
-      }
-
-      if (mounted) {
-        setState(() {
-          _sliderMedia = media;
-        });
-      }
-
-      _pageController ??= PageController(initialPage: 0);
-      _currentPage = 0;
-      _startSliderTimer();
-    } catch (e, stackTrace) {
-      log.log('Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
-      if (mounted) {
-        setState(() {
-          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-          _videoPlayers = List.generate(7, (_) => null);
-          _videoControllers = List.generate(7, (_) => null);
-        });
-      }
-    }
-  }
-
-  void _startSliderTimer() {
-    if (!mounted) return;
-
-    _sliderTimer?.cancel();
-
-    for (int i = 0; i < _videoPlayers.length; i++) {
-      final player = _videoPlayers[i];
-      if (player != null) {
-        try {
-          if (i == _currentPage && _sliderMedia[i]['isVideo']) {
-            player.play();
-          } else {
-            player.pause();
-          }
-        } catch (e, stackTrace) {
-          log.log('Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-        }
-      }
-    }
-
-    _sliderTimer = Timer(const Duration(seconds: 10), () {
-      if (!mounted) return;
-      _advanceSlider();
-    });
-  }
-
-  void _advanceSlider() {
-    if (_isDisposed || !mounted || _pageController == null) return;
-    try {
+    if (!await directory.exists()) {
+      log.log(AppLocalizations.of(context)?.translate('directory_does_not_exist') ?? 'Directory does not exist: ${directory.path}', level: LogLevel.warning);
       setState(() {
-        _currentPage = (_currentPage + 1) % 6;
-        log.log('Advancing to page $_currentPage', level: LogLevel.debug);
+        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
       });
-      _pageController!.animateToPage(
-        _currentPage,
-        duration: const Duration(milliseconds: 1000),
-        curve: Curves.easeInOut,
-      ).then((_) {
-        _startSliderTimer();
+      return;
+    }
+
+    final files = await directory
+        .list()
+        .where((file) => file is File)
+        .cast<File>()
+        .toList();
+
+    List<Map<String, dynamic>> media = files
+        .where((file) {
+          final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
+          return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
+        })
+        .map((file) => {
+              'path': file.path,
+              'isVideo': file.path.toLowerCase().endsWith('.mp4'),
+            })
+        .toList();
+
+    log.log(AppLocalizations.of(context)?.translate('found_media_files') ?? 'Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
+
+    if (media.isEmpty) {
+      media = List.generate(7, (_) => {'path': '', 'isVideo': false});
+    } else if (media.length < 7) {
+      final needed = 7 - media.length;
+      for (int i = 0; i < needed; i++) {
+        media.add(media[i % media.length]);
+      }
+    } else if (media.length > 7) {
+      media = media.sublist(0, 7);
+    }
+
+    for (var player in _videoPlayers) {
+      try {
+        await player?.dispose();
+      } catch (e) {
+        log.log(AppLocalizations.of(context)?.translate('error_disposing_player') ?? 'Error disposing player: $e', level: LogLevel.error);
+      }
+    }
+
+    _videoPlayers = List.generate(7, (_) => null);
+    _videoControllers = List.generate(7, (_) => null);
+
+    for (int i = 0; i < media.length; i++) {
+      if (media[i]['isVideo']) {
+      try {
+        // Simple Player creation without unsupported configuration
+        final player = Player();
+        final controller = VideoController(player);
+        final file = File(media[i]['path']);
+        if (!await file.exists()) {
+          log.log(AppLocalizations.of(context)?.translate('video_file_does_not_exist') ?? 'Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
+          media[i] = {'path': '', 'isVideo': false};
+          continue;
+        }
+
+        await player.open(Media(media[i]['path']));
+        log.log(AppLocalizations.of(context)?.translate('successfully_initialized_video') ?? 'Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
+        
+        player.stream.error.listen((error) {
+          log.log(AppLocalizations.of(context)?.translate('error_playing_video') ?? 'Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
+          if (mounted) {
+            setState(() {
+              media[i] = {'path': '', 'isVideo': false};
+              _videoPlayers[i] = null;
+              _videoControllers[i] = null;
+            });
+          }
+        });
+        
+        player.stream.playing.listen((playing) {
+          if (playing) {
+            //log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
+          }
+        });
+        
+        player.stream.completed.listen((_) {
+          //log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
+        });
+        
+        _videoPlayers[i] = player;
+        _videoControllers[i] = controller;
+      } catch (e, stackTrace) {
+        log.log(AppLocalizations.of(context)?.translate('error_initializing_video') ?? 'Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+        media[i] = {'path': '', 'isVideo': false};
+      }
+    }
+    }
+
+    if (mounted) {
+      setState(() {
+        _sliderMedia = media;
       });
-    } catch (e, stackTrace) {
-      log.log('Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
+    }
+
+    _pageController ??= PageController(initialPage: 0);
+    _currentPage = 0;
+    _startSliderTimer();
+  } catch (e, stackTrace) {
+    log.log(AppLocalizations.of(context)?.translate('error_loading_slider_media') ?? 'Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
+    if (mounted) {
+      setState(() {
+        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+        _videoPlayers = List.generate(7, (_) => null);
+        _videoControllers = List.generate(7, (_) => null);
+      });
+    }
+  }
+}
+
+void _startSliderTimer() {
+  if (!mounted) return;
+
+  _sliderTimer?.cancel();
+
+  for (int i = 0; i < _videoPlayers.length; i++) {
+    final player = _videoPlayers[i];
+    if (player != null) {
+      try {
+        if (i == _currentPage && _sliderMedia[i]['isVideo']) {
+          player.play();
+        } else {
+          player.pause();
+        }
+      } catch (e, stackTrace) {
+        log.log(AppLocalizations.of(context)?.translate('error_controlling_player') ?? 'Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+      }
     }
   }
 
-  Future<void> _initializeInvoice() async {
-    if (!_invoiceInitialized) {
-      await dbHelper.createInvoiceTable();
-      await dbHelper.clearUnpaidItems();
-      _currentInvoiceCode = await dbHelper.generateInvoiceCode();
-      _invoiceInitialized = true;
-      log.log('Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
-    }
-  }
+  _sliderTimer = Timer(const Duration(seconds: 10), () {
+    if (!mounted) return;
+    _advanceSlider();
+  });
+}
 
-  
-/////////////////////////////////////////////////////////////////////////////
+void _advanceSlider() {
+  if (_isDisposed || !mounted || _pageController == null) return;
+  try {
+    setState(() {
+      _currentPage = (_currentPage + 1) % 6;
+      log.log(AppLocalizations.of(context)?.translate('advancing_to_page') ?? 'Advancing to page $_currentPage', level: LogLevel.debug);
+    });
+    _pageController!.animateToPage(
+      _currentPage,
+      duration: const Duration(milliseconds: 1000),
+      curve: Curves.easeInOut,
+    ).then((_) {
+      _startSliderTimer();
+    });
+  } catch (e, stackTrace) {
+    log.log(AppLocalizations.of(context)?.translate('error_advancing_slider') ?? 'Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
+  }
+}
+
+Future<void> _initializeInvoice() async {
+  if (!_invoiceInitialized) {
+    await dbHelper.createInvoiceTable();
+    await dbHelper.clearUnpaidItems();
+    _currentInvoiceCode = await dbHelper.generateInvoiceCode();
+    _invoiceInitialized = true;
+    log.log(AppLocalizations.of(context)?.translate('initialized_new_invoice') ?? 'Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
+  }
+}
 
 void _checkAdvertisementProximity() {
   if (_isDisposed || !mounted || _showOfferPopup || _showMapPopup || _showProductPopup) {
-    log.log('Skipping proximity check: disposed, not mounted, or another popup active', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('skipping_proximity_check') ?? 'Skipping proximity check: disposed, not mounted, or another popup active', level: LogLevel.debug);
     return;
   }
 
@@ -5023,7 +5014,7 @@ void _checkAdvertisementProximity() {
 
   if (closestOffer != null) {
     log.log(
-      'Found closest offer: ${closestOffer['name']}, distance=$minDistance',
+      AppLocalizations.of(context)?.translate('found_closest_offer') ?? 'Found closest offer: ${closestOffer['name']}, distance=$minDistance',
       level: LogLevel.info,
     );
     _showAdvertisementPopup(closestOffer);
@@ -5034,11 +5025,12 @@ void _checkAdvertisementProximity() {
     );*/
   }
 }
+
 void _showAdvertisementPopup(Map<String, dynamic> offer) {
-  log.log('Showing advertisement popup for: ${offer['name']}', level: LogLevel.info);
+  log.log(AppLocalizations.of(context)?.translate('showing_advertisement_popup') ?? 'Showing advertisement popup for: ${offer['name']}', level: LogLevel.info);
 
   if (_isDisposed || !mounted) {
-    log.log('Cannot show popup: disposed or not mounted', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('cannot_show_popup_disposed') ?? 'Cannot show popup: disposed or not mounted', level: LogLevel.error);
     return;
   }
 
@@ -5049,12 +5041,12 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
   setState(() {
     _showOfferPopup = true;
     _currentOfferProduct = offer;
-    log.log('Set _showOfferPopup=true, _currentOfferProduct=${offer['name']}', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('set_show_offer_popup') ?? 'Set _showOfferPopup=true, _currentOfferProduct=${offer['name']}', level: LogLevel.debug);
   });
 
   // Start the animation
   _popupAnimationController.forward().then((_) {
-    log.log('Advertisement popup animation completed', level: LogLevel.debug);
+    log.log(AppLocalizations.of(context)?.translate('advertisement_popup_animation_completed') ?? 'Advertisement popup animation completed', level: LogLevel.debug);
   });
 
   // Add to dismissed offers with 3-minute timeout
@@ -5064,18 +5056,16 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
     if (mounted && !_isDisposed) {
       setState(() {
         _dismissedOfferIds.remove(id);
-        log.log('Removed offer $id from dismissed list', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('removed_offer_from_dismissed_list') ?? 'Removed offer $id from dismissed list', level: LogLevel.debug);
       });
     }
   });
 }
 
-
-
 Widget _buildAdvertisementPopup() {
   // SAFETY CHECKS: Validate state before proceeding
   if (_currentOfferProduct == null) {
-    log.log('Error: _currentOfferProduct is null', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('error_current_offer_product_null') ?? 'Error: _currentOfferProduct is null', level: LogLevel.error);
     return const SizedBox.shrink();
   }
 
@@ -5084,7 +5074,7 @@ Widget _buildAdvertisementPopup() {
 
   // SAFETY: Check barcode validity
   if (barcode == null || barcode.isEmpty) {
-    log.log('Error: barcode is null or empty for product ${offer['name']}', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('error_barcode_null_empty') ?? 'Error: barcode is null or empty for product ${offer['name']}', level: LogLevel.error);
     _dismissPopupSafely();
     return const SizedBox.shrink();
   }
@@ -5093,7 +5083,7 @@ Widget _buildAdvertisementPopup() {
 
   // SAFETY: Check if sanitized barcode is valid
   if (sanitizedBarcode.isEmpty) {
-    log.log('Error: sanitized barcode is empty', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('error_sanitized_barcode_empty') ?? 'Error: sanitized barcode is empty', level: LogLevel.error);
     _dismissPopupSafely();
     return const SizedBox.shrink();
   }
@@ -5110,7 +5100,7 @@ Widget _buildAdvertisementPopup() {
           onTap:(){ _dismissPopupSafely;widget.resetInactivityTimer?.call();},
           child: Container(color: Colors.black.withOpacity(0.6)),
         ),
-        // Animated popup content
+                // Animated popup content
         Center(
           child: AnimatedBuilder(
             animation: _popupAnimationController,
@@ -5162,7 +5152,7 @@ Widget _buildSimpleImage(String pngUrl, String jpgUrl) {
       ),
     ),
     errorWidget: (context, url, error) {
-      log.log('PNG load failed, trying JPG: $error', level: LogLevel.info);
+      log.log(AppLocalizations.of(context)?.translate('png_load_failed_trying_jpg') ?? 'PNG load failed, trying JPG: $error', level: LogLevel.info);
       return CachedNetworkImage(
         imageUrl: jpgUrl,
         fit: BoxFit.fitWidth,
@@ -5173,13 +5163,13 @@ Widget _buildSimpleImage(String pngUrl, String jpgUrl) {
           ),
         ),
         errorWidget: (context, url, error) {
-          log.log('Both PNG and JPG failed: $error', level: LogLevel.error);
-          return const Center(
+          log.log(AppLocalizations.of(context)?.translate('both_png_jpg_failed') ?? 'Both PNG and JPG failed: $error', level: LogLevel.error);
+          return Center(
             child: Padding(
-              padding: EdgeInsets.all(20.0),
+              padding: const EdgeInsets.all(20.0),
               child: Text(
-                'Image not available',
-                style: TextStyle(fontSize: 16),
+                AppLocalizations.of(context)?.translate('image_not_available') ?? 'Image not available',
+                style: const TextStyle(fontSize: 16),
               ),
             ),
           );
@@ -5200,13 +5190,12 @@ void _dismissPopupSafely() {
         _showOfferPopup = false;
         _currentOfferProduct = null;
       });
-      log.log('Advertisement popup dismissed', level: LogLevel.info);
+      log.log(AppLocalizations.of(context)?.translate('advertisement_popup_dismissed') ?? 'Advertisement popup dismissed', level: LogLevel.info);
     }
   }).catchError((e) {
-    log.log('Animation error during dismissal: $e', level: LogLevel.error);
+    log.log(AppLocalizations.of(context)?.translate('animation_error_during_dismissal') ?? 'Animation error during dismissal: $e', level: LogLevel.error);
   });
 }
-
 
 // Make sure this is being called periodically
 Future<void> _fetchBeaconData() async {
@@ -5221,10 +5210,10 @@ Future<void> _fetchBeaconData() async {
       final data = json.decode(response.body);
       
       // Debug: Log the full response
-      log.log("Beacon API response: $data", level: LogLevel.debug);
+      log.log(AppLocalizations.of(context)?.translate('beacon_api_response') ?? "Beacon API response: $data", level: LogLevel.debug);
       
       if (data.containsKey('error') && data['error'] != null && data['error'].toString().isNotEmpty) {
-        print("API returned error: ${data['error']}");
+        print(AppLocalizations.of(context)?.translate('api_returned_error') ?? "API returned error: ${data['error']}");
         if (data.containsKey('beacons') && data['beacons'].isNotEmpty) {
           setState(() {
             beacons = data['beacons'];
@@ -5243,16 +5232,16 @@ Future<void> _fetchBeaconData() async {
       }
     } else {
       setState(() {
-        errorMessage = 'Server error: ${response.statusCode}';
+        errorMessage = AppLocalizations.of(context)?.translate('server_error_status') ?? 'Server error: ${response.statusCode}';
       });
     }
   } catch (e) {
-    print("Error fetching beacon data: $e");
+    print(AppLocalizations.of(context)?.translate('error_fetching_beacon_data') ?? "Error fetching beacon data: $e");
     setState(() {
       if (beacons.isEmpty) {
-        errorMessage = 'Connection error: $e';
+        errorMessage = AppLocalizations.of(context)?.translate('connection_error') ?? 'Connection error: $e';
       } else {
-        errorMessage = 'Update failed: $e - Using last known position';
+        errorMessage = AppLocalizations.of(context)?.translate('update_failed_using_last_position') ?? 'Update failed: $e - Using last known position';
       }
     });
   } finally {
@@ -5261,6 +5250,7 @@ Future<void> _fetchBeaconData() async {
     });
   }
 }
+
 // Update cart position from API response
 void _updateCartPositionFromAPI(Map<String, dynamic> data) {
   try {
@@ -5293,39 +5283,40 @@ void _updateCartPositionFromAPI(Map<String, dynamic> data) {
             cartY = newY;
           }
           
-          print("Cart position updated from API: ($cartX, $cartY)");
+          print(AppLocalizations.of(context)?.translate('cart_position_updated_from_api') ?? "Cart position updated from API: ($cartX, $cartY)");
           errorMessage = '';
         } else {
-          print("Invalid cart coordinates from API: ($newX, $newY)");
+          print(AppLocalizations.of(context)?.translate('invalid_cart_coordinates_from_api') ?? "Invalid cart coordinates from API: ($newX, $newY)");
           setState(() {
-            errorMessage = 'Invalid cart position received';
+            errorMessage = AppLocalizations.of(context)?.translate('invalid_cart_position_received') ?? 'Invalid cart position received';
           });
         }
       } else {
-        print("Cart position missing x or y coordinates");
+        print(AppLocalizations.of(context)?.translate('cart_position_missing_coordinates') ?? "Cart position missing x or y coordinates");
         setState(() {
-          errorMessage = 'Incomplete position data';
+          errorMessage = AppLocalizations.of(context)?.translate('incomplete_position_data') ?? 'Incomplete position data';
         });
       }
     } else {
       // No cart position in response, check if we have enough beacons
       if (beacons.length < 3) {
         setState(() {
-          errorMessage = 'Need at least 3 beacons for positioning (found ${beacons.length})';
+          errorMessage = AppLocalizations.of(context)?.translate('need_at_least_3_beacons') ?? 'Need at least 3 beacons for positioning (found ${beacons.length})';
         });
       } else {
         setState(() {
-          errorMessage = 'Position calculation in progress...';
+          errorMessage = AppLocalizations.of(context)?.translate('position_calculation_in_progress') ?? 'Position calculation in progress...';
         });
       }
     }
   } catch (e) {
-    print("Error updating cart position from API: $e");
+    print(AppLocalizations.of(context)?.translate('error_updating_cart_position_from_api') ?? "Error updating cart position from API: $e");
     setState(() {
-      errorMessage = 'Position update error: $e';
+      errorMessage = AppLocalizations.of(context)?.translate('position_update_error') ?? 'Position update error: $e';
     });
   }
 }
+
 Future<void> _updateCartPosition() async {
   /*if (_isDisposed || !mounted) return;
 
@@ -5379,63 +5370,65 @@ Future<Map<String, double>?> _getBeaconPosition(String beaconId) async {
 
   return beaconPositions[beaconId];
 }
-  Widget _buildNutritionRowImproved(
-      String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: !isLast
-            ? Border(bottom: BorderSide(color: Colors.grey.shade200, width: 1))
-            : null,
-        borderRadius:
-            isLast ? const BorderRadius.vertical(bottom: Radius.circular(12)) : null,
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              icon,
-              color: iconColor,
-              size: 35,
+
+Widget _buildNutritionRowImproved(
+    String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: !isLast
+          ? Border(bottom: BorderSide(color: Colors.grey.shade200, width: 1))
+          : null,
+      borderRadius:
+          isLast ? const BorderRadius.vertical(bottom: Radius.circular(12)) : null,
+    ),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: iconColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            color: iconColor,
+            size: 35,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 28,
+              //fontWeight: FontWeight.w500,
+              color: Colors.grey.shade800,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 28,
-                //fontWeight: FontWeight.w500,
-                color: Colors.grey.shade800,
-              ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey.shade700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-  // When creating video controllers, try these settings:
+        ),
+      ],
+    ),
+  );
+}
+
+// When creating video controllers, try these settings:
 // Correct initialization for media_kit
 Future<void> _initializeVideoController(String videoPath, int index) async {
   try {
@@ -5463,10 +5456,11 @@ Future<void> _initializeVideoController(String videoPath, int index) async {
       setState(() {});
     }
   } catch (e) {
-    print('Error initializing video controller: $e');
+    print(AppLocalizations.of(context)?.translate('error_initializing_video_controller') ?? 'Error initializing video controller: $e');
   }
 }
- Widget _buildSpecialOffersSlider() {
+
+Widget _buildSpecialOffersSlider() {
   return Container(
     margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
     decoration: BoxDecoration(
@@ -5481,7 +5475,7 @@ Future<void> _initializeVideoController(String videoPath, int index) async {
       ],
     ),
     child: _sliderMedia.isEmpty
-        ? const Center(child: Text('No media available'))
+        ? Center(child: Text(AppLocalizations.of(context)?.translate('no_media_available') ?? 'No media available'))
         : PageView.builder(
             controller: _pageController,
             itemCount: _sliderMedia.length,
@@ -5504,7 +5498,7 @@ Future<void> _initializeVideoController(String videoPath, int index) async {
                         const Icon(Icons.error, color: Colors.red, size: 40),
                         const SizedBox(height: 8),
                         Text(
-                          'Video error',
+                          AppLocalizations.of(context)?.translate('video_error') ?? 'Video error',
                           style: TextStyle(color: Colors.grey[600]),
                         ),
                       ],
@@ -5547,10 +5541,6 @@ Future<void> _initializeVideoController(String videoPath, int index) async {
           ),
   );
 }
-  
- //////////////////////////////////////////////////////////////////////////
- // Fetch cart position from Python FastAPI server
-
 
 // Enhanced navigation with real-time updates
 void _startNavigation(double productX, double productY) async {
@@ -5647,10 +5637,10 @@ void _showDestinationReachedDialog() {
                       size: 30,
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                        child: Text(
-                        '🎯 Destination Reached!',
-                        style: TextStyle(
+                        AppLocalizations.of(context)?.translate('destination_reached') ?? '🎯 Destination Reached!',
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
@@ -5670,7 +5660,7 @@ void _showDestinationReachedDialog() {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'You have arrived at ${_currentMapProduct?['name'] ?? 'your destination'}',
+                    AppLocalizations.of(context)?.translate('you_have_arrived_at') ?? 'You have arrived at ${_currentMapProduct?['name'] ?? 'your destination'}',
                     style: const TextStyle(
                       fontSize: 18,
                       color: Colors.black87,
@@ -5701,9 +5691,9 @@ void _showDestinationReachedDialog() {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'Close',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('close') ?? 'Close',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -5749,22 +5739,21 @@ void _showDestinationReachedDialog() {
   );
 }
 
-
 Future<Map<String, double>?> fetchCartPosition() async {
   try {
     // Use the new smoothed endpoint
     final url = 'http://localhost:8001/cart-position-smooth';
-    print('🌐 Making request to: $url');
+    print(AppLocalizations.of(context)?.translate('making_request_to') ?? '🌐 Making request to: $url');
     
     final response = await http.get(Uri.parse(url));
     
     if (_isDisposed || !mounted) return null;
     
-    print('📡 Response status: ${response.statusCode}');
+    print(AppLocalizations.of(context)?.translate('response_status') ?? '📡 Response status: ${response.statusCode}');
     
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      print('📊 Parsed data: $data');
+      print(AppLocalizations.of(context)?.translate('parsed_data') ?? '📊 Parsed data: $data');
       
       if (data['position'] != null) {
         final position = <String, double>{
@@ -5774,21 +5763,22 @@ Future<Map<String, double>?> fetchCartPosition() async {
         
         // Log confidence if available
         if (data['confidence'] != null) {
-          print('🎯 Position confidence: ${data['confidence']}');
+          print(AppLocalizations.of(context)?.translate('position_confidence') ?? '🎯 Position confidence: ${data['confidence']}');
         }
         
-        print('✅ Extracted position: $position');
+        print(AppLocalizations.of(context)?.translate('extracted_position') ?? '✅ Extracted position: $position');
         return position;
       }
     }
     
     return null;
   } catch (e) {
-    print('❌ Exception in fetchCartPosition: $e');
+    print(AppLocalizations.of(context)?.translate('exception_in_fetch_cart_position') ?? '❌ Exception in fetchCartPosition: $e');
     return null;
   }
 }
- Map<String, double>? _smoothPosition(Map<String, double> newPosition) {
+
+Map<String, double>? _smoothPosition(Map<String, double> newPosition) {
   final now = DateTime.now();
 
   // Step 1: Outlier detection
@@ -5801,7 +5791,7 @@ Future<Map<String, double>?> fetchCartPosition() async {
 
     final distanceFromMedian = sqrt(pow(newPosition['x']! - medianX, 2) + pow(newPosition['y']! - medianY, 2));
     if (distanceFromMedian > _outlierThreshold) {
-      print('🚫 Rejecting outlier: ${distanceFromMedian.toStringAsFixed(1)}m from median');
+      print(AppLocalizations.of(context)?.translate('rejecting_outlier') ?? '🚫 Rejecting outlier: ${distanceFromMedian.toStringAsFixed(1)}m from median');
       return _positionHistory.isNotEmpty ? _positionHistory.last : newPosition;
     }
   }
@@ -5815,6 +5805,7 @@ Future<Map<String, double>?> fetchCartPosition() async {
   // Step 3: Apply smoothing algorithm
   return _applyAdvancedSmoothing();
 }
+
 Map<String, double> _applyAdvancedSmoothing() {
   double totalWeight = 0;
   double weightedX = 0;
@@ -5831,24 +5822,21 @@ Map<String, double> _applyAdvancedSmoothing() {
     'x': weightedX / totalWeight,
     'y': weightedY / totalWeight,
   };
-  print('📍 Smoothed: (${smoothed['x']!.toStringAsFixed(2)}, ${smoothed['y']!.toStringAsFixed(2)})');
+  print(AppLocalizations.of(context)?.translate('smoothed_position') ?? '📍 Smoothed: (${smoothed['x']!.toStringAsFixed(2)}, ${smoothed['y']!.toStringAsFixed(2)})');
   return smoothed;
 }
-
-
-
 
 // Add validation before showing map popup
 void _showMapPopupDialog(Map<String, dynamic> product) {
   if (_isDisposed || !mounted) return;
   
-  print('Map button pressed for product: ${product['name']}');
+  print(AppLocalizations.of(context)?.translate('map_button_pressed_for_product') ?? 'Map button pressed for product: ${product['name']}');
   
   if (product['productX'] == null || product['productY'] == null) {
-    print('Error: Invalid product coordinates');
+    print(AppLocalizations.of(context)?.translate('error_invalid_product_coordinates') ?? 'Error: Invalid product coordinates');
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Cannot show map: Product location not available'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context)?.translate('cannot_show_map_location_not_available') ?? 'Cannot show map: Product location not available'),
         backgroundColor: Colors.red,
       ),
     );
@@ -5874,26 +5862,25 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
 }
 
 // Enhanced position fetching with retry logic
-  Future<void> _fetchAndUpdateCartPosition() async {
-    if (_isDisposed || !mounted) return;
-    
-    try {
-      final rawPosition = await fetchCartPosition();
-      if (rawPosition != null && mounted) {
-        final smoothedPosition = _smoothPosition(rawPosition);
-        if (smoothedPosition != null) {
-          setState(() {
-            cartX = smoothedPosition['x']!;
-            cartY = smoothedPosition['y']!;
-          });
-          print('🎯 Updated cart: (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
-        }
+Future<void> _fetchAndUpdateCartPosition() async {
+  if (_isDisposed || !mounted) return;
+  
+  try {
+    final rawPosition = await fetchCartPosition();
+    if (rawPosition != null && mounted) {
+      final smoothedPosition = _smoothPosition(rawPosition);
+      if (smoothedPosition != null) {
+        setState(() {
+          cartX = smoothedPosition['x']!;
+          cartY = smoothedPosition['y']!;
+        });
+        print(AppLocalizations.of(context)?.translate('updated_cart_position') ?? '🎯 Updated cart: (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
       }
-    } catch (e) {
-      print('❌ Error fetching cart position: $e');
     }
+  } catch (e) {
+    print(AppLocalizations.of(context)?.translate('error_fetching_cart_position') ?? '❌ Error fetching cart position: $e');
   }
-
+}
 
 Future<bool> _calculateNavigationPath(double productX, double productY) async {
   try {
@@ -5904,13 +5891,13 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
 
     // Use current cart position instead of fetching new position
     if (cartX <= 0 || cartY <= 0) {
-      throw Exception('Cart position not available. Please wait for cart tracking.');
+      throw Exception(AppLocalizations.of(context)?.translate('cart_position_not_available') ?? 'Cart position not available. Please wait for cart tracking.');
     }
 
     final startX = cartX; // Use current cart position
     final startY = cartY;
 
-    print('🎯 Calculating path from cart ($startX, $startY) to product ($productX, $productY)');
+    print(AppLocalizations.of(context)?.translate('calculating_path_from_cart_to_product') ?? '🎯 Calculating path from cart ($startX, $startY) to product ($productX, $productY)');
 
     // Calculate path using the API
     final response = await http.post(
@@ -5943,14 +5930,14 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
           _isLoadingPath = false;
         });
 
-        print('✅ Navigation path calculated: ${pathPoints.length} waypoints');
-        print('📏 Route distance: $_routeDistance meters');
+        print(AppLocalizations.of(context)?.translate('navigation_path_calculated') ?? '✅ Navigation path calculated: ${pathPoints.length} waypoints');
+        print(AppLocalizations.of(context)?.translate('route_distance') ?? '📏 Route distance: $_routeDistance meters');
 
         // Show success message
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Route calculated: ${_routeDistance.toStringAsFixed(1)}m'),
+              content: Text(AppLocalizations.of(context)?.translate('route_calculated_distance') ?? 'Route calculated: ${_routeDistance.toStringAsFixed(1)}m'),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 2),
             ),
@@ -5959,13 +5946,13 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
 
         return true;
       } else {
-        throw Exception(data['error'] ?? 'Failed to calculate path');
+        throw Exception(data['error'] ?? (AppLocalizations.of(context)?.translate('failed_to_calculate_path') ?? 'Failed to calculate path'));
       }
     } else {
-      throw Exception('HTTP ${response.statusCode}: ${response.body}');
+            throw Exception(AppLocalizations.of(context)?.translate('http_error_response') ?? 'HTTP ${response.statusCode}: ${response.body}');
     }
   } catch (e) {
-    print('❌ Navigation error: $e');
+    print(AppLocalizations.of(context)?.translate('navigation_error') ?? '❌ Navigation error: $e');
     setState(() {
       _navigationError = e.toString();
       _isLoadingPath = false;
@@ -5975,7 +5962,7 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Navigation error: ${e.toString()}'),
+          content: Text(AppLocalizations.of(context)?.translate('navigation_error_message') ?? 'Navigation error: ${e.toString()}'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 3),
         ),
@@ -5984,7 +5971,6 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
     return false;
   }
 }
-  
 
 Widget _buildMapMarker({required IconData icon, required Color color}) {
   return Container(
@@ -6029,6 +6015,7 @@ double _convertY(double yMeters) {
   double pixelY = (clampedY / storeHeightMeters) * canvasHeight;
   return pixelY.clamp(20.0, canvasHeight - 20.0);
 }
+
 Future<void> _fetchStoreLayout() async {
   try {
     final response = await http.get(Uri.parse('http://localhost:8001/store-layout'));
@@ -6037,12 +6024,12 @@ Future<void> _fetchStoreLayout() async {
       setState(() {
         _storeLayout = data['layout'];
       });
-      print('✅ Fetched store layout: ${data['layout']}');
+      print(AppLocalizations.of(context)?.translate('fetched_store_layout') ?? '✅ Fetched store layout: ${data['layout']}');
     } else {
-      print('❌ Failed to fetch store layout: ${response.statusCode}');
+      print(AppLocalizations.of(context)?.translate('failed_to_fetch_store_layout') ?? '❌ Failed to fetch store layout: ${response.statusCode}');
     }
   } catch (e) {
-    print('❌ Error fetching store layout: $e');
+    print(AppLocalizations.of(context)?.translate('error_fetching_store_layout') ?? '❌ Error fetching store layout: $e');
   }
 }
 
@@ -6111,15 +6098,15 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
             Positioned.fill(
               child: Container(
                 color: Colors.black54,
-                child: const Center(
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(color: Colors.white),
-                      SizedBox(height: 16),
+                      const CircularProgressIndicator(color: Colors.white),
+                      const SizedBox(height: 16),
                       Text(
-                        'Calculating optimal route...',
-                        style: TextStyle(color: Colors.white),
+                        AppLocalizations.of(context)?.translate('calculating_optimal_route') ?? 'Calculating optimal route...',
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ],
                   ),
@@ -6201,10 +6188,10 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Flexible(
+                                  Flexible(
                                     child: Text(
-                                      'Route Details',
-                                      style: TextStyle(
+                                      AppLocalizations.of(context)?.translate('route_details') ?? 'Route Details',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 13,
                                       ),
@@ -6216,21 +6203,21 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                               const SizedBox(height: 10),
                               _buildCompactRouteMetric(
                                 icon: Icons.straighten,
-                                label: 'Distance',
+                                label: AppLocalizations.of(context)?.translate('distance') ?? 'Distance',
                                 value: '${_routeDistance.toStringAsFixed(1)}m',
                                 color: Colors.blue,
                               ),
                               const SizedBox(height: 8),
                               _buildCompactRouteMetric(
                                 icon: Icons.location_on,
-                                label: 'Waypoints',
+                                label: AppLocalizations.of(context)?.translate('waypoints') ?? 'Waypoints',
                                 value: '${_navigationPath.length}',
                                 color: Colors.orange,
                               ),
                               const SizedBox(height: 8),
                               _buildCompactRouteMetric(
                                 icon: Icons.access_time,
-                                label: 'Est. Time',
+                                label: AppLocalizations.of(context)?.translate('est_time') ?? 'Est. Time',
                                 value: '${(_routeDistance / 1.2).ceil()}s',
                                 color: Colors.purple,
                               ),
@@ -6244,16 +6231,16 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      'Route Summary',
-                                      style: TextStyle(
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('route_summary') ?? 'Route Summary',
+                                      style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 11,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      'From: Cart (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
+                                      AppLocalizations.of(context)?.translate('from_cart_coordinates') ?? 'From: Cart (${cartX.toStringAsFixed(1)}, ${cartY.toStringAsFixed(1)})',
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: Colors.grey.shade600,
@@ -6262,7 +6249,7 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'To: $productName',
+                                      AppLocalizations.of(context)?.translate('to_product_name') ?? 'To: $productName',
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: Colors.grey.shade600,
@@ -6271,7 +6258,7 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Aisle: $aisle',
+                                      AppLocalizations.of(context)?.translate('aisle_location') ?? 'Aisle: $aisle',
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: Colors.grey.shade600,
@@ -6339,7 +6326,6 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
   );
 }
 
-
 // Compact helper widget for route metrics
 Widget _buildCompactRouteMetric({
   required IconData icon,
@@ -6380,8 +6366,6 @@ Widget _buildCompactRouteMetric({
   );
 }
 
-
-
 // Add method to toggle debug grid
 void _toggleDebugGrid() {
   widget.resetInactivityTimer?.call();
@@ -6392,18 +6376,18 @@ void _toggleDebugGrid() {
 
 Widget _buildMapPopup() {
   if (_currentMapProduct == null) {
-    print('Warning: _currentMapProduct is null in _buildMapPopup');
+    print(AppLocalizations.of(context)?.translate('warning_current_map_product_null') ?? 'Warning: _currentMapProduct is null in _buildMapPopup');
     return const SizedBox.shrink();
   }
 
   final product = _currentMapProduct!;
   final productX = product['productX']?.toDouble() ?? 0.0;
   final productY = product['productY']?.toDouble() ?? 0.0;
-  final aisle = product['aisle']?.toString() ?? 'Unknown';
-  final shelf = product['shelve']?.toString() ?? 'Unknown';
-  final productName = product['name']?.toString() ?? 'Unknown Product';
+  final aisle = product['aisle']?.toString() ?? (AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown');
+  final shelf = product['shelve']?.toString() ?? (AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown');
+  final productName = product['name']?.toString() ?? (AppLocalizations.of(context)?.translate('unknown_product') ?? 'Unknown Product');
 
-  print('Building map popup for $productName at ($productX, $productY)');
+  print(AppLocalizations.of(context)?.translate('building_map_popup_for_product') ?? 'Building map popup for $productName at ($productX, $productY)');
 
   return Positioned.fill(
     child: Container(
@@ -6494,16 +6478,16 @@ Widget _buildMapPopup() {
                                       child: const Icon(Icons.navigation, color: Colors.white, size: 24),
                                     ),
                                     const SizedBox(height: 8),
-                                    const Text(
-                                      'Navigation Active',
-                                      style: TextStyle(
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('navigation_active') ?? 'Navigation Active',
+                                      style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 16,
                                       ),
                                     ),
                                     Text(
-                                      '${(_routeProgress * 100).toInt()}% Complete',
+                                      AppLocalizations.of(context)?.translate('percent_complete') ?? '${(_routeProgress * 100).toInt()}% Complete',
                                       style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 14,
@@ -6532,21 +6516,21 @@ Widget _buildMapPopup() {
                                   children: [
                                     _buildRouteInfoItem(
                                       icon: Icons.straighten,
-                                      label: 'Distance',
+                                      label: AppLocalizations.of(context)?.translate('distance') ?? 'Distance',
                                       value: '${_routeDistance.toStringAsFixed(1)}m',
                                       color: Colors.blue,
                                     ),
                                     const SizedBox(height: 16),
                                     _buildRouteInfoItem(
                                       icon: Icons.timeline,
-                                      label: 'Waypoints',
+                                      label: AppLocalizations.of(context)?.translate('waypoints') ?? 'Waypoints',
                                       value: '${_navigationPath.length}',
                                       color: Colors.orange,
                                     ),
                                     const SizedBox(height: 16),
                                     _buildRouteInfoItem(
                                       icon: Icons.timer,
-                                      label: 'Est. Time',
+                                      label: AppLocalizations.of(context)?.translate('est_time') ?? 'Est. Time',
                                       value: '${(_routeDistance / 1.2).ceil()}s',
                                       color: Colors.purple,
                                     ),
@@ -6569,11 +6553,11 @@ Widget _buildMapPopup() {
                                           widget.resetInactivityTimer?.call();
                                           final success = await _calculateNavigationPath(productX, productY);
                                           if (success) {
-                                            print('Route calculated successfully');
+                                            print(AppLocalizations.of(context)?.translate('route_calculated_successfully') ?? 'Route calculated successfully');
                                           }
                                         },
                                         icon: _isLoadingPath ? null : Icons.route,
-                                        label: _isLoadingPath ? 'Calculating...' : 'Find Route',
+                                        label: _isLoadingPath ? (AppLocalizations.of(context)?.translate('calculating') ?? 'Calculating...') : (AppLocalizations.of(context)?.translate('find_route') ?? 'Find Route'),
                                         color: Colors.green,
                                         isLoading: _isLoadingPath,
                                       ),
@@ -6590,7 +6574,7 @@ Widget _buildMapPopup() {
                                           _startNavigation(productX, productY);
                                         },
                                         icon: Icons.navigation,
-                                        label: 'Start Navigation',
+                                        label: AppLocalizations.of(context)?.translate('start_navigation') ?? 'Start Navigation',
                                         color: Colors.blue,
                                       ),
                                     ),
@@ -6603,7 +6587,7 @@ Widget _buildMapPopup() {
                                       child: _buildStyledButton(
                                         onPressed: _stopNavigation,
                                         icon: Icons.stop,
-                                        label: 'Stop Navigation',
+                                        label: AppLocalizations.of(context)?.translate('stop_navigation') ?? 'Stop Navigation',
                                         color: Colors.red,
                                       ),
                                     ),
@@ -6625,7 +6609,7 @@ Widget _buildMapPopup() {
                                           });
                                         },
                                         icon: Icons.clear,
-                                        label: 'Clear Route',
+                                        label: AppLocalizations.of(context)?.translate('clear_route') ?? 'Clear Route',
                                         color: Colors.orange,
                                       ),
                                     ),
@@ -6637,7 +6621,7 @@ Widget _buildMapPopup() {
                                     child: _buildStyledButton(
                                       onPressed: _toggleDebugGrid,
                                       icon: _showDebugGrid ? Icons.grid_off : Icons.grid_on,
-                                      label: _showDebugGrid ? 'Hide Grid' : 'Show Grid',
+                                      label: _showDebugGrid ? (AppLocalizations.of(context)?.translate('hide_grid') ?? 'Hide Grid') : (AppLocalizations.of(context)?.translate('show_grid') ?? 'Show Grid'),
                                       color: _showDebugGrid ? Colors.orange : Colors.grey[600]!,
                                     ),
                                   ),
@@ -6687,8 +6671,8 @@ Widget _buildMapPopup() {
                                   const SizedBox(height: 8),
                                   Text(
                                     cartX <= 0 || cartY <= 0
-                                        ? 'Waiting for cart position...'
-                                        : 'Cart Position',
+                                        ? (AppLocalizations.of(context)?.translate('waiting_for_cart_position') ?? 'Waiting for cart position...')
+                                        : (AppLocalizations.of(context)?.translate('cart_position') ?? 'Cart Position'),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
@@ -6758,12 +6742,12 @@ Widget _buildMapPopup() {
                                     const SizedBox(width: 16),
                                     Expanded(
                                       child: Text(
-                                        '$productName Location',
+                                        AppLocalizations.of(context)?.translate('product_name_location') ?? '$productName Location',
                                         style: const TextStyle(
                                           fontSize: 28,
                                           fontWeight: FontWeight.w700,
                                           color: Colors.white,
-                                          letterSpacing: 0.5,
+                                                                                    letterSpacing: 0.5,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
@@ -6778,7 +6762,7 @@ Widget _buildMapPopup() {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    'Aisle: $aisle | Shelf: $shelf',
+                                    AppLocalizations.of(context)?.translate('aisle_shelf_location') ?? 'Aisle: $aisle | Shelf: $shelf',
                                     style: const TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.w500,
@@ -6801,7 +6785,7 @@ Widget _buildMapPopup() {
                                   color: Colors.white.withOpacity(0.3),
                                   width: 3,
                                 ),
-                                                                boxShadow: [
+                                boxShadow: [
                                   BoxShadow(
                                     color: Colors.black.withOpacity(0.2),
                                     blurRadius: 15,
@@ -6868,7 +6852,6 @@ Widget _buildMapPopup() {
     ),
   );
 }
-                                
 
 // Helper method for route info items
 Widget _buildRouteInfoItem({
@@ -6991,15 +6974,14 @@ Widget _buildStyledIconButton({
         color: Colors.white,
         size: 24,
       ),
-      
       padding: const EdgeInsets.all(12),
     ),
   );
 }
 
 ///////////////////////////////////////////////////////////////////////////
-  @override
-  void dispose() {
+ @override
+void dispose() {
   _navigationSubscription?.cancel();
   _animationController.dispose();
   _pathUpdateTimer?.cancel();
@@ -7034,7 +7016,6 @@ Widget _buildStyledIconButton({
 
     _isDisposed = true;
    
-
     if (_libcameraProcess != null) {
       _libcameraProcess!.kill(ProcessSignal.sigkill);
       _libcameraProcess = null;
@@ -7057,8 +7038,7 @@ Widget _buildStyledIconButton({
     _timer?.cancel();
     super.dispose();
   }
-//////////////////////////////////////////task bar //////////////////////////////////////
-///// Add these to your class variables
+
 // Add this method to handle search within dialog
 void _onSearchChangedInDialog(StateSetter setDialogState) async {
   if (_isDisposed || !mounted) return;
@@ -7155,9 +7135,9 @@ void _onSearchChanged() async {
     log.log('Error searching products: $e', level: LogLevel.error);
   }
 }
+
 List<Map<String, dynamic>>? _cachedCategoriesPLU;
 Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
-
   // Return cached data if available
   if (_cachedCategoriesPLU != null) {
     return _cachedCategoriesPLU!;
@@ -7193,6 +7173,7 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
     return [];
   }
 }
+
 List<Map<String, dynamic>>? _cachedCategories;
 Future<List<Map<String, dynamic>>> _loadCategories() async {
   // Return cached data if available
@@ -7206,7 +7187,6 @@ Future<List<Map<String, dynamic>>> _loadCategories() async {
     
     // Get all PLU products
     final allProducts = await dbHelper.getAllProducts();
-    //final pluProducts = allProducts.where((product) => (product['plu'] == 1 || product['plu'] == 0)).toList();
     
     // Get unique category codes that have PLU products
     final categoriesWithProducts = <dynamic>{};
@@ -7230,8 +7210,7 @@ Future<List<Map<String, dynamic>>> _loadCategories() async {
     return [];
   }
 }
-// Updated method for PLU product search - based on your _onSearchChanged pattern
-// Updated method for PLU product search - based on your _onSearchChanged pattern
+
 void _onLookUpSearchChanged(StateSetter setDialogState) async {
   if (_isDisposed || !mounted) return;
   final query = _searchController.text.trim().toLowerCase();
@@ -7284,6 +7263,7 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
     log.log('Error searching PLU products: $e', level: LogLevel.error);
   }
 }
+
 // New Look Up Dialog Method - Shows only PLU products without categories
 void _showLookUpDialog() {
   widget.resetInactivityTimer?.call();
@@ -7379,7 +7359,7 @@ void _showLookUpDialog() {
                           controller: _searchController,
                           focusNode: focusNode,
                           decoration: InputDecoration(
-                            labelText: 'Search PLU Products',
+                            labelText: AppLocalizations.of(context)?.translate('search_plu_products') ?? 'Search PLU Products',
                             border: const OutlineInputBorder(),
                             filled: true,
                             fillColor: Colors.grey.shade50,
@@ -7441,7 +7421,7 @@ void _showLookUpDialog() {
                             focusNode.requestFocus();
                           },
                         ),
-                        const SizedBox(height: 16),
+                                                const SizedBox(height: 16),
                         
                         // Main content area with categories (30%) and PLU products (70%)
                         Expanded(
@@ -7463,7 +7443,11 @@ void _showLookUpDialog() {
                                           }
                                           
                                           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                                            return const Center(child: Text('No categories found'));
+                                            return Center(
+                                              child: Text(
+                                                AppLocalizations.of(context)?.translate('no_categories_found') ?? 'No categories found'
+                                              )
+                                            );
                                           }
 
                                           // Deduplicate by 'code'
@@ -7565,8 +7549,8 @@ void _showLookUpDialog() {
                                       ? Center(
                                           child: Text(
                                             _selectedCategories.isNotEmpty 
-                                              ? 'No PLU products found in selected categories' 
-                                              : 'No PLU products found',
+                                              ? AppLocalizations.of(context)?.translate('no_plu_products_in_categories') ?? 'No PLU products found in selected categories'
+                                              : AppLocalizations.of(context)?.translate('no_plu_products_found') ?? 'No PLU products found',
                                             style: const TextStyle(fontSize: 25)
                                           )
                                         )
@@ -7608,9 +7592,9 @@ void _showLookUpDialog() {
                                                         Expanded(
                                                           flex: 1,
                                                           child: Text(
-                                                            (product['name'] ?? 'Unnamed').length > 20 
-                                                              ? '${(product['name'] ?? 'Unnamed').substring(0, 15)}...' 
-                                                              : (product['name'] ?? 'Unnamed'),
+                                                            (product['name'] ?? AppLocalizations.of(context)?.translate('unnamed') ?? 'Unnamed').length > 20 
+                                                              ? '${(product['name'] ?? AppLocalizations.of(context)?.translate('unnamed') ?? 'Unnamed').substring(0, 15)}...' 
+                                                              : (product['name'] ?? AppLocalizations.of(context)?.translate('unnamed') ?? 'Unnamed'),
                                                             style: const TextStyle(
                                                               fontSize: 24,
                                                               fontWeight: FontWeight.w600,
@@ -7779,7 +7763,11 @@ void _showSearchDialog() {
                               }
                               
                               if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                                return const Center(child: Text('No categories found'));
+                                return Center(
+                                  child: Text(
+                                    AppLocalizations.of(context)?.translate('no_categories_found') ?? 'No categories found'
+                                  )
+                                );
                               }
 
                               // Deduplicate by 'code'
@@ -7833,7 +7821,7 @@ void _showSearchDialog() {
                                             height: 80,
                                             width: 100,
                                             child: Image.file(
-                                              File('$appDir/drovver/images/categories/${category['code']}.png'),
+                                                                                            File('$appDir/drovver/images/categories/${category['code']}.png'),
                                               fit: BoxFit.cover,
                                               errorBuilder: (context, error, stackTrace) {
                                                 return const Icon(Icons.category, size: 40);
@@ -7945,7 +7933,7 @@ void _showSearchDialog() {
                                 controller: _searchController,
                                 focusNode: focusNode,
                                 decoration: InputDecoration(
-                                  labelText: 'Search Products',
+                                  labelText: AppLocalizations.of(context)?.translate('search_products') ?? 'Search Products',
                                   border: const OutlineInputBorder(),
                                   filled: true,
                                   fillColor: Colors.grey.shade50,
@@ -8024,8 +8012,8 @@ void _showSearchDialog() {
                                 ? Center(
                                     child: Text(
                                       _selectedCategories.isNotEmpty 
-                                        ? 'No products found in selected categories' 
-                                        : 'No products found',
+                                        ? AppLocalizations.of(context)?.translate('no_products_in_categories') ?? 'No products found in selected categories'
+                                        : AppLocalizations.of(context)?.translate('no_products_found') ?? 'No products found',
                                       style: const TextStyle(fontSize: 25)
                                     )
                                   )
@@ -8067,9 +8055,9 @@ void _showSearchDialog() {
                                                   ),
                                                   const SizedBox(height: 10),
                                                   Text(
-                                                    (product['name'] ?? 'Unnamed').length > 20 
-                                                      ? '${(product['name'] ?? 'Unnamed').substring(0, 15)}...' 
-                                                      : (product['name'] ?? 'Unnamed'),
+                                                    (product['name'] ?? AppLocalizations.of(context)?.translate('unnamed') ?? 'Unnamed').length > 20 
+                                                      ? '${(product['name'] ?? AppLocalizations.of(context)?.translate('unnamed') ?? 'Unnamed').substring(0, 15)}...' 
+                                                      : (product['name'] ?? AppLocalizations.of(context)?.translate('unnamed') ?? 'Unnamed'),
                                                     style: const TextStyle(
                                                       fontSize: 30,
                                                       fontWeight: FontWeight.w600,
@@ -8090,7 +8078,7 @@ void _showSearchDialog() {
                                                            
                                                                 // Price - Made larger and removed "Price:" prefix
                                                                 Text(
-                                                                  '\$${product['price']?.toStringAsFixed(2) ?? 'N/A'}',
+                                                                  '\$${product['price']?.toStringAsFixed(2) ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A'}',
                                                                   style:  TextStyle(
                                                                     fontSize: 30, // Increased font size
                                                                     fontWeight: FontWeight.bold,
@@ -8134,11 +8122,11 @@ void _showSearchDialog() {
                                                           crossAxisAlignment: CrossAxisAlignment.start,
                                                           children: [
                                                             Text(
-                                                              'Aisle: ${product['aisle'] ?? ''}',
+                                                              '${AppLocalizations.of(context)?.translate('aisle') ?? 'Aisle'}: ${product['aisle'] ?? ''}',
                                                               style: const TextStyle(fontSize: 25, color: Color.fromARGB(255, 61, 61, 61)),
                                                             ),
                                                             Text(
-                                                              'Shelf: ${product['shelve'] ?? ''}',
+                                                              '${AppLocalizations.of(context)?.translate('shelf') ?? 'Shelf'}: ${product['shelve'] ?? ''}',
                                                               style: const TextStyle(fontSize: 25, color: Color.fromARGB(255, 61, 61, 61)),
                                                             ),
                                                           ],
@@ -8230,12 +8218,14 @@ String _getPriceText(Map<String, dynamic> product) {
     finalPrice = product['price']-(product['discountPrice']+product['couponPrice']+product['loyaltyPrice']);
   }
   if (product['plu']==1 && product['perEachPLU']==1){
-    return "\$${finalPrice.toStringAsFixed(2)+ ' each' ?? 'N/A'}";
+    return "\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ?? 'each'}";
   }else if(product['plu']==1 && product['perEachPLU']==0 ){
-    String unit = mainglobals.weightUnitCode == 2 ? ' per lbs' : ' per kg';
-    return '\$${finalPrice.toStringAsFixed(2)+ unit ?? 'N/A'}';
+    String unit = mainglobals.weightUnitCode == 2 
+      ? ' ${AppLocalizations.of(context)?.translate('per_lbs') ?? 'per lbs'}' 
+      : ' ${AppLocalizations.of(context)?.translate('per_kg') ?? 'per kg'}';
+    return '\$${finalPrice.toStringAsFixed(2)}$unit';
   }else if(product['plu']==0 && product['perEachPLU']==0 ){
-    return '\$${finalPrice.toStringAsFixed(2) ?? 'N/A'}';
+    return '\$${finalPrice.toStringAsFixed(2)}';
   }else{
     return '';
   }
@@ -8379,15 +8369,15 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
                           const SizedBox(height: 20),
                           
                           // Main message
-                          const Text(
-                            'You should scan this product',
+                          Text(
+                            AppLocalizations.of(context)?.translate('you_should_scan_this_product') ?? 'You should scan this product',
                             style: TextStyle(
                               fontSize: 25,
                               color: Colors.black87,
                               fontWeight: FontWeight.w500,
                             ),
                             textAlign: TextAlign.center,
-                          ), 
+                          ),
                         ],
                       ),
                     ),
@@ -8685,7 +8675,7 @@ Widget _buildMainViewPlu(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Original',
+                            AppLocalizations.of(context)?.translate('original') ?? 'Original',
                             style: TextStyle(
                               fontSize: 40,
                               fontWeight: FontWeight.w600,
@@ -8707,8 +8697,10 @@ Widget _buildMainViewPlu(
                            
                             Text(
                               isPerEach
-                                  ? '\$${finalPrice.toStringAsFixed(2)} each'
-                                  : '\$${finalPrice.toStringAsFixed(2)} ${mainglobals.weightUnitCode == 2 ? 'per lbs' : 'per kg'}',
+                                  ? (AppLocalizations.of(context)?.translate('per_each_price') ?? '\$${finalPrice.toStringAsFixed(2)} each')
+                                  : (mainglobals.weightUnitCode == 2 
+                                      ? (AppLocalizations.of(context)?.translate('per_lbs_price') ?? '\$${finalPrice.toStringAsFixed(2)} per lbs')
+                                      : (AppLocalizations.of(context)?.translate('per_kg_price') ?? '\$${finalPrice.toStringAsFixed(2)} per kg')),
                               style: TextStyle(
                                 fontSize: 80,
                                 fontWeight: FontWeight.bold,
@@ -8731,15 +8723,15 @@ Widget _buildMainViewPlu(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            isPerEach
-                                 ? 'Quantity'
-                                 : 'Weight', 
-                            style: TextStyle(
-                              fontSize: 40,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.grey.shade700,
+                              isPerEach
+                                  ? AppLocalizations.of(context)?.translate('quantity') ?? 'Quantity'
+                                  : AppLocalizations.of(context)?.translate('weight') ?? 'Weight',
+                              style: TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 8),
                           if (isPerEach) ...[
                             Row(
@@ -8790,7 +8782,10 @@ Widget _buildMainViewPlu(
                                 child: TextField(
                                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                   decoration: InputDecoration(
-                                    labelText: mainglobals.weightUnitCode == 2 ? 'Weight (lbs)' : 'Weight (kg)',
+                                    labelText: mainglobals.weightUnitCode == 2 
+                                      ? (AppLocalizations.of(context)?.translate('weight_lbs') ?? 'Weight (lbs)')
+                                      : (AppLocalizations.of(context)?.translate('weight_kg') ?? 'Weight (kg)'),
+
                                     border: const OutlineInputBorder(),
                                     filled: true,
                                     fillColor: Colors.grey.shade50,
@@ -8821,13 +8816,13 @@ Widget _buildMainViewPlu(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Total',
-                        style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade700,
+                          AppLocalizations.of(context)?.translate('total') ?? 'Total',
+                          style: TextStyle(
+                            fontSize: 40,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade700,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 5),
                       Text(
                         '\$${totalPrice.toStringAsFixed(2)}',
@@ -8902,8 +8897,8 @@ Widget _buildMainViewPlu(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text(
-                          'Cancel',
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
                           style: TextStyle(
                             fontSize: 40,
                             fontWeight: FontWeight.bold,
@@ -8922,8 +8917,8 @@ Widget _buildMainViewPlu(
                             borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text(
-                          'Details',
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('details') ?? 'Details',
                           style: TextStyle(
                             fontSize: 40,
                             fontWeight: FontWeight.bold,
@@ -8950,8 +8945,8 @@ Widget _buildMainViewPlu(
                     onPressed: (isPerEach ? (isStable && quantityplu > 0) : (isStable && quantityOrWeight > 0)) 
                         ? onAddToList 
                         : null,
-                    child: const Text(
-                      'Add to Cart',
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('add_to_cart') ?? 'Add to Cart',
                       style: TextStyle(
                         fontSize: 45,
                         fontWeight: FontWeight.bold,
@@ -8988,16 +8983,16 @@ Widget _buildDetailsViewPlu(Map<String, dynamic> product, String? image, VoidCal
                       children: [
                         // Description section
                         Text(
-                          'Description',
-                          style: TextStyle(
-                            fontSize: 35,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey.shade800,
+                            AppLocalizations.of(context)?.translate('description') ?? 'Description',
+                            style: TextStyle(
+                              fontSize: 35,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey.shade800,
+                            ),
                           ),
-                        ),
                         const SizedBox(height: 8),
                         Text(
-                          product['description'] ?? 'No description available',
+                          product['description'] ?? (AppLocalizations.of(context)?.translate('no_description_available') ?? 'No description available'),
                           style: TextStyle(
                             fontSize: 28,
                             color: Colors.grey.shade700,
@@ -9031,7 +9026,7 @@ Widget _buildDetailsViewPlu(Map<String, dynamic> product, String? image, VoidCal
                                 ),
                                 child: Center(
                                   child: Text(
-                                    'Nutrition Information',
+                                    AppLocalizations.of(context)?.translate('nutrition_information') ?? 'Nutrition Information',
                                     style: const TextStyle(
                                       fontSize: 30,
                                       fontWeight: FontWeight.bold,
@@ -9041,31 +9036,31 @@ Widget _buildDetailsViewPlu(Map<String, dynamic> product, String? image, VoidCal
                                 ),
                               ),
                               _buildNutritionRowImproved(
-                                'Calories',
+                                AppLocalizations.of(context)?.translate('calories') ?? 'Calories',
                                 product['calories']?.toString() ?? 'N/A',
                                 Icons.local_fire_department,
                                 Colors.orange,
                               ),
                               _buildNutritionRowImproved(
-                                'Protein',
+                                AppLocalizations.of(context)?.translate('protein') ?? 'Protein',
                                 product['protein']?.toString() ?? 'N/A',
                                 Icons.fitness_center,
                                 Colors.blue,
                               ),
                               _buildNutritionRowImproved(
-                                'Carbohydrates',
+                                AppLocalizations.of(context)?.translate('carbohydrates') ?? 'Carbohydrates',
                                 product['carbohydrates']?.toString() ?? 'N/A',
                                 Icons.bakery_dining,
                                 Colors.amber,
                               ),
                               _buildNutritionRowImproved(
-                                'Sugar',
+                                AppLocalizations.of(context)?.translate('sugar') ?? 'Sugar',
                                 product['sugar']?.toString() ?? 'N/A',
                                 Icons.cake,
                                 Colors.red,
                               ),
                               _buildNutritionRowImproved(
-                                'Fat',
+                                AppLocalizations.of(context)?.translate('fat') ?? 'Fat',
                                 product['fat']?.toString() ?? 'N/A',
                                 Icons.opacity,
                                 Colors.purple,
@@ -9125,8 +9120,8 @@ Widget _buildDetailsViewPlu(Map<String, dynamic> product, String? image, VoidCal
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Back',
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('back') ?? 'Back',
                     style: TextStyle(
                       fontSize: 40,
                       fontWeight: FontWeight.bold,
@@ -9200,17 +9195,15 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildInfoRow(
-                                'Name',
+                                AppLocalizations.of(context)?.translate('name') ?? 'Name',
                                 globals.customerInfo?['name'] ?? 'N/A',
                               ),
-                              const SizedBox(height: 12),
                               _buildInfoRow(
-                                'Last Name',
+                                AppLocalizations.of(context)?.translate('last_name') ?? 'Last Name',
                                 globals.customerInfo?['lastName'] ?? 'N/A',
                               ),
-                              const SizedBox(height: 12),
                               _buildInfoRow(
-                                'Phone Number',
+                                AppLocalizations.of(context)?.translate('phone_number') ?? 'Phone Number',
                                 globals.customerInfo?['cellNo'] ?? 'N/A',
                               ),
                             ],
@@ -9356,7 +9349,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
     }
 
     setDialogState(() {
-      statusMessage = 'Searching...';
+      statusMessage = AppLocalizations.of(context)?.translate('searching') ?? 'Searching...';
     });
 
     final customer = await widget.apiService.fetchCustomer(cellNo: input.trim());
@@ -9874,20 +9867,26 @@ Widget build(BuildContext context) {
                         children: [
                          _buildTaskbarStaticButton(
                             icon: Icons.shopping_basket_outlined,
-                            label: 'Look Up',
+                            label: AppLocalizations.of(context)?.translate('look_up') ?? 'Look Up',
                             onPressed: _showLookUpDialog,
                           ),
-                          const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.search,
-                            label: 'Search',
+                            label: AppLocalizations.of(context)?.translate('search') ?? 'Search',
                             onPressed: _showSearchDialog,
                           ),
-                          const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.shopping_cart_outlined,
-                            label: 'Shopping List',
+                            label: AppLocalizations.of(context)?.translate('shopping_list') ?? 'Shopping List',
                             onPressed: _showShoppingList,
+                          ),
+                          _buildTaskbarStaticButton(
+                            icon: Icons.help,
+                            label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
+                            onPressed: () {
+                              widget.resetInactivityTimer?.call();
+                              print('Settings button pressed');
+                            },
                           ),
                         ],
                       ),
@@ -9952,7 +9951,9 @@ Widget build(BuildContext context) {
                                             ),
                                             child: Center(
                                               child: Text(
-                                                _showShoppingList1 ? 'My Shopping List' : 'Daily Offers',
+                                                _showShoppingList1 
+                                                    ? (AppLocalizations.of(context)?.translate('my_shopping_list') ?? 'My Shopping List')
+                                                    : (AppLocalizations.of(context)?.translate('daily_offers') ?? 'Daily Offers'),
                                                 style: const TextStyle(
                                                   fontSize: 25,
                                                   fontWeight: FontWeight.bold,
@@ -10021,34 +10022,34 @@ Widget build(BuildContext context) {
                                               textAlign: TextAlign.left,
                                             ),
                                           ),
-                                          const Expanded(
+                                           Expanded(
                                             flex: 2,
                                             child: Text(
-                                              'Coupon',
+                                              AppLocalizations.of(context)?.translate('coupon') ?? 'Coupon',
                                               style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Colors.white),
                                               textAlign: TextAlign.center,
                                             ),
                                           ),
-                                          const Expanded(
+                                           Expanded(
                                             flex: 2,
                                             child: Text(
-                                              'Loyalty',
+                                              AppLocalizations.of(context)?.translate('loyalty') ?? 'Loyalty',
                                               style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Colors.white),
                                               textAlign: TextAlign.center,
                                             ),
                                           ),
-                                          const Expanded(
+                                          Expanded(
                                             flex: 2,
                                             child: Text(
-                                              'QTY',
+                                              AppLocalizations.of(context)?.translate('qty') ?? 'QTY',
                                               style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Colors.white),
                                               textAlign: TextAlign.center,
                                             ),
                                           ),
-                                          const Expanded(
+                                          Expanded(
                                             flex: 2,
                                             child: Text(
-                                              'Price',
+                                              AppLocalizations.of(context)?.translate('price') ?? 'Price',
                                               style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Colors.white),
                                               textAlign: TextAlign.right,
                                             ),
@@ -10060,9 +10061,9 @@ Widget build(BuildContext context) {
                                     // Product List
                                     Expanded(
                                       child: _products.isEmpty
-                                          ? const Center(
+                                          ? Center(
                                               child: Text(
-                                                'Your cart is empty',
+                                                AppLocalizations.of(context)?.translate('your_cart_is_empty') ?? 'Your cart is empty',
                                                 style: TextStyle(fontSize: 18),
                                               ),
                                             )
@@ -10142,10 +10143,10 @@ Widget build(BuildContext context) {
                                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                                   children: [
                                                                     Text(
-                                                                      product['name'] ?? 'Unnamed Product',
-                                                                      style: const TextStyle(fontSize: 30),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                    ),
+                                                                        product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product'),
+                                                                        style: const TextStyle(fontSize: 30),
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                      ),
                                                                     Text(
                                                                       '\$${price.toStringAsFixed(2)}',
                                                                       style: const TextStyle(
@@ -10294,10 +10295,10 @@ Widget build(BuildContext context) {
                                                       child: Row(
                                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                         children: [
-                                                          const Text(
-                                                            'Items:',
-                                                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
-                                                          ),
+                                                          Text(
+                                                                AppLocalizations.of(context)?.translate('items') ?? 'Items:',
+                                                                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
+                                                              ),
                                                           Text(
                                                             '${_products.length}',
                                                             style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
@@ -10325,10 +10326,10 @@ Widget build(BuildContext context) {
                                                       child: Row(
                                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                         children: [
-                                                          const Text(
-                                                            'Savings:',
-                                                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
-                                                          ),
+                                                          Text(
+                                                              AppLocalizations.of(context)?.translate('savings') ?? 'Savings:',
+                                                              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
+                                                            ),
                                                           Text(
                                                             '\$${_calculateTotalSavings().toStringAsFixed(2)}',
                                                             style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.green),
@@ -10356,10 +10357,10 @@ Widget build(BuildContext context) {
                                                       child: Row(
                                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                         children: [
-                                                          const Text(
-                                                            'Subtotal:',
-                                                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
-                                                          ),
+                                                          Text(
+                                                              AppLocalizations.of(context)?.translate('subtotal') ?? 'Subtotal:',
+                                                              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
+                                                            ),
                                                           Text(
                                                             '\$${_total.toStringAsFixed(2)}',
                                                             style: const TextStyle(fontSize: 35, fontWeight: FontWeight.bold),
@@ -10384,8 +10385,8 @@ Widget build(BuildContext context) {
                                                       ),
                                                     ),
                                                     onPressed: _totalWeight >= 40.0 ? null : _handleCheckout,
-                                                    child: const Text(
-                                                      'Checkout',
+                                                    child: Text(
+                                                      AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
                                                       style: TextStyle(fontSize: 30, color: Colors.white),
                                                     ),
                                                   ),
@@ -10426,9 +10427,9 @@ Widget build(BuildContext context) {
                                                           )
                                                         : _isStreaming
                                                             ? const Center(child: CircularProgressIndicator())
-                                                            : const Center(
+                                                            :  Center(
                                                                 child: Text(
-                                                                  'No stream available (Camera 1)',
+                                                                  AppLocalizations.of(context)?.translate('no_stream_available_camera_1') ?? 'No stream available (Camera 1)',
                                                                   style: TextStyle(color: Colors.white),
                                                                 ),
                                                               ),
@@ -10456,11 +10457,11 @@ Widget build(BuildContext context) {
                                                               )
                                                             : _isStreaming
                                                                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                                                                : const Center(
+                                                                :  Center(
                                                                     child: Text(
-                                                                      'No stream (Cam 2)',
-                                                                      style: TextStyle(color: Colors.white, fontSize: 10),
-                                                                    ),
+                                                                    AppLocalizations.of(context)?.translate('no_stream_cam_2') ?? 'No stream (Cam 2)',
+                                                                    style: TextStyle(color: Colors.white, fontSize: 10),
+                                                                  ),
                                                                   ),
                                                       ),
                                                     ),
@@ -10529,9 +10530,9 @@ Widget _buildProfileButton() {
         children: [
           _buildProfileIcon(),
           const SizedBox(height: 4),
-          const Text(
-            'Profile',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context)?.translate('profile') ?? 'Profile',
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.w500,
@@ -10632,12 +10633,13 @@ Widget _buildCustomerImage() {
     },
   );
 }
+
 Widget _buildShoppingListView() {
   if (_shoppingListProducts.isEmpty) {
-    return const Center(
+    return Center(
       child: Text(
-        'Your shopping list is empty',
-        style: TextStyle(fontSize: 18),
+        AppLocalizations.of(context)?.translate('shopping_list_empty') ?? 'Your shopping list is empty',
+        style: const TextStyle(fontSize: 18),
       ),
     );
   }
@@ -10681,7 +10683,8 @@ Widget _buildShoppingListView() {
                       ),
                       child: Center(
                         child: Text(
-                          item['name']?.substring(0, 1) ?? '?',
+                          item['name']?.substring(0, 1) ?? 
+                          (AppLocalizations.of(context)?.translate('unknown_item_placeholder') ?? '?'),
                           style: const TextStyle(fontSize: 24),
                         ),
                       ),
@@ -10696,7 +10699,7 @@ Widget _buildShoppingListView() {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      item['name'] ?? 'Unnamed Product',
+                      item['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product'),
                       style: TextStyle(
                         fontSize: 24, 
                         fontWeight: FontWeight.w500,
@@ -10718,7 +10721,7 @@ Widget _buildShoppingListView() {
                     ),
                     if (isInCart)
                       Text(
-                        'Added to Cart',
+                        AppLocalizations.of(context)?.translate('added_to_cart') ?? 'Added to Cart',
                         style: TextStyle(
                           fontSize: 14,
                           color: Colors.green.shade600,
@@ -10757,7 +10760,11 @@ Widget _buildShoppingListView() {
 
 Widget _buildDailyOffersView() {
   if (_offerProducts.isEmpty) {
-    return const Center(child: Text('No offers available'));
+    return Center(
+      child: Text(
+        AppLocalizations.of(context)?.translate('no_offers_available') ?? 'No offers available'
+      )
+    );
   }
   
   return ListView.builder(
@@ -10797,7 +10804,8 @@ Widget _buildDailyOffersView() {
                       ),
                       child: Center(
                         child: Text(
-                          product['name']?.substring(0, 1) ?? '?',
+                          product['name']?.substring(0, 1) ?? 
+                          (AppLocalizations.of(context)?.translate('unknown_item_placeholder') ?? '?'),
                           style: const TextStyle(fontSize: 24),
                         ),
                       ),
@@ -10812,7 +10820,7 @@ Widget _buildDailyOffersView() {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      product['name'] ?? 'Unnamed Product',
+                      product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product'),
                       style: const TextStyle(fontSize: 30),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -10836,10 +10844,10 @@ Widget _buildDailyOffersView() {
                 onPressed: () {
                   widget.resetInactivityTimer?.call();
                   if (_isDisposed || !mounted) return;
-                  print('Map icon clicked for product: ${product['name']}');
+                  print('${AppLocalizations.of(context)?.translate('map_icon_clicked_for_product') ?? 'Map icon clicked for product'}: ${product['name']}');
                   _showMapPopupDialog(product);
                 },
-                tooltip: 'Show on Map',
+                tooltip: AppLocalizations.of(context)?.translate('show_on_map') ?? 'Show on Map',
               ),
             ],
           ),
@@ -10863,38 +10871,51 @@ double _calculateTotalSavings() {
 
 // Taskbar Static Button Builder Method - Exactly like your _buildStaticButton but smaller
 Widget _buildTaskbarStaticButton({
-  required IconData icon, // Changed from IconData to dynamic
+  required dynamic icon, // Changed from IconData to dynamic to handle both IconData and Widget
   required String label,
   required VoidCallback onPressed,
 }) {
-  return GestureDetector(
+  return Semantics(
+    button: true,
+    label: '${AppLocalizations.of(context)?.translate('button') ?? 'Button'}: $label',
     onTap: onPressed,
-    child: Container(
-      width: 158, // Fixed width for all buttons
-      height: 80, // Fixed height for all buttons
-      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Handle both IconData and Widget
-          icon is IconData 
-            ? Icon(icon, color: Colors.white, size: 35)
-            : icon as Widget,
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
+    child: GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: 158, // Fixed width for all buttons
+        height: 80, // Fixed height for all buttons
+        padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white.withOpacity(0.3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle both IconData and Widget
+            icon is IconData 
+              ? Icon(
+                  icon, 
+                  color: Colors.white, 
+                  size: 35,
+                  semanticLabel: AppLocalizations.of(context)?.translate('button_icon') ?? 'Button Icon',
+                )
+              : icon as Widget,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -10943,145 +10964,178 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                 barcodeFocusNode.requestFocus(); // Auto-focus TextField
               });
 
-              return Container(
-                constraints: const BoxConstraints(
-                  maxWidth: 320, // Fixed max width for compact dialog
-                  minWidth: 280, // Minimum width to ensure content fits
-                ),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              final productName = product['name'] ?? (AppLocalizations.of(context)?.translate('product') ?? 'Product');
+              final dialogTitle = '${AppLocalizations.of(context)?.translate('enter_coupon_barcode_for') ?? 'Enter Coupon Barcode for'} $productName';
+
+              return Semantics(
+                label: AppLocalizations.of(context)?.translate('coupon_barcode_dialog') ?? 'Coupon Barcode Dialog',
+                child: Container(
+                  constraints: const BoxConstraints(
+                    maxWidth: 320, // Fixed max width for compact dialog
+                    minWidth: 280, // Minimum width to ensure content fits
                   ),
-                  borderRadius: BorderRadius.circular(20), // Rounded corners
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      spreadRadius: 2,
-                      offset: const Offset(0, 4),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.blue.shade700, Colors.blue.shade900], // Blue gradient
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header with icon
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.qr_code_scanner,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('enter_coupon_barcode') ??
-                                'Enter Coupon Barcode for ${product['name'] ?? 'Product'}',
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Barcode input
-                    TextField(
-                      controller: barcodeController,
-                      focusNode: barcodeFocusNode,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)?.translate('barcode') ?? 'Barcode',
-                        hintText: AppLocalizations.of(context)?.translate('enter_barcode') ?? 'Scan or enter barcode',
-                        labelStyle: const TextStyle(color: Colors.white70),
-                        hintStyle: const TextStyle(color: Colors.white54),
-                        filled: true,
-                        fillColor: Colors.white.withOpacity(0.1),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                      style: const TextStyle(color: Colors.white),
-                      showCursor: true,
-                      keyboardType: TextInputType.text,
-                      onSubmitted: (value) {
-                        Navigator.pop(dialogContext, value);
-                      },
-                      onTap: () {
-                        widget.resetInactivityTimer?.call();
-                        setState(() {
-                          keyboardVisible = true;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    // Custom numeric keyboard
-                    if (keyboardVisible) ...[
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: CustomNumericKeyboard(
-                          controller: barcodeController,
-                        ),
+                    borderRadius: BorderRadius.circular(20), // Rounded corners
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 10,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 4),
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    // Actions
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () {
-                            widget.resetInactivityTimer?.call();
-                            Navigator.pop(dialogContext);
-                          },
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.white70,
-                              fontWeight: FontWeight.w600,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header with icon
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.qr_code_scanner,
+                            color: Colors.white,
+                            size: 30,
+                            semanticLabel: AppLocalizations.of(context)?.translate('barcode_scanner_icon') ?? 'Barcode Scanner Icon',
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              dialogTitle,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                letterSpacing: 1.2,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        ElevatedButton(
-                          onPressed: () {
-                            widget.resetInactivityTimer?.call();
-                            Navigator.pop(dialogContext, barcodeController.text.trim());
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // Barcode input
+                      Semantics(
+                        label: AppLocalizations.of(context)?.translate('barcode_input_field') ?? 'Barcode Input Field',
+                        child: TextField(
+                          controller: barcodeController,
+                          focusNode: barcodeFocusNode,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)?.translate('barcode') ?? 'Barcode',
+                            hintText: AppLocalizations.of(context)?.translate('scan_or_enter_barcode') ?? 'Scan or enter barcode',
+                            labelStyle: const TextStyle(color: Colors.white70),
+                            hintStyle: const TextStyle(color: Colors.white54),
+                            filled: true,
+                            fillColor: Colors.white.withOpacity(0.1),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          style: const TextStyle(color: Colors.white),
+                          showCursor: true,
+                          keyboardType: TextInputType.text,
+                          onSubmitted: (value) {
+                            Navigator.pop(dialogContext, value);
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.blue.shade900,
-                            padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
-                            shape: RoundedRectangleBorder(
+                          onTap: () {
+                            widget.resetInactivityTimer?.call();
+                            setState(() {
+                              keyboardVisible = true;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Custom numeric keyboard
+                      if (keyboardVisible) ...[
+                        Semantics(
+                          label: AppLocalizations.of(context)?.translate('custom_keyboard') ?? 'Custom Keyboard',
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            elevation: 5,
-                            shadowColor: Colors.black.withOpacity(0.3),
-                          ),
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('submit') ?? 'Submit',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                            child: CustomNumericKeyboard(
+                              controller: barcodeController,
                             ),
                           ),
                         ),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                      // Actions
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Semantics(
+                            button: true,
+                            label: AppLocalizations.of(context)?.translate('cancel_button') ?? 'Cancel Button',
+                            child: TextButton(
+                              onPressed: () {
+                                widget.resetInactivityTimer?.call();
+                                Navigator.pop(dialogContext);
+                              },
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Semantics(
+                            button: true,
+                            label: AppLocalizations.of(context)?.translate('submit_button') ?? 'Submit Button',
+                            child: ElevatedButton(
+                              onPressed: () {
+                                widget.resetInactivityTimer?.call();
+                                final trimmedBarcode = barcodeController.text.trim();
+                                if (trimmedBarcode.isEmpty) {
+                                  // Show validation message
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        AppLocalizations.of(context)?.translate('barcode_cannot_be_empty') ?? 'Barcode cannot be empty',
+                                      ),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.pop(dialogContext, trimmedBarcode);
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: Colors.blue.shade900,
+                                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 5,
+                                shadowColor: Colors.black.withOpacity(0.3),
+                              ),
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('submit') ?? 'Submit',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -11097,7 +11151,30 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
 
   if (barcode != null && barcode.isNotEmpty) {
     if (product['barcodeCoupon'] == barcode) {
+      // Log successful coupon application
+      log.log(
+        '${AppLocalizations.of(context)?.translate('coupon_barcode_matched') ?? 'Coupon barcode matched'}: $barcode ${AppLocalizations.of(context)?.translate('for_product') ?? 'for product'} ${product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product')}',
+        level: LogLevel.debug,
+      );
       return product['couponPriceOrigin']; // Return the original coupon price
+    } else {
+      // Log failed coupon application
+      log.log(
+        '${AppLocalizations.of(context)?.translate('coupon_barcode_mismatch') ?? 'Coupon barcode mismatch'}: $barcode ${AppLocalizations.of(context)?.translate('for_product') ?? 'for product'} ${product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product')}',
+        level: LogLevel.warning,
+      );
+      
+      // Show error message to user
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.translate('invalid_coupon_barcode') ?? 'Invalid coupon barcode for this product',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
   return null;
@@ -11300,13 +11377,20 @@ String _getDisplayText(Map<String, dynamic> product, bool isPlu, bool isPerEach)
 
 class FloorPlanPainter extends CustomPainter {
   final ui.Image image;
+  final BuildContext? context; // Add context for localization
 
-  FloorPlanPainter(this.image);
+  FloorPlanPainter(this.image, {this.context});
 
   @override
   void paint(Canvas canvas, Size size) {
-    print('FloorPlanPainter.paint called with size: $size');
-    print('Image dimensions: ${image.width}x${image.height}');
+    // Use localized debug messages if context is available
+    if (context != null) {
+      print('${AppLocalizations.of(context!)?.translate('floor_plan_painter_called') ?? 'FloorPlanPainter.paint called with size'}: $size');
+      print('${AppLocalizations.of(context!)?.translate('image_dimensions') ?? 'Image dimensions'}: ${image.width}x${image.height}');
+    } else {
+      print('FloorPlanPainter.paint called with size: $size');
+      print('Image dimensions: ${image.width}x${image.height}');
+    }
     
     // Draw the image to fill the entire canvas
     final paint = Paint()..filterQuality = FilterQuality.high;
@@ -11330,7 +11414,11 @@ class FloorPlanPainter extends CustomPainter {
       dstRect = Rect.fromLTWH(0, offsetY, size.width, scaledHeight);
     }
     
-    print('Drawing image from $srcRect to $dstRect');
+    if (context != null) {
+      print('${AppLocalizations.of(context!)?.translate('drawing_image_from_to') ?? 'Drawing image from'} $srcRect ${AppLocalizations.of(context!)?.translate('to') ?? 'to'} $dstRect');
+    } else {
+      print('Drawing image from $srcRect to $dstRect');
+    }
     canvas.drawImageRect(image, srcRect, dstRect, paint);
   }
 
@@ -11340,10 +11428,11 @@ class FloorPlanPainter extends CustomPainter {
   }
 }
 
-  
-  
-
 class GridPainter extends CustomPainter {
+  final BuildContext? context; // Add context for localization
+
+  GridPainter({this.context});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -11358,6 +11447,7 @@ class GridPainter extends CustomPainter {
     final pixelsPerMeterX = imageWidthPixels / storeWidthMeters;
     final pixelsPerMeterY = imageHeightPixels / storeHeightMeters;
 
+    // Draw vertical grid lines
     for (int x = 0; x <= storeWidthMeters; x++) {
       final xPos = x * pixelsPerMeterX;
       canvas.drawLine(
@@ -11366,11 +11456,16 @@ class GridPainter extends CustomPainter {
         paint,
       );
 
+      // Add labels every 5 meters
       if (x % 5 == 0) {
+        final meterUnit = context != null 
+          ? (AppLocalizations.of(context!)?.translate('meter_unit') ?? 'm')
+          : 'm';
+        
         final textPainter = TextPainter(
           text: TextSpan(
-            text: '${x}m',
-            style: TextStyle(color: Colors.black87, fontSize: 10),
+            text: '$x$meterUnit',
+            style: const TextStyle(color: Colors.black87, fontSize: 10),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
@@ -11378,6 +11473,7 @@ class GridPainter extends CustomPainter {
       }
     }
 
+    // Draw horizontal grid lines
     for (int y = 0; y <= storeHeightMeters; y++) {
       final yPos = y * pixelsPerMeterY;
       canvas.drawLine(
@@ -11386,11 +11482,16 @@ class GridPainter extends CustomPainter {
         paint,
       );
 
+      // Add labels every 5 meters
       if (y % 5 == 0) {
+        final meterUnit = context != null 
+          ? (AppLocalizations.of(context!)?.translate('meter_unit') ?? 'm')
+          : 'm';
+        
         final textPainter = TextPainter(
           text: TextSpan(
-            text: '${y}m',
-            style: TextStyle(color: Colors.black87, fontSize: 10),
+            text: '$y$meterUnit',
+            style: const TextStyle(color: Colors.black87, fontSize: 10),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
@@ -11406,6 +11507,7 @@ class GridPainter extends CustomPainter {
 class DistanceLinePainter extends CustomPainter {
   final Offset productPos;
   final Offset cartPos;
+  final BuildContext? context; // Add context for localization
   
   // Add these parameters to properly calculate real-world distance
   final double storeWidthMeters;
@@ -11424,6 +11526,7 @@ class DistanceLinePainter extends CustomPainter {
     required this.canvasHeight,
     required this.offsetX,
     required this.offsetY,
+    this.context,
   });
   
   @override
@@ -11458,10 +11561,15 @@ class DistanceLinePainter extends CustomPainter {
       pow(cartPosScaled.dy - productPosScaled.dy, 2)
     ).toStringAsFixed(1);
     
+    // Get localized meter unit
+    final meterUnit = context != null 
+      ? (AppLocalizations.of(context!)?.translate('meter_unit') ?? 'm')
+      : 'm';
+    
     // Draw distance text
     final textPainter = TextPainter(
       text: TextSpan(
-        text: '${distanceMeters}m',
+        text: '$distanceMeters$meterUnit',
         style: const TextStyle(
           color: Colors.purple,
           fontSize: 14,
@@ -11499,12 +11607,14 @@ class MapPainter extends CustomPainter {
   final double cartX;
   final double cartY;
   final List<dynamic> beacons;
+  final BuildContext? context; // Add context for localization
   
   MapPainter({
     required this.mapImage,
     required this.cartX,
     required this.cartY,
     required this.beacons,
+    this.context,
   });
   
   @override
@@ -11551,10 +11661,16 @@ class MapPainter extends CustomPainter {
       final distance = beacon['distance'].toDouble() * scaleX;
       canvas.drawCircle(Offset(x, y), distance, rangePaint);
       
-      // Draw beacon label
+      // Draw beacon label with localized name if available
+      String beaconName = beacon['position']['name'];
+      if (context != null) {
+        // Try to get localized beacon name
+        beaconName = AppLocalizations.of(context!)?.translate('beacon_${beacon['position']['name'].toLowerCase()}') ?? beacon['position']['name'];
+      }
+      
       final textPainter = TextPainter(
         text: TextSpan(
-          text: beacon['position']['name'],
+          text: beaconName,
           style: const TextStyle(
             color: Colors.black,
             fontSize: 10,
@@ -11585,11 +11701,15 @@ class MapPainter extends CustomPainter {
     canvas.drawCircle(Offset(cartScreenX, cartScreenY), 10, cartPaint);
     canvas.drawCircle(Offset(cartScreenX, cartScreenY), 10, cartStrokePaint);
     
-    // Draw cart label
+    // Draw cart label with localization
+    final youLabel = context != null 
+      ? (AppLocalizations.of(context!)?.translate('you_label') ?? 'YOU')
+      : 'YOU';
+    
     final textPainter = TextPainter(
-      text: const TextSpan(
-        text: "YOU",
-        style: TextStyle(
+      text: TextSpan(
+        text: youLabel,
+        style: const TextStyle(
           color: Colors.white,
           fontSize: 10,
           fontWeight: FontWeight.bold,
@@ -11609,6 +11729,192 @@ class MapPainter extends CustomPainter {
     return oldDelegate.cartX != cartX || 
            oldDelegate.cartY != cartY || 
            oldDelegate.beacons != beacons;
+  }
+}
+
+// Helper class for creating localized painters
+class LocalizedPainterFactory {
+  static FloorPlanPainter createFloorPlanPainter(ui.Image image, BuildContext context) {
+    return FloorPlanPainter(image, context: context);
+  }
+  
+  static GridPainter createGridPainter(BuildContext context) {
+    return GridPainter(context: context);
+  }
+  
+  static DistanceLinePainter createDistanceLinePainter({
+    required Offset productPos,
+    required Offset cartPos,
+    required double storeWidthMeters,
+    required double storeHeightMeters,
+    required double canvasWidth,
+    required double canvasHeight,
+    required double offsetX,
+    required double offsetY,
+    required BuildContext context,
+  }) {
+    return DistanceLinePainter(
+      productPos: productPos,
+      cartPos: cartPos,
+      storeWidthMeters: storeWidthMeters,
+      storeHeightMeters: storeHeightMeters,
+      canvasWidth: canvasWidth,
+      canvasHeight: canvasHeight,
+      offsetX: offsetX,
+      offsetY: offsetY,
+      context: context,
+    );
+  }
+  
+  static MapPainter createMapPainter({
+    required ui.Image mapImage,
+    required double cartX,
+    required double cartY,
+    required List<dynamic> beacons,
+    required BuildContext context,
+  }) {
+    return MapPainter(
+      mapImage: mapImage,
+      cartX: cartX,
+      cartY: cartY,
+      beacons: beacons,
+      context: context,
+    );
+  }
+}
+
+// Enhanced distance calculation with localization
+class LocalizedDistanceCalculator {
+  final BuildContext context;
+  
+  LocalizedDistanceCalculator(this.context);
+  
+  String formatDistance(double distanceInMeters) {
+    final meterUnit = AppLocalizations.of(context)?.translate('meter_unit') ?? 'm';
+    
+    if (distanceInMeters < 1.0) {
+      final centimeters = (distanceInMeters * 100).round();
+            final cmUnit = AppLocalizations.of(context)?.translate('centimeter_unit') ?? 'cm';
+      return '$centimeters$cmUnit';
+    } else if (distanceInMeters >= 1000.0) {
+      final kilometers = (distanceInMeters / 1000).toStringAsFixed(2);
+      final kmUnit = AppLocalizations.of(context)?.translate('kilometer_unit') ?? 'km';
+      return '$kilometers$kmUnit';
+    } else {
+      return '${distanceInMeters.toStringAsFixed(1)}$meterUnit';
+    }
+  }
+  
+  String getDistanceDescription(double distanceInMeters) {
+    if (distanceInMeters < 2.0) {
+      return AppLocalizations.of(context)?.translate('very_close') ?? 'Very close';
+    } else if (distanceInMeters < 5.0) {
+      return AppLocalizations.of(context)?.translate('nearby') ?? 'Nearby';
+    } else if (distanceInMeters < 10.0) {
+      return AppLocalizations.of(context)?.translate('moderate_distance') ?? 'Moderate distance';
+    } else {
+      return AppLocalizations.of(context)?.translate('far_away') ?? 'Far away';
+    }
+  }
+}
+
+// Enhanced beacon information with localization
+class LocalizedBeaconInfo {
+  final BuildContext context;
+  
+  LocalizedBeaconInfo(this.context);
+  
+  String getBeaconDisplayName(String beaconName) {
+    // Convert beacon name to lowercase for consistent key lookup
+    final key = 'beacon_${beaconName.toLowerCase().replaceAll(' ', '_')}';
+    return AppLocalizations.of(context)?.translate(key) ?? beaconName;
+  }
+  
+  String getBeaconDescription(Map<String, dynamic> beacon) {
+    final name = getBeaconDisplayName(beacon['position']['name']);
+    final distance = beacon['distance'].toDouble();
+    final distanceCalculator = LocalizedDistanceCalculator(context);
+    final formattedDistance = distanceCalculator.formatDistance(distance);
+    
+    return '${AppLocalizations.of(context)?.translate('beacon_info') ?? 'Beacon'}: $name (${AppLocalizations.of(context)?.translate('range') ?? 'Range'}: $formattedDistance)';
+  }
+}
+
+// Accessibility helper for painters
+class PainterAccessibilityHelper {
+  final BuildContext context;
+  
+  PainterAccessibilityHelper(this.context);
+  
+  String getFloorPlanDescription() {
+    return AppLocalizations.of(context)?.translate('floor_plan_description') ?? 
+           'Store floor plan showing layout and product locations';
+  }
+  
+  String getGridDescription() {
+    return AppLocalizations.of(context)?.translate('grid_description') ?? 
+           'Grid overlay showing distance measurements in meters';
+  }
+  
+  String getDistanceLineDescription(double distance) {
+    final distanceCalculator = LocalizedDistanceCalculator(context);
+    final formattedDistance = distanceCalculator.formatDistance(distance);
+    return '${AppLocalizations.of(context)?.translate('distance_line_description') ?? 'Distance line showing'} $formattedDistance ${AppLocalizations.of(context)?.translate('between_cart_and_product') ?? 'between cart and product'}';
+  }
+  
+  String getMapDescription(int beaconCount) {
+    return '${AppLocalizations.of(context)?.translate('map_description') ?? 'Store map with your location and'} $beaconCount ${AppLocalizations.of(context)?.translate('beacons') ?? 'beacons'}';
+  }
+}
+
+// Usage example widget showing how to use the localized painters
+class LocalizedMapWidget extends StatelessWidget {
+  final ui.Image mapImage;
+  final double cartX;
+  final double cartY;
+  final List<dynamic> beacons;
+  final Offset? productPosition;
+  
+  const LocalizedMapWidget({
+    Key? key,
+    required this.mapImage,
+    required this.cartX,
+    required this.cartY,
+    required this.beacons,
+    this.productPosition,
+  }) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    final accessibilityHelper = PainterAccessibilityHelper(context);
+    
+    return Semantics(
+      label: accessibilityHelper.getMapDescription(beacons.length),
+      child: CustomPaint(
+        painter: LocalizedPainterFactory.createMapPainter(
+          mapImage: mapImage,
+          cartX: cartX,
+          cartY: cartY,
+          beacons: beacons,
+          context: context,
+        ),
+        child: productPosition != null
+          ? CustomPaint(
+              painter: LocalizedPainterFactory.createDistanceLinePainter(
+                productPos: productPosition!,
+                cartPos: Offset(cartX, cartY),
+                storeWidthMeters: 20.0,
+                storeHeightMeters: 12.0,
+                canvasWidth: MediaQuery.of(context).size.width,
+                canvasHeight: MediaQuery.of(context).size.height,
+                offsetX: 0,
+                offsetY: 0,
+                context: context,
+              ),
+            )
+          : null,
+      ),
+    );
   }
 }
 // A* Pathfinding Implementation for Map Navigation
@@ -11634,27 +11940,33 @@ class PathNode {
   int get hashCode => x.hashCode ^ y.hashCode;
 }
 
-
 // A* Pathfinding algorithm
 class AStar {
   final List<List<int>> grid; // 0 for walkable, 1 for obstacle
   final int rows;
   final int cols;
+  final BuildContext? context; // Add context for localization
 
-  AStar(this.grid)
+  AStar(this.grid, {this.context})
       : rows = grid.length,
         cols = grid[0].length;
 
   List<PathNode> findPath(int startX, int startY, int endX, int endY) {
     // Ensure start and end are within bounds
     if (!_isValid(startX, startY) || !_isValid(endX, endY)) {
-      log.log('Invalid start or end position', level: LogLevel.error);
+      final errorMessage = context != null 
+        ? (AppLocalizations.of(context!)?.translate('invalid_start_end_position') ?? 'Invalid start or end position')
+        : 'Invalid start or end position';
+      log.log(errorMessage, level: LogLevel.error);
       return [];
     }
 
     // Ensure start and end are not obstacles
     if (grid[startY][startX] == 1 || grid[endY][endX] == 1) {
-      log.log('Start or end position is an obstacle', level: LogLevel.error);
+      final errorMessage = context != null 
+        ? (AppLocalizations.of(context!)?.translate('start_end_position_obstacle') ?? 'Start or end position is an obstacle')
+        : 'Start or end position is an obstacle';
+      log.log(errorMessage, level: LogLevel.error);
       return [];
     }
 
@@ -11715,7 +12027,10 @@ class AStar {
     }
 
     // No path found
-    log.log('No path found from cart to product', level: LogLevel.warning);
+    final warningMessage = context != null 
+      ? (AppLocalizations.of(context!)?.translate('no_path_found_cart_to_product') ?? 'No path found from cart to product')
+      : 'No path found from cart to product';
+    log.log(warningMessage, level: LogLevel.warning);
     return [];
   }
 
@@ -11755,6 +12070,7 @@ class AStar {
     return path.reversed.toList();
   }
 }
+
 Future<Map<String, dynamic>> loadStoreLayout() async {
   // Load the JSON file
   final String response = await rootBundle.loadString('theme/store_layout.json');
@@ -11764,6 +12080,7 @@ Future<Map<String, dynamic>> loadStoreLayout() async {
   
   return data;
 }
+
 class StoreLayoutWidget extends StatefulWidget {
   @override
   _StoreLayoutWidgetState createState() => _StoreLayoutWidgetState();
@@ -11788,12 +12105,29 @@ class _StoreLayoutWidgetState extends State<StoreLayoutWidget> {
   @override
   Widget build(BuildContext context) {
     if (storeLayout == null) {
-      return Center(child: CircularProgressIndicator());
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(
+              AppLocalizations.of(context)?.translate('loading_store_layout') ?? 'Loading store layout...',
+              style: const TextStyle(fontSize: 16),
+            ),
+          ],
+        ),
+      );
     }
 
     // Use storeLayout['aisles'] and storeLayout['walkways'] as needed
     return Container(
       // Your layout code here
+      child: Center(
+        child: Text(
+          AppLocalizations.of(context)?.translate('store_layout_loaded') ?? 'Store layout loaded successfully',
+        ),
+      ),
     );
   }
 }
@@ -11804,6 +12138,7 @@ class StoreLayoutPainter extends CustomPainter {
   final double storeHeightMeters;
   final double canvasWidth;
   final double canvasHeight;
+  final BuildContext? context; // Add context for localization
 
   StoreLayoutPainter({
     required this.aisles,
@@ -11811,6 +12146,7 @@ class StoreLayoutPainter extends CustomPainter {
     this.storeHeightMeters = 12.0,
     this.canvasWidth = 1100.0,
     this.canvasHeight = 700.0,
+    this.context,
   });
 
   double _convertX(double xMeters) {
@@ -11864,9 +12200,14 @@ class StoreLayoutPainter extends CustomPainter {
         );
       } else {
         // Warn for invalid (diagonal) aisles
-        print('Warning: Aisle ${aisle['id']} is neither horizontal nor vertical '
-              '(start: (${aisle['start']['x']}, ${aisle['start']['y']}), '
-              'end: (${aisle['end']['x']}, ${aisle['end']['y']}))');
+        final warningMessage = context != null 
+          ? '${AppLocalizations.of(context!)?.translate('warning_aisle_not_horizontal_vertical') ?? 'Warning: Aisle'} ${aisle['id']} ${AppLocalizations.of(context!)?.translate('is_neither_horizontal_nor_vertical') ?? 'is neither horizontal nor vertical'} '
+            '(${AppLocalizations.of(context!)?.translate('start') ?? 'start'}: (${aisle['start']['x']}, ${aisle['start']['y']}), '
+            '${AppLocalizations.of(context!)?.translate('end') ?? 'end'}: (${aisle['end']['x']}, ${aisle['end']['y']}))'
+          : 'Warning: Aisle ${aisle['id']} is neither horizontal nor vertical '
+            '(start: (${aisle['start']['x']}, ${aisle['start']['y']}), '
+            'end: (${aisle['end']['x']}, ${aisle['end']['y']}))';
+        print(warningMessage);
       }
     }
   }
@@ -11879,14 +12220,17 @@ class StoreLayoutPainter extends CustomPainter {
     return true;
   }
 }
+
 // Placeholder for NavigationPathPainter
 class NavigationPathPainter extends CustomPainter {
   final List<Offset> pathPoints;
   final bool showDirections;
+  final BuildContext? context; // Add context for localization
 
   NavigationPathPainter({
     required this.pathPoints,
     this.showDirections = true,
+    this.context,
   });
 
   @override
@@ -11896,7 +12240,7 @@ class NavigationPathPainter extends CustomPainter {
     // Adjust path points to match icon centers
     // Icons are positioned with -75 offset, so we need to adjust the path accordingly
     final adjustedPathPoints = pathPoints.map((point) {
-      return Offset(point.dx, point.dy ); // Half of the 75px offset to center on icon
+      return Offset(point.dx, point.dy); // Half of the 75px offset to center on icon
     }).toList();
 
     // Path line paint
@@ -11979,62 +12323,12 @@ class NavigationPathPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-  
-  void _drawDirectionArrows(Canvas canvas, List<Offset> points) {
-    if (points.length < 2) return;
-    
-    final arrowPaint = Paint()
-      ..color = Colors.green
-      ..strokeWidth = 2
-      ..style = PaintingStyle.fill;
-    
-    // Draw an arrow every N points
-    const arrowSpacing = 3;
-    for (int i = 0; i < points.length - 1; i += arrowSpacing) {
-      if (i + 1 >= points.length) continue;
-      
-      final start = points[i];
-      final end = points[i + 1];
-      
-      // Calculate arrow direction
-      final dx = end.dx - start.dx;
-      final dy = end.dy - start.dy;
-      final angle = atan2(dy, dx);
-      
-      // Arrow position
-      final arrowPos = Offset(
-        start.dx + dx * 0.5,
-        start.dy + dy * 0.5,
-      );
-      
-      // Draw arrow head
-      const arrowSize = 8.0;
-      final path = Path();
-      path.moveTo(
-        arrowPos.dx + arrowSize * cos(angle),
-        arrowPos.dy + arrowSize * sin(angle),
-      );
-      path.lineTo(
-        arrowPos.dx + arrowSize * cos(angle - 2.5),
-        arrowPos.dy + arrowSize * sin(angle - 2.5),
-      );
-      path.lineTo(
-        arrowPos.dx + arrowSize * cos(angle + 2.5),
-        arrowPos.dy + arrowSize * sin(angle + 2.5),
-      );
-      path.close();
-      
-      canvas.drawPath(path, arrowPaint);
-    }
-  }
-  
-  
 // Helper to convert grid to real scale
 List<Offset> convertPathToRealCoordinates(
   List<PathNode> path,
   double storeWidthMeters,
   double storeHeightMeters,
-  int gridWidth,
+    int gridWidth,
   int gridHeight,
   double canvasWidth,
   double canvasHeight,
@@ -12118,7 +12412,12 @@ Future<List<List<int>>> loadObstaclesGrid() async {
     );
   }
 }
+
 class CoordinateGridPainter extends CustomPainter {
+  final BuildContext? context; // Add context for localization
+
+  CoordinateGridPainter({this.context});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -12129,6 +12428,10 @@ class CoordinateGridPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     );
     
+    final meterUnit = context != null 
+      ? (AppLocalizations.of(context!)?.translate('meter_unit') ?? 'm')
+      : 'm';
+    
     // Draw vertical lines every 100px (representing ~3.125m)
     for (int i = 0; i <= 8; i++) {
       double x = (i * size.width) / 8;
@@ -12137,7 +12440,7 @@ class CoordinateGridPainter extends CustomPainter {
       // Add meter labels
       double meters = (i * 20.0) / 8; // 25m total width
       textPainter.text = TextSpan(
-        text: '${meters.toStringAsFixed(1)}m',
+        text: '${meters.toStringAsFixed(1)}$meterUnit',
         style: const TextStyle(color: Colors.black, fontSize: 10),
       );
       textPainter.layout();
@@ -12152,7 +12455,7 @@ class CoordinateGridPainter extends CustomPainter {
       // Add meter labels
       double meters = (i * 12.0) / 6; // 12m total height
       textPainter.text = TextSpan(
-        text: '${meters.toStringAsFixed(1)}m',
+        text: '${meters.toStringAsFixed(1)}$meterUnit',
         style: const TextStyle(color: Colors.black, fontSize: 10),
       );
       textPainter.layout();
@@ -12163,18 +12466,21 @@ class CoordinateGridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
 // Enhanced navigation path painter
 class EnhancedNavigationPathPainter extends CustomPainter {
   final List<Offset> pathPoints;
   final int currentWaypointIndex;
   final bool isNavigating;
   final double progress;
+  final BuildContext? context; // Add context for localization
 
   EnhancedNavigationPathPainter({
     required this.pathPoints,
     this.currentWaypointIndex = 0,
     this.isNavigating = false,
     this.progress = 0.0,
+    this.context,
   });
 
   @override
@@ -12315,21 +12621,20 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            
-                            children: const [
-                              Icon(Icons.warning, color: Colors.red, size: 24),
-                              SizedBox(height: 100),
-                              
-                              Text(
-                                'Unscanned Product',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                            children: [
+                              const Icon(Icons.warning, color: Colors.red, size: 24),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('unscanned_product') ?? 'Unscanned Product',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          
                         ],
                       ),
                     ),
@@ -12341,10 +12646,10 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'You cannot place an item in the basket without scanning it. '
-                                'Please remove all unscanned items.',
-                                style: TextStyle(fontSize: 16),
+                              Text(
+                                AppLocalizations.of(context)?.translate('unscanned_product_message') ?? 
+                                'You cannot place an item in the basket without scanning it. Please remove all unscanned items.',
+                                style: const TextStyle(fontSize: 16),
                               ),
                               const SizedBox(height: 40),
                               Container(
@@ -12374,10 +12679,10 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                                             width: panelWidth - 32,
                                             height: 200,
                                             color: Colors.grey[200],
-                                            child: const Center(
+                                            child: Center(
                                               child: Text(
-                                                'Failed to load image',
-                                                style: TextStyle(color: Colors.red),
+                                                AppLocalizations.of(context)?.translate('failed_to_load_image') ?? 'Failed to load image',
+                                                style: const TextStyle(color: Colors.red),
                                               ),
                                             ),
                                           ),
@@ -12386,10 +12691,10 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                                           width: panelWidth - 32,
                                           height: 200,
                                           color: Colors.grey[200],
-                                          child: const Center(
+                                          child: Center(
                                             child: Text(
-                                              'No image available from Camera 1',
-                                              style: TextStyle(color: Colors.grey),
+                                              AppLocalizations.of(context)?.translate('no_image_available_camera') ?? 'No image available from Camera 1',
+                                              style: const TextStyle(color: Colors.grey),
                                             ),
                                           ),
                                         ),
@@ -12410,6 +12715,7 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
     );
   }
 }
+
 class _IncorrectProductPanel extends StatefulWidget {
   final Uint8List? imageData;
   final VoidCallback onClose;
@@ -12458,7 +12764,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
       color: Colors.transparent,
       child: Stack(
         children: [
-          // Semi-transparent background
+                    // Semi-transparent background
           GestureDetector(
             onTap: () {}, // Non-dismissible by background tap
             child: Container(
@@ -12497,14 +12803,16 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            children: const [
-                              Icon(Icons.warning, color: Colors.red, size: 24),
-                              SizedBox(width: 8),
-                              Text(
-                                'Incorrect Product',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                            children: [
+                              const Icon(Icons.warning, color: Colors.red, size: 24),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('incorrect_product') ?? 'Incorrect Product',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -12520,10 +12828,10 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.center, // Center all content
                             children: [
-                              const Text(
-                                'The scanned product does not match the expected weight. '
-                                'Please remove the incorrect item.',
-                                style: TextStyle(fontSize: 16),
+                              Text(
+                                AppLocalizations.of(context)?.translate('incorrect_product_message') ?? 
+                                'The scanned product does not match the expected weight. Please remove the incorrect item.',
+                                style: const TextStyle(fontSize: 16),
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 16),
@@ -12556,10 +12864,10 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                             width: panelWidth - 32,
                                             height: 200,
                                             color: Colors.grey[200],
-                                            child: const Center(
+                                            child: Center(
                                               child: Text(
-                                                'Failed to load image',
-                                                style: TextStyle(color: Colors.red),
+                                                AppLocalizations.of(context)?.translate('failed_to_load_image') ?? 'Failed to load image',
+                                                style: const TextStyle(color: Colors.red),
                                               ),
                                             ),
                                           ),
@@ -12568,10 +12876,10 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                           width: panelWidth - 32,
                                           height: 200,
                                           color: Colors.grey[200],
-                                          child: const Center(
+                                          child: Center(
                                             child: Text(
-                                              'No image available from Camera',
-                                              style: TextStyle(color: Colors.grey),
+                                              AppLocalizations.of(context)?.translate('no_image_available_camera') ?? 'No image available from Camera',
+                                              style: const TextStyle(color: Colors.grey),
                                             ),
                                           ),
                                         ),
@@ -12582,12 +12890,12 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                               // Incorrect product indicator
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.arrow_upward, color: Colors.red, size: 24),
-                                  SizedBox(width: 8),
+                                children: [
+                                  const Icon(Icons.arrow_upward, color: Colors.red, size: 24),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    'This is the incorrect product',
-                                    style: TextStyle(
+                                    AppLocalizations.of(context)?.translate('this_is_incorrect_product') ?? 'This is the incorrect product',
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       color: Colors.red,
                                       fontWeight: FontWeight.bold,
@@ -12598,9 +12906,9 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                               const SizedBox(height: 20),
                               
                               // Expected product section
-                              const Text(
-                                'Expected Product:',
-                                style: TextStyle(
+                              Text(
+                                AppLocalizations.of(context)?.translate('expected_product') ?? 'Expected Product:',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -12609,7 +12917,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                               
                               // Product name
                               Text(
-                                widget.product['name'] ?? 'Product Name',
+                                widget.product['name'] ?? (AppLocalizations.of(context)?.translate('product_name') ?? 'Product Name'),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -12640,7 +12948,12 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                       : null,
                                 ),
                                 child: image == null || image.isEmpty
-                                    ? const Icon(Icons.image, size: 50, color: Colors.grey)
+                                    ? Icon(
+                                        Icons.image, 
+                                        size: 50, 
+                                        color: Colors.grey,
+                                        semanticLabel: AppLocalizations.of(context)?.translate('product_image_placeholder') ?? 'Product Image Placeholder',
+                                      )
                                     : null,
                               ),
                               
@@ -12658,12 +12971,13 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                         borderRadius: BorderRadius.circular(16),
                                       ),
                                       child: Text(
-                                        '\$${(widget.product['price']  ?? 0.0).toStringAsFixed(2)}',
+                                        '\$${(widget.product['price'] ?? 0.0).toStringAsFixed(2)}',
                                         style: TextStyle(
                                           fontSize: 16,
                                           decoration: TextDecoration.lineThrough,
                                           color: Colors.red.shade700,
                                         ),
+                                        semanticsLabel: '${AppLocalizations.of(context)?.translate('original_price') ?? 'Original price'} \$${(widget.product['price'] ?? 0.0).toStringAsFixed(2)}',
                                       ),
                                     ),
                                   if (widget.product['price'] != widget.product['finalPrice']) const SizedBox(width: 8),
@@ -12680,6 +12994,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                         fontWeight: FontWeight.bold,
                                         color: Colors.green.shade700,
                                       ),
+                                      semanticsLabel: '${AppLocalizations.of(context)?.translate('final_price') ?? 'Final price'} \$${(widget.product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
                                     ),
                                   ),
                                 ],
@@ -12699,12 +13014,14 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
     );
   }
 }
+
 // Enhanced Custom Numeric Keyboard Widget with Phone Number Formatting
 class CustomJustNumericKeyboard extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback? onSubmit;
   final VoidCallback? onFocusRequest;
   final String Function(String)? formatPhoneNumber;
+  final BuildContext? context; // Add context for localization
 
   const CustomJustNumericKeyboard({
     super.key,
@@ -12712,6 +13029,7 @@ class CustomJustNumericKeyboard extends StatelessWidget {
     this.onSubmit,
     this.onFocusRequest,
     this.formatPhoneNumber,
+    this.context,
   });
 
   @override
@@ -12745,6 +13063,7 @@ class CustomJustNumericKeyboard extends StatelessWidget {
           },
           backgroundColor: Colors.grey.shade300, // Changed to grey
           textColor: Colors.black87,
+          semanticLabel: AppLocalizations.of(context)?.translate('backspace_button') ?? 'Backspace',
         ),
         
         // Zero
@@ -12765,10 +13084,10 @@ class CustomJustNumericKeyboard extends StatelessWidget {
             onSubmit?.call();
             onFocusRequest?.call();
           },
-        
           backgroundColor: Colors.blue.shade600, // Changed to grey
           textColor: const Color.fromARGB(255, 255, 255, 255),
-          fontSize:60,
+          fontSize: 60,
+          semanticLabel: AppLocalizations.of(context)?.translate('submit_enter_button') ?? 'Submit/Enter',
         ),
       ],
     );
@@ -12809,49 +13128,60 @@ class CustomJustNumericKeyboard extends StatelessWidget {
   }
 
   Widget _buildKeyButton(
-  BuildContext context,
-  String text,
-  VoidCallback onPressed, {
-  Color? backgroundColor,
-  Color? textColor,
-  double? fontSize, // Add this parameter
-}) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
+    BuildContext context,
+    String text,
+    VoidCallback onPressed, {
+    Color? backgroundColor,
+    Color? textColor,
+    double? fontSize, // Add this parameter
+    String? semanticLabel,
+  }) {
+    return Semantics(
+      button: true,
+      label: semanticLabel ?? '${AppLocalizations.of(context)?.translate('number_key') ?? 'Number key'} $text',
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(12),
-      splashColor: Colors.blue.withOpacity(0.2),
-      highlightColor: Colors.blue.withOpacity(0.05),
-      child: Container(
-        decoration: BoxDecoration(
-          color: backgroundColor ?? Colors.white,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.2),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
+          splashColor: Colors.blue.withOpacity(0.2),
+          highlightColor: Colors.blue.withOpacity(0.05),
+          child: Container(
+            decoration: BoxDecoration(
+              color: backgroundColor ?? Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.grey.withOpacity(0.2),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: fontSize ?? 42, // Use custom fontSize or default
-              fontWeight: FontWeight.w600,
-              color: textColor ?? Colors.black87,
+            child: Center(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: fontSize ?? 42, // Use custom fontSize or default
+                  fontWeight: FontWeight.w600,
+                  color: textColor ?? Colors.black87,
+                ),
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
- }
+    );
+  }
 }
+
 class SimpleBackgroundPainter extends CustomPainter {
+  final BuildContext? context; // Add context for localization
+
+  SimpleBackgroundPainter({this.context});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -12882,4 +13212,261 @@ class SimpleBackgroundPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// Helper class for creating localized navigation components
+class LocalizedNavigationFactory {
+  static AStar createAStar(List<List<int>> grid, BuildContext context) {
+        return AStar(grid, context: context);
+  }
+  
+  static StoreLayoutPainter createStoreLayoutPainter({
+    required List<dynamic> aisles,
+    double storeWidthMeters = 20.0,
+    double storeHeightMeters = 12.0,
+    double canvasWidth = 1100.0,
+    double canvasHeight = 700.0,
+    required BuildContext context,
+  }) {
+    return StoreLayoutPainter(
+      aisles: aisles,
+      storeWidthMeters: storeWidthMeters,
+      storeHeightMeters: storeHeightMeters,
+      canvasWidth: canvasWidth,
+      canvasHeight: canvasHeight,
+      context: context,
+    );
+  }
+  
+  static NavigationPathPainter createNavigationPathPainter({
+    required List<Offset> pathPoints,
+    bool showDirections = true,
+    required BuildContext context,
+  }) {
+    return NavigationPathPainter(
+      pathPoints: pathPoints,
+      showDirections: showDirections,
+      context: context,
+    );
+  }
+  
+  static EnhancedNavigationPathPainter createEnhancedNavigationPathPainter({
+    required List<Offset> pathPoints,
+    int currentWaypointIndex = 0,
+    bool isNavigating = false,
+    double progress = 0.0,
+    required BuildContext context,
+  }) {
+    return EnhancedNavigationPathPainter(
+      pathPoints: pathPoints,
+      currentWaypointIndex: currentWaypointIndex,
+      isNavigating: isNavigating,
+      progress: progress,
+      context: context,
+    );
+  }
+  
+  static CoordinateGridPainter createCoordinateGridPainter(BuildContext context) {
+    return CoordinateGridPainter(context: context);
+  }
+  
+  static SimpleBackgroundPainter createSimpleBackgroundPainter(BuildContext context) {
+    return SimpleBackgroundPainter(context: context);
+  }
+}
+
+// Enhanced pathfinding helper with localization
+class LocalizedPathfindingHelper {
+  final BuildContext context;
+  
+  LocalizedPathfindingHelper(this.context);
+  
+  String getPathfindingStatus(List<PathNode> path) {
+    if (path.isEmpty) {
+      return AppLocalizations.of(context)?.translate('no_path_found') ?? 'No path found';
+    } else if (path.length == 1) {
+      return AppLocalizations.of(context)?.translate('already_at_destination') ?? 'Already at destination';
+    } else {
+      final stepsCount = path.length - 1;
+      return '${AppLocalizations.of(context)?.translate('path_found_with_steps') ?? 'Path found with'} $stepsCount ${AppLocalizations.of(context)?.translate('steps') ?? 'steps'}';
+    }
+  }
+  
+  String getNavigationInstruction(int currentIndex, List<PathNode> path) {
+    if (currentIndex >= path.length - 1) {
+      return AppLocalizations.of(context)?.translate('destination_reached') ?? 'Destination reached';
+    }
+    
+    final remaining = path.length - currentIndex - 1;
+    return '${remaining} ${AppLocalizations.of(context)?.translate('steps_remaining') ?? 'steps remaining'}';
+  }
+  
+  String getDirectionInstruction(PathNode current, PathNode next) {
+    final dx = next.x - current.x;
+    final dy = next.y - current.y;
+    
+    if (dx > 0 && dy == 0) {
+      return AppLocalizations.of(context)?.translate('go_right') ?? 'Go right';
+    } else if (dx < 0 && dy == 0) {
+      return AppLocalizations.of(context)?.translate('go_left') ?? 'Go left';
+    } else if (dx == 0 && dy > 0) {
+      return AppLocalizations.of(context)?.translate('go_down') ?? 'Go down';
+    } else if (dx == 0 && dy < 0) {
+      return AppLocalizations.of(context)?.translate('go_up') ?? 'Go up';
+    } else if (dx > 0 && dy > 0) {
+      return AppLocalizations.of(context)?.translate('go_down_right') ?? 'Go down-right';
+    } else if (dx < 0 && dy > 0) {
+      return AppLocalizations.of(context)?.translate('go_down_left') ?? 'Go down-left';
+    } else if (dx > 0 && dy < 0) {
+      return AppLocalizations.of(context)?.translate('go_up_right') ?? 'Go up-right';
+    } else if (dx < 0 && dy < 0) {
+      return AppLocalizations.of(context)?.translate('go_up_left') ?? 'Go up-left';
+    }
+    
+    return AppLocalizations.of(context)?.translate('continue_forward') ?? 'Continue forward';
+  }
+}
+
+// Enhanced error handling with localization
+class LocalizedErrorHandler {
+  final BuildContext context;
+  
+  LocalizedErrorHandler(this.context);
+  
+  String getObstacleGridError(String error) {
+    if (error.contains('file not found')) {
+      return AppLocalizations.of(context)?.translate('obstacle_file_not_found') ?? 'Obstacle file not found, using default grid';
+    } else if (error.contains('invalid format')) {
+      return AppLocalizations.of(context)?.translate('invalid_obstacle_format') ?? 'Invalid obstacle grid format, using default grid';
+    } else {
+      return '${AppLocalizations.of(context)?.translate('error_loading_obstacles') ?? 'Error loading obstacles grid'}: $error';
+    }
+  }
+  
+  String getStoreLayoutError(String error) {
+    return '${AppLocalizations.of(context)?.translate('error_loading_store_layout') ?? 'Error loading store layout'}: $error';
+  }
+  
+  String getNavigationError(String error) {
+    return '${AppLocalizations.of(context)?.translate('navigation_error') ?? 'Navigation error'}: $error';
+  }
+}
+
+// Enhanced loading function with localization
+Future<List<List<int>>> loadObstaclesGridWithLocalization(BuildContext context) async {
+  final errorHandler = LocalizedErrorHandler(context);
+  
+  try {
+    // Default grid if file can't be loaded
+    const int defaultGridWidth = 100;
+    const int defaultGridHeight = 50;
+    List<List<int>> defaultGrid = List.generate(
+      defaultGridHeight, 
+      (_) => List.generate(defaultGridWidth, (_) => 0)
+    );
+    
+    // Try to read the JSON file
+    final appDir = Directory.current.path;
+    final String obstaclesPath = '$appDir/drovver/json/store_grid.json';
+    final file = File(obstaclesPath);
+    
+    if (await file.exists()) {
+      final jsonString = await file.readAsString();
+      final jsonData = json.decode(jsonString);
+      
+      // Check if it's a valid format (array of arrays)
+      if (jsonData is List) {
+        List<List<int>> grid = [];
+        
+        for (var row in jsonData) {
+          if (row is List) {
+            List<int> gridRow = [];
+            for (var cell in row) {
+              // Convert to int (0 for walkable, 1 for obstacle)
+              gridRow.add(cell == 1 ? 1 : 0);
+            }
+            grid.add(gridRow);
+          }
+        }
+        
+        if (grid.isNotEmpty && grid[0].isNotEmpty) {
+          final successMessage = '${AppLocalizations.of(context)?.translate('obstacles_grid_loaded_successfully') ?? 'Obstacles grid loaded successfully'}: ${grid.length}x${grid[0].length}';
+          log.log(successMessage, level: LogLevel.info);
+          return grid;
+        }
+      }
+      
+      log.log(errorHandler.getObstacleGridError('invalid format'), level: LogLevel.error);
+    } else {
+      log.log(errorHandler.getObstacleGridError('file not found'), level: LogLevel.warning);
+    }
+    
+    return defaultGrid;
+  } catch (e) {
+    log.log(errorHandler.getObstacleGridError(e.toString()), level: LogLevel.error);
+    
+    // Return a default grid with no obstacles
+    const int defaultGridWidth = 100;
+    const int defaultGridHeight = 50;
+    return List.generate(
+      defaultGridHeight, 
+      (_) => List.generate(defaultGridWidth, (_) => 0)
+    );
+  }
+}
+
+// Usage example widget with localization
+class LocalizedNavigationWidget extends StatefulWidget {
+  final List<Offset> pathPoints;
+  final bool isNavigating;
+  final int currentWaypointIndex;
+  
+  const LocalizedNavigationWidget({
+    Key? key,
+    required this.pathPoints,
+    this.isNavigating = false,
+    this.currentWaypointIndex = 0,
+  }) : super(key: key);
+  
+  @override
+  _LocalizedNavigationWidgetState createState() => _LocalizedNavigationWidgetState();
+}
+
+class _LocalizedNavigationWidgetState extends State<LocalizedNavigationWidget> {
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: AppLocalizations.of(context)?.translate('navigation_view') ?? 'Navigation view',
+      child: Column(
+        children: [
+          // Navigation status
+          Container(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              widget.isNavigating 
+                ? (AppLocalizations.of(context)?.translate('navigation_active') ?? 'Navigation active')
+                : (AppLocalizations.of(context)?.translate('navigation_inactive') ?? 'Navigation inactive'),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: widget.isNavigating ? Colors.green : Colors.grey,
+              ),
+            ),
+          ),
+          // Navigation canvas
+          Expanded(
+            child: CustomPaint(
+              painter: LocalizedNavigationFactory.createEnhancedNavigationPathPainter(
+                pathPoints: widget.pathPoints,
+                currentWaypointIndex: widget.currentWaypointIndex,
+                isNavigating: widget.isNavigating,
+                context: context,
+              ),
+              child: Container(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
