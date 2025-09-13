@@ -10,14 +10,14 @@ import 'api_service.dart';
 import 'cart_position_service.dart';
 import 'dart:async';
 import 'dart:io';
-import 'network_connectivity_service.dart';
+//import 'network_connectivity_service.dart';
 import 'version_manager.dart';
 import 'package:path/path.dart' as path;
 import 'package:http/http.dart' as http;
 import 'them_manager.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-//import 'package:flutter/foundation.dart';
+import 'connectivity_service.dart';
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
@@ -35,7 +35,7 @@ int weightUnitCode=1;
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
 bool isLicenseValid = false;
-late NetworkConnectivityService _networkService;
+//late NetworkConnectivityService _networkService;
 final LoggingService log = LoggingService();
 final VersionManager versionManager = VersionManager(
   apiService: apiService, // Pass apiService
@@ -156,11 +156,8 @@ Future<bool> initializeDatabase() async {
 
     // Try to establish network connectivity with shorter timeout for startup
     // Use fewer retries at startup to not delay the app launch too much
-    bool isNetworkAvailable = await apiService.ensureNetworkConnectivity(
-      maxRetries: 3, // Shorter retry count for startup
-      retryInterval: 2, // Shorter intervals
-    );
-
+    bool isNetworkAvailable = ConnectivityService().ensureConnectivity();
+    //if (!ConnectivityService().ensureConnectivity()) {
     if (isNetworkAvailable) {
       log.log('Network is available, proceeding with server sync', level: LogLevel.info);
 
@@ -284,7 +281,8 @@ class _MyAppState extends State<MyApp> {
   Timer? _syncTimer;
   Locale _locale = const Locale('en', ''); // Initialize with default locale
   bool _isNetworkAvailable = true; 
-  late NetworkConnectivityService _networkService;
+ // late NetworkConnectivityService _networkService;
+   final ConnectivityService _connectivityService = ConnectivityService();
   bool _isLocaleLoaded = false; // Add this field
   late Future<List<Locale>> _supportedLocalesFuture; // Store the future for supported locales
 
@@ -407,16 +405,41 @@ Future<List<Locale>> _getSupportedLocales() async {
             GlobalCupertinoLocalizations.delegate,
           ],
           locale: _locale,
-          home: _isLocaleLoaded ? SplashScreen() : Scaffold(
+          home: _isLocaleLoaded ? SplashScreen(connectivityService: _connectivityService) : Scaffold(
             body: Center(child: CircularProgressIndicator()),
           ),
+          navigatorObservers: [ConnectivityNavigatorObserver(_connectivityService)],
         );
       },
     );
   }
 
-    void _initNetworkMonitoring() {
-  _networkService = NetworkConnectivityService(
+    void _initNetworkMonitoring() async{
+       if (!ConnectivityService().ensureConnectivity()) {
+        try {
+        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+        await apiService.syncManagers(cartSerialNumber!);
+        log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
+        
+        // If we have a store code, try to download the logo
+        if ((bannerCode != null && holdingCode != null)  && (bannerCode! > 0 && holdingCode! > 0)) {
+          logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
+          if (logoPath != null) {
+            log.log('Logo is available at: $logoPath', level: LogLevel.info);
+            // Optionally refresh UI if needed
+          }
+        }
+        
+        // Optionally refresh UI to show online status
+        setState(() {
+          _isNetworkAvailable = true;
+          // Update any UI elements that show network status
+        });
+      } catch (e) {
+        log.log('Error during network recovery sync: $e', level: LogLevel.error);
+      }
+    }
+ /* _networkService = NetworkConnectivityService(
     apiService: apiService,
     onNetworkAvailable: () async {
       // This is called when network becomes available
@@ -455,25 +478,45 @@ Future<List<Locale>> _getSupportedLocales() async {
         // Update any UI elements that show network status
       });
     },
-  );
+  );*/
   
   // Start monitoring network status
-  _networkService.startMonitoring();
+  //_networkService.startMonitoring();
 }
 
  @override
   void dispose() {
+    _connectivityService.dispose();
     // Stop the network monitoring when the app is disposed
-    _networkService.stopMonitoring();
+    //_networkService.stopMonitoring();
     _syncTimer?.cancel(); 
     super.dispose();
   }
 }
 
-
+class ConnectivityNavigatorObserver extends NavigatorObserver {
+  final ConnectivityService connectivityService;
+  
+  ConnectivityNavigatorObserver(this.connectivityService);
+  
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    if (route.settings.name != null) {
+      // Update context when navigating
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (navigator?.context != null) {
+          connectivityService.updateContext(navigator!.context);
+          
+        }
+      });
+    }
+  }
+}
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
-
+  final ConnectivityService connectivityService;
+  const SplashScreen({Key? key, required this.connectivityService}) : super(key: key);
+  
 
   @override
   _SplashScreenState createState() => _SplashScreenState();
@@ -497,13 +540,44 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.connectivityService.initialize(
+        context,
+        onConnectionRestored: _reinitializeApp, // Pass the callback here
+      );
+    });
     _initializeApp();
+
     //_startMinimumDelayTimer(); // Start the minimum delay timer
   }
-
+  // Method to reinitialize the entire app when connection is restored
+  void _reinitializeApp() {
+    if (!mounted) return;
+    
+    log.log('Reinitializing app after connection restored', level: LogLevel.info);
+    
+    // Reset all state variables
+    setState(() {
+      _isLoadingData = true;
+      _syncStatus = 'Reinitializing...';
+      _syncProgress = 0.0;
+      _initialSyncCompleted = false;
+      _isCartVerified = false;
+      _dbInitError = false;
+    });
+    
+    // Call the full initialization process again
+    _initializeApp();
+  }
   Future<void> _initializeApp() async {
     await _fetchVersion();
     await _loadLogo();
+    bool hasInternet = await widget.connectivityService.checkConnectivityAndBlock();
+    if (!hasInternet) {
+      // App is blocked, don't proceed further
+      return;
+    }
+
     await _checkCartStatus();
     //await _checkForUpdates();
     await _initializeDatabase(); // Initialize database and fetch data
@@ -515,6 +589,7 @@ class _SplashScreenState extends State<SplashScreen> {
       _navigateToMainAppScreenIfReady();
     }
   }
+  
   
   Future<void> _syncData() async {
   try {   
@@ -882,6 +957,9 @@ Future<void> _downloadImagesCategories(List<Map<String, dynamic>> categories) as
   }
 }
 void _navigateToMainAppScreenIfReady() {
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return;
+    }
     log.log('Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid', level: LogLevel.info);
 
     if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
@@ -892,6 +970,7 @@ void _navigateToMainAppScreenIfReady() {
           pageBuilder: (_, __, ___) => MainAppScreen(
             apiService: apiService,
             versionManager: versionManager,
+            connectivityService: widget.connectivityService,
           ),
           transitionDuration: Duration.zero,
         ),

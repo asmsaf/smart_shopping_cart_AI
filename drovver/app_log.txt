@@ -517211,3 +517211,2077 @@ Tried calling: []("weight")
 2025-09-05 03:48:26.008010 - LogLevel.error: Exception in weight polling: NoSuchMethodError: The method '[]' was called on null.
 Receiver: null
 Tried calling: []("weight")
+2025-09-14 00:47:18.450462 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 00:47:18.620206 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 00:47:19.729440 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+a1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 00:47:20.063888 - LogLevel.info: Network is available, proceeding with server sync
+2025-09-14 00:47:20.768333 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-14 00:47:21.806673 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 00:47:21.816657 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 00:47:21.828201 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 00:47:22.462081 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-14 00:47:23.138680 - LogLevel.info: Setting locale to: en from server
+2025-09-14 00:47:23.144542 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-14 00:47:23.150282 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-14 00:47:23.749021 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-14 00:47:23.831355 - LogLevel.info: Starting network connectivity monitoring
+2025-09-14 00:47:24.230772 - LogLevel.info: Setting locale to: en
+2025-09-14 00:47:24.574937 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-09-14 00:47:25.276395 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-14 00:47:25.350205 - LogLevel.info: Initial connectivity status: true
+2025-09-14 00:47:25.400594 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 00:47:25.469540 - LogLevel.info: Initial connectivity status: true
+2025-09-14 00:47:25.626723 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 00:47:26.630825 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 00:47:27.320808 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 00:47:27.530520 - LogLevel.debug: Input field focused
+2025-09-14 00:47:27.644292 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:47:27.644038 from MainAppScreen
+2025-09-14 00:47:28.030066 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 00:47:28.481920 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-09-14 00:47:34.157357 - LogLevel.warning: Internet connection lost - blocking app usage
+ption after 0:00:03.000000: Future not completed
+2025-09-14 00:47:34.320334 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:47:34.320188 from MainAppScreen
+2025-09-14 00:48:45.418652 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 00:48:45.555228 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 00:48:46.180369 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+a1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 00:48:46.547999 - LogLevel.info: Network is available, proceeding with server sync
+2025-09-14 00:48:47.237806 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-14 00:48:47.918629 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 00:48:47.925051 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 00:48:47.930885 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 00:48:48.574439 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-14 00:48:49.244887 - LogLevel.info: Setting locale to: en from server
+2025-09-14 00:48:49.247861 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-14 00:48:49.254693 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-14 00:48:49.909958 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-14 00:48:50.006701 - LogLevel.info: Starting network connectivity monitoring
+2025-09-14 00:48:50.321729 - LogLevel.info: Setting locale to: en
+2025-09-14 00:48:50.515918 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-09-14 00:48:51.080131 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 00:48:51.160681 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-14 00:48:51.208545 - LogLevel.info: Initial connectivity status: true
+2025-09-14 00:48:51.287346 - LogLevel.info: Initial connectivity status: true
+2025-09-14 00:48:51.343336 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 00:48:52.346916 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 00:48:52.864343 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 00:48:52.999389 - LogLevel.debug: Input field focused
+2025-09-14 00:48:53.086782 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:48:53.086676 from MainAppScreen
+2025-09-14 00:48:53.200962 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-09-14 00:48:53.581556 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 00:48:53.635333 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:48:53.634480 from MainAppScreen
+2025-09-14 00:48:54.590260 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:48:54.589936 from MainAppScreen
+2025-09-14 00:49:00.654868 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:00.654665 from MainAppScreen
+2025-09-14 00:49:02.131900 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:02.131766 from MainAppScreen
+2025-09-14 00:49:04.066426 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:04.066258 from MainAppScreen
+2025-09-14 00:49:08.817018 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:08.816836 from MainAppScreen
+2025-09-14 00:49:10.099142 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:10.098996 from MainAppScreen
+2025-09-14 00:49:11.161829 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:11.161720 from MainAppScreen
+2025-09-14 00:49:16.501381 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:16.500859 from MainAppScreen
+2025-09-14 00:49:22.168152 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:22.167973 from MainAppScreen
+2025-09-14 00:49:24.266275 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:24.266110 from MainAppScreen
+2025-09-14 00:49:46.966043 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:46.965883 from MainAppScreen
+2025-09-14 00:49:51.059691 - LogLevel.warning: Internet connection lost - blocking app usage
+ption after 0:00:03.000000: Future not completed
+2025-09-14 00:49:51.168323 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:49:51.168189 from MainAppScreen
+2025-09-14 00:49:54.076838 - LogLevel.warning: Internet connection lost - blocking app usage
+ption after 0:00:03.000000: Future not completed
+2025-09-14 00:49:57.067871 - LogLevel.warning: Internet connectivity test failed: TimeoutException after 0:00:03.000000: Future not completed
+2025-09-14 00:50:00.075129 - LogLevel.warning: Internet connectivity test failed: TimeoutException after 0:00:03.000000: Future not completed
+2025-09-14 00:50:03.064396 - LogLevel.warning: Internet connectivity test failed: TimeoutException after 0:00:03.000000: Future not completed
+2025-09-14 00:50:06.072169 - LogLevel.warning: Internet connectivity test failed: TimeoutException after 0:00:03.000000: Future not completed
+2025-09-14 00:50:08.747169 - LogLevel.info: Connectivity changed: [ConnectivityResult.none], Has Internet: false
+2025-09-14 00:50:09.059601 - LogLevel.warning: Internet connectivity test failed: TimeoutException after 0:00:03.000000: Future not completed
+2025-09-14 00:50:30.384108 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 00:50:33.179150 - LogLevel.info: Internet connection restored
+2025-09-14 00:50:33.196578 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:50:33.196432 from MainAppScreen
+2025-09-14 00:50:33.353752 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:50:33.353629 from MainAppScreen
+2025-09-14 00:50:33.386500 - LogLevel.info: Connectivity changed: [ConnectivityResult.wifi], Has Internet: false
+000000: Future not completed
+2025-09-14 00:50:35.728596 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 00:50:35.742824 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 00:50:36.128301 - LogLevel.info: Internet connection restored
+2025-09-14 00:51:22.468674 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:22.468541 from MainAppScreen
+2025-09-14 00:51:22.591879 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:22.591780 from MainAppScreen
+2025-09-14 00:51:23.515023 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:23.514934 from MainAppScreen
+2025-09-14 00:51:23.659448 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:23.659310 from MainAppScreen
+2025-09-14 00:51:24.540989 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:24.540740 from MainAppScreen
+2025-09-14 00:51:24.637929 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:24.637701 from MainAppScreen
+2025-09-14 00:51:24.693620 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:24.693309 from MainAppScreen
+2025-09-14 00:51:25.173146 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:25.172941 from MainAppScreen
+2025-09-14 00:51:25.328837 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:25.327597 from MainAppScreen
+2025-09-14 00:51:25.369232 - LogLevel.error: Error showing language menu: 'package:flutter/src/widgets/navigator.dart': Failed assertion: line 5048 pos 12: '!_debugLocked': is not true.
+2025-09-14 00:51:25.841843 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:25.841690 from MainAppScreen
+2025-09-14 00:51:25.969809 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:25.969545 from MainAppScreen
+2025-09-14 00:51:25.976513 - LogLevel.error: Error showing language menu: 'package:flutter/src/widgets/navigator.dart': Failed assertion: line 5048 pos 12: '!_debugLocked': is not true.
+2025-09-14 00:51:26.060720 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:26.060599 from MainAppScreen
+2025-09-14 00:51:26.205813 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:26.205722 from MainAppScreen
+2025-09-14 00:51:26.212832 - LogLevel.error: Error showing language menu: 'package:flutter/src/widgets/navigator.dart': Failed assertion: line 5048 pos 12: '!_debugLocked': is not true.
+2025-09-14 00:51:26.827515 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:26.827433 from MainAppScreen
+2025-09-14 00:51:26.878159 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:26.878013 from MainAppScreen
+2025-09-14 00:51:26.940438 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:26.940340 from MainAppScreen
+2025-09-14 00:51:27.041546 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.041474 from MainAppScreen
+2025-09-14 00:51:27.043701 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.043489 from MainAppScreen
+2025-09-14 00:51:27.156116 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.156013 from MainAppScreen
+2025-09-14 00:51:27.203163 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.203057 from MainAppScreen
+2025-09-14 00:51:27.247509 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.247320 from MainAppScreen
+2025-09-14 00:51:27.275627 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.275531 from MainAppScreen
+2025-09-14 00:51:27.426056 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:27.425931 from MainAppScreen
+2025-09-14 00:51:28.058240 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.058115 from MainAppScreen
+2025-09-14 00:51:28.150681 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.150427 from MainAppScreen
+2025-09-14 00:51:28.197352 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.197210 from MainAppScreen
+2025-09-14 00:51:28.263362 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.263106 from MainAppScreen
+2025-09-14 00:51:28.312282 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.312112 from MainAppScreen
+2025-09-14 00:51:28.358445 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.358348 from MainAppScreen
+2025-09-14 00:51:28.404612 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:28.404422 from MainAppScreen
+2025-09-14 00:51:30.565704 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:30.565533 from MainAppScreen
+2025-09-14 00:51:30.609512 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:30.609382 from MainAppScreen
+2025-09-14 00:51:30.649901 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:30.649794 from MainAppScreen
+2025-09-14 00:51:30.709648 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:30.709508 from MainAppScreen
+2025-09-14 00:51:31.717977 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:31.717833 from MainAppScreen
+2025-09-14 00:51:31.842637 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:31.842473 from MainAppScreen
+2025-09-14 00:51:32.206805 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:32.206681 from MainAppScreen
+2025-09-14 00:51:32.351378 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:32.351301 from MainAppScreen
+2025-09-14 00:51:32.552327 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:32.552092 from MainAppScreen
+2025-09-14 00:51:32.673905 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:32.673790 from MainAppScreen
+2025-09-14 00:51:34.311324 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.311063 from MainAppScreen
+2025-09-14 00:51:34.350494 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.350341 from MainAppScreen
+2025-09-14 00:51:34.392189 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.392085 from MainAppScreen
+2025-09-14 00:51:34.429168 - LogLevel.debug: Input field focused
+2025-09-14 00:51:34.447924 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.447749 from MainAppScreen
+2025-09-14 00:51:34.654305 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.654185 from MainAppScreen
+2025-09-14 00:51:34.750571 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.750451 from MainAppScreen
+2025-09-14 00:51:34.857954 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:34.857751 from MainAppScreen
+2025-09-14 00:51:35.261721 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.261655 from MainAppScreen
+2025-09-14 00:51:35.293735 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.293651 from MainAppScreen
+2025-09-14 00:51:35.336212 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.336043 from MainAppScreen
+2025-09-14 00:51:35.375816 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.375579 from MainAppScreen
+2025-09-14 00:51:35.505636 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.505469 from MainAppScreen
+2025-09-14 00:51:35.725875 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.725746 from MainAppScreen
+2025-09-14 00:51:35.767793 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:35.767627 from MainAppScreen
+2025-09-14 00:51:36.659323 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:36.659113 from MainAppScreen
+2025-09-14 00:51:36.754624 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:36.754527 from MainAppScreen
+2025-09-14 00:51:36.811279 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:36.811134 from MainAppScreen
+2025-09-14 00:51:36.998727 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:36.998642 from MainAppScreen
+2025-09-14 00:51:37.111159 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:37.111018 from MainAppScreen
+2025-09-14 00:51:38.167097 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:38.166903 from MainAppScreen
+2025-09-14 00:51:38.286630 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:38.286520 from MainAppScreen
+2025-09-14 00:51:40.749261 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:40.749089 from MainAppScreen
+2025-09-14 00:51:49.215176 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:49.215017 from MainAppScreen
+2025-09-14 00:51:49.898325 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:49.898154 from MainAppScreen
+2025-09-14 00:51:51.347566 - LogLevel.info: Starting periodic sync...
+2025-09-14 00:51:52.530082 - LogLevel.info: No updated products to sync
+2025-09-14 00:51:53.087076 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:53.086849 from MainAppScreen
+2025-09-14 00:51:53.150192 - LogLevel.info: Synced 1 updated categories and their images
+/asmsaf/smart_shopping_cart/drovver/images/categories/8.png
+2025-09-14 00:51:53.159521 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 00:51:53.747660 - LogLevel.info: No new version available
+valid update info
+2025-09-14 00:51:54.466902 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:54.466737 from MainAppScreen
+2025-09-14 00:51:54.634074 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:54.633995 from MainAppScreen
+2025-09-14 00:51:54.892960 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:54.892883 from MainAppScreen
+2025-09-14 00:51:54.938157 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:54.938027 from MainAppScreen
+2025-09-14 00:51:54.977191 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:54.977096 from MainAppScreen
+2025-09-14 00:51:55.011317 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.011213 from MainAppScreen
+2025-09-14 00:51:55.424535 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.424430 from MainAppScreen
+2025-09-14 00:51:55.555032 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.554871 from MainAppScreen
+2025-09-14 00:51:55.678027 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.677831 from MainAppScreen
+2025-09-14 00:51:55.777549 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.777475 from MainAppScreen
+2025-09-14 00:51:55.886964 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.886848 from MainAppScreen
+2025-09-14 00:51:55.941837 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:55.941747 from MainAppScreen
+2025-09-14 00:51:57.006093 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.005898 from MainAppScreen
+2025-09-14 00:51:57.139713 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.138758 from MainAppScreen
+2025-09-14 00:51:57.556467 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.556312 from MainAppScreen
+2025-09-14 00:51:57.589188 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.589015 from MainAppScreen
+2025-09-14 00:51:57.638371 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.638183 from MainAppScreen
+2025-09-14 00:51:57.674009 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.673871 from MainAppScreen
+2025-09-14 00:51:57.676133 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.676017 from MainAppScreen
+2025-09-14 00:51:57.715010 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:57.714925 from MainAppScreen
+2025-09-14 00:51:57.741695 - LogLevel.error: Error showing language menu: 'package:flutter/src/widgets/navigator.dart': Failed assertion: line 5048 pos 12: '!_debugLocked': is not true.
+2025-09-14 00:51:58.105829 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.105685 from MainAppScreen
+2025-09-14 00:51:58.139361 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.139230 from MainAppScreen
+2025-09-14 00:51:58.167082 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.166894 from MainAppScreen
+2025-09-14 00:51:58.216497 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.216386 from MainAppScreen
+2025-09-14 00:51:58.223258 - LogLevel.error: Error showing language menu: 'package:flutter/src/widgets/navigator.dart': Failed assertion: line 5048 pos 12: '!_debugLocked': is not true.
+2025-09-14 00:51:58.275279 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.275199 from MainAppScreen
+2025-09-14 00:51:58.395037 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.394889 from MainAppScreen
+2025-09-14 00:51:58.429131 - LogLevel.error: Error showing language menu: 'package:flutter/src/widgets/navigator.dart': Failed assertion: line 5048 pos 12: '!_debugLocked': is not true.
+2025-09-14 00:51:58.807160 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.807052 from MainAppScreen
+2025-09-14 00:51:58.838296 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.838053 from MainAppScreen
+2025-09-14 00:51:58.872980 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.872823 from MainAppScreen
+2025-09-14 00:51:58.903066 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.902920 from MainAppScreen
+2025-09-14 00:51:58.942294 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:58.942086 from MainAppScreen
+2025-09-14 00:51:59.028062 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:59.027995 from MainAppScreen
+2025-09-14 00:51:59.058434 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:59.058330 from MainAppScreen
+2025-09-14 00:51:59.092242 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:59.092057 from MainAppScreen
+2025-09-14 00:51:59.132190 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:59.132031 from MainAppScreen
+2025-09-14 00:51:59.170211 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:51:59.170122 from MainAppScreen
+2025-09-14 00:52:00.314576 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:00.314504 from MainAppScreen
+2025-09-14 00:52:05.898203 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:05.898067 from MainAppScreen
+2025-09-14 00:52:06.059171 - LogLevel.warning: Internet connection lost - blocking app usage
+ption after 0:00:03.000000: Future not completed
+2025-09-14 00:52:06.448130 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:06.447998 from MainAppScreen
+2025-09-14 00:52:09.058282 - LogLevel.warning: Internet connection lost - blocking app usage
+ption after 0:00:03.000000: Future not completed
+2025-09-14 00:52:09.110601 - LogLevel.info: Internet connection restored
+2025-09-14 00:52:10.506489 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:10.506274 from MainAppScreen
+2025-09-14 00:52:10.540705 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:10.540582 from MainAppScreen
+2025-09-14 00:52:10.569579 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:10.569461 from MainAppScreen
+2025-09-14 00:52:10.623849 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:10.623688 from MainAppScreen
+2025-09-14 00:52:13.305902 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:13.305723 from MainAppScreen
+2025-09-14 00:52:13.353262 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:13.353003 from MainAppScreen
+2025-09-14 00:52:13.398476 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:13.398297 from MainAppScreen
+2025-09-14 00:52:13.457018 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:13.456854 from MainAppScreen
+2025-09-14 00:52:20.399443 - LogLevel.info: Inactivity timer reset at 2025-09-14 00:52:20.399307 from MainAppScreen
+2025-09-14 02:31:26.497579 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 02:31:26.666862 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 02:31:27.196806 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 02:31:27.837179 - LogLevel.info: Setting locale to: en
+2025-09-14 02:31:28.533075 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 02:31:28.840571 - LogLevel.info: No storeCode available, cannot load logo
+2025-09-14 02:31:28.896460 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-14 02:31:28.960894 - LogLevel.info: Initial connectivity status: true
+2025-09-14 02:31:29.066631 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 02:31:29.073758 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 02:31:29.089525 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 02:31:29.397894 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 02:31:29.490314 - LogLevel.info: Initial connectivity status: true
+2025-09-14 02:31:29.495185 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 02:31:29.721613 - LogLevel.info: Background sync with server successful
+2025-09-14 02:31:30.083911 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 02:31:30.616667 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 02:31:30.751914 - LogLevel.debug: Input field focused
+2025-09-14 02:31:30.817742 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:31:30.817592 from MainAppScreen
+2025-09-14 02:31:30.973462 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 02:31:31.286644 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 02:31:33.548087 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:31:33.547939 from MainAppScreen
+2025-09-14 02:31:33.605011 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:31:33.604864 from MainAppScreen
+2025-09-14 02:31:33.850853 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+844134 from MainAppScreen
+2025-09-14 02:31:34.050449 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-14 02:31:34.294497 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-14 02:31:34.620663 - LogLevel.info: Found %s media files: %s
+2025-09-14 02:31:35.022456 - LogLevel.error: Exception in weight polling: %s
+ %s
+
+2025-09-14 02:31:35.153657 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:35.480054 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:36.010650 - LogLevel.error: Error playing video %s: %s
+: %s
+s
+2025-09-14 02:31:36.378188 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:36.894222 - LogLevel.error: Error playing video %s: %s
+eo: %s
+2025-09-14 02:31:36.913633 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:37.338754 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:37.954373 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:38.529675 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:38.727581 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:39.341238 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:39.866546 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:40.500661 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:40.796413 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:41.299474 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:41.781899 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:42.360724 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:42.786760 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:43.251230 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:43.705110 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:44.485106 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:44.872099 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:45.247070 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:45.868686 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:46.810370 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:47.002047 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:47.330490 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:50.032928 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:50.071717 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:50.321890 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:50.898037 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:51.424059 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:51.828572 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:52.387379 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:52.774898 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:53.277560 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:53.707258 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:54.318777 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:54.854080 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:55.325936 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:55.811283 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:56.279696 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:56.800416 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:57.278165 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:57.715047 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:58.291285 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:58.749790 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:59.278646 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:31:59.774087 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:00.157563 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:32:00.239801 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:00.857549 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:01.426453 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:01.752328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:02.345342 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:02.773951 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:03.265804 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:03.876300 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:04.348147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:04.824625 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:05.409919 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:05.851830 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:06.316326 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:06.843142 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:07.298113 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:07.851974 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:08.266128 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:08.727353 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:09.359789 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:09.704565 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:10.338552 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:10.830794 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:11.201525 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:32:11.206367 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:11.720324 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:12.246966 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:12.708343 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:13.395975 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:13.705661 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:14.244132 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:14.770741 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:15.216936 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:15.714423 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:16.224416 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:16.830976 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:17.252487 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:17.830250 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:18.348076 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:18.731151 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:19.206631 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:19.771232 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:20.256105 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:20.752096 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:21.204135 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:21.744707 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:22.208372 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:22.263139 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:32:22.704549 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:23.271315 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:23.857550 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:24.316437 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:24.737878 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:25.210891 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:25.715328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:26.275926 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:26.770372 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:27.749656 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:28.133135 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:28.644907 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:28.958105 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:29.276395 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:29.713364 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:31.827050 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:32.053386 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:32.237906 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:32.860900 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:33.298954 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:32:33.484596 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:33.848972 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:34.478487 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:34.886710 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:35.334292 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:35.839774 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:36.547589 - LogLevel.error: Exception in weight polling: %s
+-14 02:32:36.534468 from MainAppScreen
+2025-09-14 02:32:36.695816 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:32:36.695678 from MainAppScreen
+2025-09-14 02:32:36.993998 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:37.312459 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:37.551911 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:37.737858 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:37.841496 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:38.262470 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:38.370168 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:38.773957 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:38.917343 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:39.234274 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:39.421793 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:39.713649 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:39.795428 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:40.273272 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:40.379280 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:40.774743 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:40.864559 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:41.244207 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:41.328736 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:41.756330 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:41.824518 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:42.226150 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:42.289128 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:42.570045 - LogLevel.debug: Inactivity timer reset due to screen pan
+:42.569594 from MainAppScreen
+2025-09-14 02:32:42.752377 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:32:42.752193 from MainAppScreen
+e
+2025-09-14 02:32:42.841730 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:43.265754 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:43.798036 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:44.211996 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:44.459348 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:32:44.782251 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:45.191388 - LogLevel.debug: Inactivity timer reset due to screen pan
+:45.190784 from MainAppScreen
+2025-09-14 02:32:45.287586 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:32:45.287451 from MainAppScreen
+2025-09-14 02:32:45.397590 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:45.737465 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:45.746016 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:46.213052 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:46.276901 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:46.736323 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:46.808485 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:47.242619 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:47.315814 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:47.717336 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:47.808191 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:48.218197 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:48.230775 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:48.713373 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:48.773130 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:49.214830 - LogLevel.error: Exception in weight polling: %s
+ed, not mounted, or another popup active
+2025-09-14 02:32:49.727336 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:49.787082 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:50.214643 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:50.277776 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:50.729418 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:50.789030 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:51.216014 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:51.319462 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:51.743486 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:51.853105 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:52.215266 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:52.281273 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:52.775836 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:52.893259 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:53.221769 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:53.283165 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:53.734374 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:53.749632 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:54.218615 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:54.231117 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:54.739526 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:54.795070 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:55.237511 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:55.299168 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:55.524585 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:32:55.741172 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:55.797625 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:56.223809 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:56.232367 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:56.293706 - LogLevel.debug: Inactivity timer reset due to screen pan
+:56.293191 from MainAppScreen
+2025-09-14 02:32:56.748845 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:56.816354 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:57.234085 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:57.247655 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:57.738309 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:32:57.806336 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:58.005677 - LogLevel.debug: Inactivity timer reset due to screen pan
+:58.005083 from MainAppScreen
+2025-09-14 02:32:58.159152 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:32:58.158963 from MainAppScreen
+2025-09-14 02:32:58.282383 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:58.747082 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:59.248926 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:32:59.718789 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:00.238516 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:00.732055 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:01.326789 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:01.814595 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:02.228120 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:02.716433 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:03.281478 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:03.704850 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:04.334699 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:04.741481 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:05.212795 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:05.713810 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:06.209657 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:06.590339 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:33:06.760790 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:07.235609 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:07.782390 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:08.300872 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:08.857629 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:09.218581 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:09.715142 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:10.263274 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:10.781195 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:11.216123 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:11.813008 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:12.269404 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:12.742468 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:13.204451 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:13.707205 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:14.206332 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:14.711719 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:15.248717 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:15.759352 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:16.215174 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:16.705070 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:17.207704 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:17.650985 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:33:17.707121 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:18.354627 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:18.715555 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:19.248829 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:19.737998 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:20.204783 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:20.735635 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:21.204921 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:21.734424 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:22.212515 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:22.739520 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:23.210829 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:23.767832 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:24.204916 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:24.704038 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:25.213142 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:25.709745 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:26.209030 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:26.714818 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:27.203407 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:27.704234 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:28.240246 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:28.706860 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:28.749139 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:33:29.210173 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:29.705579 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:30.232674 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:30.719383 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:31.210328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:31.715206 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:32.326119 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:32.714291 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:33.242100 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:33.742516 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:34.208437 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:34.710815 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:35.211175 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:35.718465 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:36.243460 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:36.755005 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:37.276643 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:37.710404 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:38.203838 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:38.726104 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:39.214222 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:39.727424 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:39.884618 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:33:40.278957 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:40.777877 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:33:40.800787 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:41.249867 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:41.741137 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:42.204645 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:42.705213 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:43.240910 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:43.737362 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:44.212166 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:44.712944 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:45.220709 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:45.743369 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:46.242617 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:46.704513 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:47.372249 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:47.708425 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:48.209443 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:48.703388 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:49.206907 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:49.729430 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:50.224413 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:50.732185 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:51.069977 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:33:51.246 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:51.813212 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:52.227847 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:52.727251 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:53.248907 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:53.713290 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:54.226890 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:54.710408 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:55.228632 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:55.731437 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:56.224464 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:56.733042 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:57.228306 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:57.729389 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:58.244623 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:58.727752 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:59.241699 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:33:59.757560 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:00.247477 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:00.726475 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:01.246310 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:01.725467 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:02.116077 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:34:02.223436 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:02.707210 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:03.245754 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:03.722354 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:04.233444 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:04.713741 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:05.209085 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:05.705301 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:06.235278 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:06.729838 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:07.206234 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:07.721467 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:08.205525 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:08.703936 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:09.206566 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:09.712797 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:10.243087 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:10.705672 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:11.206979 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:11.705078 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:12.233493 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:12.745634 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:13.212119 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:34:13.230119 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:13.773268 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:14.402919 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:14.797058 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:15.278001 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:15.703096 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:16.249945 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:16.711666 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:17.277254 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:17.709054 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:18.215689 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:18.714986 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:19.252911 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:19.729991 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:20.208953 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:20.708632 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:21.241383 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:21.795155 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:22.270793 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:22.754790 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:23.205277 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:23.704240 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:24.248515 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:24.340545 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:34:24.744478 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:25.203839 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:25.712761 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:26.207 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:26.705653 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:27.224345 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:27.705282 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:28.245210 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:28.711120 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:29.094804 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:34:29.216054 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:29.536458 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:34:29.717323 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:30.209780 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:30.710258 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:31.224514 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:31.341524 - LogLevel.info: No updated categories to syn2025-09-14 02:34:31.347123 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:34:31.709453 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:31.984478 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:34:32.203001 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:32.712605 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:33.211906 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:33.704023 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:34.242596 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:34.731678 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:35.208902 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:35.499244 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:34:35.711794 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:35.801610 - LogLevel.info: No updated categories to sync
+2025-09-14 02:34:35.803518 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:34:36.256850 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:36.407529 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:34:36.711395 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:37.223147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:37.722475 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:38.230842 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:38.711305 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:39.281684 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:39.896982 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:40.308875 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:40.708397 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:41.314141 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:41.716595 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:42.258340 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:42.746469 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:43.234084 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:43.705523 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:44.206785 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:44.710784 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:45.306662 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:45.763947 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:46.247094 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:46.598910 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:34:46.704714 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:47.251362 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:47.598700 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:34:47.705506 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:48.225504 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:48.714328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:49.210159 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:49.704824 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:50.206529 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:50.754955 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:51.224461 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:51.987622 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:52.381165 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:52.830797 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:53.261757 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:53.711921 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:54.314659 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:54.708684 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:55.234199 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:55.707673 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:56.264358 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:56.706645 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:57.330254 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:57.706466 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:57.766999 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:34:58.249561 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:58.723636 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:58.841263 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:34:59.279429 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:34:59.705894 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:00.241734 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:00.703376 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:01.236316 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:01.714547 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:02.318329 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:02.703653 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:03.250753 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:03.805437 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:04.221221 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:04.752896 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:05.297265 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:05.793302 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:06.207641 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:06.712781 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:07.251938 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:07.726267 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:08.210744 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:08.708262 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:08.884003 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:35:09.212423 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:09.732240 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:10.203270 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:10.711672 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:11.208674 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:11.709162 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:12.204685 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:12.714051 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:13.206781 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:13.770671 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:14.203667 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:14.727063 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:15.242330 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:15.829107 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:16.230634 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:16.804328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:17.205786 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:17.808851 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:18.358009 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:18.832116 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:19.230632 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:19.764079 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:20.033472 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:35:20.255409 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:20.743421 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:21.403682 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:21.783750 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:22.205229 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:22.795999 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:23.409948 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:23.704851 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:24.618664 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:24.920673 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:25.261379 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:25.741275 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:26.271536 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:26.820375 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:27.217558 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:27.813401 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:28.265858 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:28.779789 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:29.272999 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:29.703770 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:30.212642 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:30.706475 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:31.182747 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:35:31.231070 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:31.741096 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:32.205761 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:32.719833 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:33.228968 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:33.710593 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:34.237245 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:34.731419 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:35.209382 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:35.724708 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:36.208870 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:36.706738 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:37.201552 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:37.711147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:38.208768 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:38.710940 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:39.227976 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:39.732234 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:40.213149 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:40.732876 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:41.205560 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:41.721943 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:42.208914 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:42.240156 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:35:42.713482 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:43.209040 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:43.730340 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:44.261018 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:44.741740 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:45.228138 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:45.729449 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:46.229205 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:46.704864 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:47.223294 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:47.710514 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:48.214352 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:48.706271 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:49.225984 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:49.751202 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:50.227875 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:50.708027 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:51.206310 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:51.713262 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:52.209326 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:52.790259 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:53.214854 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:53.299769 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:35:53.733190 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:54.074283 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:35:54.297789 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:54.720624 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:55.212639 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:55.792265 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:56.246034 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:56.707922 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:57.213628 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:57.707610 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:58.248024 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:58.710926 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:59.214596 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:35:59.710975 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:00.233246 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:00.735501 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:01.212832 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:01.814823 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:02.265926 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:02.851342 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:03.228571 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:03.716055 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:04.229581 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:04.374680 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:36:04.715670 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:05.098799 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:36:05.222034 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:05.722613 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:06.210534 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:06.719122 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:07.243234 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:07.772059 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:08.228664 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:08.705082 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:09.207760 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:09.712385 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:10.231529 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:10.709321 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:11.229451 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:11.711473 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:12.227503 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:12.705242 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:13.215114 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:13.710141 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:14.244971 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:14.742721 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:15.209955 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:15.440618 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:36:15.728215 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:16.263277 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:16.709607 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:17.222931 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:17.725766 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:18.231639 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:18.709339 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:19.241154 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:19.730552 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:20.221417 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:20.723808 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:21.205740 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:21.774276 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:22.208573 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:22.705041 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:23.271662 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:23.720002 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:24.205224 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:24.704851 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:25.254492 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:25.720795 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:26.208851 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:26.511774 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:36:26.706687 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:27.245311 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:27.766046 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:28.244681 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:28.704304 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:29.250699 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:29.704244 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:30.207053 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:30.707111 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:31.254582 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:31.714473 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:32.250331 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:32.708007 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:33.260812 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:33.704003 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:34.229899 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:34.723924 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:35.370801 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:35.744839 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:36.254909 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:36.708460 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:37.240910 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:37.567665 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:36:37.728978 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:38.265352 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:38.707525 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:39.214950 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:39.707993 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:40.209856 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:40.709150 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:41.237731 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:41.705963 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:42.252179 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:42.708392 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:43.207215 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:43.708805 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:44.212947 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:44.712866 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:45.204072 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:45.712694 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:46.203865 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:46.724395 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:47.225721 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:47.703833 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:48.207125 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:48.649906 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:36:48.708362 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:49.229578 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:49.727635 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:50.225270 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:50.767233 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:51.223852 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:51.717605 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:52.204180 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:52.708027 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:53.207328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:53.728068 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:54.223241 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:54.729001 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:55.209932 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:55.720888 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:56.207137 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:56.726648 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:57.229497 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:57.706866 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:58.216077 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:58.709075 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:59.210141 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:36:59.701781 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:36:59.710217 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:00.215177 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:00.410182 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:37:00.732320 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:01.229760 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:01.723291 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:02.234315 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:02.723376 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:03.216239 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:03.724567 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:04.241594 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:04.710932 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:05.204206 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:05.717160 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:06.265560 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:06.739241 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:07.269575 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:07.734045 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:08.209581 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:08.725112 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:09.227420 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:09.726832 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:10.231145 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:10.711599 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:10.803133 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:37:11.216275 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:11.482280 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:37:11.732189 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:12.204648 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:12.718540 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:13.228731 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:13.706105 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:14.222099 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:14.722167 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:15.229140 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:15.719865 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:16.226021 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:16.797725 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:17.206540 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:17.710085 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:18.229315 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:18.720170 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:19.223204 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:19.722083 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:20.207474 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:20.706853 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:21.210234 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:21.722646 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:21.916002 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:37:22.221118 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:22.709645 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:23.223889 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:23.706075 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:24.229247 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:24.706176 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:25.212269 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:25.703136 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:26.205001 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:26.720414 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:27.247867 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:27.710939 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:28.212588 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:28.709400 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:29.092881 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:37:29.205390 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:29.521945 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:37:29.720874 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:30.286871 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:30.366225 - LogLevel.info: No updated categories to sync
+2025-09-14 02:37:30.368411 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:37:30.712245 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:30.783466 - LogLevel.info: No updated categories to sync
+2025-09-14 02:37:30.785270 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:37:31.001573 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:37:31.244271 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:31.389655 - LogLevel.info: No update available or invalid update info
+2025-09-14 02:37:31.704368 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:32.225079 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:32.703963 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:32.972567 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:37:33.244033 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:33.732925 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:34.230085 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:34.703411 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:35.245962 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:35.780261 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:36.393425 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:36.746327 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:37.216400 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:37.703866 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:38.246767 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:38.711301 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:39.203667 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:39.732024 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:40.210962 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:40.704012 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:41.215469 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:41.702999 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:42.209088 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:42.724776 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:43.242586 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:43.708411 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:44.103547 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:37:44.284408 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:44.718880 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:45.232164 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:45.725472 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:46.204666 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:46.731101 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:47.226092 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:47.816489 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:48.227520 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:48.709175 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:49.203346 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:49.705845 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:50.207381 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:50.708007 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:51.248265 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:51.704221 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:52.206183 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:52.702682 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:53.255168 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:53.704853 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:54.208885 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:54.757745 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:55.141654 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:37:55.376417 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:55.846799 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:56.350018 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:56.711866 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:57.286518 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:57.713077 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:58.210152 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:58.705118 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:59.229850 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:37:59.725986 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:00.243240 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:00.752972 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:01.205468 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:01.711010 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:02.291404 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:02.705388 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:03.269336 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:03.877016 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:04.240505 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:04.710548 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:05.209691 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:05.720040 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:06.232331 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:06.274058 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:38:06.750621 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:07.242370 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:38:07.251964 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:07.708344 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:08.267172 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:10.934632 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:10.983599 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:11.554710 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:11.839318 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:12.472734 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:12.898563 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:13.279440 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:13.781078 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:14.361602 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:14.898935 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:15.266175 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:15.787974 - LogLevel.debug: Inactivity timer reset due to screen pan
+:15.786390 from MainAppScreen
+2025-09-14 02:38:15.943663 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:38:15.943503 from MainAppScreen
+2025-09-14 02:38:16.379943 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:16.884198 - LogLevel.error: Exception in weight polling: %s
+reen pan
+:16.887097 from MainAppScreen
+2025-09-14 02:38:16.986239 - LogLevel.debug: Help button pressed
+t at 2025-09-14 02:38:16.985813 from MainAppScreen
+2025-09-14 02:38:17.243715 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 02:38:17.171583 from MainAppScreen
+2025-09-14 02:38:18.578556 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:38:18.578286 from MainAppScreen
+2025-09-14 02:38:18.634423 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:38:18.634220 from MainAppScreen
+2025-09-14 02:38:18.685491 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:38:18.685359 from MainAppScreen
+2025-09-14 02:38:18.828646 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+826410 from MainAppScreen
+2025-09-14 02:38:19.039087 - LogLevel.info: Found lingering libcamera-vid process, kil2025-09-2025-09-14 02:38:19.243649 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-14 02:38:19.338103 - LogLevel.info: Found %s media files: %s
+2025-09-14 02:38:19.777739 - LogLevel.error: Exception in weight polling: %s
+: %s
+2025-09-14 02:38:19.897510 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:20.246380 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:20.325682 - LogLevel.info: Successfully initialized video: %s
+
+2025-09-14 02:38:20.469567 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:38:20.671427 - LogLevel.info: Successfully initialized video: %s
+2025-09-14 02:38:20.837519 - LogLevel.error: libcamera-vid error (Camera2025-09-12025-09-14 02:38:20.966787 - LogLevel.error: libcamera-vid error (Camera2025-09-14 02:38:21.027457 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-14 02:38:21.257187 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:21.484239 - LogLevel.debug: Inactivity timer reset due to screen pan
+:21.483814 from MainAppScreen
+2025-09-14 02:38:21.761098 - LogLevel.debug: Focus requested on cell number text field
+
+1.618552 from MainAppScreen
+2025-09-14 02:38:21.929608 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:22.242038 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:22.759279 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:22.937901 - LogLevel.debug: Inactivity timer reset due to dialog close
+2.937475 from MainAppScreen
+2025-09-14 02:38:23.231525 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:23.799974 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:24.025586 - LogLevel.debug: Inactivity timer reset due to screen pan
+:24.025173 from MainAppScreen
+2025-09-14 02:38:24.105229 - LogLevel.debug: Help button pressed
+t at 2025-09-14 02:38:24.104798 from MainAppScreen
+2025-09-14 02:38:24.266717 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 02:38:24.231502 from MainAppScreen
+2025-09-14 02:38:25.869852 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:38:25.869712 from MainAppScreen
+2025-09-14 02:38:25.998759 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+995894 from MainAppScreen
+2025-09-14 02:38:26.155309 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-14 02:38:26.389282 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-14 02:38:26.452525 - LogLevel.info: Found %s media files: %s
+2025-09-14 02:38:26.538534 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-14 02:38:26.634469 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:27.009302 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-14 02:38:27.064521 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-14 02:38:27.260568 - LogLevel.info: Successfully initialized video: %s
+2025-09-14 02:38:27.481597 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:38:27.657464 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:27.795100 - LogLevel.info: Successfully initialized video: %s
+2025-09-14 02:38:27.827700 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:38:28.301489 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:28.497226 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:28.969072 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:29.610997 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:29.936671 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:30.565683 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:30.939991 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:31.657101 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:32.015322 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:32.444767 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:32.981194 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:33.439340 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:33.965647 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:34.466086 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:35.128053 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:35.534102 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:36.121790 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:36.525956 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:37.080571 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:37.456991 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:37.837249 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:38:37.983295 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:38.482327 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:38.967720 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:39.436603 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:39.943611 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:40.573193 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:40.985406 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:41.508489 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:42.003175 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:42.477336 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:43.039339 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:43.476830 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:43.998973 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:44.436863 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:44.979020 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:45.498219 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:45.966877 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:46.500454 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:46.978882 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:47.458506 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:47.964194 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:48.437527 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:48.892757 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:38:48.941 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:49.596906 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:49.943009 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:50.469142 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:51.012635 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:51.438098 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:52.121018 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:52.452993 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:52.982639 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:53.438350 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:54.032284 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:54.438950 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:54.962313 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:55.435354 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:55.936955 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:56.436278 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:57.009495 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:57.436689 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:57.949433 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:58.499301 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:58.938969 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:59.458250 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:38:59.942889 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:00.151747 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:39:00.440129 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:00.969139 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:01.456721 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:01.936996 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:02.520640 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:02.974083 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:03.485508 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:03.978026 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:04.436554 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:04.978452 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:05.465555 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:05.939875 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:06.443423 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:06.941314 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:07.461164 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:07.936719 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:08.437031 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:08.939124 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:09.504579 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:10.015038 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:10.469986 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:10.950838 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:11.561981 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:39:12.012285 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:12.522798 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:12.572664 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:12.962256 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:13.436494 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:13.938862 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:14.437995 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:14.936950 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:15.480978 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:15.960812 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:16.470092 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:16.935078 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:17.495421 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:17.954262 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:20.742102 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:20.785332 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:21.100078 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:21.600508 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:22.009213 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:22.569452 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:22.635533 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:39:23.060098 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:23.600647 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:24.117553 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:24.597871 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:25.038764 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:25.459166 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:26.078260 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:26.561447 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:26.981465 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:27.612994 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:28.181421 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:28.683102 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:29.226307 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:29.528269 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:30.048979 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:30.448918 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:30.936124 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:31.494501 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:32.097235 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:32.560896 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:32.978566 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:33.556183 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:33.728282 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:39:34.015243 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:34.512322 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:34.957743 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:35.438479 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:35.999861 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:36.448934 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:37.017372 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:37.534793 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:37.981840 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:38.586575 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:38.936283 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:39.554752 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:39.977912 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:40.531937 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:40.935477 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:41.499467 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:41.934986 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:42.448327 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:42.954838 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:43.562514 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:43.992575 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:44.474433 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:44.808178 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:39:44.982767 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:45.702619 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:46.070686 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:46.557052 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:46.936797 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:47.525787 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:47.935441 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:48.440342 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:48.941508 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:49.466740 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:49.963628 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:50.486156 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:50.938156 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:51.448680 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:51.993233 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:52.493294 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:52.935488 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:53.480995 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:53.991237 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:54.439026 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:55.030903 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:55.440979 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:55.947149 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:55.950930 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:39:56.440045 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:57.015611 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:39:57.037307 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:57.483707 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:57.934584 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:58.441668 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:58.932643 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:59.494135 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:39:59.963881 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:02.240524 - LogLevel.debug: Inactivity timer reset due to screen tap
+:02.240196 from MainAppScreen
+2025-09-14 02:40:03.067482 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:03.124976 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:03.320062 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:03.597502 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:04.208731 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:04.620426 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:05.407122 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:05.658654 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:06.299532 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:06.484587 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:07.135430 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:40:07.272005 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:07.629215 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:08.094173 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:08.608231 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:09.137455 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:09.542142 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:10.170718 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:10.675206 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:11.162701 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:11.580387 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:12.108321 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:12.663938 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:13.207270 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:13.455511 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:13.945125 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:14.553048 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:15.341296 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:15.678419 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:16.028350 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:16.436748 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:17.016563 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:17.509657 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:17.965613 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:18.255330 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:40:18.465393 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:18.998356 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:19.513886 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:19.957407 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:20.465927 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:20.979764 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:21.622190 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:22.020216 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:22.523003 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:22.935426 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:23.603658 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:23.975947 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:24.633041 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:24.994766 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:25.440978 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:25.943206 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:26.514879 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:27.023612 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:27.482805 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:27.977678 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:28.439206 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:28.989527 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:29.118593 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:40:29.354983 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:40:29.445870 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:29.522639 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:40:29.969944 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:30.214920 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:40:30.565131 - LogLevel.info: No updated categories to sync
+%s
+2025-09-14 02:40:30.649953 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:40:30.937724 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:31.032601 - LogLevel.info: No updated products to sync
+c
+2025-09-14 02:40:31.038210 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:40:31.333651 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:40:31.333206 - LogLevel.info: No new version available
+2025-09-14 02:40:31.466654 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:31.647021 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:40:31.940620 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:32.441360 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:33.057896 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:33.507608 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:33.986925 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:34.605288 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:35.006307 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:35.446249 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:35.964654 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:36.648933 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:36.982976 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:37.552537 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:37.971790 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:38.486134 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:38.938882 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:39.592558 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:39.938697 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:42.027670 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:40:42.430915 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:42.761096 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:43.007918 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:43.430495 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:40:43.619195 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:44.000069 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:44.527408 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:45.015276 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:45.632398 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:46.029921 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:46.593766 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:46.981795 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:47.441695 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:47.963567 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:48.529585 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:49.125072 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:49.516338 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:50.088963 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:50.612938 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:51.080689 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:51.563389 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:51.979697 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:52.506878 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:53.007431 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:53.480747 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:53.603490 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:40:54.284647 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:54.509412 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:55.072985 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:57.373047 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:57.422663 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:57.622743 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:58.062733 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:58.516889 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:59.048203 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:59.548183 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:40:59.980753 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:00.536098 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:00.998842 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:01.478746 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:02.073407 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:02.572463 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:02.946466 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:03.461767 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:03.998129 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:04.633671 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:04.817869 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:41:04.937033 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:05.723990 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:06.071539 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:06.438706 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:07.110360 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:07.497822 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:08.072449 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:08.599272 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:09.047715 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:09.509672 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:10.096444 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:10.465163 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:10.981532 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:11.546513 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:11.944566 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:12.517064 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:12.980825 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:13.680335 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:13.978188 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:14.826886 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:15.113163 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:15.752750 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:15.927879 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:41:15.951775 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:16.502485 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:16.936614 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:17.492314 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:17.997911 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:18.450548 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:18.983648 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:19.476469 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:19.997883 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:20.522052 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:21.004710 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:21.437239 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:22.054818 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:22.447445 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:22.943122 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:23.436745 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:23.948920 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:24.485453 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:24.963576 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:25.448090 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:26.028191 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:26.515276 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:26.965095 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:27.082976 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:41:27.446963 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:28.024482 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:28.511713 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:29.011334 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:29.441728 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:29.977338 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:30.489358 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:30.990060 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:31.510549 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:31.937355 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:32.444689 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:32.962925 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:33.446478 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:33.937677 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:34.447859 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:34.992098 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:35.434842 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:35.971582 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:36.469161 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:36.935478 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:37.492458 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:37.942772 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:38.150030 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:41:38.439507 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:38.946722 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:39.299245 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:41:39.459024 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:40.016115 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:40.484089 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:40.935291 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:41.465856 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:41.965755 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:42.975484 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:43.652481 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:43.985995 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:44.359671 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:45.276457 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:45.713784 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:45.937404 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:46.458183 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:46.936788 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:47.438025 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:47.963369 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:48.444557 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:48.939428 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:49.289118 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:41:49.434816 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:50.052409 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:50.393200 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:41:50.450485 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:50.945738 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:51.473513 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:51.977838 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:52.441761 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:52.934784 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:53.435348 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:53.946571 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:54.435338 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:54.956849 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:55.436147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:55.935243 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:56.454681 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:56.939543 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:57.603525 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:58.053626 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:58.439890 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:58.962662 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:41:59.639370 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:00.108297 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:00.439375 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:00.504778 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:42:00.972009 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:01.530428 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:01.937952 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:02.449950 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:02.981425 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:03.458147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:03.941061 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:04.442101 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:04.949147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:05.485809 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:05.935596 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:06.440502 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:06.945480 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:07.471189 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:07.986126 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:08.529703 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:08.943841 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:09.446517 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:09.936997 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:10.438492 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:10.939463 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:11.446616 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:11.641413 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:42:11.975786 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:12.489574 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:12.935270 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:13.446368 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:13.994915 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:14.463956 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:14.970305 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:15.454612 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:16.096162 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:16.437760 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:17.022170 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:17.438968 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:17.940766 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:18.440237 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:18.952180 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:19.449681 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:19.974447 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:20.459272 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:20.991164 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:21.470772 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:21.956466 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:22.435328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:22.721101 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:42:23.034475 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:23.436270 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:23.936822 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:24.473561 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:24.992004 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:25.448293 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:25.976332 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:26.462217 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:26.966926 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:27.454973 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:27.963667 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:28.476250 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:28.990205 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:29.445179 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:29.957517 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:30.438410 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:30.953362 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:31.456596 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:31.972362 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:32.445755 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:32.938402 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:33.460203 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:33.750192 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:42:33.950303 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:34.443131 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:34.963813 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:37.698142 - LogLevel.debug: Inactivity timer reset due to screen tap
+:37.697868 from MainAppScreen
+2025-09-14 02:42:38.175899 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:38.218537 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:38.757905 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:39.027885 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:39.463181 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:40.248457 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:40.554109 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:40.988467 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:41.574914 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:42.006847 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:42.611780 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:42.991288 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:43.612621 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:44.025448 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:44.560954 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:44.903226 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:42:45.000811 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:45.545142 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:46.161697 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:42:46.177488 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:46.682919 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:47.131955 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:47.683049 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:48.260984 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:48.746364 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:49.927266 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:50.192539 - LogLevel.error: Exception in weight polling: %s
+reen pan
+:50.171037 from MainAppScreen
+2025-09-14 02:42:50.310948 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:50.630020 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:52.763594 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:52.960057 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:53.273533 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:53.717240 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:54.151220 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:54.616491 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:55.078632 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:55.563596 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:56.031068 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:56.100867 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:42:56.856956 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:57.018117 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:57.652312 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:57.947083 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:58.613484 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:59.375180 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:42:59.649513 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:00.079406 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:00.604891 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:01.114262 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:01.625794 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:02.118429 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:02.587175 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:03.015441 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:03.725710 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:04.110723 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:04.515865 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:04.945083 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:05.519994 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:05.991820 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:06.445088 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:06.982236 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:07.172291 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:43:07.546577 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:08.041548 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:08.521242 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:08.943260 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:09.448510 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:09.995172 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:10.580844 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:10.949143 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:11.584250 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:12.096537 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:12.557332 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:13.083794 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:13.609345 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:14.032990 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:14.461611 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:15.116778 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:15.613795 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:16.066852 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:16.714419 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:16.950244 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:17.577303 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:18.029512 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:18.336454 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:43:18.526982 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:19.022548 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:19.468366 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:19.508757 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:43:19.990551 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:20.546675 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:20.989396 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:21.439917 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:21.941679 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:22.572863 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:22.980234 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:23.435782 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:24.028749 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:24.518023 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:25.029353 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:25.531435 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:26.052321 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:26.465235 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:27.040212 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:27.527525 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:27.991561 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:28.506451 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:29.059546 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:29.123560 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:43:29.421131 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:43:29.440356 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:29.537651 - LogLevel.info: Starting periodic sync...
+2025-09-14 02:43:30.044230 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:30.546997 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:30.561642 - LogLevel.info: No updated categories to sync
+2025-09-14 02:43:30.634569 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:43:30.959635 - LogLevel.info: No updated categories to sync
+2025-09-14 02:43:30.963126 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 02:43:30.975348 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:31.277342 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:43:31.436299 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:31.600763 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 02:43:32.058972 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:32.466095 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:32.949310 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:33.494385 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:33.937578 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:34.439354 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:35.007306 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:35.461545 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:35.984967 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:36.475694 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:36.981328 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:37.460900 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:37.987709 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:38.457070 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:38.943039 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:39.475624 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:39.998982 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:40.464059 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:40.503284 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:43:40.970149 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:41.536529 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:41.967653 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:42.435496 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:42.991360 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:43.446278 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:43.992846 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:44.495237 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:44.935636 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:45.474600 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:45.959716 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:46.465108 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:47.004786 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:47.497933 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:48.030627 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:48.541162 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:49.047029 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:49.561902 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:49.968828 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:50.435450 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:50.973166 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:51.438528 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:51.741763 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:43:52.078265 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:52.464582 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:52.684616 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:43:52.935836 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:53.600941 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:53.937452 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:54.474402 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:54.980756 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:55.437281 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:55.935025 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:56.445222 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:56.952105 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:57.450373 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:57.975362 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:58.434789 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:58.993120 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:59.445974 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:43:59.955333 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:00.532546 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:00.962944 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:01.437004 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:02.030470 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:02.434436 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:02.864648 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:44:02.962127 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:03.439639 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:04.094506 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:04.221013 - LogLevel.error: Error playing video %s: %s
+2025-09-14 02:44:04.542042 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:05.007914 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:05.495845 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:05.975131 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:06.478306 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:06.994208 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:07.474920 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:08.039446 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:08.511146 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:08.995512 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:09.522322 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:09.960639 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:10.537910 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:11.065732 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:11.485250 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:11.984999 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:12.448994 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:12.971429 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:13.500008 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:13.976325 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:44:13.989793 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:14.505103 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:15.232481 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:15.472406 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:15.942836 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:16.449684 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:16.938656 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:17.442880 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:17.937125 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:18.484032 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:18.980687 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:19.439254 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:19.977965 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:20.458594 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:20.941429 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:21.444728 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:21.939918 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:22.453767 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:22.940648 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:23.442567 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:23.938764 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:24.435117 - LogLevel.debug: Inactivity timer reset due to screen pan
+:24.430955 from MainAppScreen
+2025-09-14 02:44:24.597162 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:26.188369 - LogLevel.debug: Advancing to page %s
+2025-09-14 02:44:27.129676 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:27.442416 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:27.676109 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:28.017008 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:28.645908 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:29.037938 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:29.480376 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:30.159002 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:30.791816 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:31.048203 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:31.551194 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:31.954835 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:32.522265 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:33.052701 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:33.606734 - LogLevel.debug: Inactivity timer reset due to screen pan
+:33.604430 from MainAppScreen
+2025-09-14 02:44:34.020155 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:34.576927 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:35.060795 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:35.559713 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:35.972605 - LogLevel.debug: Inactivity timer reset due to screen pan
+:35.972220 from MainAppScreen
+2025-09-14 02:44:36.075536 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:44:36.075329 from MainAppScreen
+2025-09-14 02:44:36.480523 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:36.652887 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:36.949557 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:36.961733 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:37.491386 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:37.561731 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:37.970223 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:37.980589 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:38.445592 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:38.525999 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:38.934256 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:38.944862 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:39.437511 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:39.443849 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:39.981170 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:39.998193 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:40.433603 - LogLevel.debug: Skipping proximity check: disposed, not mounted, or another popup active
+2025-09-14 02:44:40.567212 - LogLevel.debug: Inactivity timer reset due to screen pan
+:40.566835 from MainAppScreen
+2025-09-14 02:44:40.646400 - LogLevel.info: Inactivity timer reset at 2025-09-14 02:44:40.646316 from MainAppScreen
+2025-09-14 02:44:40.992348 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:41.629935 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:42.082227 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:42.514088 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:42.993877 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 02:44:43.501289 - LogLevel.error: Exception in weight polling: %s

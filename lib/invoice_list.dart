@@ -6742,7 +6742,7 @@ Widget _buildMapPopup() {
                                     const SizedBox(width: 16),
                                     Expanded(
                                       child: Text(
-                                        AppLocalizations.of(context)?.translate('product_name_location') ?? '$productName Location',
+                                        '$productName Location',
                                         style: const TextStyle(
                                           fontSize: 28,
                                           fontWeight: FontWeight.w700,
@@ -6762,7 +6762,7 @@ Widget _buildMapPopup() {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    AppLocalizations.of(context)?.translate('aisle_shelf_location') ?? 'Aisle: $aisle | Shelf: $shelf',
+                                    'Aisle: $aisle | Shelf: $shelf',
                                     style: const TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.w500,
@@ -9870,24 +9870,37 @@ Widget build(BuildContext context) {
                             label: AppLocalizations.of(context)?.translate('look_up') ?? 'Look Up',
                             onPressed: _showLookUpDialog,
                           ),
+                          const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.search,
                             label: AppLocalizations.of(context)?.translate('search') ?? 'Search',
                             onPressed: _showSearchDialog,
                           ),
+                          const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.shopping_cart_outlined,
                             label: AppLocalizations.of(context)?.translate('shopping_list') ?? 'Shopping List',
                             onPressed: _showShoppingList,
                           ),
+                          const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
-                            icon: Icons.help,
-                            label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
-                            onPressed: () {
-                              widget.resetInactivityTimer?.call();
-                              print('Settings button pressed');
-                            },
-                          ),
+                          icon: Icons.arrow_back,
+                          label: AppLocalizations.of(context)?.translate('back') ?? 'Back',
+                          onPressed: () {
+                            widget.resetInactivityTimer?.call();
+                            log.log('Help button pressed', level: LogLevel.debug);
+                            
+                            // Check if products list is empty
+                            if (_products.isEmpty) {
+                              // Navigate back if products list is empty
+                              Navigator.of(context).pop();
+                            } else {
+                              // Your existing help functionality here
+                              print('Help button pressed - showing help');
+                              // Add your help dialog or navigation here
+                            }
+                          },
+                        ),
                         ],
                       ),
                       
@@ -10840,14 +10853,14 @@ Widget _buildDailyOffersView() {
               
               // Map button
               IconButton(
-                icon: const Icon(Icons.map_rounded, size: 30),
+                icon: const Icon(Icons.location_on, size: 50),
                 onPressed: () {
                   widget.resetInactivityTimer?.call();
                   if (_isDisposed || !mounted) return;
                   print('${AppLocalizations.of(context)?.translate('map_icon_clicked_for_product') ?? 'Map icon clicked for product'}: ${product['name']}');
                   _showMapPopupDialog(product);
                 },
-                tooltip: AppLocalizations.of(context)?.translate('show_on_map') ?? 'Show on Map',
+                
               ),
             ],
           ),

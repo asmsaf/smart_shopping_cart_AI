@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'localization.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
 import 'bluetooth_service.dart';
+import 'connectivity_service.dart';
 
 class VersionManager {
   final ApiService apiService;
@@ -818,7 +819,8 @@ Future<bool> downloadAndPrepareUpdate(
                   PageRouteBuilder(
                     pageBuilder: (_, __, ___) => MainAppScreen(
                       apiService: apiService, // Use this.apiService
-                      versionManager: this, // Use this.versionManager
+                      versionManager: this,
+                      connectivityService: ConnectivityService(), // Use this.versionManager
                   
                     ),
                   ),

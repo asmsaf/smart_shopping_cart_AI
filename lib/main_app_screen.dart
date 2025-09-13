@@ -21,16 +21,19 @@ import 'map_screen.dart';
 import 'package:smart_shopping_cart/bluetooth_service.dart';
 import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
 import 'them_manager.dart';
+import 'connectivity_service.dart';
 
 Map<String, dynamic>? customerInfo;
 
 class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
+  final ConnectivityService connectivityService; // Add this
   
   const MainAppScreen({
     required this.apiService,
     required this.versionManager,
+    required this.connectivityService, // Add this
     super.key,
   });
   
@@ -68,6 +71,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      widget.connectivityService.updateContext(context);
       if (mounted && !_isDisposed) {
         _resetInactivityTimer?.call();
         _focusInputField();
@@ -93,6 +97,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   Future<void> _loadStoreLogo() async {
+    // Add connectivity check for loading store logo
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
+
     try {
       final db = await dbHelper.database;
       final result = await db.rawQuery('''
@@ -185,6 +194,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   void _onInputSubmitted(String input) async {
+    // Add connectivity check for customer lookup
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
+
     if (_isProcessingScan || input.trim().isEmpty) return;
     
     _isProcessingScan = true;
@@ -234,6 +248,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   void _navigateToInvoiceList() {
+    // Add connectivity check before navigation
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block navigation if no internet
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => InvoiceList(
@@ -246,6 +265,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   void _startShoppingAsGuest() {
+    // Add connectivity check for guest shopping
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
+
     _resetInactivityTimer();
     customerInfo = null;
     _navigateToInvoiceList();
@@ -396,13 +420,23 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     );
   }
 
-  Widget _buildStaticButton({
+    Widget _buildStaticButton({
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
   }) {
     return GestureDetector(
-      onTap: onPressed,
+      onTap: () {
+        // Add connectivity check for button actions (except volume which is local)
+        if (icon == Icons.language) {
+          // Language change might need server sync, so check connectivity
+          if (!widget.connectivityService.ensureConnectivity()) {
+            return; // Block operation if no internet
+          }
+        }
+        // Volume control is local, so no connectivity check needed
+        onPressed();
+      },
       child: Container(
         height: 300, // Increased from 200
         width: double.infinity, // Ensure full width
@@ -452,7 +486,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                   fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.center,
-                                maxLines: 2,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -620,7 +654,13 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                         padding: const EdgeInsets.all(12), // Reduced padding to fit keys better
                         child: CustomNumericKeyboard(
                           controller: _inputController,
-                          onSubmit: () => _onInputSubmitted(_inputController.text),
+                          onSubmit: () {
+                            // Add connectivity check for keyboard submit
+                            if (!widget.connectivityService.ensureConnectivity()) {
+                              return; // Block operation if no internet
+                            }
+                            _onInputSubmitted(_inputController.text);
+                          },
                           onFocusRequest: _focusInputField, // Pass focus callback
                           formatPhoneNumber: _formatPhoneNumber, // Pass formatting function
                         ),
@@ -736,10 +776,19 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   void _handleNetworkAvailable() {
+    // Add connectivity check for network handling
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
     _syncDataWithServer();
   }
 
   Future<void> _syncDataWithServer() async {
+    // Add connectivity check for data sync
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
+
     try {
       await widget.apiService.syncCartInfo(globals.cartSerialNumber!);
       await widget.versionManager.checkAndHandleUpdates(
@@ -808,7 +857,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
       fullPath = '${audioDir.path}/$audioFileName';
       if (!await File(fullPath).exists()) {
-        log.log('Audio file not found: $fullPath', level: LogLevel.error);
+              log.log('Audio file not found: $fullPath', level: LogLevel.error);
         return;
       }
 
@@ -959,6 +1008,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
   // Enhanced Language Menu - Center Screen with Black Background (Reduced height)
   void _showLanguageMenu(BuildContext context) async {
+    // Add connectivity check for language menu
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
+
     _resetInactivityTimer();
     try {
       final db = await dbHelper.database;
@@ -1001,6 +1055,10 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                           margin: const EdgeInsets.symmetric(vertical: 6), // Reduced from 8 to 6
                           child: ListTile(
                             onTap: () {
+                              // Add connectivity check for language change
+                              if (!widget.connectivityService.ensureConnectivity()) {
+                                return; // Block operation if no internet
+                              }
                               _changeLanguage(Locale(countryCode, ''));
                               Navigator.pop(context);
                             },
@@ -1099,8 +1157,18 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   void _startInactivityTimer() async {
-    int? timeDelay = await widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!);
-    int timeDelayAds = timeDelay ?? 5;
+    // Add connectivity check for getting timer delay from server
+    int timeDelayAds = 5; // Default value
+    
+    if (widget.connectivityService.isConnected) {
+      try {
+        int? timeDelay = await widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!);
+        timeDelayAds = timeDelay ?? 5;
+      } catch (e) {
+        log.log('Error getting timer delay, using default: $e', level: LogLevel.warning);
+      }
+    }
+    
     _inactivityTimer = Timer(Duration(minutes: timeDelayAds), () {
       if (mounted) {
         print("Inactivity detected, showing ad at ${DateTime.now()}");
@@ -1111,6 +1179,13 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   Future<void> _fetchAndDisplayMedia() async {
+    // Add connectivity check for fetching media
+    if (!widget.connectivityService.ensureConnectivity()) {
+      // If no internet, just reset timer and don't show ads
+      _resetInactivityTimer();
+      return;
+    }
+
     if (!_isServerReady) {
       await _startFlaskServer();
       int attempts = 0;
@@ -1175,6 +1250,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
 
   void _changeLanguage(Locale locale) async {
+    // Add connectivity check for language change
+    if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }
+
     if (!mounted) return;
     setState(() => _currentLocale = locale);
     try {
@@ -1196,7 +1276,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 locale: locale,
-                home: MainAppScreen(apiService: widget.apiService, versionManager: widget.versionManager),
+                home: MainAppScreen(
+                  apiService: widget.apiService, 
+                  versionManager: widget.versionManager,
+                  connectivityService: widget.connectivityService,
+                ),
               ),
             ),
             (route) => false,
@@ -1217,23 +1301,79 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
+    // Check connectivity before building UI
+   /* if (!widget.connectivityService.ensureConnectivity()) {
+      return Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }*/
+
     return Listener(
       onPointerDown: (_) => _resetInactivityTimer(),
       onPointerMove: (_) => _resetInactivityTimer(),
       child: Scaffold(
         appBar: null,
-        body: Row(
+        body: Stack(
           children: [
-            // Left Panel (65% width)
-            _buildLeftPanel(),
+            Row(
+              children: [
+                // Left Panel (65% width)
+                _buildLeftPanel(),
+                
+                // Right Panel (35% width)
+                _buildRightPanel(),
+              ],
+            ),
             
-            // Right Panel (35% width)
-            _buildRightPanel(),
+            // Add connectivity status indicator at the top
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: _buildConnectivityIndicator(),
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  // Add connectivity indicator widget
+  Widget _buildConnectivityIndicator() {
+    return StreamBuilder<bool>(
+      stream: Stream.periodic(Duration(seconds: 5), (_) => widget.connectivityService.isConnected),
+      builder: (context, snapshot) {
+        final isConnected = snapshot.data ?? true;
+        
+        if (!isConnected) {
+          return Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: Colors.red,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.wifi_off, color: Colors.white, size: 16),
+                SizedBox(width: 8),
+                Text(
+                  'No Internet Connection - Cart Blocked',
+                  style: TextStyle(
+                    color: Colors.white, 
+                    fontSize: 14, 
+                    fontWeight: FontWeight.bold
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        
+        return SizedBox.shrink();
+      },
     );
   }
 }
@@ -1269,6 +1409,10 @@ class CustomNumericKeyboard extends StatelessWidget {
             context,
             i.toString(),
             () {
+              // Add connectivity check for number input
+              if (!ConnectivityService().ensureConnectivity()) {
+                return; // Block operation if no internet
+              }
               _onNumberPressed(i.toString());
               onFocusRequest?.call();
             },
@@ -1279,6 +1423,7 @@ class CustomNumericKeyboard extends StatelessWidget {
           context,
           '⌫',
           () {
+            // Backspace is local operation, no connectivity check needed
             _onBackspacePressed();
             onFocusRequest?.call();
           },
@@ -1291,6 +1436,10 @@ class CustomNumericKeyboard extends StatelessWidget {
           context,
           '0',
           () {
+            // Add connectivity check for number input
+            if (!ConnectivityService().ensureConnectivity()) {
+              return; // Block operation if no internet
+            }
             _onNumberPressed('0');
             onFocusRequest?.call();
           },
@@ -1301,13 +1450,16 @@ class CustomNumericKeyboard extends StatelessWidget {
           context,
           '↵',
           () {
+            // Add connectivity check for submit
+            if (!ConnectivityService().ensureConnectivity()) {
+              return; // Block operation if no internet
+            }
             onSubmit?.call();
             onFocusRequest?.call();
           },
-        
-          backgroundColor: Colors.blue.shade600, // Changed to grey
+          backgroundColor: Colors.blue.shade600, // Changed to blue
           textColor: const Color.fromARGB(255, 255, 255, 255),
-          fontSize:60,
+          fontSize: 60,
         ),
       ],
     );
@@ -1348,47 +1500,47 @@ class CustomNumericKeyboard extends StatelessWidget {
   }
 
   Widget _buildKeyButton(
-  BuildContext context,
-  String text,
-  VoidCallback onPressed, {
-  Color? backgroundColor,
-  Color? textColor,
-  double? fontSize, // Add this parameter
-}) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(12),
-      splashColor: Colors.blue.withOpacity(0.2),
-      highlightColor: Colors.blue.withOpacity(0.05),
-      child: Container(
-        decoration: BoxDecoration(
-          color: backgroundColor ?? Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.2),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: fontSize ?? 42, // Use custom fontSize or default
-              fontWeight: FontWeight.w600,
-              color: textColor ?? Colors.black87,
+    BuildContext context,
+    String text,
+    VoidCallback onPressed, {
+    Color? backgroundColor,
+    Color? textColor,
+    double? fontSize, // Add this parameter
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(12),
+        splashColor: Colors.blue.withOpacity(0.2),
+        highlightColor: Colors.blue.withOpacity(0.05),
+        child: Container(
+          decoration: BoxDecoration(
+            color: backgroundColor ?? Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.2),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: fontSize ?? 42, // Use custom fontSize or default
+                fontWeight: FontWeight.w600,
+                color: textColor ?? Colors.black87,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
- }
+    );
+  }
 }
 
 // MyApp State class for locale management
@@ -1401,4 +1553,4 @@ class _MyAppState extends State<StatefulWidget> {
   Widget build(BuildContext context) {
     return Container();
   }
-} 
+}
