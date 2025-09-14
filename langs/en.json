@@ -2996,7 +2996,11 @@
   "recommended_route": "Recommended route",
   "custom_route": "Custom route",
   "direct_route": "Direct route",
-  "scenic_route": "Scenic route"
+  "scenic_route": "Scenic route",
+  "no_internet_connection": "No Internet Connection",
+  "cart_cannot_operate_without_internet": "Cart cannot operate without internet connection.",
+  "please_check_network_connection": "Please check your network connection.",
+  "checking_connection": "Checking connection..."
   
 }
 

@@ -49,7 +49,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   late NetworkConnectivityService _networkMonitor;
   int batteryPercentage = 100;
   String currentTime = '';
-  Locale _currentLocale = const Locale('es', '');
+  Locale _currentLocale = Locale('en', '');
   late Timer _timer;
   late AnimationController _rotationController;
   Timer? _inactivityTimer;
@@ -252,13 +252,14 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     if (!widget.connectivityService.ensureConnectivity()) {
       return; // Block navigation if no internet
     }
-
+    final currentLocale = Localizations.localeOf(context);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => InvoiceList(
           apiService: widget.apiService,
           resetInactivityTimer: _resetInactivityTimer,
           bluetoothService: _bluetoothService,
+          currentlocal: currentLocale,
         ),
       ),
     );

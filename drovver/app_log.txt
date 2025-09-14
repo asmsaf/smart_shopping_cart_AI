@@ -519285,3 +519285,1133 @@ reen pan
 2025-09-14 02:44:42.514088 - LogLevel.error: Exception in weight polling: %s
 2025-09-14 02:44:42.993877 - LogLevel.error: Exception in weight polling: %s
 2025-09-14 02:44:43.501289 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 22:54:35.258471 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 22:54:35.417433 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 22:54:36.123891 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 22:54:36.946489 - LogLevel.info: Setting locale to: en
+2025-09-14 22:54:37.929173 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 22:54:38.288837 - LogLevel.info: No storeCode available, cannot load logo
+2025-09-14 22:54:38.413087 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-14 22:54:38.499627 - LogLevel.info: Initial connectivity status: true
+2025-09-14 22:54:38.690733 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 22:54:38.895975 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 22:54:38.995567 - LogLevel.info: Initial connectivity status: true
+2025-09-14 22:54:39.007372 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 22:54:39.694631 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 22:54:40.351893 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 22:54:40.588147 - LogLevel.debug: Input field focused
+2025-09-14 22:54:40.799243 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:40.799011 from MainAppScreen
+2025-09-14 22:54:41.171980 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 22:54:44.866518 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:44.866436 from MainAppScreen
+2025-09-14 22:54:44.924557 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:44.924396 from MainAppScreen
+2025-09-14 22:54:45.287158 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:45.286982 from MainAppScreen
+2025-09-14 22:54:45.854798 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 22:54:45.866694 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 22:54:45.878995 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 22:54:47.952234 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:47.952007 from MainAppScreen
+2025-09-14 22:54:48.144602 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:48.144443 from MainAppScreen
+2025-09-14 22:54:48.562602 - LogLevel.warning: Product positions file not found, using defaults
+(5.0, 5.0), bread: O2025-09-14 22:54:48.681519 - LogLevel.debug: Input field focused
+2025-09-14 22:54:48.723958 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:48.723767 from MainAppScreen
+2025-09-14 22:54:48.913088 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 22:54:49.003619 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 22:54:49.384439 - LogLevel.info: Background sync with server successful
+2025-09-14 22:54:49.510494 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 22:54:54.638575 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:54.638370 from MainAppScreen
+2025-09-14 22:54:54.646283 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:54.646094 from MainAppScreen
+2025-09-14 22:54:54.802216 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:54:54.802038 from MainAppScreen
+2025-09-14 22:54:54.986279 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 22:54:54.979620 from MainAppScreen
+2025-09-14 22:54:55.330543 - LogLevel.info: no_existing_libcamera_processes
+9-14 22:54:55.125398 from MainAppScreen
+2025-09-14 22:54:55.635722 - LogLevel.info: started_libcamera_camera
+2025-09-14 22:54:56.208980 - LogLevel.error: exception_weight_2025-09-14 22:54:56.465790 - LogLevel.error: libcamera_error
+2025-09-14 22:54:56.843587 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:56.875132 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:57.048157 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:57.552419 - LogLevel.debug: Focus requested on cell number text field
+
+7.242334 from MainAppScreen
+2025-09-14 22:54:57.832626 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:58.324905 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:58.670978 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:58.859665 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:59.395008 - LogLevel.error: exception_weight_polling
+2025-09-14 22:54:59.799919 - LogLevel.debug: Inactivity timer reset due to dialog close
+9.798439 from MainAppScreen
+2025-09-14 22:55:00.059200 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:00.372088 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:00.984446 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:01.238423 - LogLevel.info: successfully_initialized_video
+2025-09-14 22:55:01.458658 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:55:01.458477 from MainAppScreen
+2025-09-14 22:55:01.966972 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:02.137804 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:02.479920 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:02.878726 - LogLevel.info: successfully_initialized_video
+2025-09-14 22:55:03.063269 - LogLevel.error: exception_weight_polling
+2025-09-14 22:55:03.231331 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:55:03.231077 from MainAppScreen
+2025-09-14 22:56:44.359529 - LogLevel.debug: advancing_to_page
+2025-09-14 22:56:47.127377 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 22:56:47.301381 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 22:56:48.142791 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 22:56:49.122886 - LogLevel.info: Setting locale to: en
+2025-09-14 22:56:50.171124 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 22:56:50.553448 - LogLevel.info: No storeCode available, cannot load logo
+2025-09-14 22:56:50.763620 - LogLevel.info: Calling reinitialize callback
+ivityResult.wifi], Has Internet: true
+2025-09-14 22:56:50.834182 - LogLevel.info: Initial connectivity status: true
+2025-09-14 22:56:50.976983 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 22:56:51.266217 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 22:56:51.438116 - LogLevel.info: Initial connectivity status: true
+2025-09-14 22:56:51.453890 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 22:56:51.988960 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 22:56:52.639815 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 22:56:52.853676 - LogLevel.debug: Input field focused
+2025-09-14 22:56:53.089177 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:56:53.088948 from MainAppScreen
+2025-09-14 22:56:53.410608 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 22:56:54.660921 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 22:56:54.680492 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 22:56:54.691126 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 22:56:57.970840 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 22:57:00.367873 - LogLevel.info: Background sync with server successful
+2025-09-14 22:57:16.429505 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:16.429349 from MainAppScreen
+2025-09-14 22:57:16.568318 - LogLevel.debug: Input field focused
+t at 2025-09-14 22:57:16.487641 from MainAppScreen
+2025-09-14 22:57:16.578662 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:16.578454 from MainAppScreen
+2025-09-14 22:57:17.549321 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:17.549167 from MainAppScreen
+2025-09-14 22:57:17.560059 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:17.559724 from MainAppScreen
+2025-09-14 22:57:17.653379 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:17.653206 from MainAppScreen
+2025-09-14 22:57:18.057326 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:18.057217 from MainAppScreen
+2025-09-14 22:57:20.313932 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:20.313839 from MainAppScreen
+2025-09-14 22:57:20.527245 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:20.526998 from MainAppScreen
+2025-09-14 22:57:20.930304 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 22:57:21.062374 - LogLevel.debug: Input field focused
+2025-09-14 22:57:21.123913 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:21.123728 from MainAppScreen
+2025-09-14 22:57:21.360209 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 22:57:21.719797 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 22:57:22.388477 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:22.388218 from MainAppScreen
+2025-09-14 22:57:22.696368 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 22:57:22.676893 from MainAppScreen
+2025-09-14 22:57:23.035509 - LogLevel.info: killed_existing_libcamera_processes
+ 22:57:22.866020 from MainAppScreen
+2025-09-14 22:57:23.154193 - LogLevel.info: started_libcamera_camera
+2025-09-14 22:57:23.822630 - LogLevel.error: libcamera_error
+nvoice
+g
+2025-09-14 22:57:24.201809 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:24.380845 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:24.806663 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:25.057886 - LogLevel.info: successfully_initialized_video
+2025-09-14 22:57:25.291383 - LogLevel.error: error_playing_video
+2025-09-14 22:57:25.426098 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:25.664369 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:26.345920 - LogLevel.error: exception_weight_polling
+ideo
+2025-09-14 22:57:26.665091 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:27.100535 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:27.517466 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:28.297536 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:28.347223 - LogLevel.debug: Inactivity timer reset due to screen pan
+:28.346669 from MainAppScreen
+2025-09-14 22:57:28.481915 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:28.481723 from MainAppScreen
+2025-09-14 22:57:28.989493 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:29.204564 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:29.575383 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:30.047979 - LogLevel.error: exception_weight_polling
+2025-09-14 22:57:30.219924 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:57:30.219831 from MainAppScreen
+2025-09-14 22:58:23.403040 - LogLevel.debug: advancing_to_page
+2025-09-14 22:58:23.426307 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:23.759437 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:24.102976 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:24.579891 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:25.013803 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:25.564689 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:26.014280 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:26.558939 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:27.049008 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:27.724249 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:28.016421 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:28.589109 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:29.067639 - LogLevel.error: exception_weight_polling
+2025-09-14 22:58:29.332040 - LogLevel.info: Inactivity timer reset at 2025-09-14 22:58:29.331966 from MainAppScreen
+2025-09-14 23:14:45.710578 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 23:14:45.913068 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 23:14:46.960253 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 23:14:47.868792 - LogLevel.info: Setting locale to: en
+2025-09-14 23:14:49.025419 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 23:14:49.413109 - LogLevel.info: No storeCode available, cannot load logo
+2025-09-14 23:14:49.529330 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-14 23:14:49.646605 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:14:49.809969 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:14:50.033553 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 23:14:50.154557 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:14:50.207761 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:14:50.820302 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 23:14:51.511172 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:14:51.776291 - LogLevel.debug: Input field focused
+2025-09-14 23:14:52.064711 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:14:52.064482 from MainAppScreen
+2025-09-14 23:14:52.358176 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:14:56.696195 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 23:14:56.717040 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 23:14:56.725826 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 23:14:56.885719 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:14:57.517119 - LogLevel.info: Background sync with server successful
+2025-09-14 23:16:05.024591 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:05.024416 from MainAppScreen
+2025-09-14 23:16:05.978862 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:05.978670 from MainAppScreen
+2025-09-14 23:16:07.361409 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:07.361158 from MainAppScreen
+2025-09-14 23:16:09.386438 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:09.385560 from MainAppScreen
+2025-09-14 23:16:10.475479 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:10.475329 from MainAppScreen
+2025-09-14 23:16:20.074346 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:20.074148 from MainAppScreen
+2025-09-14 23:16:20.661042 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:20.660820 from MainAppScreen
+2025-09-14 23:16:21.103803 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:21.103594 from MainAppScreen
+2025-09-14 23:16:22.332722 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+104688 from MainAppScreen
+2025-09-14 23:16:22.743928 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-09-14 23:16:22.911511 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-14 23:16:23.636353 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-14 23:16:24.247991 - LogLevel.info: Initialized new invoice with code: %s22025-09-14 23:16:24.676981 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:24.900520 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:25.391218 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:25.600106 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:25.708752 - LogLevel.info: Successfully initialized video: %s
+2025-09-14 23:16:25.957801 - LogLevel.error: Error playing video %s: %s
+2025-09-14 23:16:26.340695 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:26.462501 - LogLevel.info: Successfully initialized video: %s
+2025-09-14 23:16:26.498761 - LogLevel.error: Error playing video %s: %s
+2025-09-14 23:16:26.727718 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:27.206545 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:27.559600 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:28.075722 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:28.591711 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:29.235431 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:29.566967 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:30.136119 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:30.556176 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:31.126134 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:31.763798 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:32.084131 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:32.674364 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:33.094222 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:33.716494 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:34.245998 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:34.557634 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:35.056680 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:35.607583 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:36.071637 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:36.471053 - LogLevel.debug: Advancing to page %s
+2025-09-14 23:16:36.585079 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:37.092219 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:37.606667 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:38.077563 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:38.586946 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:39.146041 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:39.568110 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:40.056819 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:40.566060 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:41.115724 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:41.588147 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:42.068967 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:42.557371 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:43.090720 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:43.593694 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:44.083832 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:44.570438 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:45.123109 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:45.578813 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:46.082530 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:46.557683 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:46.671650 - LogLevel.debug: Inactivity timer reset due to screen pan
+:46.671259 from MainAppScreen
+2025-09-14 23:16:46.760833 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:16:46.760680 from MainAppScreen
+2025-09-14 23:16:47.353123 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:47.565406 - LogLevel.debug: Advancing to page %s
+2025-09-14 23:16:47.687435 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:16:48.404786 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:17.032743 - LogLevel.debug: Advancing to page %s
+ at 2025-09-14 23:16:48.643499 from MainAppScreen
+2025-09-14 23:17:17.087649 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:17.107325 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:17.602326 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:18.160282 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:18.595923 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:19.113585 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:19.628010 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:20.237379 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:20.662262 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:20.969560 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:20.969307 from MainAppScreen
+2025-09-14 23:17:21.279481 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:21.587029 - LogLevel.error: Exception in weight polling: %s
+2025-09-14 23:17:21.813993 - LogLevel.debug: Inactivity timer reset due to screen pan
+:21.813601 from MainAppScreen
+2025-09-14 23:17:22.017378 - LogLevel.debug: Help button pressed
+t at 2025-09-14 23:17:22.017090 from MainAppScreen
+2025-09-14 23:17:22.255532 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 23:17:22.184946 from MainAppScreen
+2025-09-14 23:17:23.662855 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:23.662652 from MainAppScreen
+2025-09-14 23:17:23.819915 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:23.819778 from MainAppScreen
+2025-09-14 23:17:25.585187 - LogLevel.warning: Could not find MyApp state to update locale
+2025-09-14 23:17:25.709174 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:25.708861 from MainAppScreen
+2025-09-14 23:17:26.016798 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:17:26.120118 - LogLevel.debug: Input field focused
+2025-09-14 23:17:26.180716 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:26.180466 from MainAppScreen
+2025-09-14 23:17:26.288319 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:17:27.999333 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:27.999090 from MainAppScreen
+2025-09-14 23:17:28.007398 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:28.007224 from MainAppScreen
+2025-09-14 23:17:28.163231 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:28.163012 from MainAppScreen
+2025-09-14 23:17:28.255055 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:17:28.252382 from MainAppScreen
+2025-09-14 23:17:28.449259 - LogLevel.info: no_existing_libcamera_processes
+9-14 23:17:28.367601 from MainAppScreen
+2025-09-14 23:17:28.576519 - LogLevel.info: started_libcamera_camera
+2025-09-14 23:17:28.959758 - LogLevel.info: initialized_new_invoice
+2025-09-14 23:17:29.198029 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:29.349289 - LogLevel.error: libcamera_error
+2025-09-14 23:17:29.508319 - LogLevel.error: libcamera_error
+_polling
+2025-09-14 23:17:29.735838 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:17:29.874535 - LogLevel.error: error_playing_video
+ling
+2025-09-14 23:17:29.879680 - LogLevel.error: libcamera_error
+2025-09-14 23:17:30.090935 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:17:30.122589 - LogLevel.error: error_playing_video
+2025-09-14 23:17:30.257639 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:30.703252 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:31.188299 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:31.685597 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:32.188345 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:32.704146 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:33.219642 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:33.721907 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:34.226852 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:34.621434 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:17:34.782161 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:35.185930 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:35.685882 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:36.186242 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:36.701482 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:37.187093 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:37.684654 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:38.203271 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:38.314507 - LogLevel.debug: Inactivity timer reset due to screen pan
+:38.314176 from MainAppScreen
+2025-09-14 23:17:38.414668 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:38.414536 from MainAppScreen
+2025-09-14 23:17:38.695754 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:39.197704 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:39.686758 - LogLevel.error: exception_weight_polling
+2025-09-14 23:17:39.799817 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:17:39.799606 from MainAppScreen
+2025-09-14 23:32:31.369053 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 23:32:31.557608 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 23:32:32.669111 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 23:32:33.354197 - LogLevel.info: Setting locale to: en
+2025-09-14 23:32:34.733570 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 23:32:35.127628 - LogLevel.info: No storeCode available, cannot load logo
+2025-09-14 23:32:35.299846 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-14 23:32:35.349007 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:32:35.587008 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:32:35.801816 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 23:32:35.924502 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:32:35.961207 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:32:36.591419 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 23:32:37.300472 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:32:37.528953 - LogLevel.debug: Input field focused
+2025-09-14 23:32:37.758578 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:37.758354 from MainAppScreen
+2025-09-14 23:32:38.069012 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:32:41.788551 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:41.788461 from MainAppScreen
+2025-09-14 23:32:42.189618 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:42.189402 from MainAppScreen
+2025-09-14 23:32:42.616265 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 23:32:42.631642 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 23:32:42.642266 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 23:32:44.488374 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:44.488273 from MainAppScreen
+2025-09-14 23:32:44.634165 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:44.633966 from MainAppScreen
+2025-09-14 23:32:45.144565 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2025-09-14 23:32:45.322071 - LogLevel.debug: Input field focused
+2025-09-14 23:32:45.404064 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:45.403846 from MainAppScreen
+2025-09-14 23:32:45.629606 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:32:45.757014 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:32:46.035455 - LogLevel.info: Background sync with server successful
+2025-09-14 23:32:46.084713 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:32:47.293155 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:47.292825 from MainAppScreen
+2025-09-14 23:32:47.302946 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:47.302765 from MainAppScreen
+2025-09-14 23:32:47.391400 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:47.391229 from MainAppScreen
+2025-09-14 23:32:47.601467 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:32:47.595088 from MainAppScreen
+2025-09-14 23:32:47.859076 - LogLevel.info: killed_existing_libcamera_processes
+ 23:32:47.735602 from MainAppScreen
+2025-09-14 23:32:47.957602 - LogLevel.debug: beacon_api_response
+era
+2025-09-14 23:32:48.678160 - LogLevel.info: initialized_new_in2025-02025-09-14 23:32:49.084068 - LogLevel.error: libcamera_2025-09-14 23:32:49.095963 - LogLevel.error: exception_weight_polling
+2025-09-14 23:32:49.569289 - LogLevel.error: exception_weight_polling
+2025-09-14 23:32:49.789225 - LogLevel.error: exception_weight_polling
+2025-09-14 23:32:50.207762 - LogLevel.error: exception_weight_polling
+2025-09-14 23:32:50.220094 - LogLevel.debug: Inactivity timer reset due to screen pan
+:50.219471 from MainAppScreen
+2025-09-14 23:32:50.446676 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:50.446467 from MainAppScreen
+2025-09-14 23:32:50.894824 - LogLevel.error: exception_weight_polling
+2025-09-14 23:32:51.337064 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:32:51.556302 - LogLevel.error: error_playing_video
+2025-09-14 23:32:51.886169 - LogLevel.error: exception_weight_polling
+2025-09-14 23:32:52.035470 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:32:52.035292 from MainAppScreen
+2025-09-14 23:33:37.738731 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:37.769159 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:38.318871 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:33:38.375676 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:38.667394 - LogLevel.error: error_playing_video
+2025-09-14 23:33:39.005843 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:39.278313 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:39.554662 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:40.200705 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:40.527325 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:41.046804 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:41.526822 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:41.906119 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:33:41.906 from MainAppScreen
+2025-09-14 23:33:57.258362 - LogLevel.debug: advancing_to_page
+2025-09-14 23:33:57.290673 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:57.736759 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:58.134920 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:58.722387 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:59.097827 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:59.481986 - LogLevel.error: exception_weight_polling
+2025-09-14 23:33:59.969148 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:33:59.968992 from MainAppScreen
+2025-09-14 23:34:26.595677 - LogLevel.debug: advancing_to_page
+2025-09-14 23:34:26.678004 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:27.019121 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:27.864590 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:28.310495 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:28.486231 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:29.032411 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:29.441820 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:30.017691 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:30.606616 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:31.139964 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:31.440143 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:31.940763 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:32.480368 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:32.949566 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:33.440562 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:34.007697 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:34.547566 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:34.945377 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:35.504543 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:35.964995 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:36.441232 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:36.991710 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:37.491114 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:37.721120 - LogLevel.debug: advancing_to_page
+2025-09-14 23:34:37.970631 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:38.466322 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:38.939475 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:39.439216 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:40.023165 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:40.464216 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:40.938885 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:41.442976 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:41.941120 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:42.476735 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:42.965079 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:43.607591 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:43.960422 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:44.439834 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:44.953024 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:45.458127 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:45.979069 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:46.442297 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:46.944387 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:47.450956 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:47.979534 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:48.460889 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:48.851364 - LogLevel.debug: advancing_to_page
+2025-09-14 23:34:48.990093 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:49.465049 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:49.948497 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:50.439849 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:50.946106 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:51.440760 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:51.962861 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:52.449542 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:52.947673 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:53.438736 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:53.981616 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:54.468493 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:54.975863 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:55.442332 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:55.978549 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:56.441168 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:56.953596 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:57.443979 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:57.983765 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:58.444011 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:58.939280 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:59.440405 - LogLevel.error: exception_weight_polling
+2025-09-14 23:34:59.971953 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:00.022132 - LogLevel.debug: advancing_to_page
+2025-09-14 23:35:00.441807 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:00.939509 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:01.513216 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:01.939934 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:02.439149 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:02.974166 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:03.480099 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:03.982184 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:04.443300 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:04.984084 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:05.479769 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:05.976757 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:06.499103 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:06.993537 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:07.600470 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:08.067258 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:08.443305 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:08.949082 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:09.525527 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:10.023230 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:10.503209 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:10.978859 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:11.134105 - LogLevel.debug: advancing_to_page
+2025-09-14 23:35:11.438936 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:11.583934 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:35:11.583838 from MainAppScreen
+2025-09-14 23:35:12.065137 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:12.153161 - LogLevel.error: error_playing_video
+2025-09-14 23:35:12.441832 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:12.992506 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:13.454611 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:13.939382 - LogLevel.error: exception_weight_polling
+2025-09-14 23:35:14.065751 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:35:14.065576 from MainAppScreen
+2025-09-14 23:35:14.204122 - LogLevel.debug: Help button pressed
+t at 2025-09-14 23:35:14.203786 from MainAppScreen
+2025-09-14 23:35:14.227777 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:35:14.227562 from MainAppScreen
+2025-09-14 23:35:14.370087 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 23:35:14.326263 from MainAppScreen
+2025-09-14 23:35:53.386559 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 23:35:53.552792 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 23:35:54.660102 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 23:35:55.272076 - LogLevel.info: Setting locale to: en
+2025-09-14 23:35:56.511389 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 23:35:56.965500 - LogLevel.info: No storeCode available, cannot load logo
+2025-09-14 23:35:57.118643 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-14 23:35:57.190069 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:35:57.387521 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:35:57.619931 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 23:35:57.723790 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:35:57.735495 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:35:58.392910 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 23:35:59.033390 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:35:59.364996 - LogLevel.debug: Input field focused
+2025-09-14 23:35:59.492376 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:35:59.492277 from MainAppScreen
+2025-09-14 23:35:59.680198 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:36:00.896222 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 23:36:00.910115 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 23:36:00.919923 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 23:36:01.615773 - LogLevel.info: Background sync with server successful
+2025-09-14 23:36:01.804310 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:01.804170 from MainAppScreen
+2025-09-14 23:36:01.909070 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:36:01.933725 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:01.933560 from MainAppScreen
+2025-09-14 23:36:02.323074 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:02.322962 from MainAppScreen
+2025-09-14 23:36:03.866938 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:03.866789 from MainAppScreen
+2025-09-14 23:36:04.042737 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:04.042585 from MainAppScreen
+2025-09-14 23:36:04.510224 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:36:04.623872 - LogLevel.debug: Input field focused
+2025-09-14 23:36:04.734664 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:04.734423 from MainAppScreen
+2025-09-14 23:36:04.990445 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:36:05.341546 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:36:05.442316 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:05.442158 from MainAppScreen
+2025-09-14 23:36:05.456330 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:05.456144 from MainAppScreen
+2025-09-14 23:36:05.751801 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:36:05.746281 from MainAppScreen
+2025-09-14 23:36:06.058925 - LogLevel.info: no_existing_libcamera_processes
+9-14 23:36:05.863078 from MainAppScreen
+2025-09-14 23:36:06.230616 - LogLevel.info: started_libcamera_camera
+2025-09-14 23:36:06.477771 - LogLevel.info: found_media_files
+2025-09-14 23:36:07.440091 - LogLevel.error: libcamera_error
+_polling
+2025-09-14 23:36:07.457632 - LogLevel.info: initialized_new_invoice
+2025-09-14 23:36:07.703392 - LogLevel.error: exception_weight_polling
+2025-09-14 23:36:08.094886 - LogLevel.error: exception_weight_polling
+2025-09-14 23:36:08.468216 - LogLevel.error: exception_weight_polling
+2025-09-14 23:36:08.808472 - LogLevel.debug: Inactivity timer reset due to screen pan
+:08.807921 from MainAppScreen
+2025-09-14 23:36:08.984675 - LogLevel.error: exception_weight_polling
+2025-09-14 23:36:08.968664 from MainAppScreen
+2025-09-14 23:36:09.689327 - LogLevel.error: exception_weight_polling
+2025-09-14 23:36:09.707285 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:36:09.974688 - LogLevel.error: error_playing_video
+ling
+2025-09-14 23:36:10.319054 - LogLevel.error: exception_weight_polling
+2025-09-14 23:36:10.787338 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:36:10.834488 - LogLevel.error: error_playing_video
+ling
+2025-09-14 23:36:11.081361 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:36:11.081205 from MainAppScreen
+2025-09-14 23:42:43.797964 - LogLevel.info: Starting periodic sync...
+2025-09-14 23:42:44.016134 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:44.424812 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:45.057677 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:45.537421 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:45.857440 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:46.186014 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:42:46.185847 from MainAppScreen
+2025-09-14 23:42:46.498 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:46.814246 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:47.182582 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:47.612084 - LogLevel.error: exception_weight_polling
+2025-09-14 23:42:47.833079 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:42:47.832932 from MainAppScreen
+2025-09-14 23:42:48.048329 - LogLevel.debug: Help button pressed
+t at 2025-09-14 23:42:48.047682 from MainAppScreen
+2025-09-14 23:42:48.095273 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:42:48.095098 from MainAppScreen
+2025-09-14 23:42:48.277134 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 23:42:48.216402 from MainAppScreen
+2025-09-14 23:42:49.659130 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:42:49.658970 from MainAppScreen
+2025-09-14 23:42:49.815403 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:42:49.815108 from MainAppScreen
+2025-09-14 23:42:50.016352 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:42:50.016205 from MainAppScreen
+2025-09-14 23:42:50.997506 - LogLevel.info: No updated categories to sync
+2025-09-14 23:42:51.002356 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 23:43:01.851664 - LogLevel.info: Periodic sync completed successfully
+ info
+n after 0:00:10.000000: Future not completed
+2025-09-14 23:43:01.942584 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:01.942450 from MainAppScreen
+2025-09-14 23:43:02.492490 - LogLevel.warning: Product positions file not found, using defaults
+(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:43:02.634301 - LogLevel.debug: Input field focused
+2025-09-14 23:43:02.673800 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:02.673556 from MainAppScreen
+2025-09-14 23:43:02.895302 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:43:03.968765 - LogLevel.info: No updated categories to sync
+2025-09-14 23:43:03.973412 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-14 23:43:04.626818 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-14 23:43:07.182324 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:07.182178 from MainAppScreen
+2025-09-14 23:43:07.192148 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:07.191976 from MainAppScreen
+2025-09-14 23:43:07.295971 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:07.295770 from MainAppScreen
+2025-09-14 23:43:07.394733 - LogLevel.debug: Input field focused
+2025-09-14 23:43:07.404609 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:07.404432 from MainAppScreen
+2025-09-14 23:43:08.198213 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-09-14 23:43:08.299372 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:08.299226 from MainAppScreen
+2025-09-14 23:43:08.375538 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:08.375414 from MainAppScreen
+2025-09-14 23:43:08.629971 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:08.629819 from MainAppScreen
+2025-09-14 23:43:19.439305 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:19.439104 from MainAppScreen
+2025-09-14 23:43:19.606290 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:19.606146 from MainAppScreen
+2025-09-14 23:43:19.872846 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:43:19.971583 - LogLevel.debug: Input field focused
+2025-09-14 23:43:19.997886 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:19.997558 from MainAppScreen
+2025-09-14 23:43:20.135420 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:43:20.735618 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:43:22.093031 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:22.092885 from MainAppScreen
+2025-09-14 23:43:22.172529 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:22.172400 from MainAppScreen
+2025-09-14 23:43:22.316719 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:22.316563 from MainAppScreen
+2025-09-14 23:43:31.920514 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:31.920410 from MainAppScreen
+2025-09-14 23:43:32.055104 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:32.054820 from MainAppScreen
+2025-09-14 23:43:32.295265 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:43:32.358505 - LogLevel.debug: Input field focused
+2025-09-14 23:43:32.391960 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:32.391796 from MainAppScreen
+2025-09-14 23:43:32.488975 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:43:32.873384 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:43:35.689502 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:35.689429 from MainAppScreen
+2025-09-14 23:43:35.706752 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:35.706596 from MainAppScreen
+2025-09-14 23:43:35.854030 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:35.853716 from MainAppScreen
+2025-09-14 23:43:36.043084 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:43:36.042933 from MainAppScreen
+2025-09-14 23:44:16.804642 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:44:16.804466 from MainAppScreen
+2025-09-14 23:44:19.676652 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 23:44:19.859317 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 23:44:20.885083 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 23:44:21.639883 - LogLevel.info: Setting locale to: en
+2025-09-14 23:44:23.012605 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 23:44:23.417396 - LogLevel.info: Calling reinitialize callback
+ivityResult.wifi], Has Internet: true
+2025-09-14 23:44:23.501686 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:44:23.609029 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:44:23.734861 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:44:23.919643 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 23:44:24.082256 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:44:24.102617 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:44:24.742502 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 23:44:25.413140 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:44:25.603740 - LogLevel.debug: Input field focused
+2025-09-14 23:44:25.816365 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:44:25.816141 from MainAppScreen
+2025-09-14 23:44:26.154986 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:44:30.218765 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 23:44:30.228776 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 23:44:30.237153 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 23:44:31.483556 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:44:35.908192 - LogLevel.info: Background sync with server successful
+2025-09-14 23:45:17.201198 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:17.201059 from MainAppScreen
+2025-09-14 23:45:17.280725 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:17.280538 from MainAppScreen
+2025-09-14 23:45:17.763979 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:17.763792 from MainAppScreen
+2025-09-14 23:45:53.054761 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:53.054485 from MainAppScreen
+2025-09-14 23:45:53.314101 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:53.313979 from MainAppScreen
+2025-09-14 23:45:53.827540 - LogLevel.warning: Product positions file not found, using defaults
+(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:45:53.957658 - LogLevel.debug: Input field focused
+2025-09-14 23:45:54.017499 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:54.017286 from MainAppScreen
+2025-09-14 23:45:54.249229 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:45:55.055524 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:55.055242 from MainAppScreen
+2025-09-14 23:45:55.153571 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:55.153416 from MainAppScreen
+2025-09-14 23:45:55.224307 - LogLevel.debug: Input field focused
+2025-09-14 23:45:55.238914 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:55.238748 from MainAppScreen
+2025-09-14 23:45:57.993231 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:57.993107 from MainAppScreen
+2025-09-14 23:45:58.098937 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:58.098676 from MainAppScreen
+2025-09-14 23:45:58.413118 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:45:58.412964 from MainAppScreen
+2025-09-14 23:46:02.966483 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:02.966286 from MainAppScreen
+2025-09-14 23:46:03.104470 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:03.104304 from MainAppScreen
+2025-09-14 23:46:03.395450 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: O2025-09-14 23:46:03.401521 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:46:03.446591 - LogLevel.debug: Input field focused
+2025-09-14 23:46:03.528032 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:03.527793 from MainAppScreen
+2025-09-14 23:46:03.699874 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:46:04.318897 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:46:04.601862 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:04.601477 from MainAppScreen
+2025-09-14 23:46:04.609180 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:04.608966 from MainAppScreen
+2025-09-14 23:46:04.768326 - LogLevel.debug: Input field focused
+t at 2025-09-14 23:46:04.702292 from MainAppScreen
+2025-09-14 23:46:04.821058 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:04.820859 from MainAppScreen
+2025-09-14 23:46:06.274351 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:06.274095 from MainAppScreen
+2025-09-14 23:46:06.287693 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:06.287523 from MainAppScreen
+2025-09-14 23:46:06.364181 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:06.363969 from MainAppScreen
+2025-09-14 23:46:16.502043 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:46:16.495038 from MainAppScreen
+2025-09-14 23:46:16.711444 - LogLevel.info: no_existing_libcamera_processes
+9-14 23:46:16.621386 from MainAppScreen
+2025-09-14 23:46:16.849846 - LogLevel.debug: beacon_api_response
+era
+2025-09-14 23:46:16.871638 - LogLevel.info: found_media_files
+2025-09-14 23:46:17.797607 - LogLevel.info: initialized_new_i2025-09-14 23:46:17.811010 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:18.049396 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:18.098651 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:18.335599 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:18.852639 - LogLevel.error: error_playing_video
+zed_video
+2025-09-14 23:46:18.894720 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:19.387257 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:19.399851 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:46:19.624165 - LogLevel.error: error_playing_video
+2025-09-14 23:46:19.849190 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:20.303663 - LogLevel.debug: Inactivity timer reset due to screen pan
+:20.303134 from MainAppScreen
+2025-09-14 23:46:20.426203 - LogLevel.error: exception_weight_polling
+e to screen tap
+:20.419379 from MainAppScreen
+2025-09-14 23:46:20.910745 - LogLevel.error: exception_weight_polling
+2025-09-14 23:46:21.136906 - LogLevel.debug: Inactivity timer reset due to screen pan
+:21.136112 from MainAppScreen
+2025-09-14 23:46:21.218222 - LogLevel.debug: Help button pressed
+t at 2025-09-14 23:46:21.217607 from MainAppScreen
+2025-09-14 23:46:21.257439 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:21.257338 from MainAppScreen
+2025-09-14 23:46:21.475519 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 23:46:21.409010 from MainAppScreen
+2025-09-14 23:46:22.633729 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:22.633485 from MainAppScreen
+2025-09-14 23:46:22.721512 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:22.721364 from MainAppScreen
+2025-09-14 23:46:22.909830 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:46:22.909647 from MainAppScreen
+2025-09-14 23:47:08.099730 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:08.099524 from MainAppScreen
+2025-09-14 23:47:08.211284 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:08.211105 from MainAppScreen
+2025-09-14 23:47:08.464538 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:47:08.502465 - LogLevel.debug: Input field focused
+2025-09-14 23:47:08.533380 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:08.533142 from MainAppScreen
+2025-09-14 23:47:08.623498 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:47:08.937286 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:47:09.862781 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:09.862573 from MainAppScreen
+2025-09-14 23:47:09.872172 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:09.872001 from MainAppScreen
+2025-09-14 23:47:09.967632 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:09.967506 from MainAppScreen
+2025-09-14 23:47:10.016317 - LogLevel.debug: Input field focused
+2025-09-14 23:47:10.055929 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:10.055743 from MainAppScreen
+2025-09-14 23:47:14.222566 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:14.222319 from MainAppScreen
+2025-09-14 23:47:14.237780 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:47:14.237590 from MainAppScreen
+2025-09-14 23:49:54.110263 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:49:54.107238 from MainAppScreen
+2025-09-14 23:49:54.117715 - LogLevel.info: Starting periodic sync...
+2025-09-14 23:49:54.275118 - LogLevel.error: error_taring_load_cell
+ocesses
+2025-09-14 23:49:54.278603 - LogLevel.debug: beacon_api_response
+2025-09-14 23:49:54.292021 - LogLevel.info: found_media_files
+2025-09-14 23:49:59.898681 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 23:50:00.085438 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 23:50:00.889462 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 23:50:01.908895 - LogLevel.info: Setting locale to: en
+2025-09-14 23:50:03.051443 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 23:50:03.504085 - LogLevel.info: No storeCode available, cannot load logo
+x=7.5, weightUnitCode=2
+2025-09-14 23:50:03.517625 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 23:50:03.542990 - LogLevel.info: Calling reinitialize callback
+ivityResult.wifi], Has Internet: true
+/api/managers?storeCode=1
+2025-09-14 23:50:03.569289 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:50:03.749983 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:50:03.963543 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:50:04.045891 - LogLevel.info: No storeCode available, cannot load logo
+red
+2025-09-14 23:50:04.137769 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:50:04.152039 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:50:04.372821 - LogLevel.info: Background sync with server successful
+2025-09-14 23:50:04.970816 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 23:50:05.642717 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:50:05.831954 - LogLevel.debug: Input field focused
+2025-09-14 23:50:05.954639 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:05.954421 from MainAppScreen
+2025-09-14 23:50:06.304300 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:50:06.721992 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:50:09.813696 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:09.813491 from MainAppScreen
+2025-09-14 23:50:09.900763 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:09.900586 from MainAppScreen
+2025-09-14 23:50:09.989105 - LogLevel.debug: Input field focused
+2025-09-14 23:50:10.005414 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:10.005073 from MainAppScreen
+2025-09-14 23:50:10.947504 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:10.947300 from MainAppScreen
+2025-09-14 23:50:10.954631 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:10.954453 from MainAppScreen
+2025-09-14 23:50:11.047051 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:11.046474 from MainAppScreen
+2025-09-14 23:50:11.568133 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:11.568003 from MainAppScreen
+2025-09-14 23:50:16.677819 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:16.677569 from MainAppScreen
+2025-09-14 23:50:16.918246 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:16.918062 from MainAppScreen
+2025-09-14 23:50:17.338115 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2025-09-14 23:50:17.510666 - LogLevel.debug: Input field focused
+2025-09-14 23:50:17.588053 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:17.587885 from MainAppScreen
+2025-09-14 23:50:17.701589 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:50:17.978698 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-09-14 23:50:18.549498 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:18.549262 from MainAppScreen
+2025-09-14 23:50:18.558090 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:18.557883 from MainAppScreen
+2025-09-14 23:50:18.644606 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:18.644360 from MainAppScreen
+2025-09-14 23:50:18.723520 - LogLevel.debug: Input field focused
+2025-09-14 23:50:18.754721 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:18.754544 from MainAppScreen
+2025-09-14 23:50:19.413379 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:19.413234 from MainAppScreen
+2025-09-14 23:50:19.421723 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:19.421545 from MainAppScreen
+2025-09-14 23:50:38.672675 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:50:38.656516 from MainAppScreen
+2025-09-14 23:50:38.858641 - LogLevel.info: Inactivity timer reset at 2025-02025-09-14 23:50:39.112059 - LogLevel.de2025-09-14 23:50:39.176114 -2025-09-14 23:50:39.225708 - LogLevel.inf2025-09-14 23:50:39.244888 - LogLevel.info: found_media_files
+2025-09-14 23:50:39.670904 - LogLevel.info: initialized_new_invoice
+g
+2025-09-14 23:50:40.638589 - LogLevel.error: exception_weight_polling
+e to screen tap
+:40.608637 from MainAppScreen
+2025-09-14 23:50:40.685286 - LogLevel.error: exception_weight_polling
+2025-09-14 23:50:40.992320 - LogLevel.error: exception_weight_polling
+2025-09-14 23:50:41.334875 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:50:41.423072 - LogLevel.error: error_playing_video
+2025-09-14 23:50:41.529882 - LogLevel.error: exception_weight_polling
+2025-09-14 23:50:42.077088 - LogLevel.error: exception_weight_polling
+2025-09-14 23:50:42.180767 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:50:42.218827 - LogLevel.error: error_playing_video
+2025-09-14 23:50:42.572267 - LogLevel.error: exception_weight_polling
+2025-09-14 23:50:42.672745 - LogLevel.debug: Inactivity timer reset due to screen pan
+:42.672327 from MainAppScreen
+2025-09-14 23:50:42.867319 - LogLevel.debug: Inactivity timer reset due to screen tap
+:42.867025 from MainAppScreen
+2025-09-14 23:50:43.057307 - LogLevel.debug: Inactivity timer reset due to screen pan
+:43.056463 from MainAppScreen
+2025-09-14 23:50:43.230422 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:43.230212 from MainAppScreen
+2025-09-14 23:50:43.264555 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:43.264386 from MainAppScreen
+2025-09-14 23:50:43.536879 - LogLevel.info: Stopped cart tracking
+ at 2025-09-14 23:50:43.445940 from MainAppScreen
+2025-09-14 23:50:50.472972 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:50:50.472833 from MainAppScreen
+2025-09-14 23:59:09.420191 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:59:09.416111 from MainAppScreen
+2025-09-14 23:59:09.424944 - LogLevel.info: Starting periodic sync...
+2025-09-14 23:59:09.660354 - LogLevel.error: error_taring_load_cell
+ocesses
+2025-09-14 23:59:09.710286 - LogLevel.debug: beacon_api_response
+era
+2025-09-14 23:59:09.842440 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:13.349005 - LogLevel.info: Database FFI initialized successfully
+2025-09-14 23:59:13.778292 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-14 23:59:15.079659 - LogLevel.info: Database initialized: true
+artup, proceeding in offline mode
+0cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-14 23:59:16.373386 - LogLevel.info: Setting locale to: en
+2025-09-14 23:59:17.986216 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-14 23:59:18.532817 - LogLevel.info: No storeCode available, cannot load logo
+.wifi], Has Internet: true
+2025-09-14 23:59:18.655713 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:59:18.746125 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:59:19.103956 - LogLevel.info: No storeCode available, cannot load logo
+red
+tial sync.
+2025-09-14 23:59:19.299283 - LogLevel.info: Initial connectivity status: true
+2025-09-14 23:59:19.381006 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-14 23:59:20.093388 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-14 23:59:21.240691 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:59:21.552357 - LogLevel.debug: Input field focused
+2025-09-14 23:59:21.929405 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:21.929199 from MainAppScreen
+2025-09-14 23:59:22.209989 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:59:22.475055 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=2
+2025-09-14 23:59:22.506386 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-14 23:59:22.524900 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-14 23:59:23.318021 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:23.317581 from MainAppScreen
+2025-09-14 23:59:23.708181 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:23.707957 from MainAppScreen
+2025-09-14 23:59:23.931468 - LogLevel.info: Background sync with server successful
+2025-09-14 23:59:25.085634 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:25.085436 from MainAppScreen
+2025-09-14 23:59:25.425723 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:25.425550 from MainAppScreen
+2025-09-14 23:59:25.671928 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:25.671723 from MainAppScreen
+2025-09-14 23:59:26.858384 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:26.857709 from MainAppScreen
+2025-09-14 23:59:27.021394 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:27.021174 from MainAppScreen
+2025-09-14 23:59:27.349430 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:27.349255 from MainAppScreen
+2025-09-14 23:59:27.703073 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:59:32.591467 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:32.591302 from MainAppScreen
+2025-09-14 23:59:32.849542 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:32.849371 from MainAppScreen
+2025-09-14 23:59:33.442895 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-14 23:59:33.565125 - LogLevel.debug: Input field focused
+2025-09-14 23:59:33.621469 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:33.621294 from MainAppScreen
+2025-09-14 23:59:33.826078 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-14 23:59:34.118823 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-14 23:59:35.697267 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:35.697115 from MainAppScreen
+2025-09-14 23:59:35.807217 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:35.807147 from MainAppScreen
+2025-09-14 23:59:35.905880 - LogLevel.debug: Input field focused
+2025-09-14 23:59:35.946014 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:35.944753 from MainAppScreen
+2025-09-14 23:59:36.587294 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:36.587096 from MainAppScreen
+2025-09-14 23:59:36.598360 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:36.598148 from MainAppScreen
+2025-09-14 23:59:43.350308 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-14 23:59:43.342432 from MainAppScreen
+2025-09-14 23:59:43.617231 - LogLevel.error: error_taring_load_cell
+a_processes
+2025-09-14 23:59:43.750475 - LogLevel.info: Inactivity timer reset at2025-09-14 23:59:44.215542 - LogLevel.info: fou2025-09-14 23:59:44.403526 - LogLevel.info: started_libcamera_camera
+2025-09-14 23:59:44.790285 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:44.815585 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:44.815384 from MainAppScreen
+2025-09-14 23:59:45.772723 - LogLevel.info: initialized_new_invoice
+due to screen tap
+:45.711475 from MainAppScreen
+2025-09-14 23:59:45.796013 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:46.169274 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:46.299266 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:46.620251 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:46.806847 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:59:46.906589 - LogLevel.error: error_playing_video
+et due to screen pan
+:46.868239 from MainAppScreen
+2025-09-14 23:59:46.983509 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:46.983337 from MainAppScreen
+2025-09-14 23:59:47.859314 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:48.162475 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:48.425080 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:48.841633 - LogLevel.error: exception_weight_polling
+2025-09-14 23:59:49.056339 - LogLevel.info: successfully_initialized_video
+2025-09-14 23:59:49.386640 - LogLevel.info: Inactivity timer reset at 2025-09-14 23:59:49.386496 from MainAppScreen
+2025-09-15 00:00:01.193591 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:01.271511 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:01.856922 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:02.516983 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:02.750392 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:03.356628 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:03.635467 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:04.207050 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:04.612275 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:05.177606 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:05.604688 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:06.060225 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:06.611776 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:07.151069 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:07.608505 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:08.151961 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:08.566134 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:09.125813 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:09.598776 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:10.159056 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:10.618658 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:11.058050 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:11.621558 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:13.687575 - LogLevel.debug: advancing_to_page
+2025-09-15 00:00:14.163765 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:14.563480 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:14.698909 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:15.099848 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:15.593069 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:16.116184 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:16.654730 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:17.056868 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:17.598158 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:18.154350 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:18.625169 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:19.132470 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:19.644828 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:20.166888 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:20.569614 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:21.085559 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:21.617721 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:22.143037 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:22.411987 - LogLevel.debug: Text changed: "ü"
+2025-09-15 00:00:22.626190 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:23.069144 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:23.555982 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:24.057451 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:24.352131 - LogLevel.debug: Text changed: ""
+2025-09-15 00:00:24.650474 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:24.839982 - LogLevel.debug: advancing_to_page
+2025-09-15 00:00:25.073172 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:25.602204 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:26.065403 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:26.563166 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:27.056091 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:27.651135 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:27.665537 - LogLevel.debug: Text changed: " "
+2025-09-15 00:00:27.986801 - LogLevel.debug: Text changed: " ß"
+2025-09-15 00:00:28.087061 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:28.627392 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:28.697670 - LogLevel.debug: Text changed: " ßß"
+2025-09-15 00:00:29.062244 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:29.576115 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:30.065820 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:30.222375 - LogLevel.debug: Text changed: " ßßß"
+2025-09-15 00:00:30.565989 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:31.094531 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:31.204895 - LogLevel.debug: Text changed: " ßßß"
+2025-09-15 00:00:31.554153 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:32.059464 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:32.554892 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:33.055057 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:33.562587 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:34.054922 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:34.255504 - LogLevel.debug: Text changed: " ßßß"
+2025-09-15 00:00:34.334729 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:34.334614 from MainAppScreen
+2025-09-15 00:00:34.659954 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:35.060328 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:35.555528 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:36.055071 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:36.106893 - LogLevel.debug: advancing_to_page
+2025-09-15 00:00:36.553794 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:37.075930 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:37.558966 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:38.056716 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:38.620373 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:38.798242 - LogLevel.debug: Text changed: ""
+eset at 2025-09-15 00:00:38.791364 from MainAppScreen
+2025-09-15 00:00:39.113919 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:39.567193 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:39.951638 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:39.951531 from MainAppScreen
+2025-09-15 00:00:40.055313 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:40.055169 from MainAppScreen
+2025-09-15 00:00:40.730512 - LogLevel.info: Stopped cart tracking
+ at 2025-09-15 00:00:40.134496 from MainAppScreen
+2025-09-15 00:00:42.101187 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:42.101033 from MainAppScreen
+2025-09-15 00:00:42.549212 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:42.549090 from MainAppScreen
+2025-09-15 00:00:48.312002 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:48.311717 from MainAppScreen
+2025-09-15 00:00:48.547154 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:48.547036 from MainAppScreen
+2025-09-15 00:00:49.052721 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-15 00:00:49.234390 - LogLevel.debug: Input field focused
+2025-09-15 00:00:49.278024 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:49.277713 from MainAppScreen
+2025-09-15 00:00:49.413788 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-15 00:00:49.819459 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:49.819247 from MainAppScreen
+2025-09-15 00:00:49.897534 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-15 00:00:49.908556 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:49.908252 from MainAppScreen
+2025-09-15 00:00:50.013168 - LogLevel.debug: Input field focused
+2025-09-15 00:00:50.055871 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:50.055650 from MainAppScreen
+2025-09-15 00:00:50.811330 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:50.811038 from MainAppScreen
+2025-09-15 00:00:50.821635 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:50.821387 from MainAppScreen
+2025-09-15 00:00:52.778589 - LogLevel.info: udp_socket_camera2_bound
+ 2025-09-15 00:00:52.772968 from MainAppScreen
+2025-09-15 00:00:53.089610 - LogLevel.info: no_existing_libcamera_processes
+9-15 00:00:52.862824 from MainAppScreen
+2025-09-15 00:00:53.151008 - LogLevel.debug: beacon_api_response
+ll
+2025-09-15 00:00:53.533245 - LogLevel.info: started_libcamera_camera
+2025-09-15 00:00:53.761336 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:54.167448 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:54.437899 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:55.150350 - LogLevel.error: libcamera_error
+_polling
+2025-09-15 00:00:55.255489 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:55.347181 - LogLevel.info: successfully_initialized_video
+2025-09-15 00:00:55.509382 - LogLevel.error: error_playing_video
+2025-09-15 00:00:55.714095 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:55.736762 - LogLevel.info: successfully_initialized_video
+2025-09-15 00:00:55.757559 - LogLevel.error: error_playing_video
+2025-09-15 00:00:56.181730 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:56.723400 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:57.107577 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:57.552111 - LogLevel.debug: Inactivity timer reset due to screen pan
+:57.551670 from MainAppScreen
+2025-09-15 00:00:57.686355 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:00:57.686190 from MainAppScreen
+2025-09-15 00:00:57.983905 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:58.255580 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:58.758688 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:59.104385 - LogLevel.error: exception_weight_polling
+2025-09-15 00:00:59.604451 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:00.162779 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:00.635686 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:01.118734 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:01.675549 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:01.915119 - LogLevel.debug: Inactivity timer reset due to screen pan
+:01.914906 from MainAppScreen
+2025-09-15 00:01:01.989327 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:01:01.989110 from MainAppScreen
+2025-09-15 00:01:02.306411 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:02.605148 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:03.155175 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:03.630706 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:04.126826 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:04.187816 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:01:04.187716 from MainAppScreen
+2025-09-15 00:01:04.603361 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:05.113658 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:05.626439 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:05.738197 - LogLevel.debug: advancing_to_page
+2025-09-15 00:01:06.128252 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:06.745976 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:07.171923 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:07.610372 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:08.364201 - LogLevel.info: Inactivity timer reset at 2025-09-15 00:01:08.364061 from MainAppScreen
+2025-09-15 00:01:08.647334 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:09.142186 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:09.605430 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:10.118004 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:10.614051 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:11.104465 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:11.606522 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:12.134346 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:12.651813 - LogLevel.error: exception_weight_polling
+2025-09-15 00:01:13.124567 - LogLevel.error: exception_weight_polling

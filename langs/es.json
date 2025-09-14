@@ -73,5 +73,11 @@
   "change_logo":"Cambiar logotipo",
   "confirmlogocharge": "Confirmar cambio de logotipo",
   "areyousurelogochange":"¿Estás seguro que deseas cambiar el logotipo? Esto eliminará el logotipo actual y reiniciará el sistema.",
-  "change":"Cambiar"
+  "change":"Cambiar",
+  "look_up": "Buscar",
+  "search": "Buscar",
+  "shopping_list": "Lista de compras",
+  "profile": "Perfil",
+  "coupon": "Cupón",
+  "loyalty": "Lealtad"
 }

@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'logging_service.dart';
+import 'localization.dart';
 
 class ConnectivityService {
   static final ConnectivityService _instance = ConnectivityService._internal();
@@ -21,11 +22,12 @@ class ConnectivityService {
    bool _isInitialized = false;
   bool get isConnected => _isConnected;
   VoidCallback? _onConnectionRestoredCallback;
+  
   // Initialize connectivity monitoring
   void initialize(BuildContext context, {VoidCallback? onConnectionRestored}) {
     _currentContext = context;
     _isInitialized = true;
-    _onConnectionRestoredCallback = onConnectionRestored; // Store the callback
+    _onConnectionRestoredCallback = onConnectionRestored;
     
     // Start monitoring immediately
     _checkInitialConnectivity();
@@ -77,7 +79,7 @@ class ConnectivityService {
 
   // Start periodic connectivity checking (every 3 seconds)
   void _startPeriodicConnectivityCheck() {
-    _connectivityCheckTimer = Timer.periodic(Duration(seconds: 1), (timer) async {
+    _connectivityCheckTimer = Timer.periodic(Duration(seconds: 2), (timer) async {
       final wasConnected = _isConnected;
       final result = await _connectivity.checkConnectivity();
       _isConnected = await _hasInternetConnection(result);
@@ -108,7 +110,7 @@ class ConnectivityService {
       ];
       
       final results = await Future.wait(
-        futures.map((future) => future.timeout(Duration(seconds: 1))),
+        futures.map((future) => future.timeout(Duration(seconds: 3))),
         eagerError: false,
       );
       
@@ -195,7 +197,7 @@ class ConnectivityService {
                   SizedBox(height: 30),
                   
                   Text(
-                    'No Internet Connection',
+                    AppLocalizations.of(context)?.translate('no_internet_connection') ?? 'No Internet Connection',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 28,
@@ -207,7 +209,7 @@ class ConnectivityService {
                   SizedBox(height: 20),
                   
                   Text(
-                    'Cart cannot operate without internet connection.',
+                    AppLocalizations.of(context)?.translate('cart_cannot_operate_without_internet') ?? 'Cart cannot operate without internet connection.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
@@ -218,7 +220,7 @@ class ConnectivityService {
                   SizedBox(height: 15),
                   
                   Text(
-                    'Please check your network connection.',
+                    AppLocalizations.of(context)?.translate('please_check_network_connection') ?? 'Please check your network connection.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 16,
@@ -242,7 +244,7 @@ class ConnectivityService {
                       ),
                       SizedBox(width: 15),
                       Text(
-                        'Checking connection...',
+                        AppLocalizations.of(context)?.translate('checking_connection') ?? 'Checking connection...',
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.white,

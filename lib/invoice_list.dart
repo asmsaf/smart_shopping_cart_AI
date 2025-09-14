@@ -40,12 +40,14 @@ class InvoiceList extends StatefulWidget {
   final ApiService apiService;
   final VoidCallback? resetInactivityTimer;
   final BluetoothService bluetoothService; // Added required parameter
+  final Locale currentlocal;
 
   const InvoiceList({
     super.key,
     required this.apiService,
     this.resetInactivityTimer,
     required this.bluetoothService, // Make BluetoothService required
+    required this.currentlocal,
   });
 
   @override
@@ -7305,7 +7307,7 @@ void _showLookUpDialog() {
               _showKeyboard = false;
               focusNode.requestFocus();
             },
-            locale: Localizations.localeOf(context),
+            locale: widget.currentlocal,
           ),
         ),
       ).whenComplete(() {
@@ -7394,7 +7396,7 @@ void _showLookUpDialog() {
                                       });
                                       focusNode.requestFocus();
                                     },
-                                    locale: Localizations.localeOf(context),
+                                    locale: widget.currentlocal,
                                   ),
                                 ),
                               ).whenComplete(() {
@@ -7710,7 +7712,7 @@ void _showSearchDialog() {
                     _showKeyboard = false;
                     focusNode.requestFocus();
                   },
-                  locale: Localizations.localeOf(context),
+                  locale: widget.currentlocal,
                 ),
               ),
             ).whenComplete(() {
@@ -7968,7 +7970,7 @@ void _showSearchDialog() {
                                             });
                                             focusNode.requestFocus();
                                           },
-                                          locale: Localizations.localeOf(context),
+                                           locale: widget.currentlocal,
                                         ),
                                       ),
                                     ).whenComplete(() {
@@ -9883,24 +9885,25 @@ Widget build(BuildContext context) {
                             onPressed: _showShoppingList,
                           ),
                           const SizedBox(width: 15),
-                          _buildTaskbarStaticButton(
-                          icon: Icons.arrow_back,
-                          label: AppLocalizations.of(context)?.translate('back') ?? 'Back',
-                          onPressed: () {
-                            widget.resetInactivityTimer?.call();
-                            log.log('Help button pressed', level: LogLevel.debug);
-                            
-                            // Check if products list is empty
-                            if (_products.isEmpty) {
-                              // Navigate back if products list is empty
-                              Navigator.of(context).pop();
-                            } else {
-                              // Your existing help functionality here
-                              print('Help button pressed - showing help');
-                              // Add your help dialog or navigation here
-                            }
-                          },
-                        ),
+                          if (_products.isEmpty)
+                            _buildTaskbarStaticButton(
+                            icon: Icons.arrow_back,
+                            label: AppLocalizations.of(context)?.translate('home') ?? 'Home',
+                            onPressed: () {
+                              widget.resetInactivityTimer?.call();
+                              log.log('Help button pressed', level: LogLevel.debug);
+                              
+                              // Check if products list is empty
+                              if (_products.isEmpty) {
+                                // Navigate back if products list is empty
+                                Navigator.of(context).pop();
+                              } else {
+                                // Your existing help functionality here
+                                print('Help button pressed - showing help');
+                                // Add your help dialog or navigation here
+                              }
+                            },
+                          ),
                         ],
                       ),
                       
@@ -9911,7 +9914,7 @@ Widget build(BuildContext context) {
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.help,
-                            label: 'Help',
+                            label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
                             onPressed: () {
                               widget.resetInactivityTimer?.call();
                               print('Settings button pressed');
