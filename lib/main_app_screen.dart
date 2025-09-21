@@ -22,6 +22,7 @@ import 'package:smart_shopping_cart/bluetooth_service.dart';
 import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
 import 'them_manager.dart';
 import 'connectivity_service.dart';
+import 'package:path/path.dart' as path;
 
 Map<String, dynamic>? customerInfo;
 
@@ -66,10 +67,13 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   bool _isProcessingScan = false;
   String _lastInput = '';
   String _storeLogoPath = '';
+  bool _isTaring = false;
+  int _tareAttempt = 0;
 
   @override
   void initState() {
     super.initState();
+    
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       widget.connectivityService.updateContext(context);
       if (mounted && !_isDisposed) {
@@ -93,9 +97,74 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       vsync: this,
     )..repeat();
     _startInactivityTimer();
-    _startFlaskServer();
+    //_startFlaskServer();
   }
-
+  Future<void> _tareLoadCell() async {
+  const int maxRetries = 25;
+  const Duration baseDelay = Duration(milliseconds: 500);
+  
+  setState(() {
+    _isTaring = true;
+    _tareAttempt = 0;
+  });
+  
+  try {
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      setState(() {
+        _tareAttempt = attempt;
+      });
+      
+      try {
+        log.log('Tare attempt $attempt/$maxRetries', level: LogLevel.info);
+        
+        final response = await http.post(
+          Uri.parse('http://localhost:8003/tare'),
+          headers: {'Content-Type': 'application/json'},
+        );
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          if (data['status'] == 'success') {
+            setState(() {
+              _isTaring = false;
+            });
+            
+            log.log('✅ Tare successful on attempt $attempt', level: LogLevel.info);
+            return;
+          } else {
+            log.log('❌ Tare failed: ${data['error'] ?? 'Unknown error'}', 
+                   level: LogLevel.warning);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+                 level: LogLevel.warning);
+        }
+        
+      } catch (e) {
+        log.log('Exception during tare: $e', level: LogLevel.error);
+      }
+      
+      if (attempt < maxRetries) {
+        final delay = Duration(
+          milliseconds: (baseDelay.inMilliseconds * (1 << (attempt - 1))).clamp(500, 3000)
+        );
+        
+        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+               level: LogLevel.info);
+        await Future.delayed(delay);
+      }
+    }
+    
+    log.log('🚫 Tare operation failed after $maxRetries attempts', level: LogLevel.error);
+    
+  } finally {
+    setState(() {
+      _isTaring = false;
+      _tareAttempt = 0;
+    });
+  }
+}
   Future<void> _loadStoreLogo() async {
     // Add connectivity check for loading store logo
     if (!widget.connectivityService.ensureConnectivity()) {
@@ -246,12 +315,38 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       _focusInputField();
     }
   }
+  
+  Future<void> setBluetooth_Advertising_Data() async {
+  try {
+    
+      // Run a Python script on the Raspberry Pi to start advertising
+      final appDir = Directory.current.path;
+      final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
+      
+      if (await pythonScript.exists()) {
+        Process.run('python3', [pythonScript.path]);
+      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+      }
+      final pythonScript2 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_show_plu.py'));
+      
+      if (await pythonScript2.exists()) {
+        Process.run('python3', [pythonScript2.path]);
 
-  void _navigateToInvoiceList() {
+      }
+      
+    } catch (e) {
+      log.log('Error starting cart advertising: $e', level: LogLevel.error);
+    }
+  }
+  void _navigateToInvoiceList() async{
+    await _tareLoadCell();
+
     // Add connectivity check before navigation
     if (!widget.connectivityService.ensureConnectivity()) {
       return; // Block navigation if no internet
     }
+    await setBluetooth_Advertising_Data();
+    
     final currentLocale = Localizations.localeOf(context);
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -1188,7 +1283,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
 
     if (!_isServerReady) {
-      await _startFlaskServer();
+      //await _startFlaskServer();
       int attempts = 0;
       while (!_isServerReady && attempts < 5) {
         await Future.delayed(const Duration(seconds: 1));
@@ -1304,45 +1399,93 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
 
     @override
   Widget build(BuildContext context) {
-    // Check connectivity before building UI
-   /* if (!widget.connectivityService.ensureConnectivity()) {
-      return Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }*/
-
-    return Listener(
-      onPointerDown: (_) => _resetInactivityTimer(),
-      onPointerMove: (_) => _resetInactivityTimer(),
-      child: Scaffold(
-        appBar: null,
-        body: Stack(
-          children: [
-            Row(
-              children: [
-                // Left Panel (65% width)
-                _buildLeftPanel(),
-                
-                // Right Panel (35% width)
-                _buildRightPanel(),
-              ],
-            ),
-            
-            // Add connectivity status indicator at the top
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: _buildConnectivityIndicator(),
-            ),
-          ],
-        ),
+  // Check connectivity before building UI
+  /* if (!widget.connectivityService.ensureConnectivity()) {
+    return Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(),
       ),
     );
-  }
+  }*/
 
+  return Listener(
+    onPointerDown: (_) => _resetInactivityTimer(),
+    onPointerMove: (_) => _resetInactivityTimer(),
+    child: Scaffold(
+      appBar: null,
+      body: Stack(
+        children: [
+          Row(
+            children: [
+              // Left Panel (65% width)
+              _buildLeftPanel(),
+              
+              // Right Panel (35% width)
+              _buildRightPanel(),
+            ],
+          ),
+          
+          // Add connectivity status indicator at the top
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _buildConnectivityIndicator(),
+          ),
+          
+          // Tare progress overlay
+          if (_isTaring)
+            Container(
+              color: Colors.black.withOpacity(0.7), // Semi-transparent overlay
+              child: Center(
+                
+                child: Container(
+                 
+                  width: 400,
+                  padding: const EdgeInsets.all(40),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 15,
+                        spreadRadius: 3,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Large circular progress indicator
+                      const SizedBox(
+                        width: 80,
+                        height: 80,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 6,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                        ),
+                      ),                
+                      const SizedBox(height: 30),
+                      // Additional message
+                      Text(
+                        AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
+                        style: const TextStyle(
+                          fontSize: 25,
+                          color: Colors.grey,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
   // Add connectivity indicator widget
   Widget _buildConnectivityIndicator() {
     return StreamBuilder<bool>(

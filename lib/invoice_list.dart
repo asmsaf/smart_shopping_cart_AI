@@ -60,7 +60,9 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
   final List<Map<String, dynamic>> _products = [];
-
+  bool _isNegativeWeightDialogShowing = false;
+  OverlayEntry? _negativeWeightOverlay;
+  double _weightBeforeTare = 0.0;
   List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
@@ -129,6 +131,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   double _routeDistance = 0.0;
   ui.Image? _floorPlanImage;
   double? _currentWeight;
+  double? _taringWeight;
    // Polling interval for fetching weight (in milliseconds)
  
   Map<String, dynamic>? _currentProduct;
@@ -192,12 +195,13 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   @override
   void initState() {
     super.initState();
+    //_tareLoadCell();
     _animationController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
     )..repeat();
      _initializeInvoice();
-    _tareLoadCell();
+    
     _expectedWeight = 0.0;
     _startWeightPolling();
     //_loadObstaclesGrid();
@@ -265,7 +269,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       if (!isRequesting) {
         _updateCartPosition();
       } else {
-        print(AppLocalizations.of(context)?.translate('skipping_request_in_progress') ?? "Skipping request - previous request still in progress");
+        //print(AppLocalizations.of(context)?.translate('skipping_request_in_progress') ?? "Skipping request - previous request still in progress");
       }
     });
     // Start proximity check timer
@@ -303,27 +307,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     });
 
 }
-  void _tareLoadCell() async {
-    try {
-      final response = await http.post(Uri.parse('http://localhost:8001/tare'));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['status'] == 'success' || data['status'] == 'partial') {
-          log.log(AppLocalizations.of(context)?.translate('load_cell_tared_weight') ?? 'Load cell tared, current weight: ${data['weight']}', level: LogLevel.info);
-          setState(() {
-            _currentWeight = 0.0;
-            if (_totalWeight == 0.0) _expectedWeight = 0.0;
-          });
-        } else {
-          log.log(AppLocalizations.of(context)?.translate('tare_failed_error') ?? 'Tare failed: ${data['error']}', level: LogLevel.error);
-        }
-      } else {
-        log.log(AppLocalizations.of(context)?.translate('http_error_taring_load_cell') ?? 'HTTP error taring load cell: ${response.statusCode}', level: LogLevel.error);
-      }
-    } catch (e) {
-      log.log(AppLocalizations.of(context)?.translate('error_taring_load_cell') ?? 'Error taring load cell: $e', level: LogLevel.error);
-    }
-  }
+
 
 int _isWeightUnique(double weight) {
   if (weight <= 0) return 3;
@@ -631,8 +615,7 @@ int _isWeightUnique(double weight) {
                 final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
                
                 if ((actualWeightIncrease - expectedWeightIncrease).abs() <= 
-                    tolerance+0.0000001+diffrenceWeightTolerance
-                    && !productAdded && expectedWeightIncrease > 0.0) {
+                    tolerance && !productAdded && expectedWeightIncrease > 0.0) {
                   productAdded = true;
                   
                   // Set cooldown
@@ -659,7 +642,7 @@ int _isWeightUnique(double weight) {
                       if (_incorrectOverlay != null) {
                         _incorrectOverlay?.remove();
                         _incorrectOverlay = null;
-                        log.log(AppLocalizations.of(context)?.translate('closed_incorrect_product_dialog') ?? 'Closed incorrect product dialog', level: LogLevel.info);
+                        log.log('Closed incorrect product dialog', level: LogLevel.info);
                       }
                     }
                   });
@@ -745,8 +728,9 @@ int _isWeightUnique(double weight) {
     final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
     bool isStable = false;
     double? lastStableWeight;
-    
+    double rawMeasuredWeight=0.0;
     _weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+       
       if (_isDisposed || !mounted || _isWeightPollingPaused) {
         timer.cancel();
         return;
@@ -760,8 +744,13 @@ int _isWeightUnique(double weight) {
         final response = await http.get(Uri.parse('http://localhost:8001/weight'));
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          final rawMeasuredWeight = double.tryParse(data['weight']?.toString() ?? '0.0') ?? 0.0;
-
+          if (data['weight'] is double) {
+            rawMeasuredWeight =  (data['weight'] as double).toDouble();
+          }
+        
+          print('_taringWeight=$_taringWeight');
+          print('rawMeasuredWeight=$rawMeasuredWeight');
+        /*
           // Add to measurement history
           measurementHistory.add(rawMeasuredWeight);
           if (measurementHistory.length > stabilityHistorySize) {
@@ -780,33 +769,77 @@ int _isWeightUnique(double weight) {
               maxDiff = max(maxDiff, diff);
             }
             
-            isStable = maxDiff < stabilityThreshold;
+            isStable = maxDiff < stabilityThreshold;*/
             
             // Log stability information
-            log.log(
+           /* log.log(
               AppLocalizations.of(context)?.translate('weight_polling_debug') ?? 'Weight polling - Raw: $rawMeasuredWeight, Smoothed: $smoothedWeight, Stable: $isStable, MaxDiff: $maxDiff, diffrenceWeightTolerance: $diffrenceWeightTolerance',
               level: LogLevel.debug,
-            );
-          }
-          
+            );*/
+           
+         // }
+         
           // Only update the weight and check conditions if:
           // 1. Weight is stable now, OR
           // 2. We haven't had a stable reading in a while (>= 3 seconds)
           bool forceUpdate = lastStableWeight == null || 
-                            DateTime.now().difference(_lastStableUpdateTime ?? DateTime.now()).inSeconds >= 3;
+                            DateTime.now().difference(_lastStableUpdateTime ?? DateTime.now()).inSeconds >=0.0005 ;
           
-          if (isStable && forceUpdate) {
+          /*if (isStable && forceUpdate) {
             if (isStable) {
               lastStableWeight = smoothedWeight;
               _lastStableUpdateTime = DateTime.now();
             }
-            
+            */
             if (_isDisposed || !mounted) return;
 
             setState(() {
-              _currentWeight = smoothedWeight;
+              
+               _currentWeight = rawMeasuredWeight;
             });
-
+            print('_currentWeight=$_currentWeight-------------------_totalWeight=$_totalWeight');
+            if (!_isNegativeWeightDialogShowing &&
+                !_isUnscannedProductDialogShowing &&
+                !_isIncorrectProductDialogShowing &&
+                !_isProductRemovalDialogShowing &&
+                !_isRemovalDialogShowing &&
+                !_showProductPopup &&
+                (_currentWeight ?? 0.0) > 0.005 && _products.isEmpty) { // Negative weight detected
+              
+              log.log(
+                AppLocalizations.of(context)?.translate('negative_weight_detected') ?? 
+                'Negative weight detected: $_currentWeight. Items were removed before taring.',
+                level: LogLevel.warning,
+              );
+              
+              setState(() {
+                _isNegativeWeightDialogShowing = true;
+              });
+              
+              // Show the negative weight dialog
+              _showNegativeWeightDialog();
+            }
+            // Check if items were returned (weight back to ~0)
+            if (_isNegativeWeightDialogShowing && 
+                (_currentWeight ?? 0.0) >= -0.005 && 
+                (_currentWeight ?? 0.0) <= 0.005) {
+              
+              log.log(
+                AppLocalizations.of(context)?.translate('items_returned_weight_normalized') ?? 
+                'Items returned, weight normalized: $_currentWeight',
+                level: LogLevel.info,
+              );
+              
+              setState(() {
+                _isNegativeWeightDialogShowing = false;
+              });
+              
+              // Remove the overlay if it exists
+              if (_negativeWeightOverlay != null) {
+                _negativeWeightOverlay?.remove();
+                _negativeWeightOverlay = null;
+              }
+            }
             // Check if unscanned product has been removed
             if (_isUnscannedProductDialogShowing && ((_currentWeight ?? 0.0) - _expectedWeight).abs() <= 0.005) {
               if (_isDisposed || !mounted) return;
@@ -823,7 +856,8 @@ int _isWeightUnique(double weight) {
             }
 
             // Detect unscanned products
-            if (!_showpluweighting &&
+            if (!_isNegativeWeightDialogShowing &&
+                !_showpluweighting &&
                 !_isUnscannedProductDialogShowing &&
                 !_isIncorrectProductDialogShowing &&
                 !_isProductRemovalDialogShowing &&
@@ -880,13 +914,14 @@ int _isWeightUnique(double weight) {
             }
            
             // Detect product removal with debounce
-            if (!_isUnscannedProductDialogShowing &&
+            if (!_isNegativeWeightDialogShowing &&
+                !_isUnscannedProductDialogShowing &&
                 !_isIncorrectProductDialogShowing &&
                 !_isProductRemovalDialogShowing &&
                 !_isRemovalDialogShowing &&
                 !_showProductPopup &&
                 _totalWeight > 0 &&
-                (_currentWeight ?? 0.0) < _totalWeight -0.005 - diffrenceWeightTolerance 
+                (_currentWeight ?? 0.0) < _totalWeight -0.005  
                 //3 - diffrenceWeightTolerance 
                 )
                  {
@@ -934,23 +969,67 @@ int _isWeightUnique(double weight) {
             }
           } else {
             // If weight is not stable, log but don't make decisions
-            log.log(AppLocalizations.of(context)?.translate('weight_not_stable_waiting') ?? 'Weight not stable yet, waiting for stability...', level: LogLevel.debug);
+            //log.log(AppLocalizations.of(context)?.translate('weight_not_stable_waiting') ?? 'Weight not stable yet, waiting for stability...', level: LogLevel.debug);
           }
-        } else {
-          log.log(AppLocalizations.of(context)?.translate('http_error') ?? 'HTTP error: ${response.statusCode}', level: LogLevel.error);
+       /* } else {
+          //log.log(AppLocalizations.of(context)?.translate('http_error') ?? 'HTTP error: ${response.statusCode}', level: LogLevel.error);
           setState(() {
             _currentWeight = _totalWeight; // Fallback to last known weight
           });
-        }
+        }*/
       } catch (e) {
-        log.log(AppLocalizations.of(context)?.translate('exception_weight_polling') ?? 'Exception in weight polling: $e', level: LogLevel.error);
+        //log.log(AppLocalizations.of(context)?.translate('exception_weight_polling') ?? 'Exception in weight polling: $e', level: LogLevel.error);
         setState(() {
-          _currentWeight = _totalWeight; // Fallback to last known weight
+          //print('error');
+          //_currentWeight = _totalWeight; // Fallback to last known weight
         });
       }
     });
   }
+  
+ void _showNegativeWeightDialog() {
+  // Remove any existing overlay
+  _negativeWeightOverlay?.remove();
+  _negativeWeightOverlay = null;
+  
+  setState(() {
+    _isNegativeWeightDialogShowing = true;
+  });
 
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 500),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return _NegativeWeightPanel(
+        currentWeight: _currentWeight ?? 0.0,
+        onClose: () {
+          Navigator.of(context).pop();
+          if (_isDisposed || !mounted) return;
+          setState(() {
+            _isNegativeWeightDialogShowing = false;
+          });
+        },
+      );
+    },
+  );
+}
   bool _isAllPLU(List<Map<String, dynamic>> combination) {
     return combination.every((product) => product['isPlu'] == true);
   }
@@ -2355,6 +2434,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           });
 
           try {
+            print('b2b2b2b2b2bh2b2b2b2b2');
             final response = await http.get(Uri.parse('http://localhost:8001/weight'));
             if (_isDisposed || !mounted) return;
             if (response.statusCode == 200) {
@@ -2544,6 +2624,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       }
       // Fetch latest weight to verify
       try {
+        print('b3b3b3b3b3bh3b3b3b3b3');
         final response = await http.get(Uri.parse('http://localhost:8001/weight'));
         if (_isDisposed || !mounted) return;
         if (response.statusCode == 200) {
@@ -2858,6 +2939,7 @@ void _showManagerOverrideDialog() {
                 try {
                   widget.resetInactivityTimer?.call();
                   log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
+                  print('b4b4b4b4b4bh4b4b4b4b4');
                   final response = await http.get(Uri.parse('http://localhost:8001/weight'));
                   if (response.statusCode == 200) {
                     final data = json.decode(response.body);
@@ -4800,6 +4882,12 @@ void stopStream() {
   setState(() => _isStreaming = false);
 }
 
+// Add these as class variables at the top of your class
+List<StreamSubscription?> _errorSubscriptions = List.generate(7, (_) => null);
+List<StreamSubscription?> _playingSubscriptions = List.generate(7, (_) => null);
+List<StreamSubscription?> _completedSubscriptions = List.generate(7, (_) => null);
+//Timer? _sliderTimer;
+
 Future<void> _loadSliderMedia() async {
   try {
     final appDir = Directory.current.path;
@@ -4807,9 +4895,11 @@ Future<void> _loadSliderMedia() async {
 
     if (!await directory.exists()) {
       log.log(AppLocalizations.of(context)?.translate('directory_does_not_exist') ?? 'Directory does not exist: ${directory.path}', level: LogLevel.warning);
-      setState(() {
-        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-      });
+      if (mounted) {
+        setState(() {
+          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+        });
+      }
       return;
     }
 
@@ -4843,6 +4933,14 @@ Future<void> _loadSliderMedia() async {
       media = media.sublist(0, 7);
     }
 
+    // Stop existing timer first
+    _sliderTimer?.cancel();
+    _sliderTimer = null;
+
+    // Cancel existing subscriptions first
+    await _cancelAllSubscriptions();
+
+    // Dispose existing video players
     for (var player in _videoPlayers) {
       try {
         await player?.dispose();
@@ -4851,77 +4949,184 @@ Future<void> _loadSliderMedia() async {
       }
     }
 
+    // Check if still mounted after async operations
+    if (!mounted) return;
+
+    // Reset everything
     _videoPlayers = List.generate(7, (_) => null);
     _videoControllers = List.generate(7, (_) => null);
+    _errorSubscriptions = List.generate(7, (_) => null);
+    _playingSubscriptions = List.generate(7, (_) => null);
+    _completedSubscriptions = List.generate(7, (_) => null);
 
+    // Initialize video players
     for (int i = 0; i < media.length; i++) {
+      // Check mounted status in each iteration
+      if (!mounted) return;
+      
       if (media[i]['isVideo']) {
-      try {
-        // Simple Player creation without unsupported configuration
-        final player = Player();
-        final controller = VideoController(player);
-        final file = File(media[i]['path']);
-        if (!await file.exists()) {
-          log.log(AppLocalizations.of(context)?.translate('video_file_does_not_exist') ?? 'Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
-          media[i] = {'path': '', 'isVideo': false};
-          continue;
-        }
+        try {
+          final player = Player();
+          final controller = VideoController(player);
+          final file = File(media[i]['path']);
+          
+          if (!await file.exists()) {
+            log.log(AppLocalizations.of(context)?.translate('video_file_does_not_exist') ?? 'Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
+            media[i] = {'path': '', 'isVideo': false};
+            continue;
+          }
 
-        await player.open(Media(media[i]['path']));
-        log.log(AppLocalizations.of(context)?.translate('successfully_initialized_video') ?? 'Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
-        
-        player.stream.error.listen((error) {
-          log.log(AppLocalizations.of(context)?.translate('error_playing_video') ?? 'Error playing video ${media[i]['path']}: $error', level: LogLevel.error);
-          if (mounted) {
-            setState(() {
-              media[i] = {'path': '', 'isVideo': false};
-              _videoPlayers[i] = null;
-              _videoControllers[i] = null;
-            });
+          // Check mounted again after async file check
+          if (!mounted) {
+            await player.dispose();
+            return;
           }
-        });
-        
-        player.stream.playing.listen((playing) {
-          if (playing) {
-            //log.log('Video is playing: ${media[i]['path']}', level: LogLevel.debug);
+
+          await player.open(Media(media[i]['path']));
+          
+          // Check mounted again after async open
+          if (!mounted) {
+            await player.dispose();
+            return;
           }
-        });
-        
-        player.stream.completed.listen((_) {
-          //log.log('Video completed: ${media[i]['path']}', level: LogLevel.debug);
-        });
-        
-        _videoPlayers[i] = player;
-        _videoControllers[i] = controller;
-      } catch (e, stackTrace) {
-        log.log(AppLocalizations.of(context)?.translate('error_initializing_video') ?? 'Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-        media[i] = {'path': '', 'isVideo': false};
+          
+          log.log(AppLocalizations.of(context)?.translate('successfully_initialized_video') ?? 'Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
+          
+          // Capture the current index to avoid closure issues
+          final currentIndex = i;
+          
+          // Set up error stream listener with additional safety
+          _errorSubscriptions[currentIndex] = player.stream.error.listen((error) {
+            if (mounted && currentIndex < _sliderMedia.length) {
+              try {
+                setState(() {
+                  _sliderMedia[currentIndex] = {'path': '', 'isVideo': false};
+                  _videoPlayers[currentIndex] = null;
+                  _videoControllers[currentIndex] = null;
+                });
+              } catch (e) {
+                // Silently handle setState errors
+              }
+            }
+          });
+          
+          // Set up playing stream listener
+          _playingSubscriptions[currentIndex] = player.stream.playing.listen((playing) {
+            // Handle playing state if needed - no setState required here
+            if (mounted) {
+              // Only log or handle non-UI updates here
+            }
+          });
+          
+          // Set up completed stream listener
+          _completedSubscriptions[currentIndex] = player.stream.completed.listen((_) {
+            // Handle completion if needed - no setState required here
+            if (mounted) {
+              // Only log or handle non-UI updates here
+            }
+          });
+          
+          _videoPlayers[i] = player;
+          _videoControllers[i] = controller;
+          
+        } catch (e, stackTrace) {
+          log.log(AppLocalizations.of(context)?.translate('error_initializing_video') ?? 'Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+          media[i] = {'path': '', 'isVideo': false};
+        }
       }
     }
-    }
 
+    // Final mounted check before updating state
+    if (!mounted) return;
+
+    // Update state only if widget is still mounted
+    setState(() {
+      _sliderMedia = media;
+    });
+
+    // Initialize page controller and start timer only if mounted
     if (mounted) {
-      setState(() {
-        _sliderMedia = media;
-      });
+      _pageController ??= PageController(initialPage: 0);
+      _currentPage = 0;
+      _startSliderTimer();
     }
-
-    _pageController ??= PageController(initialPage: 0);
-    _currentPage = 0;
-    _startSliderTimer();
+    
   } catch (e, stackTrace) {
     log.log(AppLocalizations.of(context)?.translate('error_loading_slider_media') ?? 'Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
     if (mounted) {
-      setState(() {
-        _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-        _videoPlayers = List.generate(7, (_) => null);
-        _videoControllers = List.generate(7, (_) => null);
-      });
+      try {
+        setState(() {
+          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+          _videoPlayers = List.generate(7, (_) => null);
+          _videoControllers = List.generate(7, (_) => null);
+        });
+      } catch (e) {
+        // Silently handle setState errors in error handler
+      }
     }
   }
 }
 
+// Add this helper method to cancel all subscriptions
+Future<void> _cancelAllSubscriptions() async {
+  for (int i = 0; i < _errorSubscriptions.length; i++) {
+    try {
+      await _errorSubscriptions[i]?.cancel();
+    } catch (e) {
+      // Silently handle cancellation errors
+    }
+    _errorSubscriptions[i] = null;
+  }
+  for (int i = 0; i < _playingSubscriptions.length; i++) {
+    try {
+      await _playingSubscriptions[i]?.cancel();
+    } catch (e) {
+      // Silently handle cancellation errors
+    }
+    _playingSubscriptions[i] = null;
+  }
+  for (int i = 0; i < _completedSubscriptions.length; i++) {
+    try {
+      await _completedSubscriptions[i]?.cancel();
+    } catch (e) {
+      // Silently handle cancellation errors
+    }
+    _completedSubscriptions[i] = null;
+  }
+}
+
+// Update your _startSliderTimer method to be safer
 void _startSliderTimer() {
+  _sliderTimer?.cancel(); // Cancel existing timer
+  
+  _sliderTimer = Timer.periodic(Duration(seconds: 10), (timer) {
+    if (!mounted) {
+      timer.cancel();
+      return;
+    }
+    
+    try {
+      if (_pageController != null && _pageController!.hasClients) {
+        final nextPage = (_currentPage + 1) % _sliderMedia.length;
+        _pageController!.animateToPage(
+          nextPage,
+          duration: Duration(milliseconds: 3000),
+          curve: Curves.easeInOut,
+        );
+        if (mounted) {
+          setState(() {
+            _currentPage = nextPage;
+          });
+        }
+      }
+    } catch (e) {
+      // Silently handle timer errors
+      timer.cancel();
+    }
+  });
+}
+
+/*void _startSliderTimer() {
   if (!mounted) return;
 
   _sliderTimer?.cancel();
@@ -4945,14 +5150,14 @@ void _startSliderTimer() {
     if (!mounted) return;
     _advanceSlider();
   });
-}
+}*/
 
 void _advanceSlider() {
   if (_isDisposed || !mounted || _pageController == null) return;
   try {
     setState(() {
       _currentPage = (_currentPage + 1) % 6;
-      log.log(AppLocalizations.of(context)?.translate('advancing_to_page') ?? 'Advancing to page $_currentPage', level: LogLevel.debug);
+      //log.log(AppLocalizations.of(context)?.translate('advancing_to_page') ?? 'Advancing to page $_currentPage', level: LogLevel.debug);
     });
     _pageController!.animateToPage(
       _currentPage,
@@ -6984,6 +7189,7 @@ Widget _buildStyledIconButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _cancelAllSubscriptions();
   _navigationSubscription?.cancel();
   _animationController.dispose();
   _pathUpdateTimer?.cancel();
@@ -8699,10 +8905,10 @@ Widget _buildMainViewPlu(
                            
                             Text(
                               isPerEach
-                                  ? (AppLocalizations.of(context)?.translate('per_each_price') ?? '\$${finalPrice.toStringAsFixed(2)} each')
+                                  ? '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ??  'each'}'
                                   : (mainglobals.weightUnitCode == 2 
-                                      ? (AppLocalizations.of(context)?.translate('per_lbs_price') ?? '\$${finalPrice.toStringAsFixed(2)} per lbs')
-                                      : (AppLocalizations.of(context)?.translate('per_kg_price') ?? '\$${finalPrice.toStringAsFixed(2)} per kg')),
+                                      ? '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_lbs') ??  'per lbs'}'
+                                      :'\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_kg') ??  'per kg'}'),
                               style: TextStyle(
                                 fontSize: 80,
                                 fontWeight: FontWeight.bold,
@@ -9896,7 +10102,15 @@ Widget build(BuildContext context) {
                               // Check if products list is empty
                               if (_products.isEmpty) {
                                 // Navigate back if products list is empty
-                                Navigator.of(context).pop();
+                                WidgetsBinding.instance.addPostFrameCallback((_) async{
+                                 // _tareLoadCell();
+                                  if (mounted) {
+                                     await Process.run('pkill', ['-9', '-f', 'python_scripts.py']);
+                                    await Process.run('pkill', ['-9', '-f', 'python_scripts_show_plu.py']);
+                                    
+                                    Navigator.of(context).pop();
+                                  }
+                                });
                               } else {
                                 // Your existing help functionality here
                                 print('Help button pressed - showing help');
@@ -10127,8 +10341,8 @@ Widget build(BuildContext context) {
                                                               // Image
                                                               image != null && image.isNotEmpty
                                                                   ? Container(
-                                                                      width: 50,
-                                                                      height: 50,
+                                                                      width: 100,
+                                                                      height: 100,
                                                                       decoration: BoxDecoration(
                                                                         borderRadius: BorderRadius.circular(8),
                                                                         image: DecorationImage(
@@ -13482,6 +13696,139 @@ class _LocalizedNavigationWidgetState extends State<LocalizedNavigationWidget> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+class _NegativeWeightPanel extends StatelessWidget {
+  final double currentWeight;
+  final VoidCallback onClose;
+
+  const _NegativeWeightPanel({
+    Key? key,
+    required this.currentWeight,
+    required this.onClose,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.red.shade700,
+      elevation: 0,
+      child: Container(
+        constraints: const BoxConstraints(
+          maxWidth: 650,
+          minWidth: 600,
+        ),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.red.shade700,
+              Colors.red.shade900,
+            ],
+          ),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.3),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 65), 
+                // Warning header
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: Colors.white,
+                        size: 40,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('items_removed_before_tare') ?? 
+                          'Items Removed Before Shopping',
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                
+                const SizedBox(height: 20),
+                
+                // Content container
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300, width: 2),
+                  ),
+                  child: Column(
+                    children: [    
+                      Text(
+                        AppLocalizations.of(context)?.translate('return_items_message') ?? 
+                        'Please return all items you removed from the shopping cart before shopping.',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          color: Colors.black87,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),  
+                    ],
+                  ),
+                ),
+              ],
+            ),     
+            // Close button (X) in top right corner
+            Positioned(
+              top: 0,
+              right: 0,
+              child: GestureDetector(
+                onTap: onClose,
+                child: Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(35),
+                    border: Border.all(color: Colors.white.withOpacity(0.3)),
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 45,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

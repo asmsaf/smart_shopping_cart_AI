@@ -590,10 +590,10 @@ async def get_weight_plu():
         return None
 
 @app.post("/tare")      
-async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=5):
+async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
     """
     Tare the scale (set current weight as zero reference point).
-    Uses command 6: Update reference zero point.
+    Returns the weight that was tared.
     """
     try:
         with serial.Serial(port, baudrate, timeout=timeout) as ser:
@@ -612,7 +612,25 @@ async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=5):
                         continue
                 break
             
-            # Send tare command: 05 86 00 00 00 8B
+            # STEP 1: Read current weight before taring
+            print("Reading current weight before taring...")
+            command_hex = "05a9000000ae"
+            weight_command = bytes.fromhex(command_hex)
+            
+            ser.reset_input_buffer()
+            ser.write(weight_command)
+            ser.flush()
+            time.sleep(0.1)
+            
+            current_weight = None
+            if ser.in_waiting > 0:
+                weight_response = ser.read(ser.in_waiting)
+                hex_response = weight_response.hex()
+                current_weight = hex_to_float(hex_response)
+                print(f"Current weight before tare: {current_weight:.4f} kg")
+            
+            # STEP 2: Perform tare operation
+            print("Performing tare operation...")
             tare_command = bytes.fromhex("05 86 00 00 00 8B")
             print(f"Sending tare command: {tare_command.hex()}")
             
@@ -626,24 +644,33 @@ async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=5):
                 print(f"Tare response: {response}")
                 
                 # Expected response: 05 80 86 00 00 00 0B
-                expected_response = "05808600000b"
+                expected_response = "0580860000000b"
                 if response.replace(" ", "").lower() == expected_response:
                     print("✓ Tare successful - Zero reference point updated")
-                    return True
+                    return {
+                        "status": "success", 
+                        "tared_weight": current_weight if current_weight is not None else 0.0,
+                        "message": "Tare successful"
+                    }
                 else:
                     print("✗ Unexpected tare response")
-                    return False
+                    return {
+                        "status": "error", 
+                        "tared_weight": current_weight if current_weight is not None else 0.0,
+                        "error": "Unexpected tare response"
+                    }
             else:
                 print("✗ No response to tare command")
-                return False
+                return {
+                    "status": "error", 
+                    "tared_weight": current_weight if current_weight is not None else 0.0,
+                    "error": "No response to tare command"
+                }
                
     except Exception as e:
         print(f"Error during tare operation: {e}")
-        return False
-                
-    except Exception as e:
-        print(f"Error during tare: {e}")
-        return False
+        return {"status": "error", "error": str(e)}
+        
 
 # Add store layout configuration
 STORE_LAYOUT_PATH = os.path.expanduser("/home/asmsaf/drovver/data/flutter_assets/theme/store_layout.json")

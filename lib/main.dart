@@ -17,7 +17,9 @@ import 'package:http/http.dart' as http;
 import 'them_manager.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'dart:convert';
 import 'connectivity_service.dart';
+
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
@@ -57,27 +59,7 @@ final VersionManager versionManager = VersionManager(
     log.log('Error starting Python beacon scanner: $e', level: LogLevel.error);
   }
 }*/
-Future<void> setBluetooth_Advertising_Data() async {
- try {
-  
-    // Run a Python script on the Raspberry Pi to start advertising
-    final appDir = Directory.current.path;
-    final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
-    
-    if (await pythonScript.exists()) {
-      Process.run('python3', [pythonScript.path]);
-     // log.log('Started advertising for cart $cartId', level: LogLevel.info);
-     }
-     final pythonScript2 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_show_plu.py'));
-    
-    if (await pythonScript2.exists()) {
-      Process.run('python3', [pythonScript2.path]);
-     // log.log('Started advertising for cart $cartId', level: LogLevel.info);
-     }    
-  } catch (e) {
-    log.log('Error starting cart advertising: $e', level: LogLevel.error);
-  }
-}
+
 void main() async {
   
   WidgetsFlutterBinding.ensureInitialized();
@@ -109,7 +91,7 @@ void main() async {
   
   await windowManager.ensureInitialized();
   await windowManager.setFullScreen(true);
-  await setBluetooth_Advertising_Data();
+ 
  // Create and initialize position service
   final positionService = CartPositionService(
     apiService: apiService,
@@ -129,12 +111,22 @@ void main() async {
 
   
 }
+Future<void> zero_process() async {
+    final appDir = Directory.current.path;
+      final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_taring.py'));
+      
+      if (await pythonScript3.exists()) {
+        Process.run('python3', [pythonScript3.path]);
+      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+      }    
+
+}
 
 Future<bool> initializeDatabase() async {
   try {
     // Create tblproduct table if it doesn't exist
      // Add this line
-    
+    zero_process(); 
     await dbHelper.createProductTable();
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
       log.log('Warning: Invalid serial number, using fallback', level: LogLevel.info);
@@ -156,9 +148,9 @@ Future<bool> initializeDatabase() async {
 
     // Try to establish network connectivity with shorter timeout for startup
     // Use fewer retries at startup to not delay the app launch too much
-    bool isNetworkAvailable = ConnectivityService().ensureConnectivity();
+   // bool isNetworkAvailable = ConnectivityService().ensureConnectivity();
     //if (!ConnectivityService().ensureConnectivity()) {
-    if (isNetworkAvailable) {
+   // if (isNetworkAvailable) {
       log.log('Network is available, proceeding with server sync', level: LogLevel.info);
 
       // Try to sync with server
@@ -250,11 +242,11 @@ Future<bool> initializeDatabase() async {
         log.log('Error during server sync: $e', level: LogLevel.info);
         print('Error during server sync: $e');
       }
-    } else {
+    /*} else {
       log.log('Network not available at startup, proceeding in offline mode', level: LogLevel.info);
       print('Network not available at startup, proceeding in offline mode');
 
-    }
+    }*/
 
     return true;
   } catch (e) {
@@ -310,6 +302,8 @@ class _MyAppState extends State<MyApp> {
   
    Future<void> _loadInitialLocale() async {
   try {
+
+    
     final db = await dbHelper.database;
     
     // Get the store's language code
@@ -439,49 +433,7 @@ Future<List<Locale>> _getSupportedLocales() async {
         log.log('Error during network recovery sync: $e', level: LogLevel.error);
       }
     }
- /* _networkService = NetworkConnectivityService(
-    apiService: apiService,
-    onNetworkAvailable: () async {
-      // This is called when network becomes available
-      log.log('Network became available, syncing data...', level: LogLevel.info);
-      
-      try {
-        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-        await apiService.syncManagers(cartSerialNumber!);
-        log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
-        
-        // If we have a store code, try to download the logo
-        if ((bannerCode != null && holdingCode != null)  && (bannerCode! > 0 && holdingCode! > 0)) {
-          logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
-          if (logoPath != null) {
-            log.log('Logo is available at: $logoPath', level: LogLevel.info);
-            // Optionally refresh UI if needed
-          }
-        }
-        
-        // Optionally refresh UI to show online status
-        setState(() {
-          _isNetworkAvailable = true;
-          // Update any UI elements that show network status
-        });
-      } catch (e) {
-        log.log('Error during network recovery sync: $e', level: LogLevel.error);
-      }
-    },
-    onNetworkLost: () {
-      // This is called when network is lost
-      log.log('Network connection lost, operating in offline mode', level: LogLevel.info);
-      
-      // Optionally update UI to show offline status
-      setState(() {
-        _isNetworkAvailable = false;
-        // Update any UI elements that show network status
-      });
-    },
-  );*/
-  
-  // Start monitoring network status
-  //_networkService.startMonitoring();
+
 }
 
  @override
@@ -547,7 +499,7 @@ class _SplashScreenState extends State<SplashScreen> {
       );
     });
     _initializeApp();
-
+    _zeroLoadCell();
     //_startMinimumDelayTimer(); // Start the minimum delay timer
   }
   // Method to reinitialize the entire app when connection is restored
@@ -569,7 +521,29 @@ class _SplashScreenState extends State<SplashScreen> {
     // Call the full initialization process again
     _initializeApp();
   }
+  Future<void>  _zeroLoadCell() async {
+      try {
+        final response = await http.post(Uri.parse('http://localhost:8003/zero'));
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          setState(() {
+            //_taringWeight = data['weight'];
+            
+          });
+          
+          // Be honest about uncertainty
+          log.log('Tare command sent - weight may still be settling', level: LogLevel.info);
+        
+        }
+      } catch (e) {
+        log.log('Error taring load cell: $e', level: LogLevel.error);
+      }
+    }
   Future<void> _initializeApp() async {
+
+    
     await _fetchVersion();
     await _loadLogo();
     bool hasInternet = await widget.connectivityService.checkConnectivityAndBlock();
@@ -995,6 +969,7 @@ void _navigateToMainAppScreenIfReady() {
         _version = AppLocalizations.of(context)?.translate('default_version') ?? 'Version 1.0.0'; // Default version
       });
     }
+  
   }
   Future<void> _shutdownMachine() async {
     try {
