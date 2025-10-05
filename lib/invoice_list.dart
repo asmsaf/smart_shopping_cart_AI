@@ -25,7 +25,7 @@ import 'main.dart' as mainglobals;
 import 'them_manager.dart';
 import 'checkout_page.dart';
 import 'weight_converter.dart';
-
+import 'dart:math' as math;
 
 
 
@@ -41,6 +41,7 @@ class InvoiceList extends StatefulWidget {
   final VoidCallback? resetInactivityTimer;
   final BluetoothService bluetoothService; // Added required parameter
   final Locale currentlocal;
+  final double taringWeight;
 
   const InvoiceList({
     super.key,
@@ -48,6 +49,7 @@ class InvoiceList extends StatefulWidget {
     this.resetInactivityTimer,
     required this.bluetoothService, // Make BluetoothService required
     required this.currentlocal,
+    required this.taringWeight,
   });
 
   @override
@@ -62,7 +64,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   final List<Map<String, dynamic>> _products = [];
   bool _isNegativeWeightDialogShowing = false;
   OverlayEntry? _negativeWeightOverlay;
-  double _weightBeforeTare = 0.0;
+  
   List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
@@ -131,7 +133,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   double _routeDistance = 0.0;
   ui.Image? _floorPlanImage;
   double? _currentWeight;
-  double? _taringWeight;
+  
    // Polling interval for fetching weight (in milliseconds)
  
   Map<String, dynamic>? _currentProduct;
@@ -748,8 +750,8 @@ int _isWeightUnique(double weight) {
             rawMeasuredWeight =  (data['weight'] as double).toDouble();
           }
         
-          print('_taringWeight=$_taringWeight');
-          print('rawMeasuredWeight=$rawMeasuredWeight');
+          //print('_taringWeight=$_taringWeight');
+          print( widget.taringWeight);
         /*
           // Add to measurement history
           measurementHistory.add(rawMeasuredWeight);
@@ -803,8 +805,8 @@ int _isWeightUnique(double weight) {
                 !_isIncorrectProductDialogShowing &&
                 !_isProductRemovalDialogShowing &&
                 !_isRemovalDialogShowing &&
-                !_showProductPopup &&
-                (_currentWeight ?? 0.0) > 0.005 && _products.isEmpty) { // Negative weight detected
+                !_showProductPopup && (_currentWeight ?? 0.0) > 0.0 &&
+                ((_currentWeight ?? 0.0) - widget.taringWeight).abs() <= 0.005  && _products.isEmpty) { // Negative weight detected
               
               log.log(
                 AppLocalizations.of(context)?.translate('negative_weight_detected') ?? 
@@ -829,7 +831,7 @@ int _isWeightUnique(double weight) {
                 'Items returned, weight normalized: $_currentWeight',
                 level: LogLevel.info,
               );
-              
+              Navigator.of(context).pop();
               setState(() {
                 _isNegativeWeightDialogShowing = false;
               });
@@ -899,7 +901,7 @@ int _isWeightUnique(double weight) {
             }
 
             // Check if incorrect product has been removed
-            if (_isIncorrectProductDialogShowing && ((_currentWeight  ?? 0.0) - _totalWeight).abs() <= 0.002+diffrenceWeightTolerance) {
+            if (_isIncorrectProductDialogShowing && ((_currentWeight  ?? 0.0) - _totalWeight).abs() <= 0.005) {
               if (_isDisposed || !mounted) return;
               setState(() {
                 _isIncorrectProductDialogShowing = false;
@@ -9997,8 +9999,79 @@ void _updateShoppingListStatus() {
     });
   }
 }
-
-
+bool _isTaring = false;
+int _tareAttempt = 0;
+Future<void> _tareLoadCell() async {
+  const int maxRetries = 25;
+  const Duration baseDelay = Duration(milliseconds: 500);
+  
+  setState(() {
+    _isTaring = true;
+    _tareAttempt = 0;
+  });
+  
+  try {
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      setState(() {
+        _tareAttempt = attempt;
+      });
+      
+      try {
+        log.log('Tare attempt $attempt/$maxRetries', level: LogLevel.info);
+        
+        final response = await http.post(
+          Uri.parse('http://localhost:8003/tare'),
+          headers: {'Content-Type': 'application/json'},
+        ).timeout(Duration(seconds: 10)); // Add timeout
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          if (data['status'] == 'success') {
+            setState(() {
+              _isTaring = false;
+            });
+            
+            log.log('✅ Tare successful on attempt $attempt', level: LogLevel.info);
+            return; // Successfully completed
+          } else {
+            log.log('❌ Tare failed: ${data['error'] ?? 'Unknown error'}', 
+                   level: LogLevel.warning);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+                 level: LogLevel.warning);
+        }
+        
+      } catch (e) {
+        log.log('Exception during tare: $e', level: LogLevel.error);
+      }
+      
+      if (attempt < maxRetries) {
+        final delay = Duration(
+          milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
+        );
+        
+        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+               level: LogLevel.info);
+        await Future.delayed(delay);
+      }
+    }
+    
+    // If we reach here, all attempts failed
+    log.log('🚫 Tare operation failed after $maxRetries attempts', level: LogLevel.error);
+    throw Exception('Tare operation failed after $maxRetries attempts');
+    
+  } catch (e) {
+    log.log('Tare operation error: $e', level: LogLevel.error);
+    rethrow; // Re-throw to handle in calling function
+  } finally {
+    setState(() {
+      _isTaring = false;
+      _tareAttempt = 0;
+    });
+  }
+}
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
@@ -10101,13 +10174,17 @@ Widget build(BuildContext context) {
                               
                               // Check if products list is empty
                               if (_products.isEmpty) {
+                                
                                 // Navigate back if products list is empty
+                                 
                                 WidgetsBinding.instance.addPostFrameCallback((_) async{
                                  // _tareLoadCell();
                                   if (mounted) {
-                                     await Process.run('pkill', ['-9', '-f', 'python_scripts.py']);
+                                    //await _tareLoadCell();
+                                    //await _tareLoadCell();
+                                    await Process.run('pkill', ['-9', '-f', 'python_scripts.py']);
                                     await Process.run('pkill', ['-9', '-f', 'python_scripts_show_plu.py']);
-                                    
+                                    //await Process.run('pkill', ['-9', '-f', 'python_scripts_taring.py']);
                                     Navigator.of(context).pop();
                                   }
                                 });
@@ -13762,7 +13839,7 @@ class _NegativeWeightPanel extends StatelessWidget {
                         color: Colors.white,
                         size: 40,
                       ),
-                      const SizedBox(width: 12),
+                     /* const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           AppLocalizations.of(context)?.translate('items_removed_before_tare') ?? 
@@ -13773,7 +13850,7 @@ class _NegativeWeightPanel extends StatelessWidget {
                             color: Colors.white,
                           ),
                         ),
-                      ),
+                      ),*/
                     ],
                   ),
                 ),

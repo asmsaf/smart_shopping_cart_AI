@@ -531857,3 +531857,1215 @@ binations)
  info
 2025-09-22 01:40:38.032312 - LogLevel.info: Periodic sync completed successfully
  info
+2025-09-29 00:23:07.414426 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 00:23:07.559946 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 00:23:07.994310 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 00:23:13.704918 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 00:23:14.326629 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:23:14.332347 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:23:14.337787 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:23:14.984500 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 00:23:15.607257 - LogLevel.info: Setting locale to: en from server
+2025-09-29 00:23:15.609921 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 00:23:15.616270 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 00:23:16.238281 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-29 00:23:16.719183 - LogLevel.info: Setting locale to: en
+2025-09-29 00:23:17.438474 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 00:23:17.674425 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:23:17.793675 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-29 00:23:17.837243 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:23:17.853220 - LogLevel.info: Initial connectivity status: true
+37980cbb
+2025-09-29 00:23:17.911453 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:23:17.956121 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:23:18.291882 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 00:23:18.292626 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:23:18.385391 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:23:18.392076 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:23:18.592986 - LogLevel.info: Background sync with server successful
+2025-09-29 00:23:18.597025 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-09-29 00:23:18.959519 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-29 00:23:19.530172 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-29 00:23:19.735163 - LogLevel.error: Error taring load cell: setState() called after dispose(): _SplashScreenState#8c560(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-09-29 00:23:19.760190 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:19.760032 from MainAppScreen
+2025-09-29 00:23:20.024172 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 00:23:20.359994 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-29 00:23:27.838905 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:27.838686 from MainAppScreen
+2025-09-29 00:23:29.615499 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:29.615351 from MainAppScreen
+2025-09-29 00:23:30.477211 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:30.477071 from MainAppScreen
+2025-09-29 00:23:30.601357 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:30.601155 from MainAppScreen
+2025-09-29 00:23:30.739227 - LogLevel.info: Tare attempt 1/25
+2025-09-29 00:23:32.074359 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:32.074210 from MainAppScreen
+2025-09-29 00:23:38.085558 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 00:23:38.508694 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+501410 from MainAppScreen
+2025-09-29 00:23:39.178857 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 00:23:40.088227 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 00:23:40.619193 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:23:40.806025 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 00:23:41.069854 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:23:41.594153 - LogLevel.debug: Inactivity timer reset due to screen pan
+:41.593584 from MainAppScreen
+2025-09-29 00:23:41.758095 - LogLevel.debug: Help button pressed
+t at 2025-09-29 00:23:41.757608 from MainAppScreen
+2025-09-29 00:23:41.905223 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:23:42.483994 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 00:23:42.424608 from MainAppScreen
+2025-09-29 00:23:44.942585 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:44.942360 from MainAppScreen
+2025-09-29 00:23:45.047956 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:45.047762 from MainAppScreen
+2025-09-29 00:23:45.059826 - LogLevel.info: Tare attempt 1/25
+2025-09-29 00:23:52.416970 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 00:23:53.184787 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+179879 from MainAppScreen
+2025-09-29 00:23:53.513828 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 00:23:53.767119 - LogLevel.debug: Beacon API response: %s
+ Camera %s
+2025-09-29 00:23:53.908817 - LogLevel.info: Found %s media files: %s
+2025-09-29 00:23:53.996710 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 00:23:54.346358 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:23:54.491581 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:23:54.561433 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:23:54.819573 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:23:55.143614 - LogLevel.debug: Inactivity timer reset due to screen pan
+:55.143147 from MainAppScreen
+2025-09-29 00:23:55.255395 - LogLevel.debug: Help button pressed
+t at 2025-09-29 00:23:55.254835 from MainAppScreen
+2025-09-29 00:23:55.791675 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 00:23:55.737100 from MainAppScreen
+2025-09-29 00:23:56.896819 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:56.896739 from MainAppScreen
+2025-09-29 00:23:57.041546 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:23:57.041390 from MainAppScreen
+2025-09-29 00:24:03.058727 - LogLevel.info: Tare attempt 1/25
+2025-09-29 00:24:10.338244 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 00:24:10.907927 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+894578 from MainAppScreen
+2025-09-29 00:24:11.418802 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 00:24:11.863777 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 00:24:11.926848 - LogLevel.info: Found %s media files: %s
+2025-09-29 00:24:12.214629 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 00:24:12.741950 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:24:12.959759 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:24:13.054290 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:24:13.159923 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:24:13.251317 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:24:13.598975 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:26:17.964122 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:26:18.396545 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:26:19.868847 - LogLevel.info: No updated categories to sync
+their images
+6353711
+2025-09-29 00:26:19.871954 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:26:20.668631 - LogLevel.info: No updated categories to sync
+their images
+6353711
+2025-09-29 00:26:20.669679 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:26:20.792671 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:26:21.278258 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:28:08.963033 - LogLevel.debug: Inactivity timer reset due to screen pan
+:08.962522 from MainAppScreen
+2025-09-29 00:28:09.116125 - LogLevel.debug: Inactivity timer reset due to screen tap
+:09.115528 from MainAppScreen
+2025-09-29 00:29:43.745433 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 00:29:43.866127 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 00:29:44.336284 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 00:29:45.101892 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 00:29:45.707597 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:29:45.712703 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:29:45.717808 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:29:46.370541 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 00:29:47.011175 - LogLevel.info: Setting locale to: en from server
+2025-09-29 00:29:47.015171 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 00:29:47.023709 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 00:29:47.639407 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-29 00:29:48.094485 - LogLevel.info: Setting locale to: en
+2025-09-29 00:29:48.830628 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 00:29:49.080858 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:29:49.169143 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-29 00:29:49.226736 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:29:49.238719 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:29:49.255423 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:29:49.262418 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:29:49.347860 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:29:49.669891 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 00:29:49.670846 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:29:49.804189 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:29:49.810496 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:29:49.971434 - LogLevel.info: Background sync with server successful
+2025-09-29 00:29:49.974115 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-09-29 00:29:50.353490 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-29 00:29:50.949132 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-29 00:29:51.108794 - LogLevel.debug: Input field focused
+2025-09-29 00:29:51.203821 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:29:51.203694 from MainAppScreen
+2025-09-29 00:29:51.407905 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 00:29:51.759684 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-29 00:29:52.099835 - LogLevel.error: Error taring load cell: setState() called after dispose(): _SplashScreenState#3ed43(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-09-29 00:29:56.330282 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:29:56.330137 from MainAppScreen
+2025-09-29 00:29:56.353388 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:29:56.353194 from MainAppScreen
+2025-09-29 00:29:56.495299 - LogLevel.info: Tare attempt 1/25
+eset at 2025-09-29 00:29:56.494613 from MainAppScreen
+2025-09-29 00:29:56.582396 - LogLevel.info: ⏳ Waiting 500ms before retry...
+t Found"}
+2025-09-29 00:29:57.091264 - LogLevel.info: Tare attempt 2/25
+2025-09-29 00:29:57.100486 - LogLevel.info: ⏳ Waiting 1000ms before retry...
+ Found"}
+2025-09-29 00:29:58.105614 - LogLevel.info: Tare attempt 3/25
+2025-09-29 00:29:58.118150 - LogLevel.info: ⏳ Waiting 2000ms before retry...
+ Found"}
+2025-09-29 00:30:00.123833 - LogLevel.info: Tare attempt 4/25
+2025-09-29 00:30:00.144740 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:03.146256 - LogLevel.info: Tare attempt 5/25
+2025-09-29 00:30:03.208775 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:06.209762 - LogLevel.info: Tare attempt 6/25
+2025-09-29 00:30:06.219466 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:09.220852 - LogLevel.info: Tare attempt 7/25
+2025-09-29 00:30:09.237338 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:11.851080 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:30:11.850868 from MainAppScreen
+2025-09-29 00:30:12.238700 - LogLevel.info: Tare attempt 8/25
+2025-09-29 00:30:12.250376 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:21.315099 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+7.401908 from MainAppScreen
+2025-09-29 00:30:24.315811 - LogLevel.info: Tare attempt 12/25
+2025-09-29 00:30:24.331558 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:27.336614 - LogLevel.info: Tare attempt 13/25
+2025-09-29 00:30:27.345265 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:30.346782 - LogLevel.info: Tare attempt 14/25
+2025-09-29 00:30:30.355609 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:33.356805 - LogLevel.info: Tare attempt 15/25
+2025-09-29 00:30:33.366345 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:36.367725 - LogLevel.info: Tare attempt 16/25
+2025-09-29 00:30:36.377217 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:39.377686 - LogLevel.info: Tare attempt 17/25
+2025-09-29 00:30:39.385884 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:42.387706 - LogLevel.info: Tare attempt 18/25
+2025-09-29 00:30:42.399604 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:30:45.400977 - LogLevel.info: Tare attempt 19/25
+2025-09-29 00:30:45.421424 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:30:48.422739 - LogLevel.info: Tare attempt 20/25
+2025-09-29 00:30:48.433772 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:51.434811 - LogLevel.info: Tare attempt 21/25
+2025-09-29 00:30:51.445482 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:54.506859 - LogLevel.info: Tare attempt 22/25
+2025-09-29 00:30:54.521852 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:30:57.545486 - LogLevel.info: Tare attempt 23/25
+2025-09-29 00:30:57.563729 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:31:00.564846 - LogLevel.info: Tare attempt 24/25
+2025-09-29 00:31:00.576654 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:31:03.577685 - LogLevel.info: Tare attempt 25/25
+2025-09-29 00:31:03.666081 - LogLevel.info: Tare attempt 1/25
+on failed after 25 attempts
+2025-09-29 00:31:06.824150 - LogLevel.warning: ❌ Tare failed: No response to tare command
+2025-09-29 00:31:07.325924 - LogLevel.info: Tare attempt 2/25
+2025-09-29 00:31:14.616539 - LogLevel.info: ⏳ Waiting 1000ms before retry...
+tare command
+2025-09-29 00:31:15.617781 - LogLevel.info: Tare attempt 3/25
+2025-09-29 00:31:20.137728 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 00:31:20.306557 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 00:31:20.986317 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 00:31:29.770653 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 00:31:30.564580 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:31:30.574016 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:31:30.585628 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:31:31.211708 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 00:31:31.819315 - LogLevel.info: Setting locale to: en from server
+2025-09-29 00:31:31.822596 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 00:31:31.832905 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 00:31:32.456126 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-29 00:31:32.933035 - LogLevel.info: Setting locale to: en
+2025-09-29 00:31:33.837888 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 00:31:33.959615 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:31:34.081247 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:31:34.217175 - LogLevel.info: Calling reinitialize callback
+ivityResult.wifi], Has Internet: true
+/api/managers?storeCode=1
+2025-09-29 00:31:34.370210 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:31:34.481150 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:31:34.658847 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:31:34.720756 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 00:31:34.722813 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:31:34.914465 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:31:34.963478 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:31:35.019195 - LogLevel.info: Background sync with server successful
+2025-09-29 00:31:35.023881 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-09-29 00:31:35.663523 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-29 00:31:36.259742 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-29 00:31:36.594731 - LogLevel.error: Error taring load ce2025-09-29 00:31:36.637890 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:31:36.637534 from MainAppScreen
+ppens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-09-29 00:31:37.110997 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 00:31:37.540043 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-29 00:33:12.864068 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 00:33:13.022538 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 00:33:13.539917 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 00:33:15.604756 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 00:33:16.248878 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:33:16.258605 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:33:16.266502 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:33:16.915035 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 00:33:17.548933 - LogLevel.info: Setting locale to: en from server
+2025-09-29 00:33:17.554259 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 00:33:17.566812 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 00:33:18.182427 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-29 00:33:18.851104 - LogLevel.info: Setting locale to: en
+2025-09-29 00:33:20.050777 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 00:33:20.167047 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:33:20.324781 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:33:20.512761 - LogLevel.info: Calling reinitialize callback
+ivityResult.wifi], Has Internet: true
+/api/managers?storeCode=1
+2025-09-29 00:33:20.609538 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:33:20.765015 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:33:20.924498 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:33:21.014585 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 00:33:21.017059 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:33:21.148923 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:33:21.158803 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:33:21.287190 - LogLevel.info: Background sync with server successful
+2025-09-29 00:33:21.292322 - LogLevel.info: Logo already exists at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:33:21.936326 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-29 00:33:23.001099 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: O2025-09-29 00:33:23.040849 - LogLevel.error:2025-09-29 00:33:23.238968 - LogLevel.debug: Input field focused
+shScreenState#30fb3(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-09-29 00:33:23.369024 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:33:23.368787 from MainAppScreen
+2025-09-29 00:33:23.699601 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 00:33:24.120049 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-09-29 00:33:27.100753 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:33:27.100652 from MainAppScreen
+2025-09-29 00:33:27.226701 - LogLevel.debug: Input field focused
+t at 2025-09-29 00:33:27.171452 from MainAppScreen
+2025-09-29 00:33:27.234171 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:33:27.234011 from MainAppScreen
+2025-09-29 00:33:28.145268 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:33:28.145126 from MainAppScreen
+2025-09-29 00:33:28.155886 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:33:28.155676 from MainAppScreen
+2025-09-29 00:33:28.224981 - LogLevel.info: Tare attempt 1/25
+eset at 2025-09-29 00:33:28.223873 from MainAppScreen
+2025-09-29 00:33:28.344762 - LogLevel.info: ⏳ Waiting 500ms before retry...
+t Found"}
+2025-09-29 00:33:28.845968 - LogLevel.info: Tare attempt 2/25
+2025-09-29 00:33:28.860597 - LogLevel.info: ⏳ Waiting 1000ms before retry...
+ Found"}
+2025-09-29 00:33:29.879738 - LogLevel.info: Tare attempt 3/25
+2025-09-29 00:33:29.896237 - LogLevel.info: ⏳ Waiting 2000ms before retry...
+ Found"}
+2025-09-29 00:33:30.039209 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:33:30.035898 from MainAppScreen
+2025-09-29 00:33:31.898024 - LogLevel.info: Tare attempt 4/25
+2025-09-29 00:33:31.951749 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:33:34.952797 - LogLevel.info: Tare attempt 5/25
+2025-09-29 00:33:34.963133 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:33:37.964897 - LogLevel.info: Tare attempt 6/25
+2025-09-29 00:33:37.980867 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:34:32.371586 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 00:34:32.491865 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 00:34:32.855330 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 00:34:33.665984 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 00:34:34.326932 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:34:34.331653 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:34:34.337916 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:34:34.998101 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 00:34:35.616930 - LogLevel.info: Setting locale to: en from server
+2025-09-29 00:34:35.619913 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 00:34:35.627116 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 00:34:36.279335 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-29 00:34:36.747096 - LogLevel.info: Setting locale to: en
+2025-09-29 00:34:37.510346 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 00:34:37.813057 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:34:37.886357 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-29 00:34:37.907568 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 00:34:37.916592 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 00:34:37.992839 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 00:34:38.002708 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:34:38.392816 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 00:34:38.402891 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 00:34:38.596595 - LogLevel.info: Initial connectivity status: true
+2025-09-29 00:34:38.603405 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 00:34:38.718843 - LogLevel.info: Background sync with server successful
+2025-09-29 00:34:38.724092 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-09-29 00:34:39.016576 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-29 00:34:39.601103 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-29 00:34:39.748776 - LogLevel.debug: Input field focused
+2025-09-29 00:34:39.852300 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:34:39.852191 from MainAppScreen
+2025-09-29 00:34:40.069435 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 00:34:40.437176 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-29 00:34:42.457667 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:34:42.457527 from MainAppScreen
+2025-09-29 00:34:42.572776 - LogLevel.info: Tare attempt 1/25
+eset at 2025-09-29 00:34:42.571845 from MainAppScreen
+2025-09-29 00:34:43.778562 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:34:43.778344 from MainAppScreen
+2025-09-29 00:34:44.744323 - LogLevel.info: ⏳ Waiting 500ms before retry...
+t Found"}
+fter dispose(): _SplashScreenState#a9941(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-09-29 00:34:45.245655 - LogLevel.info: Tare attempt 2/25
+2025-09-29 00:34:45.254745 - LogLevel.info: ⏳ Waiting 1000ms before retry...
+ Found"}
+2025-09-29 00:34:46.255707 - LogLevel.info: Tare attempt 3/25
+2025-09-29 00:34:46.275138 - LogLevel.info: ⏳ Waiting 2000ms before retry...
+ Found"}
+2025-09-29 00:34:48.288632 - LogLevel.info: Tare attempt 4/25
+2025-09-29 00:34:48.312186 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:34:51.312771 - LogLevel.info: Tare attempt 5/25
+2025-09-29 00:34:51.323471 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:34:54.324792 - LogLevel.info: Tare attempt 6/25
+2025-09-29 00:34:54.336523 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:34:57.337740 - LogLevel.info: Tare attempt 7/25
+2025-09-29 00:34:57.349429 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:00.350715 - LogLevel.info: Tare attempt 8/25
+2025-09-29 00:35:00.362187 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:03.362787 - LogLevel.info: Tare attempt 9/25
+2025-09-29 00:35:03.372332 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:06.375359 - LogLevel.info: Tare attempt 10/25
+2025-09-29 00:35:06.440862 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:09.441686 - LogLevel.info: Tare attempt 11/25
+2025-09-29 00:35:09.451286 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:12.453153 - LogLevel.info: Tare attempt 12/25
+2025-09-29 00:35:12.469209 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:15.470732 - LogLevel.info: Tare attempt 13/25
+2025-09-29 00:35:15.484267 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:18.485783 - LogLevel.info: Tare attempt 14/25
+2025-09-29 00:35:18.494741 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:35:21.495809 - LogLevel.info: Tare attempt 15/25
+2025-09-29 00:35:21.504828 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:35:23.329048 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:35:23.328954 from MainAppScreen
+2025-09-29 00:35:23.334441 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:35:23.334284 from MainAppScreen
+2025-09-29 00:35:24.505681 - LogLevel.info: Tare attempt 16/25
+2025-09-29 00:35:24.515562 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:24.916722 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:35:24.916529 from MainAppScreen
+2025-09-29 00:35:27.520433 - LogLevel.info: Tare attempt 17/25
+2025-09-29 00:35:27.542887 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:30.543809 - LogLevel.info: Tare attempt 18/25
+2025-09-29 00:35:30.583878 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:33.584732 - LogLevel.info: Tare attempt 19/25
+2025-09-29 00:35:33.594596 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:36.596044 - LogLevel.info: Tare attempt 20/25
+2025-09-29 00:35:36.655460 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:35:39.656653 - LogLevel.info: Tare attempt 21/25
+2025-09-29 00:35:39.666669 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:35:42.668235 - LogLevel.info: Tare attempt 22/25
+2025-09-29 00:35:42.678971 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:45.681723 - LogLevel.info: Tare attempt 23/25
+2025-09-29 00:35:45.691384 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:48.692834 - LogLevel.info: Tare attempt 24/25
+2025-09-29 00:35:48.706496 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:35:51.707706 - LogLevel.info: Tare attempt 25/25
+2025-09-29 00:35:51.719893 - LogLevel.info: Tare attempt 1/25
+on failed after 25 attempts
+2025-09-29 00:35:58.943629 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 00:35:59.458226 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+450725 from MainAppScreen
+2025-09-29 00:35:59.884452 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-09-29 00:36:00.030614 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 00:36:01.062895 - LogLevel.info: Found %s media files: %s
+2025-09-29 00:36:01.634844 - LogLevel.error: libcamera-vid error (Camera %s): %s
+
+2025-09-29 00:36:02.366009 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:36:02.851877 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:36:06.696293 - LogLevel.debug: Inactivity timer reset due to screen pan
+:06.695792 from MainAppScreen
+2025-09-29 00:36:06.885196 - LogLevel.debug: Inactivity timer reset due to screen tap
+:06.884954 from MainAppScreen
+2025-09-29 00:36:07.999767 - LogLevel.debug: Inactivity timer reset due to screen pan
+:07.999512 from MainAppScreen
+2025-09-29 00:36:08.159632 - LogLevel.debug: Inactivity timer reset due to screen tap
+:08.159217 from MainAppScreen
+2025-09-29 00:36:08.680612 - LogLevel.debug: Inactivity timer reset due to screen pan
+:08.679767 from MainAppScreen
+2025-09-29 00:36:08.844023 - LogLevel.debug: Help button pressed
+t at 2025-09-29 00:36:08.843708 from MainAppScreen
+2025-09-29 00:36:09.534541 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 00:36:09.484811 from MainAppScreen
+2025-09-29 00:37:38.031165 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:37:38.612974 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:37:39.279115 - LogLevel.info: No updated categories to sync
+2025-09-29 00:37:39.281588 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:37:39.809547 - LogLevel.info: No updated categories to sync
+2025-09-29 00:37:39.811058 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:37:39.890054 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:37:40.453337 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:40:38.030652 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:40:38.612755 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:40:39.313793 - LogLevel.info: No updated categories to sync
+2025-09-29 00:40:39.314305 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:40:39.810738 - LogLevel.info: No updated categories to sync
+2025-09-29 00:40:39.811312 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:40:39.917997 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:40:40.428382 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:43:38.030953 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:43:38.612638 - LogLevel.info: Starting periodic sync...
+2025-09-29 00:43:48.182278 - LogLevel.info: No updated products to sync
+c
+2025-09-29 00:43:48.185087 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:43:48.797814 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:43:49.600847 - LogLevel.info: No updated categories to syn2025-09-29 00:43:49.601355 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 00:43:50.195164 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 00:43:52.994486 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:52.994311 from MainAppScreen
+2025-09-29 00:43:53.101955 - LogLevel.info: Tare attempt 1/25
+eset at 2025-09-29 00:43:53.101522 from MainAppScreen
+2025-09-29 00:43:53.156287 - LogLevel.info: ⏳ Waiting 500ms before retry...
+t Found"}
+2025-09-29 00:43:53.656636 - LogLevel.info: Tare attempt 2/25
+2025-09-29 00:43:53.665735 - LogLevel.info: ⏳ Waiting 1000ms before retry...
+ Found"}
+2025-09-29 00:43:54.668620 - LogLevel.info: Tare attempt 3/25
+2025-09-29 00:43:54.681186 - LogLevel.info: ⏳ Waiting 2000ms before retry...
+ Found"}
+2025-09-29 00:43:56.564658 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.564435 from MainAppScreen
+2025-09-29 00:43:56.651296 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.651176 from MainAppScreen
+2025-09-29 00:43:56.684647 - LogLevel.info: Tare attempt 4/25
+2025-09-29 00:43:56.689217 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.689150 from MainAppScreen
+2025-09-29 00:43:56.721442 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:43:56.726703 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.726620 from MainAppScreen
+2025-09-29 00:43:56.765859 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.762942 from MainAppScreen
+2025-09-29 00:43:56.796061 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.795946 from MainAppScreen
+2025-09-29 00:43:56.827914 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.827822 from MainAppScreen
+2025-09-29 00:43:56.861517 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.861437 from MainAppScreen
+2025-09-29 00:43:56.890556 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.890318 from MainAppScreen
+2025-09-29 00:43:56.919387 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.919293 from MainAppScreen
+2025-09-29 00:43:56.949057 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:56.948866 from MainAppScreen
+2025-09-29 00:43:57.071581 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:57.071514 from MainAppScreen
+2025-09-29 00:43:57.102237 - LogLevel.info: Inactivity timer reset at 2025-09-29 00:43:57.102158 from MainAppScreen
+2025-09-29 00:43:59.722687 - LogLevel.info: Tare attempt 5/25
+2025-09-29 00:43:59.731127 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:02.731672 - LogLevel.info: Tare attempt 6/25
+2025-09-29 00:44:02.743513 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:05.744817 - LogLevel.info: Tare attempt 7/25
+2025-09-29 00:44:05.770593 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:08.771752 - LogLevel.info: Tare attempt 8/25
+2025-09-29 00:44:08.783578 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:11.786109 - LogLevel.info: Tare attempt 9/25
+2025-09-29 00:44:11.803227 - LogLevel.warning: HTTP error: 404 - {"detail":"Not Found"}
+2025-09-29 00:44:14.804681 - LogLevel.info: Tare attempt 10/25
+2025-09-29 00:44:14.815648 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:17.817973 - LogLevel.info: Tare attempt 11/25
+2025-09-29 00:44:17.833465 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:20.834672 - LogLevel.info: Tare attempt 12/25
+2025-09-29 00:44:20.842336 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:23.843676 - LogLevel.info: Tare attempt 13/25
+2025-09-29 00:44:23.852 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+Not Found"}
+2025-09-29 00:44:26.852694 - LogLevel.info: Tare attempt 14/25
+2025-09-29 00:44:26.861102 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:29.861678 - LogLevel.info: Tare attempt 15/25
+2025-09-29 00:44:29.872774 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:32.873588 - LogLevel.info: Tare attempt 16/25
+2025-09-29 00:44:32.880915 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:35.881655 - LogLevel.info: Tare attempt 17/25
+2025-09-29 00:44:35.889185 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:38.889600 - LogLevel.info: Tare attempt 18/25
+2025-09-29 00:44:38.896015 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:41.896588 - LogLevel.info: Tare attempt 19/25
+2025-09-29 00:44:41.905647 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:44.906705 - LogLevel.info: Tare attempt 20/25
+2025-09-29 00:44:44.915801 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:47.916684 - LogLevel.info: Tare attempt 21/25
+2025-09-29 00:44:47.927902 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:50.928866 - LogLevel.info: Tare attempt 22/25
+2025-09-29 00:44:50.951571 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:53.952582 - LogLevel.info: Tare attempt 23/25
+2025-09-29 00:44:53.964862 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:56.966753 - LogLevel.info: Tare attempt 24/25
+2025-09-29 00:44:56.974691 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+ Found"}
+2025-09-29 00:44:59.975624 - LogLevel.info: Tare attempt 25/25
+2025-09-29 00:44:59.982121 - LogLevel.info: Tare attempt 1/25
+on failed after 25 attempts
+2025-09-29 00:45:07.296768 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 00:45:07.524586 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+521857 from MainAppScreen
+2025-09-29 00:45:07.757283 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 00:45:08.052328 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 00:45:08.083456 - LogLevel.info: Found %s media files: %s
+2025-09-29 00:45:08.575091 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 00:45:09.062962 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:45:09.361071 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 00:45:09.501431 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:45:09.556026 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:45:09.562140 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:45:09.624198 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 00:45:11.021535 - LogLevel.debug: Inactivity timer reset due to screen tap
+:11.021360 from MainAppScreen
+2025-09-29 00:45:11.520040 - LogLevel.debug: Inactivity timer reset due to screen pan
+:11.519749 from MainAppScreen
+2025-09-29 00:45:11.652048 - LogLevel.debug: Help button pressed
+t at 2025-09-29 00:45:11.651767 from MainAppScreen
+2025-09-29 00:45:12.290047 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 00:45:12.250858 from MainAppScreen
+2025-09-29 01:28:12.817110 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 01:28:12.961179 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 01:28:13.660965 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 01:28:15.266413 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 01:28:15.925913 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 01:28:15.933535 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 01:28:15.947024 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 01:28:16.619733 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 01:28:17.261879 - LogLevel.info: Setting locale to: en from server
+2025-09-29 01:28:17.267630 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 01:28:17.277716 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 01:28:17.863599 - LogLevel.info: Cart verification successful
+status: 200
+2025-09-29 01:28:18.323425 - LogLevel.info: Setting locale to: en
+2025-09-29 01:28:19.184257 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 01:28:19.291345 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 01:28:19.428977 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 01:28:19.585783 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 01:28:19.661717 - LogLevel.info: Calling reinitialize callback
+ivityResult.wifi], Has Internet: true
+2025-09-29 01:28:19.743601 - LogLevel.info: Initial connectivity status: true
+2025-09-29 01:28:19.979548 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 01:28:20.164593 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 01:28:20.169952 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 01:28:20.272863 - LogLevel.info: Background sync with server successful
+2025-09-29 01:28:20.279979 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-09-29 01:28:20.286929 - LogLevel.info: Initial connectivity status: true
+2025-09-29 01:28:20.393846 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 01:28:20.985415 - LogLevel.info: Checking navigation readiness: initialSync=true, dbInit=true, license=true
+2025-09-29 01:28:21.630370 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-29 01:28:21.933613 - LogLevel.debug: Input field focused
+2025-09-29 01:28:22.069995 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:28:22.067818 from MainAppScreen
+2025-09-29 01:28:22.355227 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 01:28:22.740420 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-29 01:28:23.384928 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:28:23.384715 from MainAppScreen
+2025-09-29 01:28:23.502164 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:28:23.501134 from MainAppScreen
+2025-09-29 01:28:29.737373 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:28:29.737133 from MainAppScreen
+2025-09-29 01:28:44.577163 - LogLevel.info: Tare attempt 1/25
+l on attempt 1
+2025-09-29 01:28:47.182308 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:28:47.181720 from MainAppScreen
+2025-09-29 01:28:49.292220 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:28:49.291874 from MainAppScreen
+2025-09-29 01:28:50.595664 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:28:50.595488 from MainAppScreen
+2025-09-29 01:28:51.813429 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:28:52.257408 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+248619 from MainAppScreen
+2025-09-29 01:28:52.847318 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:28:53.333421 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:28:53.372667 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:28:53.942509 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:28:54.129906 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:28:55.121278 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:28:55.718508 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:28:57.775107 - LogLevel.debug: Inactivity timer reset due to screen pan
+:57.774654 from MainAppScreen
+2025-09-29 01:28:57.963838 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:28:57.963482 from MainAppScreen
+2025-09-29 01:28:58.808229 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:28:58.635357 from MainAppScreen
+2025-09-29 01:29:04.766624 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:29:04.766513 from MainAppScreen
+2025-09-29 01:29:04.911417 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:29:04.910816 from MainAppScreen
+2025-09-29 01:29:22.137304 - LogLevel.info: Tare attempt 1/25
+l on attempt 1
+2025-09-29 01:29:27.818955 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:29:27.818691 from MainAppScreen
+2025-09-29 01:29:29.446401 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:29:29.646651 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+642240 from MainAppScreen
+2025-09-29 01:29:29.940487 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:29:30.395608 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:29:30.745268 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:29:30.815268 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:29:31.752653 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:29:31.904144 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:29:32.027665 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:29:32.213701 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:29:32.562052 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:29:38.555482 - LogLevel.debug: Inactivity timer reset due to screen pan
+:38.555063 from MainAppScreen
+2025-09-29 01:29:38.789446 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:29:38.788753 from MainAppScreen
+2025-09-29 01:29:39.443707 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:29:39.393564 from MainAppScreen
+2025-09-29 01:29:43.613632 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:29:43.613492 from MainAppScreen
+2025-09-29 01:29:43.807415 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:29:43.807115 from MainAppScreen
+2025-09-29 01:35:31.431936 - LogLevel.info: Starting periodic sync...
+empt 1
+2025-09-29 01:35:38.595647 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:35:38.972197 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+967243 from MainAppScreen
+2025-09-29 01:35:39.297225 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:35:39.520702 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:35:40.117698 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:35:40.272256 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:35:40.405581 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.485394 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.538483 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.668133 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.686130 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.689117 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.722461 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:40.757868 - LogLevel.info: Successfully initialized video: %s
+s
+2025-09-29 01:35:40.842195 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:35:41.134606 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:35:42.525245 - LogLevel.info: No updated categories to sync
+2025-09-29 01:35:42.534477 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:35:43.250435 - LogLevel.info: No update available or invalid update info
+2025-09-29 01:35:46.466119 - LogLevel.info: No updated categories to sync
+2025-09-29 01:35:46.468567 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:35:46.832311 - LogLevel.debug: Inactivity timer reset due to screen pan
+:46.831398 from MainAppScreen
+2025-09-29 01:35:47.016665 - LogLevel.debug: Inactivity timer reset due to screen tap
+:47.016170 from MainAppScreen
+2025-09-29 01:35:47.137206 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:35:47.601359 - LogLevel.debug: Inactivity timer reset due to screen pan
+:47.600779 from MainAppScreen
+2025-09-29 01:35:47.838393 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:35:47.838060 from MainAppScreen
+2025-09-29 01:35:48.281861 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:35:48.243501 from MainAppScreen
+2025-09-29 01:35:52.741690 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:35:52.741523 from MainAppScreen
+2025-09-29 01:35:52.917879 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:35:52.917703 from MainAppScreen
+2025-09-29 01:36:20.805120 - LogLevel.info: Tare attempt 1/25
+l on attempt 1
+2025-09-29 01:36:22.901397 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:36:23.072935 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+070006 from MainAppScreen
+2025-09-29 01:36:23.423912 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:36:23.741667 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:36:23.854300 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:36:24.049686 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:36:24.507329 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:36:25.105627 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:36:25.181021 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:36:25.241189 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:36:25.312841 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:36:25.412288 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:36:25.478565 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:36:25.491225 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:36:30.261737 - LogLevel.debug: Inactivity timer reset due to screen pan
+:30.261431 from MainAppScreen
+2025-09-29 01:36:30.338716 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:36:30.338120 from MainAppScreen
+2025-09-29 01:36:30.878584 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:36:30.840957 from MainAppScreen
+2025-09-29 01:36:34.772947 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:36:34.772805 from MainAppScreen
+2025-09-29 01:36:34.927409 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:36:34.926923 from MainAppScreen
+2025-09-29 01:36:47.948 - LogLevel.info: Tare attempt 1/25
+sful on attempt 1
+2025-09-29 01:36:52.085804 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:36:52.085636 from MainAppScreen
+2025-09-29 01:36:55.135752 - LogLevel.warning: ❌ Tare failed: No response to tare command
+2025-09-29 01:36:55.636725 - LogLevel.info: Tare attempt 2/25
+2025-09-29 01:37:02.815715 - LogLevel.info: ✅ Tare successful on attempt 2
+2025-09-29 01:37:02.952716 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+949662 from MainAppScreen
+2025-09-29 01:37:03.274519 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:37:03.385586 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:37:03.644329 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:37:03.734756 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:37:04.259520 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:37:04.570407 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:37:04.765169 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:37:04.961281 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:37:05.025741 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:37:05.099353 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:37:05.730860 - LogLevel.debug: Inactivity timer reset due to screen pan
+:05.730574 from MainAppScreen
+2025-09-29 01:37:05.858547 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:37:05.858170 from MainAppScreen
+2025-09-29 01:37:06.378449 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:37:06.304743 from MainAppScreen
+2025-09-29 01:37:19.990568 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:37:20.401685 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:37:21.381962 - LogLevel.info: No updated categories to syn2025-09-29 01:37:21.382426 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:37:21.649425 - LogLevel.info: No updated categories to sync
+2025-09-29 01:37:21.650355 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:37:21.982719 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:37:21.982518 - LogLevel.info: No new version available
+2025-09-29 01:37:22.253575 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:40:52.217827 - LogLevel.info: Database FFI initialized successfully
+2025-09-29 01:40:52.358809 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-09-29 01:40:52.966762 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-09-29 01:40:53.711845 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-09-29 01:40:54.341744 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 01:40:54.346835 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 01:40:54.353613 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 01:40:54.981282 - LogLevel.info: Sync with server successful
+ode: 1
+2025-09-29 01:40:55.618377 - LogLevel.info: Setting locale to: en from server
+2025-09-29 01:40:55.623278 - LogLevel.info: Retrieved storeCode from server: 21
+2025-09-29 01:40:55.637225 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-09-29 01:40:56.238222 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-09-29 01:40:56.716604 - LogLevel.info: Setting locale to: en
+2025-09-29 01:40:57.474720 - LogLevel.info: ConnectivityService initialized with callback
+2025-09-29 01:40:57.582133 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-09-29 01:40:57.700177 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-09-29 01:40:57.845454 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-09-29 01:40:57.967812 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-09-29 01:40:58.042470 - LogLevel.info: Initial connectivity status: true
+2025-09-29 01:40:58.246061 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 01:40:58.467897 - LogLevel.info: Reinitializing app after connection restored
+2025-09-29 01:40:58.468728 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-09-29 01:40:58.546184 - LogLevel.info: Initial connectivity status: true
+2025-09-29 01:40:58.557446 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-09-29 01:40:58.642732 - LogLevel.info: Background sync with server successful
+2025-09-29 01:40:58.649461 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-09-29 01:40:59.249416 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-09-29 01:40:59.911290 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-09-29 01:41:00.079169 - LogLevel.debug: Input field focused
+2025-09-29 01:41:00.197707 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:00.197484 from MainAppScreen
+2025-09-29 01:41:00.483292 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-09-29 01:41:00.855661 - LogLevel.info: Network connected and internet available
+ 1
+2025-09-29 01:41:03.066171 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:03.066021 from MainAppScreen
+2025-09-29 01:41:03.172479 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:41:03.171594 from MainAppScreen
+2025-09-29 01:41:05.158813 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:05.158620 from MainAppScreen
+2025-09-29 01:41:15.655257 - LogLevel.info: Tare attempt 1/25
+l on attempt 1
+2025-09-29 01:41:19.262514 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:19.262358 from MainAppScreen
+2025-09-29 01:41:19.273782 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:19.273617 from MainAppScreen
+2025-09-29 01:41:22.917327 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:41:23.180311 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+173377 from MainAppScreen
+2025-09-29 01:41:23.490039 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:41:24.059954 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:41:24.134508 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:41:24.683880 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:41:25.024152 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:41:25.706129 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:41:26.219883 - LogLevel.debug: Inactivity timer reset due to screen pan
+:26.218768 from MainAppScreen
+2025-09-29 01:41:26.372340 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:41:26.371700 from MainAppScreen
+2025-09-29 01:41:26.690562 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:41:27.190398 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:41:27.109938 from MainAppScreen
+2025-09-29 01:41:31.801057 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:31.800967 from MainAppScreen
+2025-09-29 01:41:31.923018 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:41:31.922432 from MainAppScreen
+2025-09-29 01:41:43.254409 - LogLevel.info: Tare attempt 1/25
+l on attempt 1
+2025-09-29 01:41:50.560676 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:41:50.814077 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+811227 from MainAppScreen
+2025-09-29 01:41:51.133509 - LogLevel.info: No existing libcamera-vid processes found
+2025-09-29 01:41:51.241207 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:41:51.673917 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:41:51.998178 - LogLevel.info: Initialized new invoice with code: %s
+1:41:51.785965 from MainAppScreen
+2025-09-29 01:41:52.013880 - LogLevel.debug: Inactivity timer reset due to screen tap
+:52.013443 from MainAppScreen
+2025-09-29 01:41:52.414549 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:41:52.613486 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:41:52.751251 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:41:52.945269 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:41:52.945004 from MainAppScreen
+2025-09-29 01:41:53.577777 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:41:53.523654 from MainAppScreen
+2025-09-29 01:41:57.565638 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:57.565566 from MainAppScreen
+2025-09-29 01:41:57.607319 - LogLevel.info: Inactivity timer reset at 2025-09-29 01:41:57.607194 from MainAppScreen
+2025-09-29 01:41:57.698959 - LogLevel.info: Weight attempt 1/25
+et at 2025-09-29 01:41:57.698580 from MainAppScreen
+2025-09-29 01:43:10.186753 - LogLevel.info: Tare attempt 1/25
+l on attempt 1
+2025-09-29 01:43:17.599763 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-09-29 01:43:17.773698 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+770621 from MainAppScreen
+2025-09-29 01:43:18.114824 - LogLevel.info: Found lingering libcamera-vid process, kil2025-09-29 01:43:18.293974 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-09-29 01:43:18.645272 - LogLevel.info: Found %s media files: %s
+2025-09-29 01:43:18.877552 - LogLevel.info: Initialized new invoice with code: %s
+2025-09-29 01:43:19.449638 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:43:19.829518 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:43:20.074158 - LogLevel.info: Successfully initialized video: %s
+2025-09-29 01:43:20.481424 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:43:20.483374 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:43:20.561930 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-09-29 01:43:58.270864 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:43:58.591321 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:43:59.664040 - LogLevel.info: No updated categories to sync
+2025-09-29 01:43:59.669497 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:43:59.967869 - LogLevel.info: No updated categories to syn2025-09-29 01:43:59.972303 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:44:00.289227 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:44:00.595800 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:46:58.283370 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:46:58.589112 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:47:08.004777 - LogLevel.info: No updated categories to sync
+2025-09-29 01:47:08.029906 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:47:08.648315 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:47:12.854922 - LogLevel.info: No updated categories to sync
+2025-09-29 01:47:12.878829 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:47:13.480286 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:49:58.258248 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:49:58.602516 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:49:59.495622 - LogLevel.info: No updated categories to sync
+2025-09-29 01:49:59.502064 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:49:59.818001 - LogLevel.info: No updated categories to sync
+2025-09-29 01:49:59.818605 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:50:00.084143 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:50:00.422064 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:52:58.253596 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:52:58.622060 - LogLevel.info: Starting periodic sync...
+2025-09-29 01:52:59.513670 - LogLevel.info: No updated products to sync
+c
+2025-09-29 01:52:59.516358 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:52:59.857224 - LogLevel.info: No updated categories to sync
+2025-09-29 01:52:59.857791 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-09-29 01:53:00.119066 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:53:00.470974 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-09-29 01:53:12.831163 - LogLevel.debug: Inactivity timer reset due to screen pan
+:12.830903 from MainAppScreen
+2025-09-29 01:53:12.939368 - LogLevel.debug: Inactivity timer reset due to screen tap
+:12.939071 from MainAppScreen
+2025-09-29 01:53:14.038615 - LogLevel.debug: Inactivity timer reset due to screen pan
+:14.038245 from MainAppScreen
+2025-09-29 01:53:14.213291 - LogLevel.debug: Help button pressed
+t at 2025-09-29 01:53:14.212713 from MainAppScreen
+2025-09-29 01:53:14.572293 - LogLevel.info: Stopped cart tracking
+ at 2025-09-29 01:53:14.553945 from MainAppScreen
+2025-10-05 03:14:50.150383 - LogLevel.info: Database FFI initialized successfully
+2025-10-05 03:14:50.288386 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-10-05 03:14:50.778581 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-10-05 03:14:51.501330 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-10-05 03:14:52.135632 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-10-05 03:14:52.143589 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-10-05 03:14:52.151975 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-10-05 03:14:52.775613 - LogLevel.info: Sync with server successful
+ode: 1
+2025-10-05 03:14:53.388229 - LogLevel.info: Setting locale to: en from server
+2025-10-05 03:14:53.392539 - LogLevel.info: Retrieved storeCode from server: 21
+2025-10-05 03:14:53.401271 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-10-05 03:14:53.990092 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-10-05 03:14:54.452622 - LogLevel.info: Setting locale to: en
+2025-10-05 03:14:55.128437 - LogLevel.info: ConnectivityService initialized with callback
+2025-10-05 03:14:55.379572 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-10-05 03:14:55.456994 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-10-05 03:14:55.510542 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-10-05 03:14:55.542690 - LogLevel.info: Initial connectivity status: true
+37980cbb
+2025-10-05 03:14:55.616205 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-10-05 03:14:55.633422 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-10-05 03:14:55.957706 - LogLevel.info: Reinitializing app after connection restored
+2025-10-05 03:14:55.958440 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-10-05 03:14:56.066995 - LogLevel.info: Initial connectivity status: true
+2025-10-05 03:14:56.074233 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-10-05 03:14:56.247983 - LogLevel.info: Background sync with server successful
+2025-10-05 03:14:56.250706 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-10-05 03:14:56.637341 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-10-05 03:14:57.186762 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-10-05 03:14:57.324702 - LogLevel.debug: Input field focused
+2025-10-05 03:14:57.425155 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:14:57.425033 from MainAppScreen
+2025-10-05 03:14:57.600313 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-10-05 03:14:58.004484 - LogLevel.info: Network connected and internet available
+ 1
+2025-10-05 03:14:58.780080 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:14:58.779981 from MainAppScreen
+2025-10-05 03:14:58.868250 - LogLevel.info: Tare attempt 1/25
+eset at 2025-10-05 03:14:58.860800 from MainAppScreen
+2025-10-05 03:14:58.965451 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:14:58.965297 from MainAppScreen
+2025-10-05 03:15:02.456857 - LogLevel.error: Error taring load cell: setState() called after dispose(): _SplashScreenState#729b5(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-10-05 03:15:08.872198 - LogLevel.info: ⏳ Waiting 500ms before retry...
+eption after 0:00:10.000000: Future not completed
+2025-10-05 03:15:09.373581 - LogLevel.info: Tare attempt 2/25
+2025-10-05 03:15:16.781606 - LogLevel.info: ✅ Tare successful on attempt 2
+2025-10-05 03:15:16.833017 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:16.832860 from MainAppScreen
+2025-10-05 03:15:16.930869 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:16.930683 from MainAppScreen
+2025-10-05 03:15:19.506374 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:19.506275 from MainAppScreen
+2025-10-05 03:15:19.560115 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:19.559902 from MainAppScreen
+2025-10-05 03:15:30.912582 - LogLevel.info: Weight reading attempt 1/25
+280 kg
+tempt 1: 0.628 kg
+from MainAppScreen
+2025-10-05 03:15:33.075353 - LogLevel.info: Bag detection attempt 2: 0.6280 kg
+tempt 1: 0.628 kg
+2025-10-05 03:15:33.576981 - LogLevel.info: Weight reading attempt 1/25
+2025-10-05 03:15:36.479599 - LogLevel.info: ✅ Weight reading successful on attempt 1: 0.628 kg
+2025-10-05 03:15:36.981601 - LogLevel.info: Weight reading attempt 1/25
+2025-10-05 03:15:39.149194 - LogLevel.info: Bag detection attempt 4: 0.6280 kg
+tempt 1: 0.628 kg
+2025-10-05 03:15:39.650633 - LogLevel.info: Weight reading attempt 1/25
+2025-10-05 03:15:41.881261 - LogLevel.info: Bag detection attempt 5: 0.6280 kg
+tempt 1: 0.628 kg
+2025-10-05 03:15:41.911512 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:41.911373 from MainAppScreen
+2025-10-05 03:15:41.954935 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:41.954766 from MainAppScreen
+2025-10-05 03:15:44.530201 - LogLevel.info: Tare attempt 1/25
+2025-10-05 03:15:44.546965 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:44.546796 from MainAppScreen
+2025-10-05 03:15:44.592504 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:15:44.592342 from MainAppScreen
+2025-10-05 03:15:51.596811 - LogLevel.warning: ❌ Tare failed: No response to tare command
+2025-10-05 03:15:52.097643 - LogLevel.info: Tare attempt 2/25
+2025-10-05 03:15:59.283657 - LogLevel.info: ✅ Bag placed and cart tared successfully
+2025-10-05 03:15:59.687585 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+678346 from MainAppScreen
+2025-10-05 03:16:00.104324 - LogLevel.info: No existing libcamera-vid processes found
+2025-10-05 03:16:00.259524 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-10-05 03:16:01.505030 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-10-05 03:16:01.868842 - LogLevel.error: libcamera-vid error (Camera %s): %s
+
+2025-10-05 03:16:11.594446 - LogLevel.info: Successfully initialized video: %s
+2025-10-05 03:16:12.839700 - LogLevel.info: Successfully initialized video: %s
+2025-10-05 03:17:39.776493 - LogLevel.warning: Unscanned product detected: measured weight (%s) > total weight (%s)
+2025-10-05 03:18:01.156303 - LogLevel.info: Starting periodic sync...
+2025-10-05 03:18:56.039794 - LogLevel.info: No updated categories to sync
+2025-10-05 03:18:56.058721 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-10-05 03:18:57.103940 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-10-05 03:20:28.644918 - LogLevel.info: Database FFI initialized successfully
+2025-10-05 03:20:28.831818 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-10-05 03:20:29.430383 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-10-05 03:20:30.215251 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-10-05 03:20:30.913653 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-10-05 03:20:30.928293 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-10-05 03:20:30.940285 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-10-05 03:20:31.625613 - LogLevel.info: Sync with server successful
+ode: 1
+2025-10-05 03:20:37.323060 - LogLevel.info: Setting locale to: en from server
+2025-10-05 03:20:37.327626 - LogLevel.info: Retrieved storeCode from server: 21
+2025-10-05 03:20:37.342754 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-10-05 03:20:37.966799 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-10-05 03:20:38.555150 - LogLevel.info: Setting locale to: en
+2025-10-05 03:20:39.608921 - LogLevel.info: ConnectivityService initialized with callback
+2025-10-05 03:20:39.785784 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-10-05 03:20:39.993634 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-10-05 03:20:40.137961 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+anagers?storeCode=1
+2025-10-05 03:20:40.258594 - LogLevel.info: Initial connectivity status: true
+yResult.wifi], Has Internet: true
+2025-10-05 03:20:40.376423 - LogLevel.info: Initial connectivity status: true
+2025-10-05 03:20:40.534437 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-10-05 03:20:40.662190 - LogLevel.info: Reinitializing app after connection restored
+2025-10-05 03:20:40.663772 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-10-05 03:20:40.794150 - LogLevel.info: Initial connectivity status: true
+2025-10-05 03:20:40.809161 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-10-05 03:20:40.925613 - LogLevel.info: Background sync with server successful
+2025-10-05 03:20:40.928184 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-10-05 03:20:41.541348 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-10-05 03:20:42.442646 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-10-05 03:20:42.633976 - LogLevel.debug: Input field focused
+2025-10-05 03:20:42.813392 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:20:42.813129 from MainAppScreen
+nState#26498(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-10-05 03:20:43.141579 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+2025-10-05 03:20:43.516882 - LogLevel.info: Network connected and internet available
+ 1
+2025-10-05 03:20:44.583481 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:20:44.583342 from MainAppScreen
+2025-10-05 03:20:44.607426 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:20:44.607233 from MainAppScreen
+2025-10-05 03:20:44.697299 - LogLevel.info: Tare attempt 1/25
+eset at 2025-10-05 03:20:44.690218 from MainAppScreen
+2025-10-05 03:20:44.807309 - LogLevel.info: Inactivity timer reset at 2025-10-05 03:20:44.807151 from MainAppScreen
+2025-10-05 03:20:46.993830 - LogLevel.info: ⏳ Waiting 500ms before retry...
+ tare command
+2025-10-05 03:20:47.494709 - LogLevel.info: Tare attempt 2/25
+2025-10-05 03:20:54.178216 - LogLevel.info: ⏳ Waiting 1000ms before retry...
+tare command
+2025-10-05 03:20:55.179631 - LogLevel.info: Tare attempt 3/25
+2025-10-05 03:21:01.360495 - LogLevel.info: ⏳ Waiting 1500ms before retry...
+tare command
+2025-10-05 03:21:02.861503 - LogLevel.info: Tare attempt 4/25
+2025-10-05 03:21:08.508678 - LogLevel.info: ⏳ Waiting 2000ms before retry...
+tare command
+2025-10-05 03:21:10.509517 - LogLevel.info: Tare attempt 5/25
+2025-10-05 03:21:15.679174 - LogLevel.info: ⏳ Waiting 2500ms before retry...
+tare command
+2025-10-05 03:21:18.179617 - LogLevel.info: Tare attempt 6/25
+2025-10-05 03:21:22.845326 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command
+2025-10-05 03:21:25.846608 - LogLevel.info: Tare attempt 7/25
+2025-10-05 03:21:30.012480 - LogLevel.warning: ❌ Tare failed: No response to tare command
+2025-10-05 03:21:33.013549 - LogLevel.info: Tare attempt 8/25
+2025-10-05 03:21:37.181 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+to tare command
+2025-10-05 03:21:40.181789 - LogLevel.info: Tare attempt 9/25
+2025-10-05 03:21:44.349663 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command
+2025-10-05 03:21:47.350540 - LogLevel.info: Tare attempt 10/25
+2025-10-05 03:21:51.516535 - LogLevel.warning: ❌ Tare failed: No response to tare command
+2025-10-05 03:21:54.519094 - LogLevel.info: Tare attempt 11/25
+2025-10-05 03:21:58.693318 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command
+2025-10-05 03:22:01.694789 - LogLevel.info: Tare attempt 12/25
+2025-10-05 03:22:05.856742 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command
+2025-10-05 03:22:08.857543 - LogLevel.info: Tare attempt 13/25
+2025-10-05 03:22:13.027225 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command
+2025-10-05 03:22:16.028594 - LogLevel.info: Tare attempt 14/25
+2025-10-05 03:22:20.196388 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command
+2025-10-05 03:22:23.199736 - LogLevel.info: Tare attempt 15/25
+2025-10-05 03:22:27.368771 - LogLevel.info: ⏳ Waiting 3000ms before retry...
+tare command

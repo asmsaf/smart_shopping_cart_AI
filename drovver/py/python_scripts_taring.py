@@ -51,6 +51,103 @@ app.add_middleware(
     allow_credentials=True,
 )
 
+
+class StableWeightReader:
+    def __init__(self, window_size=10, stability_threshold=0.01, max_attempts=50):
+        self.window_size = window_size
+        self.stability_threshold = stability_threshold  # kg
+        self.max_attempts = max_attempts
+        self.readings = deque(maxlen=window_size)
+    
+    def is_stable(self):
+        """Check if readings are stable within threshold"""
+        if len(self.readings) < self.window_size:
+            return False
+        
+        readings_list = list(self.readings)
+        max_val = max(readings_list)
+        min_val = min(readings_list)
+        
+        return (max_val - min_val) <= self.stability_threshold
+    
+    def get_average(self):
+        """Get average of current readings"""
+        if not self.readings:
+            return 0.0
+        return sum(self.readings) / len(self.readings)
+
+# Global instance
+weight_reader = StableWeightReader()
+
+@app.get("/stable_weight")
+async def get_stable_weight(stop_on_first_success: bool = True, max_attempts: int = 10):
+    """Get weight reading - stops on first success by default"""
+    global weight_reader
+    
+    # Reset readings for new measurement
+    weight_reader.readings.clear()
+    
+    print(f"Starting weight reading (stop_on_first_success: {stop_on_first_success}, max_attempts: {max_attempts})")
+    
+    attempt = 0
+    
+    while attempt < max_attempts:
+        attempt += 1
+        print(f"=== Attempt {attempt} ===")
+        
+        # Get single weight reading
+        weight_result = await get_weight()
+        
+        if weight_result and "weight" in weight_result:
+            weight = weight_result["weight"]
+            weight_reader.readings.append(weight)
+            
+            print(f"✓ Attempt {attempt}: {weight:.4f} kg - SUCCESS!")
+            
+            # Stop on first success (default behavior)
+            if stop_on_first_success:
+                return {
+                    "weight": round(weight, 4),
+                    "attempts": attempt,
+                    "status": "first_success"
+                }
+            
+            # If not stopping on first success, check for stability
+            if len(weight_reader.readings) >= 3 and weight_reader.is_stable():
+                stable_weight = weight_reader.get_average()
+                print(f"✓ Stable weight achieved: {stable_weight:.4f} kg")
+                return {
+                    "weight": round(stable_weight, 4),
+                    "attempts": attempt,
+                    "successful_readings": len(weight_reader.readings),
+                    "status": "stable"
+                }
+        else:
+            print(f"✗ Attempt {attempt} failed: {weight_result}")
+        
+        # Small delay before next attempt
+        if attempt < max_attempts:
+            await asyncio.sleep(0.2)
+    
+    # If we have any successful readings, return the average
+    if weight_reader.readings:
+        final_weight = weight_reader.get_average()
+        return {
+            "weight": round(final_weight, 4),
+            "attempts": attempt,
+            "successful_readings": len(weight_reader.readings),
+            "status": "partial_success"
+        }
+    
+    # If no successful readings at all
+    return {
+        "error": "Failed to get any weight readings after all attempts", 
+        "attempts": attempt,
+        "status": "complete_failure"
+    }
+
+
+
 def hex_to_float(hex_string):
     """Convert hex response to float weight in kilograms"""
     try:
@@ -80,11 +177,14 @@ def hex_to_float(hex_string):
     except Exception as e:
         print(f"Error converting hex to float: {e}")
         return None
+        
+
+
+
 
 @app.get("/weight")
 async def get_weight():
     """Test the exact command 05a9000000ae with verification and float conversion"""
-    
     # Verify the command is correct
     command_hex = "05a9000000ae"
     command = bytes.fromhex(command_hex)
@@ -107,7 +207,7 @@ async def get_weight():
             #print(f"Bytes sent: {bytes_sent}")
             
             # Try multiple read attempts
-            for i in range(1):
+            for i in range(10):
                 time.sleep(0.007)
                 
                 #if ser.in_waiting > 0:
@@ -132,7 +232,8 @@ async def get_weight():
         return None
 
 
-        
+
+
 @app.post("/zero")      
 async def zero_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
     try:
@@ -180,22 +281,42 @@ async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
                         continue
                 break
             
-            # STEP 1: Read current weight before taring
+            # STEP 1: Read current weight before taring (using same logic as get_weight)
             print("Reading current weight before taring...")
             command_hex = "05a9000000ae"
             weight_command = bytes.fromhex(command_hex)
             
-            ser.reset_input_buffer()
-            ser.write(weight_command)
-            ser.flush()
-            time.sleep(0.1)
-            
             current_weight = None
-            if ser.in_waiting > 0:
-                weight_response = ser.read(ser.in_waiting)
-                hex_response = weight_response.hex()
-                current_weight = hex_to_float(hex_response)
-                print(f"Current weight before tare: {current_weight:.4f} kg")
+            
+            # Clear buffers before weight reading
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            
+            # Send weight command
+            bytes_sent = ser.write(weight_command)
+            ser.flush()
+            print(f"Weight command sent: {bytes_sent} bytes")
+            
+            # Try multiple read attempts (same as get_weight function)
+            for i in range(10):
+                time.sleep(2)  # Same timing as get_weight
+                
+                if ser.in_waiting > 0:
+                    response = ser.read(ser.in_waiting)
+                    hex_response = response.hex()
+                    current_weight = hex_to_float(hex_response)
+                    if current_weight is not None:
+                        print(f"✓ Weight response received: {hex_response}")
+                        print(f"Current weight before tare: {current_weight:.4f} kg")
+                        break
+                    else:
+                        print(f"✓ Response received but failed to convert: {hex_response}")
+                else:
+                    print(f"Weight read attempt {i+1}: No response")
+            
+            if current_weight is None:
+                print("✗ Failed to read current weight")
+                # You might want to continue with tare anyway, or return an error
             
             # STEP 2: Perform tare operation
             print("Performing tare operation...")
@@ -217,7 +338,7 @@ async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
                     print("✓ Tare successful - Zero reference point updated")
                     return {
                         "status": "success", 
-                        "tared_weight": current_weight if current_weight is not None else 0.0,
+                        "tared_weight": current_weight,
                         "message": "Tare successful"
                     }
                 else:
@@ -234,23 +355,195 @@ async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
                     "tared_weight": current_weight if current_weight is not None else 0.0,
                     "error": "No response to tare command"
                 }
+            
+    except Exception as e:
+        print(f"Error during tare operation: {e}")
+        return {"status": "error", "error": str(e)}
 
-            tare_command = bytes.fromhex("05 A6 00 00 00 AB")
+
+@app.post("/tare1")      
+async def tare_scale1(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
+   
+    try:
+        with serial.Serial(port, baudrate, timeout=timeout) as ser:
+            print("Serial port opened successfully")
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            time.sleep(0.5)
+            
+            # Check for initialization
+            for _ in range(5):
+                if ser.in_waiting > 0:
+                    response = ser.read(ser.in_waiting).hex()
+                    if response == "0580ca00000d":
+                        print("Module is initializing, waiting...")
+                        time.sleep(2)
+                        continue
+                break
+            
+            
+            # STEP 2: Perform tare operation
+            print("Performing tare operation...")
+            tare_command = bytes.fromhex("05 86 00 00 00 8B")
             print(f"Sending tare command: {tare_command.hex()}")
             
             ser.reset_input_buffer()
             ser.write(tare_command)
             ser.flush()
             time.sleep(1.5)
+            
             if ser.in_waiting > 0:
                 response = ser.read(ser.in_waiting).hex()
-            print(response)   
+                print(f"Tare response: {response}")
+                
+                # Expected response: 05 80 86 00 00 00 0B
+                expected_response = "0580860000000b"
+                if response.replace(" ", "").lower() == expected_response:
+                    print("✓ Tare successful - Zero reference point updated")
+                    return {
+                        "status": "success", 
+                        #"tared_weight": 0.0,
+                        "message": "Tare successful"
+                    }
+                else:
+                    print("✗ Unexpected tare response")
+                    return {
+                        "status": "error", 
+                       # "tared_weight": current_weight if current_weight is not None else 0.0,
+                        "error": "Unexpected tare response"
+                    }
+            else:
+                print("✗ No response to tare command")
+                return {
+                    "status": "error", 
+                    #"tared_weight": current_weight if current_weight is not None else 0.0,
+                    "error": "No response to tare command"
+                }
             
     except Exception as e:
         print(f"Error during tare operation: {e}")
-        return {"status": "error", "error": str(e)}
+        return {"status": "error", "error": str(e)}       
+#########################################################################
+def hex_to_float_simple(hex_string):
+    """Simple conversion without sign detection"""
+    try:
+        hex_bytes = bytes.fromhex(hex_string.replace(' ', ''))
+        if len(hex_bytes) != 7:
+            return None
         
+        weight_bytes = hex_bytes[3:6]
+        weight_raw = int.from_bytes(weight_bytes, byteorder='big')
+        weight_kg = weight_raw / 1000.0
         
+        return weight_kg
+        
+    except Exception as e:
+        return None
+
+@app.get("/weight_simple")
+async def get_weight_simple():
+    """Get weight with simple conversion (no sign detection)"""
+    command_hex = "05a9000000ae"
+    command = bytes.fromhex(command_hex)
+    
+    try:
+        with serial.Serial('/dev/ttyUSB0', 9600, timeout=3) as ser:
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            time.sleep(0.5)
+            
+            bytes_sent = ser.write(command)
+            ser.flush()
+            
+            for i in range(10):
+                time.sleep(0.007)
+                
+                if ser.in_waiting > 0:
+                    response = ser.read(ser.in_waiting)
+                    hex_response = response.hex()
+                    weight = hex_to_float_simple(hex_response)
+                    if weight is not None:
+                        return {
+                            "weight": weight,
+                            "raw_response": hex_response,
+                            "note": "Simple conversion - always positive"
+                        }
+            
+            return {"error": "No response from scale"}
+            
+    except Exception as e:
+        return {"error": str(e)}
+
+
+# Global variable to track tare state
+tare_offset = 0.0
+
+@app.post("/tare_with_tracking")
+async def tare_with_tracking():
+    """Tare with software tracking of offset"""
+    global tare_offset
+    
+    try:
+        # Get current weight before tare
+        current_weight_result = await get_weight()
+        if "weight" not in current_weight_result:
+            return {"error": "Could not read current weight"}
+        
+        current_weight = current_weight_result["weight"]
+        
+        # Perform hardware tare
+        with serial.Serial('/dev/ttyUSB0', 9600, timeout=3) as ser:
+            tare_command = bytes.fromhex("05 86 00 00 00 8B")
+            ser.write(tare_command)
+            ser.flush()
+            time.sleep(2)
+            
+            tare_response = ""
+            if ser.in_waiting > 0:
+                tare_response = ser.read(ser.in_waiting).hex()
+        
+        # Set the tare offset
+        tare_offset = current_weight
+        
+        return {
+            "status": "success",
+            "tared_weight": current_weight,
+            "tare_offset": tare_offset,
+            "tare_response": tare_response
+        }
+        
+    except Exception as e:
+        return {"error": str(e)}
+
+@app.get("/weight_with_tare")
+async def get_weight_with_tare():
+    """Get weight with tare offset applied"""
+    global tare_offset
+    
+    weight_result = await get_weight()
+    if "weight" not in weight_result:
+        return weight_result
+    
+    raw_weight = weight_result["weight"]
+    adjusted_weight = raw_weight - tare_offset
+    
+    return {
+        "weight": adjusted_weight,
+        "raw_weight": raw_weight,
+        "tare_offset": tare_offset,
+        "raw_response": weight_result.get("raw_response", "")
+    }
+
+@app.post("/reset_tare")
+async def reset_tare():
+    """Reset tare offset to zero"""
+    global tare_offset
+    tare_offset = 0.0
+    return {"status": "success", "tare_offset": 0.0}
+
+
+##############################################################################
+
 # Main execution
 if __name__ == "__main__":
     

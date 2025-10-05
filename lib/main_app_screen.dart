@@ -23,7 +23,9 @@ import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
 import 'them_manager.dart';
 import 'connectivity_service.dart';
 import 'package:path/path.dart' as path;
-
+import 'main.dart' as mainglobals;
+import 'dart:math';
+import 'weight_converter.dart';
 Map<String, dynamic>? customerInfo;
 
 class MainAppScreen extends StatefulWidget {
@@ -69,6 +71,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   String _storeLogoPath = '';
   bool _isTaring = false;
   int _tareAttempt = 0;
+  double _taringWeight=0.0;
 
   @override
   void initState() {
@@ -81,6 +84,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
         _focusInputField();
         await _preloadAudioFiles();
         await _loadStoreLogo();
+        
       }
     });
     _bluetoothService.startCartTracking();
@@ -99,6 +103,38 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     _startInactivityTimer();
     //_startFlaskServer();
   }
+
+Future<void> tare_process() async {
+    final appDir = Directory.current.path;
+      final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_taring.py'));
+      
+      if (await pythonScript3.exists()) {
+        Process.run('python3', [pythonScript3.path]);
+      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+      }    
+
+}
+ Future<void>  _zeroLoadCell() async {
+      try {
+        final response = await http.post(Uri.parse('http://localhost:8003/zero'));
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          setState(() {
+            //_taringWeight = data['weight'];
+            
+          });
+          
+          // Be honest about uncertainty
+          log.log('Tare command sent - weight may still be settling', level: LogLevel.info);
+        
+        }
+      } catch (e) {
+        log.log('Error taring load cell: $e', level: LogLevel.error);
+      }
+    }
+
   Future<void> _tareLoadCell() async {
   const int maxRetries = 25;
   const Duration baseDelay = Duration(milliseconds: 500);
@@ -120,7 +156,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
         final response = await http.post(
           Uri.parse('http://localhost:8003/tare'),
           headers: {'Content-Type': 'application/json'},
-        );
+        ).timeout(Duration(seconds: 10)); // Add timeout
         
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
@@ -128,10 +164,12 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
           if (data['status'] == 'success') {
             setState(() {
               _isTaring = false;
+              print(data['tared_weight']);
+              _taringWeight=data['tared_weight'] ;
             });
             
             log.log('✅ Tare successful on attempt $attempt', level: LogLevel.info);
-            return;
+            return; // Successfully completed
           } else {
             log.log('❌ Tare failed: ${data['error'] ?? 'Unknown error'}', 
                    level: LogLevel.warning);
@@ -147,7 +185,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       
       if (attempt < maxRetries) {
         final delay = Duration(
-          milliseconds: (baseDelay.inMilliseconds * (1 << (attempt - 1))).clamp(500, 3000)
+          milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
         );
         
         log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
@@ -156,8 +194,167 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       }
     }
     
+    // If we reach here, all attempts failed
     log.log('🚫 Tare operation failed after $maxRetries attempts', level: LogLevel.error);
+    throw Exception('Tare operation failed after $maxRetries attempts');
     
+  } catch (e) {
+    log.log('Tare operation error: $e', level: LogLevel.error);
+    rethrow; // Re-throw to handle in calling function
+  } finally {
+    setState(() {
+      _isTaring = false;
+      _tareAttempt = 0;
+    });
+  }
+}
+bool _isGettingWeight = false;
+int _weightAttempt = 0;
+double? _currentWeight;
+
+  Future<double?> _getWeight() async {
+  const int maxRetries = 25;
+  const Duration baseDelay = Duration(milliseconds: 500);
+  
+  setState(() {
+    _isGettingWeight = true; // Track loading state
+    _weightAttempt = 0; // Track attempt number
+  });
+  
+  //final log = Logger('WeightLogger'); // Logger instance for debugging
+  
+  try {
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      setState(() {
+        _weightAttempt = attempt;
+      });
+      
+      try {
+        log.log('Weight reading attempt $attempt/$maxRetries', level: LogLevel.info);
+        
+        // Make GET request to the /stable_weight endpoint
+        final response = await http.get(
+          Uri.parse('http://localhost:8003/stable_weight'),
+          headers: {'Content-Type': 'application/json'},
+        ).timeout(Duration(seconds: 10)); // Add timeout
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          if (data['status'] == 'stable' || data['status'] == 'first_success' || data['status'] == 'partial_success') {
+            final weight = data['weight'] as double?;
+            setState(() {
+              _isGettingWeight = false;
+              _currentWeight = weight; // Store the weight
+            });
+            
+            log.log('✅ Weight reading successful on attempt $attempt: $weight kg', 
+                    level: LogLevel.info);
+            return weight; // Successfully completed
+          } else {
+            log.log('❌ Weight reading failed: ${data['error'] ?? 'Unknown error'}', 
+                    level: LogLevel.warning);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+                  level: LogLevel.warning);
+        }
+        
+      } catch (e) {
+        log.log('Exception during weight reading: $e', level: LogLevel.error);
+      }
+      
+      if (attempt < maxRetries) {
+        final delay = Duration(
+          milliseconds: (baseDelay.inMilliseconds * min(attempt, 6)).clamp(500, 3000).toInt()
+        );
+        
+        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+                level: LogLevel.info);
+        await Future.delayed(delay);
+      }
+    }
+    
+    // If we reach here, all attempts failed
+    log.log('🚫 Weight reading failed after $maxRetries attempts', level: LogLevel.error);
+    throw Exception('Weight reading failed after $maxRetries attempts');
+    
+  } catch (e) {
+    log.log('Weight reading error: $e', level: LogLevel.error);
+    rethrow; // Re-throw to handle in calling function
+  } finally {
+    setState(() {
+      _isGettingWeight = false;
+      _weightAttempt = 0;
+    });
+  }
+}
+ Future<void> _tareLoadCell1() async {
+  const int maxRetries = 25;
+  const Duration baseDelay = Duration(milliseconds: 500);
+  
+  setState(() {
+    _isTaring = true;
+    _tareAttempt = 0;
+  });
+  
+  try {
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      setState(() {
+        _tareAttempt = attempt;
+      });
+      
+      try {
+        log.log('Tare attempt $attempt/$maxRetries', level: LogLevel.info);
+        
+        final response = await http.post(
+          Uri.parse('http://localhost:8003/tare1'),
+          headers: {'Content-Type': 'application/json'},
+        ).timeout(Duration(seconds: 10)); // Add timeout
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          if (data['status'] == 'success') {
+            setState(() {
+              _isTaring = false;
+              print(data['tared_weight']);
+              
+            });
+            
+            log.log('✅ Tare successful on attempt $attempt', level: LogLevel.info);
+            return; // Successfully completed
+          } else {
+            log.log('❌ Tare failed: ${data['error'] ?? 'Unknown error'}', 
+                   level: LogLevel.warning);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+                 level: LogLevel.warning);
+        }
+        
+      } catch (e) {
+        log.log('Exception during tare: $e', level: LogLevel.error);
+      }
+      
+      if (attempt < maxRetries) {
+        final delay = Duration(
+          milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
+        );
+        
+        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+               level: LogLevel.info);
+        await Future.delayed(delay);
+      }
+    }
+    
+    // If we reach here, all attempts failed
+    log.log('🚫 Tare operation failed after $maxRetries attempts', level: LogLevel.error);
+    throw Exception('Tare operation failed after $maxRetries attempts');
+    
+  } catch (e) {
+    log.log('Tare operation error: $e', level: LogLevel.error);
+    rethrow; // Re-throw to handle in calling function
   } finally {
     setState(() {
       _isTaring = false;
@@ -315,7 +512,9 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       _focusInputField();
     }
   }
-  
+
+
+
   Future<void> setBluetooth_Advertising_Data() async {
   try {
     
@@ -338,15 +537,40 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       log.log('Error starting cart advertising: $e', level: LogLevel.error);
     }
   }
-  void _navigateToInvoiceList() async{
-    await _tareLoadCell();
-
-    // Add connectivity check before navigation
+  void _navigateToInvoiceList() async {
+  try {
+    // Check connectivity first
     if (!widget.connectivityService.ensureConnectivity()) {
-      return; // Block navigation if no internet
+      return;
     }
+    
+      _showLoadingDialog(AppLocalizations.of(context)?.translate('ressetting_cart') ?? 
+                  'Resetting cart...');
+      
+
+      await _tareLoadCell1();
+      Navigator.of(context).pop();
+  
+    // Show dialog asking if user wants to place a bag
+    bool? placeBag = await _showBagPlacementDialog();
+    
+    if (placeBag == null) {
+      // User cancelled the dialog
+      return;
+    }
+
+    if (placeBag) {
+      // User wants to place a bag
+      await _handleBagPlacement();
+    } else {
+      // User doesn't want to place a bag
+      await _handleNoBag();
+    }
+
+    // Set Bluetooth advertising data
     await setBluetooth_Advertising_Data();
     
+    // Navigate to invoice list
     final currentLocale = Localizations.localeOf(context);
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -355,10 +579,967 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
           resetInactivityTimer: _resetInactivityTimer,
           bluetoothService: _bluetoothService,
           currentlocal: currentLocale,
+          taringWeight: _taringWeight,
         ),
       ),
     );
+  } catch (e) {
+    log.log('Error in navigation: $e', level: LogLevel.error);
+    _showErrorDialog('Failed to proceed: $e');
   }
+}
+Future<bool?> _showBagPlacementDialog() async {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 550,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Title with icon
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.shopping_bag, 
+                    color: Colors.white, 
+                    size: 32
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    AppLocalizations.of(context)?.translate('shopping_bag') ?? 'Shopping Bag',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Main question
+              Text(
+                AppLocalizations.of(context)?.translate('place_bag_question') ?? 
+                'Would you like to place your bag in the cart before shopping?',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 20),
+              
+              // Additional info
+              Text(
+                AppLocalizations.of(context)?.translate('bag_exclusion_info') ?? 
+                'If you place a bag, its weight will be automatically excluded from your shopping items.',
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.8),
+                  fontSize: 16,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Buttons
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  // No button
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 10),
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('no_skip') ?? 'No, Skip',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  // Yes button
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 10),
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.shopping_bag, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              AppLocalizations.of(context)?.translate('yes_place_bag') ?? 'Yes, Place Bag',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _handleNoBag() async {
+  // Show loading dialog
+  _showLoadingDialog(AppLocalizations.of(context)?.translate('calibrating_cart') ?? 
+                  'Calibrating cart...');
+
+  
+  try {
+    await _tareLoadCell1();
+    _taringWeight=0.0;
+    Navigator.of(context).pop(); // Close loading dialog
+    
+    log.log('✅ Cart calibrated without bag', level: LogLevel.info);
+  } catch (e) {
+    Navigator.of(context).pop(); // Close loading dialog
+    throw e;
+  }
+}
+
+Future<void> _handleBagPlacement() async {
+  try {
+    // Step 1: Initial tare if needed
+    
+    
+    // Step 2: Get current weight and tare
+    _showLoadingDialog(AppLocalizations.of(context)?.translate('preparing_cart') ?? 
+                  'Preparing cart...');
+   
+   // _taringWeight = await _getWeight() ?? 0.0;
+    //await _tareLoadCell1();
+    Navigator.of(context).pop();
+    
+    // Step 3: Show bag placement instruction
+    await _showBagPlacementInstructionDialog();
+    
+    // Step 4: Wait for bag to be placed and confirm
+    await _waitForBagPlacement();
+    
+    log.log('✅ Bag placed and cart tared successfully', level: LogLevel.info);
+    
+  } catch (e) {
+    log.log('❌ Error during bag placement: $e', level: LogLevel.error);
+    throw e;
+  }
+}
+
+Future<void> _showBagPlacementInstructionDialog() async {
+  return showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 550,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Title with icon
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.info_outline, 
+                    color: Colors.white, 
+                    size: 32
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    AppLocalizations.of(context)?.translate('place_your_bag') ?? 'Place Your Bag',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Shopping basket icon
+              Icon(
+                Icons.shopping_basket, 
+                size: 80, 
+                color: Colors.white
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Main instruction
+              Text(
+                AppLocalizations.of(context)?.translate('place_bag_now') ?? 
+                'Please place your bag in the cart now.',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 20),
+              
+              // Additional info
+              Text(
+                AppLocalizations.of(context)?.translate('bag_stable_info') ?? 
+                'Make sure the bag is stable and properly positioned.',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Confirm button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('ive_placed_bag') ?? "I've Placed the Bag",
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _waitForBagPlacement() async {
+  const int maxAttempts = 10;
+  const int requiredStableReadings = 2;
+  const double minBagWeight = 0.005;
+  const double stabilityThreshold = 0.002;
+  
+  List<double> stableReadings = [];
+  int consecutiveStableCount = 0;
+  bool isMonitoring = true;
+  
+  // Create a StateSetter that we can use to update the dialog
+  late StateSetter dialogSetState;
+  
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return StatefulBuilder(
+        builder: (context, setState) {
+          // Store the setState function so we can use it in the async loop
+          dialogSetState = setState;
+          
+          return Dialog(
+            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Container(
+              width: 550,
+              padding: const EdgeInsets.all(30),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Title with loading indicator
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        AppLocalizations.of(context)?.translate('detecting_bag') ?? 'Detecting Bag...',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  
+                  const SizedBox(height: 30),
+                  
+                  // Status text
+                  Text(
+                    AppLocalizations.of(context)?.translate('waiting_stable_weight') ?? 
+                    'Waiting for stable weight...',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      color: Colors.white,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  // Current weight display
+                  if (stableReadings.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        //'${AppLocalizations.of(context)?.translate('current_weight') ?? 'Current'}: ${stableReadings.last.toStringAsFixed(3)} kg',
+                        '${AppLocalizations.of(context)?.translate('current_weight') ?? 'Current'}: ${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse(stableReadings.last.toStringAsFixed(3))) : stableReadings.last.toStringAsFixed(3) + 'kg'}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white.withOpacity(0.9),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        
+                        '${AppLocalizations.of(context)?.translate('current_weight') ?? 'Current'}: -- ${mainglobals.weightUnitCode ==2 ? 'kg': 'lbs'}',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white.withOpacity(0.9),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  // Progress bar with enhanced styling
+                  Container(
+                    height: 12,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      color: Colors.white.withOpacity(0.2),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: consecutiveStableCount / requiredStableReadings,
+                        backgroundColor: Colors.transparent,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        minHeight: 12,
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 10),
+                  
+                  // Progress text with better visibility
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      '${AppLocalizations.of(context)?.translate('stability_progress') ?? 'Stability'}: $consecutiveStableCount / $requiredStableReadings',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+  
+  // Add a small delay to ensure dialog is fully rendered
+  await Future.delayed(Duration(milliseconds: 200));
+  
+  try {
+    for (int attempt = 0; attempt < maxAttempts && isMonitoring; attempt++) {
+      await Future.delayed(Duration(milliseconds: 500));
+      
+      double? currentWeight = await _getWeight();
+      
+      if (currentWeight == null) {
+        log.log('Failed to read weight, attempt ${attempt + 1}', level: LogLevel.warning);
+        continue;
+      }
+      
+      log.log('Bag detection attempt ${attempt + 1}: ${currentWeight.toStringAsFixed(4)} kg', 
+             level: LogLevel.info);
+      
+      if (currentWeight >= minBagWeight) {
+        stableReadings.add(currentWeight);
+        
+        // Update UI with new reading
+        try {
+          dialogSetState(() {
+            // This will trigger a rebuild of the dialog
+          });
+        } catch (e) {
+          log.log('Error updating dialog state: $e', level: LogLevel.warning);
+        }
+        
+        if (stableReadings.length >= requiredStableReadings) {
+          List<double> lastReadings = stableReadings.sublist(
+            stableReadings.length - requiredStableReadings
+          );
+          
+          double maxReading = lastReadings.reduce((a, b) => a > b ? a : b);
+          double minReading = lastReadings.reduce((a, b) => a < b ? a : b);
+          
+          if ((maxReading - minReading) <= stabilityThreshold) {
+            consecutiveStableCount++;
+            
+            // Update UI with new stability count
+            try {
+              dialogSetState(() {
+                // This will trigger a rebuild showing progress
+              });
+            } catch (e) {
+              log.log('Error updating dialog state: $e', level: LogLevel.warning);
+            }
+            
+            if (consecutiveStableCount >= requiredStableReadings) {
+              double bagWeight = lastReadings.reduce((a, b) => a + b) / lastReadings.length;
+              
+              Navigator.of(context).pop();
+              await _showBagConfirmedDialog(bagWeight);
+              
+              _taringWeight = bagWeight;
+              await _tareLoadCell1();
+              _showLoadingDialog(AppLocalizations.of(context)?.translate('please_wait') ?? 
+                  'Please wait...');
+              isMonitoring = false;
+              return;
+            }
+          } else {
+            consecutiveStableCount = 0;
+            
+            // Update UI when stability resets
+            try {
+              dialogSetState(() {
+                // This will show the reset in progress
+              });
+            } catch (e) {
+              log.log('Error updating dialog state: $e', level: LogLevel.warning);
+            }
+          }
+        }
+      } else {
+        // Weight too low, reset
+        if (stableReadings.isNotEmpty || consecutiveStableCount > 0) {
+          stableReadings.clear();
+          consecutiveStableCount = 0;
+          
+          // Update UI to show reset
+          try {
+            dialogSetState(() {
+              // This will clear the display
+            });
+          } catch (e) {
+            log.log('Error updating dialog state: $e', level: LogLevel.warning);
+          }
+        }
+      }
+    }
+    
+    Navigator.of(context).pop();
+    
+    bool? retry = await _showBagTimeoutDialog();
+    if (retry == true) {
+      await _waitForBagPlacement();
+    } else {
+      _taringWeight = 0.0;
+    }
+    
+  } catch (e) {
+    Navigator.of(context).pop();
+    throw e;
+  }
+}
+
+Future<void> _showBagConfirmedDialog(double bagWeight) async {
+  return showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 550,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Title with success icon
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.check_circle, 
+                    color: Colors.white, 
+                    size: 32
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    AppLocalizations.of(context)?.translate('bag_confirmed') ?? 'Bag Confirmed',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Bag icon
+              Icon(
+                Icons.shopping_bag_outlined, 
+                size: 80, 
+                color: Colors.white
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Weight display container
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)?.translate('bag_weight') ?? 'Bag Weight',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white.withOpacity(0.9),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse(bagWeight.toStringAsFixed(3))) : bagWeight.toStringAsFixed(3) + 'kg'}',
+                      
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${mainglobals.weightUnitCode ==2 ? WeightConverter.formatWeight(double.parse((bagWeight * 1000).toStringAsFixed(0))) : (bagWeight * 1000).toStringAsFixed(0) +'grams'}',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.white.withOpacity(0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Success message
+              Text(
+                AppLocalizations.of(context)?.translate('cart_calibrated') ?? 
+                'Cart calibrated successfully!',
+                style: const TextStyle(
+                  fontSize: 18,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Continue button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('continue_shopping') ?? 'Continue Shopping',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<bool?> _showBagTimeoutDialog() async {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 550,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Title with warning icon
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.warning, 
+                    color: Colors.white, 
+                    size: 32
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    AppLocalizations.of(context)?.translate('bag_not_detected') ?? 'Bag Not Detected',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Message
+              Text(
+                AppLocalizations.of(context)?.translate('bag_timeout_message') ?? 
+                'Unable to detect a stable bag weight. Would you like to try again or continue without a bag?',
+                style: const TextStyle(
+                  fontSize: 18,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Buttons
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  // Continue without bag button
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 10),
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('continue_without_bag') ?? 'Continue Without Bag',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  // Try again button
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 10),
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('try_again') ?? 'Try Again',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+void _showLoadingDialog(String message) {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 400,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Loading indicator
+              SizedBox(
+                width: 60,
+                height: 60,
+                child: CircularProgressIndicator(
+                  strokeWidth: 5,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Loading message
+              Text(
+                message,
+                style: const TextStyle(
+                  fontSize: 20,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 15),
+              
+              // Additional wait message
+              Text(
+                AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+void _showErrorDialog(String message) {
+  showDialog(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 500,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Title with error icon
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    AppLocalizations.of(context)?.translate('error_title') ?? 'Error',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Error message
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: Colors.white,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // OK button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 
   void _startShoppingAsGuest() {
     // Add connectivity check for guest shopping
@@ -1434,7 +2615,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
           ),
           
           // Tare progress overlay
-          if (_isTaring)
+          /*if (_isTaring)
             Container(
               color: Colors.black.withOpacity(0.7), // Semi-transparent overlay
               child: Center(
@@ -1480,7 +2661,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
                   ),
                 ),
               ),
-            ),
+            ),*/
         ],
       ),
     ),
