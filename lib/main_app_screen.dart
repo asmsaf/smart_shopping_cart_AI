@@ -1087,9 +1087,10 @@ Future<void> _waitForBagPlacement() async {
               await _showBagConfirmedDialog(bagWeight);
               
               _taringWeight = bagWeight;
-              await _tareLoadCell1();
-              _showLoadingDialog(AppLocalizations.of(context)?.translate('please_wait') ?? 
+               _showLoadingDialog(AppLocalizations.of(context)?.translate('please_wait') ?? 
                   'Please wait...');
+              await _tareLoadCell1();
+              Navigator.of(context).pop();
               isMonitoring = false;
               return;
             }
