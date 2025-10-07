@@ -742,7 +742,7 @@ int _isWeightUnique(double weight) {
         return;
       }
 
-      try {
+     try {
         final response = await http.get(Uri.parse('http://localhost:8001/weight'));
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
@@ -751,8 +751,8 @@ int _isWeightUnique(double weight) {
           }
         
           //print('_taringWeight=$_taringWeight');
-          print( widget.taringWeight);
-        /*
+          //print( widget.taringWeight);
+        
           // Add to measurement history
           measurementHistory.add(rawMeasuredWeight);
           if (measurementHistory.length > stabilityHistorySize) {
@@ -771,7 +771,7 @@ int _isWeightUnique(double weight) {
               maxDiff = max(maxDiff, diff);
             }
             
-            isStable = maxDiff < stabilityThreshold;*/
+            isStable = maxDiff < stabilityThreshold;
             
             // Log stability information
            /* log.log(
@@ -779,7 +779,7 @@ int _isWeightUnique(double weight) {
               level: LogLevel.debug,
             );*/
            
-         // }
+          }
          
           // Only update the weight and check conditions if:
           // 1. Weight is stable now, OR
@@ -787,12 +787,12 @@ int _isWeightUnique(double weight) {
           bool forceUpdate = lastStableWeight == null || 
                             DateTime.now().difference(_lastStableUpdateTime ?? DateTime.now()).inSeconds >=0.0005 ;
           
-          /*if (isStable && forceUpdate) {
+          if (isStable && forceUpdate) {
             if (isStable) {
               lastStableWeight = smoothedWeight;
               _lastStableUpdateTime = DateTime.now();
             }
-            */
+            
             if (_isDisposed || !mounted) return;
 
             setState(() {
@@ -805,8 +805,11 @@ int _isWeightUnique(double weight) {
                 !_isIncorrectProductDialogShowing &&
                 !_isProductRemovalDialogShowing &&
                 !_isRemovalDialogShowing &&
-                !_showProductPopup && (_currentWeight ?? 0.0) > 0.0 &&
-                ((_currentWeight ?? 0.0) - widget.taringWeight).abs() <= 0.005  && _products.isEmpty) { // Negative weight detected
+                !_showProductPopup && 
+                (_currentWeight ?? 0.0) < 0.0 )
+                //((_currentWeight ?? 0.0) - widget.taringWeight).abs() <= 0.005  && _products.isEmpty) 
+                { 
+                 
               
               log.log(
                 AppLocalizations.of(context)?.translate('negative_weight_detected') ?? 
@@ -973,12 +976,12 @@ int _isWeightUnique(double weight) {
             // If weight is not stable, log but don't make decisions
             //log.log(AppLocalizations.of(context)?.translate('weight_not_stable_waiting') ?? 'Weight not stable yet, waiting for stability...', level: LogLevel.debug);
           }
-       /* } else {
+        } else {
           //log.log(AppLocalizations.of(context)?.translate('http_error') ?? 'HTTP error: ${response.statusCode}', level: LogLevel.error);
           setState(() {
             _currentWeight = _totalWeight; // Fallback to last known weight
           });
-        }*/
+        }
       } catch (e) {
         //log.log(AppLocalizations.of(context)?.translate('exception_weight_polling') ?? 'Exception in weight polling: $e', level: LogLevel.error);
         setState(() {
@@ -1000,7 +1003,7 @@ int _isWeightUnique(double weight) {
 
   showGeneralDialog(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 500),
@@ -12810,8 +12813,7 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 400.0; // Narrow width
-
+    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 650.0; // Narrow width
     return Material(
       color: Colors.transparent,
       child: Stack(
@@ -12831,8 +12833,8 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
               child: Container(
                 width: panelWidth,
                 height: double.infinity, // Full height
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration:  BoxDecoration(
+                  color: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(16),
                     bottomLeft: Radius.circular(16),
@@ -12857,14 +12859,15 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.warning, color: Colors.red, size: 24),
+                              //const Icon(Icons.warning, color: Colors.red, size: 24),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   AppLocalizations.of(context)?.translate('unscanned_product') ?? 'Unscanned Product',
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 35,
                                     fontWeight: FontWeight.bold,
+                                    color:Colors.white,
                                   ),
                                 ),
                               ),
@@ -12884,7 +12887,7 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                               Text(
                                 AppLocalizations.of(context)?.translate('unscanned_product_message') ?? 
                                 'You cannot place an item in the basket without scanning it. Please remove all unscanned items.',
-                                style: const TextStyle(fontSize: 16),
+                                style: const TextStyle(color:Colors.white,fontSize: 30),
                               ),
                               const SizedBox(height: 40),
                               Container(
@@ -12908,11 +12911,11 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                                       ? Image.memory(
                                           widget.imageData!,
                                           width: panelWidth - 32, // Fit within padding
-                                          height: 200, // Larger height
+                                          height: 400, // Larger height
                                           fit: BoxFit.cover,
                                           errorBuilder: (context, error, stackTrace) => Container(
                                             width: panelWidth - 32,
-                                            height: 200,
+                                            height: 400,
                                             color: Colors.grey[200],
                                             child: Center(
                                               child: Text(
@@ -12924,7 +12927,7 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                                         )
                                       : Container(
                                           width: panelWidth - 32,
-                                          height: 200,
+                                          height: 400,
                                           color: Colors.grey[200],
                                           child: Center(
                                             child: Text(
@@ -12993,7 +12996,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
   Widget build(BuildContext context) {
     final image = widget.product['image'];
     final screenWidth = MediaQuery.of(context).size.width;
-    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 400.0;
+    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 650.0;
 
     return Material(
       color: Colors.transparent,
@@ -13014,8 +13017,8 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
               child: Container(
                 width: panelWidth,
                 height: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration:  BoxDecoration(
+                  color: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(16),
                     bottomLeft: Radius.circular(16),
@@ -13039,14 +13042,15 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.warning, color: Colors.red, size: 24),
+                              //const Icon(Icons.warning, color: Colors.red, size: 24),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   AppLocalizations.of(context)?.translate('incorrect_product') ?? 'Incorrect Product',
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 35,
                                     fontWeight: FontWeight.bold,
+                                    color:Colors.white,
                                   ),
                                 ),
                               ),
@@ -13066,7 +13070,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                               Text(
                                 AppLocalizations.of(context)?.translate('incorrect_product_message') ?? 
                                 'The scanned product does not match the expected weight. Please remove the incorrect item.',
-                                style: const TextStyle(fontSize: 16),
+                                style: const TextStyle(color:Colors.white,fontSize: 25),
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 16),
@@ -13093,11 +13097,11 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                       ? Image.memory(
                                           widget.imageData!,
                                           width: panelWidth - 32,
-                                          height: 200,
+                                          height: 400,
                                           fit: BoxFit.cover,
                                           errorBuilder: (context, error, stackTrace) => Container(
                                             width: panelWidth - 32,
-                                            height: 200,
+                                            height: 400,
                                             color: Colors.grey[200],
                                             child: Center(
                                               child: Text(
@@ -13109,7 +13113,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                         )
                                       : Container(
                                           width: panelWidth - 32,
-                                          height: 200,
+                                          height: 400,
                                           color: Colors.grey[200],
                                           child: Center(
                                             child: Text(
@@ -13163,8 +13167,8 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                               
                               // Product image
                               Container(
-                                width: 150,
-                                height: 150,
+                                width: 250,
+                                height: 250,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
@@ -13718,81 +13722,29 @@ class _NegativeWeightPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.red.shade700,
+      backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
       elevation: 0,
       child: Container(
         constraints: const BoxConstraints(
           maxWidth: 650,
           minWidth: 600,
         ),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.red.shade700,
-              Colors.red.shade900,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
+      
+        
         child: Stack(
           children: [
             Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 65), 
-                // Warning header
+            
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color:ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.white,
-                        size: 40,
-                      ),
-                     /* const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('items_removed_before_tare') ?? 
-                          'Items Removed Before Shopping',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),*/
-                    ],
-                  ),
-                ),
-                
-                const SizedBox(height: 20),
-                
-                // Content container
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300, width: 2),
+                    //border: Border.all(color: Colors.grey.shade300, width: 2),
                   ),
                   child: Column(
                     children: [    
@@ -13800,8 +13752,8 @@ class _NegativeWeightPanel extends StatelessWidget {
                         AppLocalizations.of(context)?.translate('return_items_message') ?? 
                         'Please return all items you removed from the shopping cart before shopping.',
                         style: const TextStyle(
-                          fontSize: 18,
-                          color: Colors.black87,
+                          fontSize: 25,
+                          color: Colors.white,
                         ),
                         textAlign: TextAlign.center,
                       ),  
@@ -13810,28 +13762,7 @@ class _NegativeWeightPanel extends StatelessWidget {
                 ),
               ],
             ),     
-            // Close button (X) in top right corner
-            Positioned(
-              top: 0,
-              right: 0,
-              child: GestureDetector(
-                onTap: onClose,
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(35),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 45,
-                  ),
-                ),
-              ),
-            ),
+           
           ],
         ),
       ),

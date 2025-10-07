@@ -2614,7 +2614,8 @@
   "calibrating_cart": "Calibrating cart...",
   "preparing_cart": "Preparing cart...",
   "resetting_cart": "Resetting cart...",
-  "error_title": "Error"
-  
+  "error_title": "Error",
+  "return_items_message":"Please return all items you removed from the shopping cart before shopping.",
+  "please_wait":"Please wait..."
 }
 

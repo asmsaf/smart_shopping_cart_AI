@@ -544,7 +544,7 @@ double? _currentWeight;
       return;
     }
     
-      _showLoadingDialog(AppLocalizations.of(context)?.translate('ressetting_cart') ?? 
+      _showLoadingDialog(AppLocalizations.of(context)?.translate('resetting_cart') ?? 
                   'Resetting cart...');
       
 
@@ -552,7 +552,7 @@ double? _currentWeight;
       Navigator.of(context).pop();
   
     // Show dialog asking if user wants to place a bag
-    bool? placeBag = await _showBagPlacementDialog();
+    /*bool? placeBag = await _showBagPlacementDialog();
     
     if (placeBag == null) {
       // User cancelled the dialog
@@ -565,7 +565,7 @@ double? _currentWeight;
     } else {
       // User doesn't want to place a bag
       await _handleNoBag();
-    }
+    }*/
 
     // Set Bluetooth advertising data
     await setBluetooth_Advertising_Data();
@@ -1428,7 +1428,7 @@ void _showLoadingDialog(String message) {
               Text(
                 message,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 25,
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1441,7 +1441,7 @@ void _showLoadingDialog(String message) {
               Text(
                 AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 18,
                   color: Colors.white.withOpacity(0.8),
                 ),
                 textAlign: TextAlign.center,
