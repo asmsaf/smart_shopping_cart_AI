@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'custom_just_numeric_keyboard.dart';
 import 'logging_service.dart';
 import 'localization.dart';
-
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
   final double total;
@@ -38,7 +37,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   double _totalLoyaltyDiscount = 0.0;
   double _finalCouponDiscount = 0.0;
   bool _isProcessingCoupon = false;
-  bool _showKeyboard = false;
+  bool _showKeyboard = true; // Changed to true by default
   bool _isDisposed = false;
   final LoggingService log = LoggingService();
 
@@ -101,36 +100,33 @@ class _CheckoutPageState extends State<CheckoutPage> {
     });
   }
 
-  void handleBarcodeInput(String barcode, StateSetter setDialogState) async {
+  void handleBarcodeInput(String barcode) async {
     if (_isProcessingCoupon || _isDisposed || !mounted) return;
 
     setState(() => _isProcessingCoupon = true);
-    setDialogState(() => _couponController.text = barcode);
 
     try {
       log.log('Processing final coupon barcode: $barcode', level: LogLevel.debug);
 
-      // Validate specific barcode
       if (barcode == '1234567890123456789') {
         setState(() {
-          _finalCouponDiscount = widget.total * 0.10; // 10% discount
+          _finalCouponDiscount = widget.total * 0.10;
           _finalTotal = widget.total - _finalCouponDiscount;
         });
         _showSuccessDialog(AppLocalizations.of(context)?.translate('coupon_applied') ?? 'Coupon applied: 10% off total');
         log.log('Final coupon applied: 10% discount, amount: $_finalCouponDiscount', level: LogLevel.info);
-        setDialogState(() {
-          _showKeyboard = false;
+        setState(() {
           _couponController.clear();
         });
-      } else if (barcode.length >= 19) { // Check if barcode is complete
+      } else if (barcode.length >= 19) {
         _showErrorDialog(AppLocalizations.of(context)?.translate('invalid_coupon') ?? 'Invalid coupon code');
         log.log('Invalid coupon barcode: $barcode', level: LogLevel.warning);
-        setDialogState(() => _couponController.clear());
+        setState(() => _couponController.clear());
       }
     } catch (e) {
       log.log('Error applying final coupon: $e', level: LogLevel.error);
       _showErrorDialog(AppLocalizations.of(context)?.translate('error_applying_coupon') ?? 'Error applying coupon');
-      setDialogState(() => _couponController.clear());
+      setState(() => _couponController.clear());
     } finally {
       if (mounted && !_isDisposed) {
         setState(() => _isProcessingCoupon = false);
@@ -143,15 +139,31 @@ class _CheckoutPageState extends State<CheckoutPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.translate('success') ?? 'Success'),
-        content: Text(message),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: Text(
+          AppLocalizations.of(context)?.translate('success') ?? 'Success',
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.green),
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 25),
+        ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.green,
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
             onPressed: () {
               Navigator.pop(context);
               _focusCouponField();
             },
-            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
+            child: Text(
+              AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+              style: const TextStyle(fontSize: 25, color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -162,15 +174,31 @@ class _CheckoutPageState extends State<CheckoutPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error'),
-        content: Text(message),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: Text(
+          AppLocalizations.of(context)?.translate('error') ?? 'Error',
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.red),
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 25),
+        ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.red,
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
             onPressed: () {
               Navigator.pop(context);
               _focusCouponField();
             },
-            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
+            child: Text(
+              AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+              style: const TextStyle(fontSize: 25, color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -185,12 +213,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
         totalAmount: _finalTotal,
         cartItems: widget.products,
         onClose: () {
-          Navigator.pop(context); // Close payment panel
+          Navigator.pop(context);
           widget.resetInactivityTimer?.call();
           log.log('Payment cancelled by user', level: LogLevel.info);
         },
         onPaymentComplete: () {
-          Navigator.pop(context); // Close payment panel
+          Navigator.pop(context);
           _showPaymentSuccessDialog();
         },
       ),
@@ -202,15 +230,31 @@ class _CheckoutPageState extends State<CheckoutPage> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful'),
-        content: Text(AppLocalizations.of(context)?.translate('thank_you') ?? 'Thank you for your purchase!'),
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        title: Text(
+          AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful',
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.green),
+        ),
+        content: Text(
+          AppLocalizations.of(context)?.translate('thank_you') ?? 'Thank you for your purchase!',
+          style: const TextStyle(fontSize: 25),
+        ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.green,
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
             onPressed: () {
-              Navigator.pop(context); // Close success dialog
-              Navigator.pop(context); // Close checkout page
+              Navigator.pop(context);
+              Navigator.pop(context);
             },
-            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
+            child: Text(
+              AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+              style: const TextStyle(fontSize: 25, color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -235,18 +279,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
         onSubmitted: (barcode) {
           widget.resetInactivityTimer?.call();
           log.log('Inactivity timer reset due to coupon barcode submission', level: LogLevel.debug);
-          handleBarcodeInput(barcode, (fn) {});
+          handleBarcodeInput(barcode);
         },
         onTap: () {
           widget.resetInactivityTimer?.call();
           log.log('Inactivity timer reset due to coupon field tap', level: LogLevel.debug);
-          setState(() => _showKeyboard = true);
         },
       ),
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, {bool isTotal = false}) {
+  Widget _buildSummaryRow(String label, String value, {bool isTotal = false, Color? valueColor}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -255,16 +298,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+              fontSize: isTotal ? 30 : 26,
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-              color: isTotal ? Colors.green : Colors.black,
+              fontSize: isTotal ? 35 : 26,
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
+              color: valueColor ?? (isTotal ? Colors.green : Colors.black),
             ),
           ),
         ],
@@ -274,20 +317,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   Widget _buildCustomerInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Row(
         children: [
           Text(
             '$label: ',
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              fontSize: 16,
+              fontSize: 26,
             ),
           ),
           Text(
             value,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 26,
             ),
           ),
         ],
@@ -309,271 +352,368 @@ class _CheckoutPageState extends State<CheckoutPage> {
       },
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout'),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              widget.resetInactivityTimer?.call();
-              log.log('Inactivity timer reset due to back button', level: LogLevel.debug);
-              Navigator.pop(context);
-            },
-            color: Colors.white,
-          ),
-          backgroundColor: Colors.blue.shade700,
-          foregroundColor: Colors.white,
-        ),
         body: SafeArea(
-          child: Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage('images/SplashBackground.png'),
-                fit: BoxFit.cover,
+          child: Column(
+            children: [
+              // Taskbar matching main page style
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.blue.shade600,
+                      Colors.blue.shade800,
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Back button
+                    InkWell(
+                      onTap: () {
+                        widget.resetInactivityTimer?.call();
+                        Navigator.pop(context);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                            const SizedBox(width: 8),
+                            Text(
+                              AppLocalizations.of(context)?.translate('back') ?? 'Back',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Title
+                    Text(
+                      AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 100), // Spacer for alignment
+                  ],
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Order Summary Section
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.8),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 10,
-                                offset: const Offset(4, 4),
-                              ),
-                            ],
+              
+              // Main content area with keyboard on the left
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left side - Custom Keyboard
+                    Container(
+                      width: 550,
+                      padding: const EdgeInsets.all(16.0),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 8,
+                            offset: const Offset(2, 0),
                           ),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withOpacity(0.7),
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    AppLocalizations.of(context)?.translate('order_summary') ?? 'Order Summary',
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(16.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _buildSummaryRow(
-                                      AppLocalizations.of(context)?.translate('subtotal') ?? 'Subtotal',
-                                      currencyFormat.format(widget.total - widget.taxAmount),
-                                    ),
-                                    _buildSummaryRow(
-                                      AppLocalizations.of(context)?.translate('tax') ?? 'Tax',
-                                      currencyFormat.format(widget.taxAmount),
-                                    ),
-                                    if (_totalDiscount > 0)
-                                      _buildSummaryRow(
-                                        AppLocalizations.of(context)?.translate('product_discounts') ?? 'Product Discounts',
-                                        '-${currencyFormat.format(_totalDiscount)}',
-                                      ),
-                                    if (_totalCouponDiscount > 0)
-                                      _buildSummaryRow(
-                                        AppLocalizations.of(context)?.translate('product_coupons') ?? 'Product Coupons',
-                                        '-${currencyFormat.format(_totalCouponDiscount)}',
-                                      ),
-                                    if (_totalLoyaltyDiscount > 0)
-                                      _buildSummaryRow(
-                                                                                AppLocalizations.of(context)?.translate('loyalty_discounts') ?? 'Loyalty Discounts',
-                                        '-${currencyFormat.format(_totalLoyaltyDiscount)}',
-                                      ),
-                                    if (_finalCouponDiscount > 0)
-                                      _buildSummaryRow(
-                                        AppLocalizations.of(context)?.translate('final_coupon') ?? 'Final Coupon',
-                                        '-${currencyFormat.format(_finalCouponDiscount)}',
-                                      ),
-                                    const Divider(height: 24, color: Colors.grey),
-                                    _buildSummaryRow(
-                                      AppLocalizations.of(context)?.translate('total') ?? 'Total',
-                                      currencyFormat.format(_finalTotal),
-                                      isTotal: true,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        // Final Coupon Section
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.8),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 10,
-                                offset: const Offset(4, 4),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withOpacity(0.7),
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    AppLocalizations.of(context)?.translate('apply_final_coupon') ?? 'Apply Final Coupon',
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(16.0),
-                                child: Column(
-                                  children: [
-                                    TextField(
-                                      controller: _couponController,
-                                      decoration: InputDecoration(
-                                        labelText: AppLocalizations.of(context)?.translate('coupon_code') ?? 'Coupon Code',
-                                        hintText: AppLocalizations.of(context)?.translate('enter_or_scan_coupon') ?? 'Enter or scan coupon code',
-                                        suffixIcon: IconButton(
-                                          icon: const Icon(Icons.qr_code_scanner),
-                                          onPressed: () {
-                                            widget.resetInactivityTimer?.call();
-                                            log.log('Coupon scan button pressed', level: LogLevel.debug);
-                                            _focusCouponField();
-                                          },
-                                        ),
-                                        border: const OutlineInputBorder(),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                      readOnly: true,
-                                      onTap: () {
-                                        widget.resetInactivityTimer?.call();
-                                        log.log('Coupon field tapped, showing keyboard', level: LogLevel.debug);
-                                        setState(() => _showKeyboard = true);
-                                        _focusCouponField();
-                                      },
-                                    ),
-                                    if (_showKeyboard) ...[
-                                      const SizedBox(height: 8),
-                                      CustomNumericKeyboard(
-                                        controller: _couponController,
-                                        onKeyPress: (String value) {
-                                          handleBarcodeInput(_couponController.text, setState);
-                                        },
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        // Customer Info (if available)
-                        if (widget.customerInfo != null) ...[
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.8),
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.5),
-                                  blurRadius: 10,
-                                  offset: const Offset(4, 4),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.withOpacity(0.7),
-                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.all(16.0),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _buildCustomerInfoRow(
-                                        AppLocalizations.of(context)?.translate('name') ?? 'Name',
-                                        widget.customerInfo!['name'] ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A',
-                                      ),
-                                      _buildCustomerInfoRow(
-                                        AppLocalizations.of(context)?.translate('phone') ?? 'Phone',
-                                        widget.customerInfo!['cellNo'] ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
                         ],
-                        // Payment Button
-                        ElevatedButton(
-                          onPressed: _processPayment,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            minimumSize: const Size(double.infinity, 60),
-                            shape: RoundedRectangleBorder(
+                      ),
+                      child: Column(
+                        children: [
+                          // Keyboard Title
+                          /*Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.7),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                          ),
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('proceed_to_payment') ?? 'Proceed to Payment',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                            child: Center(
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('coupon_scanner') ?? 'Coupon Scanner',
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),*/
+                          const SizedBox(height: 16),
+                          // Coupon Display Field
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
                               color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade300, width: 2),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.qr_code_scanner, color: Colors.blue, size: 24),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _couponController.text.isEmpty 
+                                      ? (AppLocalizations.of(context)?.translate('scan_coupon') ?? 'Scan Coupon')
+                                      : _couponController.text,
+                                    style: TextStyle(
+                                      fontSize: 35,
+                                      color: _couponController.text.isEmpty ? Colors.grey : Colors.black,
+                                      fontWeight: _couponController.text.isEmpty ? FontWeight.normal : FontWeight.bold,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 16),
+                          // Custom Keyboard
+                          Expanded(
+                            child: CustomNumericKeyboard_checkuot(
+                              controller: _couponController,
+                              onSubmit: () {
+                                if (_couponController.text.isNotEmpty) {
+                                  handleBarcodeInput(_couponController.text);
+                                }
+                              },
+                              onFocusRequest: _focusCouponField,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    
+                    // Right side - Checkout content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Order Summary Section
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.5),
+                                    blurRadius: 10,
+                                    offset: const Offset(4, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Column(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.withOpacity(0.7),
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        AppLocalizations.of(context)?.translate('order_summary') ?? 'Order Summary',
+                                        style: const TextStyle(
+                                          fontSize: 30,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(16.0),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        _buildSummaryRow(
+                                          AppLocalizations.of(context)?.translate('subtotal') ?? 'Subtotal',
+                                          currencyFormat.format(widget.total - widget.taxAmount),
+                                        ),
+                                        _buildSummaryRow(
+                                          AppLocalizations.of(context)?.translate('tax') ?? 'Tax',
+                                          currencyFormat.format(widget.taxAmount),
+                                        ),
+                                        if (_totalDiscount > 0)
+                                          _buildSummaryRow(
+                                            AppLocalizations.of(context)?.translate('product_discounts') ?? 'Product Discounts',
+                                            '-${currencyFormat.format(_totalDiscount)}',
+                                            valueColor: Colors.red,
+                                          ),
+                                        if (_totalCouponDiscount > 0)
+                                          _buildSummaryRow(
+                                            AppLocalizations.of(context)?.translate('product_coupons') ?? 'Product Coupons',
+                                            '-${currencyFormat.format(_totalCouponDiscount)}',
+                                            valueColor: Colors.red,
+                                          ),
+                                        if (_totalLoyaltyDiscount > 0)
+                                          _buildSummaryRow(
+                                            AppLocalizations.of(context)?.translate('loyalty_discounts') ?? 'Loyalty Discounts',
+                                            '-${currencyFormat.format(_totalLoyaltyDiscount)}',
+                                            valueColor: Colors.red,
+                                          ),
+                                        if (_finalCouponDiscount > 0)
+                                          _buildSummaryRow(
+                                            AppLocalizations.of(context)?.translate('final_coupon') ?? 'Final Coupon',
+                                            '-${currencyFormat.format(_finalCouponDiscount)}',
+                                            valueColor: Colors.red,
+                                          ),
+                                        const Divider(height: 24, thickness: 2, color: Colors.grey),
+                                        _buildSummaryRow(
+                                          AppLocalizations.of(context)?.translate('total') ?? 'Total',
+                                          currencyFormat.format(_finalTotal),
+                                          isTotal: true,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            
+                            // Customer Info (if available)
+                            if (widget.customerInfo != null) ...[
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.8),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.5),
+                                      blurRadius: 10,
+                                      offset: const Offset(4, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.withOpacity(0.7),
+                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          AppLocalizations.of(context)?.translate('customer_information') ?? 'Customer Information',
+                                          style: const TextStyle(
+                                            fontSize: 30,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.all(16.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          _buildCustomerInfoRow(
+                                            AppLocalizations.of(context)?.translate('name') ?? 'Name',
+                                            widget.customerInfo!['name'] ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A',
+                                          ),
+                                          _buildCustomerInfoRow(
+                                            AppLocalizations.of(context)?.translate('phone') ?? 'Phone',
+                                            widget.customerInfo!['cellNo'] ?? AppLocalizations.of(context)?.translate('not_available') ?? 'N/A',
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            
+                            // Coupon Instructions
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.blue.shade200),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.info_outline, color: Colors.blue.shade700, size: 28),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      AppLocalizations.of(context)?.translate('coupon_instructions') ?? 
+                                      'Use the keypad on the left to enter coupon codes or scan barcodes directly',
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: Colors.blue.shade900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            
+                            // Payment Button
+                            ElevatedButton(
+                              onPressed: _processPayment,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.green,
+                                minimumSize: const Size(double.infinity, 70),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                elevation: 5,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.payment, size: 32, color: Colors.white),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    AppLocalizations.of(context)?.translate('proceed_to_payment') ?? 'Proceed to Payment',
+                                    style: const TextStyle(
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                _buildCouponField(),
-              ],
-            ),
+              ),
+              _buildCouponField(),
+            ],
           ),
         ),
       ),
@@ -588,6 +728,158 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
 }
+
+// Enhanced Custom Numeric Keyboard Widget with Phone Number Formatting
+class CustomNumericKeyboard_checkuot extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback? onSubmit;
+  final VoidCallback? onFocusRequest;
+  final String Function(String)? formatPhoneNumber;
+
+  const CustomNumericKeyboard_checkuot({
+    super.key,
+    required this.controller,
+    this.onSubmit,
+    this.onFocusRequest,
+    this.formatPhoneNumber,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 1.36,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      children: [
+        // Numbers 1-9
+        for (int i = 1; i <= 9; i++)
+          _buildKeyButton(
+            context,
+            i.toString(),
+            () {
+              _onNumberPressed(i.toString());
+              onFocusRequest?.call();
+            },
+          ),
+        
+        // Backspace button
+        _buildKeyButton(
+          context,
+          '⌫',
+          () {
+            _onBackspacePressed();
+            onFocusRequest?.call();
+          },
+          backgroundColor: Colors.grey.shade300,
+          textColor: Colors.black87,
+        ),
+        
+        // Zero
+        _buildKeyButton(
+          context,
+          '0',
+          () {
+            _onNumberPressed('0');
+            onFocusRequest?.call();
+          },
+        ),
+        
+        // Submit/Enter button
+        _buildKeyButton(
+          context,
+          '↵',
+          () {
+            onSubmit?.call();
+            onFocusRequest?.call();
+          },
+          backgroundColor: Colors.blue.shade600,
+          textColor: Colors.white,
+          fontSize: 60,
+        ),
+      ],
+    );
+  }
+
+  void _onNumberPressed(String number) {
+    final currentText = controller.text;
+    final newText = currentText + number;
+    
+    // Apply phone number formatting if function is provided
+    if (formatPhoneNumber != null) {
+      final formatted = formatPhoneNumber!(newText);
+      controller.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    } else {
+      controller.text = newText;
+    }
+  }
+
+  void _onBackspacePressed() {
+    if (controller.text.isNotEmpty) {
+      final currentText = controller.text;
+      final newText = currentText.substring(0, currentText.length - 1);
+      
+      // Apply phone number formatting if function is provided
+      if (formatPhoneNumber != null) {
+        final formatted = formatPhoneNumber!(newText);
+        controller.value = TextEditingValue(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+      } else {
+        controller.text = newText;
+      }
+    }
+  }
+
+  Widget _buildKeyButton(
+    BuildContext context,
+    String text,
+    VoidCallback onPressed, {
+    Color? backgroundColor,
+    Color? textColor,
+    double? fontSize,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(12),
+        splashColor: Colors.blue.withOpacity(0.2),
+        highlightColor: Colors.blue.withOpacity(0.05),
+        child: Container(
+          decoration: BoxDecoration(
+            color: backgroundColor ?? Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.2),
+                                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: fontSize ?? 42,
+                fontWeight: FontWeight.w600,
+                color: textColor ?? Colors.black87,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}   //
 
 class PaymentPanel extends StatefulWidget {
   final double totalAmount;
