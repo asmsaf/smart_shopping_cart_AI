@@ -2616,6 +2616,7 @@
   "resetting_cart": "Resetting cart...",
   "error_title": "Error",
   "return_items_message":"Please return all items you removed from the shopping cart before shopping.",
-  "please_wait":"Please wait..."
+  "please_wait":"Please wait...",
+  "coupon_instructions":"Use the keypad on the left to enter coupon codes or scan barcodes directly"
 }
 

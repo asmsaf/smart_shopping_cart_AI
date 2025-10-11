@@ -1953,7 +1953,7 @@ void _showErrorDialog(String message) {
               // Guest Shopping Button
               SizedBox(
                 width: double.infinity,
-                height: 120,
+                height: 100,
                 child: ElevatedButton(
                   onPressed: _startShoppingAsGuest,
                   style: ElevatedButton.styleFrom(

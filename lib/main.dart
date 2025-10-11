@@ -19,7 +19,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'connectivity_service.dart';
-
+import 'dart:math' as math;
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
@@ -499,7 +499,7 @@ class _SplashScreenState extends State<SplashScreen> {
       );
     });
     _initializeApp();
-    _zeroLoadCell();
+   _zeroLoadCell();
     //_startMinimumDelayTimer(); // Start the minimum delay timer
   }
   // Method to reinitialize the entire app when connection is restored
@@ -521,26 +521,81 @@ class _SplashScreenState extends State<SplashScreen> {
     // Call the full initialization process again
     _initializeApp();
   }
-  Future<void>  _zeroLoadCell() async {
+bool _isZeroing = false;
+int _zeroAttempt = 0;
+Future<void> _zeroLoadCell() async {
+  const int maxRetries = 25;
+  const Duration baseDelay = Duration(milliseconds: 500);
+  
+  setState(() {
+    _isZeroing = true;
+    _zeroAttempt = 0;
+  });
+  
+  try {
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      setState(() {
+        _zeroAttempt = attempt;
+      });
+      
       try {
-        final response = await http.post(Uri.parse('http://localhost:8003/zero'));
+        log.log('Zero attempt $attempt/$maxRetries', level: LogLevel.info);
+        
+        final response = await http.post(
+          Uri.parse('http://localhost:8003/zero'),
+          headers: {'Content-Type': 'application/json'},
+        ).timeout(Duration(seconds: 10)); // Add timeout
         
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
           
-          setState(() {
-            //_taringWeight = data['weight'];
+          if (data['status'] == 'success') {
+            setState(() {
+              _isZeroing = false;
+              // Uncomment if needed: _zeroingWeight = data['weight'];
+              print(data['weight']);
+            });
             
-          });
-          
-          // Be honest about uncertainty
-          log.log('Tare command sent - weight may still be settling', level: LogLevel.info);
-        
+            log.log('✅ Zero successful on attempt $attempt', level: LogLevel.info);
+            return; // Successfully completed
+          } else {
+            log.log('❌ Zero failed: ${data['error'] ?? 'Unknown error'}', 
+                   level: LogLevel.warning);
+          }
+        } else {
+          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+                 level: LogLevel.warning);
         }
+        
       } catch (e) {
-        log.log('Error taring load cell: $e', level: LogLevel.error);
+        log.log('Exception during zero: $e', level: LogLevel.error);
+      }
+      
+      if (attempt < maxRetries) {
+        final delay = Duration(
+          milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
+        );
+        
+        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+               level: LogLevel.info);
+        await Future.delayed(delay);
       }
     }
+    
+    // If we reach here, all attempts failed
+    log.log('🚫 Zero operation failed after $maxRetries attempts', level: LogLevel.error);
+    throw Exception('Zero operation failed after $maxRetries attempts');
+    
+  } catch (e) {
+    log.log('Zero operation error: $e', level: LogLevel.error);
+    rethrow; // Re-throw to handle in calling function
+  } finally {
+    setState(() {
+      _isZeroing = false;
+      _zeroAttempt = 0;
+    });
+  }
+}
   Future<void> _initializeApp() async {
 
     

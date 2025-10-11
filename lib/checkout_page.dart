@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'custom_just_numeric_keyboard.dart';
 import 'logging_service.dart';
 import 'localization.dart';
+import 'them_manager.dart';
+
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
   final double total;
@@ -37,7 +39,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   double _totalLoyaltyDiscount = 0.0;
   double _finalCouponDiscount = 0.0;
   bool _isProcessingCoupon = false;
-  bool _showKeyboard = true; // Changed to true by default
+  bool _showKeyboard = true;
   bool _isDisposed = false;
   final LoggingService log = LoggingService();
 
@@ -104,28 +106,64 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (_isProcessingCoupon || _isDisposed || !mounted) return;
 
     setState(() => _isProcessingCoupon = true);
+    
+    // Show loading dialog
+    _showLoadingDialog(
+      AppLocalizations.of(context)?.translate('processing_coupon') ?? 'Processing coupon...'
+    );
 
     try {
       log.log('Processing final coupon barcode: $barcode', level: LogLevel.debug);
+
+      // Simulate processing delay
+      await Future.delayed(const Duration(milliseconds: 500));
 
       if (barcode == '1234567890123456789') {
         setState(() {
           _finalCouponDiscount = widget.total * 0.10;
           _finalTotal = widget.total - _finalCouponDiscount;
         });
-        _showSuccessDialog(AppLocalizations.of(context)?.translate('coupon_applied') ?? 'Coupon applied: 10% off total');
+        
+        // Close loading dialog
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+        
+        _showSuccessDialog(
+          AppLocalizations.of(context)?.translate('coupon_applied') ?? 'Coupon applied: 10% off total'
+        );
         log.log('Final coupon applied: 10% discount, amount: $_finalCouponDiscount', level: LogLevel.info);
         setState(() {
           _couponController.clear();
         });
       } else if (barcode.length >= 19) {
-        _showErrorDialog(AppLocalizations.of(context)?.translate('invalid_coupon') ?? 'Invalid coupon code');
+        // Close loading dialog
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+        
+        _showErrorDialog(
+          AppLocalizations.of(context)?.translate('invalid_coupon') ?? 'Invalid coupon code'
+        );
         log.log('Invalid coupon barcode: $barcode', level: LogLevel.warning);
         setState(() => _couponController.clear());
+      } else {
+        // Close loading dialog if still processing
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
       }
     } catch (e) {
       log.log('Error applying final coupon: $e', level: LogLevel.error);
-      _showErrorDialog(AppLocalizations.of(context)?.translate('error_applying_coupon') ?? 'Error applying coupon');
+      
+      // Close loading dialog
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+      
+      _showErrorDialog(
+        AppLocalizations.of(context)?.translate('error_applying_coupon') ?? 'Error applying coupon'
+      );
       setState(() => _couponController.clear());
     } finally {
       if (mounted && !_isDisposed) {
@@ -135,37 +173,177 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
+  void _showLoadingDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black54,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            width: 400,
+            padding: const EdgeInsets.all(30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Loading indicator
+                const SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 5,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+                
+                const SizedBox(height: 30),
+                
+                // Loading message
+                Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                
+                const SizedBox(height: 15),
+                
+                // Additional wait message
+                Text(
+                  AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: Colors.white.withOpacity(0.8),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text(
-          AppLocalizations.of(context)?.translate('success') ?? 'Success',
-          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.green),
+      barrierDismissible: false,
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
-        content: Text(
-          message,
-          style: const TextStyle(fontSize: 25),
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.green,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        child: Container(
+          width: 450,
+          padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.green.shade600,
+                Colors.green.shade800,
+              ],
             ),
-            onPressed: () {
-              Navigator.pop(context);
-              _focusCouponField();
-            },
-            child: Text(
-              AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-              style: const TextStyle(fontSize: 25, color: Colors.white),
-            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.green.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Success icon
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.check_circle,
+                  color: Colors.green.shade600,
+                  size: 50,
+                ),
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('success') ?? 'Success',
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              
+              const SizedBox(height: 15),
+              
+              // Message
+              Text(
+                message,
+                style: TextStyle(
+                  fontSize: 22,
+                  color: Colors.white.withOpacity(0.95),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // OK Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.green.shade700,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 5,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _focusCouponField();
+                  },
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -173,34 +351,115 @@ class _CheckoutPageState extends State<CheckoutPage> {
   void _showErrorDialog(String message) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text(
-          AppLocalizations.of(context)?.translate('error') ?? 'Error',
-          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.red),
+      barrierDismissible: false,
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
-        content: Text(
-          message,
-          style: const TextStyle(fontSize: 25),
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.red,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        child: Container(
+          width: 450,
+          padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.red.shade600,
+                Colors.red.shade800,
+              ],
             ),
-            onPressed: () {
-              Navigator.pop(context);
-              _focusCouponField();
-            },
-            child: Text(
-              AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-              style: const TextStyle(fontSize: 25, color: Colors.white),
-            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.red.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Error icon
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.error,
+                  color: Colors.red.shade600,
+                  size: 50,
+                ),
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('error') ?? 'Error',
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              
+              const SizedBox(height: 15),
+              
+              // Message
+              Text(
+                message,
+                style: TextStyle(
+                  fontSize: 22,
+                  color: Colors.white.withOpacity(0.95),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // OK Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.red.shade700,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 5,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _focusCouponField();
+                  },
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -213,7 +472,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         totalAmount: _finalTotal,
         cartItems: widget.products,
         onClose: () {
-          Navigator.pop(context);
+                    Navigator.pop(context);
           widget.resetInactivityTimer?.call();
           log.log('Payment cancelled by user', level: LogLevel.info);
         },
@@ -229,34 +488,115 @@ class _CheckoutPageState extends State<CheckoutPage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text(
-          AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful',
-          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.green),
+      barrierColor: Colors.black54,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
         ),
-        content: Text(
-          AppLocalizations.of(context)?.translate('thank_you') ?? 'Thank you for your purchase!',
-          style: const TextStyle(fontSize: 25),
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.green,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        child: Container(
+          width: 450,
+          padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.green.shade600,
+                Colors.green.shade800,
+              ],
             ),
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-            },
-            child: Text(
-              AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-              style: const TextStyle(fontSize: 25, color: Colors.white),
-            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.green.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Success icon with larger size
+              Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.check_circle,
+                  color: Colors.green.shade600,
+                  size: 60,
+                ),
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful',
+                style: const TextStyle(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 15),
+              
+              // Message
+              Text(
+                AppLocalizations.of(context)?.translate('thank_you') ?? 'Thank you for your purchase!',
+                style: TextStyle(
+                  fontSize: 22,
+                  color: Colors.white.withOpacity(0.95),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // OK Button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.green.shade700,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 5,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.pop(context);
+                  },
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -379,36 +719,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Back button
-                    InkWell(
-                      onTap: () {
+                    // Back button with same style
+                    _buildTaskbarStaticButton(
+                      icon: Icons.arrow_back,
+                      label: AppLocalizations.of(context)?.translate('back') ?? 'Back',
+                      onPressed: () {
                         widget.resetInactivityTimer?.call();
                         Navigator.pop(context);
                       },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.arrow_back, color: Colors.white, size: 24),
-                            const SizedBox(width: 8),
-                            Text(
-                              AppLocalizations.of(context)?.translate('back') ?? 'Back',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 25,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
+                    
                     // Title
-                    Text(
+                   /* Text(
                       AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
                       style: const TextStyle(
                         color: Colors.white,
@@ -416,7 +738,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 100), // Spacer for alignment
+                    
+                    // Spacer for alignment (same width as back button)
+                    const SizedBox(width: 158),*/
                   ],
                 ),
               ),
@@ -442,24 +766,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       ),
                       child: Column(
                         children: [
-                          // Keyboard Title
-                          /*Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withOpacity(0.7),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Center(
-                              child: Text(
-                                AppLocalizations.of(context)?.translate('coupon_scanner') ?? 'Coupon Scanner',
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),*/
                           const SizedBox(height: 16),
                           // Coupon Display Field
                           Container(
@@ -601,7 +907,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.8),
-                                  borderRadius: BorderRadius.circular(12),
+                                                                    borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withOpacity(0.5),
@@ -668,7 +974,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                       AppLocalizations.of(context)?.translate('coupon_instructions') ?? 
                                       'Use the keypad on the left to enter coupon codes or scan barcodes directly',
                                       style: TextStyle(
-                                        fontSize: 18,
+                                        fontSize: 22,
                                         color: Colors.blue.shade900,
                                       ),
                                     ),
@@ -682,24 +988,26 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             ElevatedButton(
                               onPressed: _processPayment,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                minimumSize: const Size(double.infinity, 70),
+                                backgroundColor: Colors.green.shade600,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(double.infinity, 120),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(15),
                                 ),
                                 elevation: 5,
+                                shadowColor: Colors.green.withOpacity(0.3),
                               ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(Icons.payment, size: 32, color: Colors.white),
-                                  const SizedBox(width: 12),
+                                  const Icon(Icons.payment, size: 60),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    AppLocalizations.of(context)?.translate('proceed_to_payment') ?? 'Proceed to Payment',
+                                    AppLocalizations.of(context)?.translate('proceed_to_payment') ?? 'PROCEED TO PAYMENT',
                                     style: const TextStyle(
-                                      fontSize: 30,
+                                      fontSize: 25,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                      letterSpacing: 1.0,
                                     ),
                                   ),
                                 ],
@@ -719,7 +1027,56 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ),
     );
   }
-
+  Widget _buildTaskbarStaticButton({
+  required dynamic icon, // Changed from IconData to dynamic to handle both IconData and Widget
+  required String label,
+  required VoidCallback onPressed,
+}) {
+  return Semantics(
+    button: true,
+    label: '${AppLocalizations.of(context)?.translate('button') ?? 'Button'}: $label',
+    onTap: onPressed,
+    child: GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: 158, // Fixed width for all buttons
+        height: 80, // Fixed height for all buttons
+        padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white.withOpacity(0.3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle both IconData and Widget
+            icon is IconData 
+              ? Icon(
+                  icon, 
+                  color: Colors.white, 
+                  size: 35,
+                  semanticLabel: AppLocalizations.of(context)?.translate('button_icon') ?? 'Button Icon',
+                )
+              : icon as Widget,
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
   @override
   void dispose() {
     _isDisposed = true;

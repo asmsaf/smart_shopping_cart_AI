@@ -4651,14 +4651,21 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
   );
 }
 
-void _handleCheckout() {
+void _handleCheckout() async {
+  // Stop weight polling before navigating
   _stopWeightPolling();
+  
+  // Reset inactivity timer
   widget.resetInactivityTimer?.call();
-  Navigator.push(
+  
+  log.log('Navigating to checkout - weight polling stopped', level: LogLevel.info);
+
+  // Navigate to checkout and wait for result
+  await Navigator.push(
     context,
     MaterialPageRoute(
       builder: (context) => CheckoutPage(
-       products: _products,
+        products: _products,
         total: _total,
         taxAmount: _taxAmount,
         discountAmount: _discountAmount,
@@ -4667,6 +4674,25 @@ void _handleCheckout() {
       ),
     ),
   );
+
+  // When user returns from checkout, restart weight polling
+  if (!_isDisposed && mounted) {
+    log.log('Returned from checkout - restarting weight polling', level: LogLevel.info);
+    
+    // Reset the paused flag if you have one
+    setState(() {
+      _isWeightPollingPaused = false;
+    });
+    
+    // Small delay to ensure page is fully visible and stable
+    await Future.delayed(const Duration(milliseconds: 100));
+    
+    // Restart weight polling
+    if (!_isDisposed && mounted) {
+      _startWeightPolling();
+      log.log('Weight polling restarted successfully', level: LogLevel.info);
+    }
+  }
 }
 
 void _calculateTotal() {
