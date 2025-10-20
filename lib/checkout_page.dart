@@ -1276,13 +1276,14 @@ class _PaymentPanelState extends State<PaymentPanel>
 
   // API base URL - adjust according to your setup
   final String _apiBaseUrl = 'http://localhost:8001';
+  final LoggingService log = LoggingService();
 
   @override
   void initState() {
     super.initState();
     
-    // Initialize status message
-    _statusMessage = AppLocalizations.of(context)?.translate('place_card_message') ?? 'Please place your card on the reader or insert it...';
+    // DON'T call AppLocalizations here - move to didChangeDependencies
+    _statusMessage = ''; // Initialize empty
     
     // Slide animation for panel entrance
     _slideController = AnimationController(
@@ -1290,8 +1291,8 @@ class _PaymentPanelState extends State<PaymentPanel>
       vsync: this,
     );
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(1.0, 0.0), // Start off-screen (right)
-      end: const Offset(0.0, 0.0), // End on-screen
+      begin: const Offset(1.0, 0.0),
+      end: const Offset(0.0, 0.0),
     ).animate(CurvedAnimation(
       parent: _slideController,
       curve: Curves.easeInOut,
@@ -1312,9 +1313,20 @@ class _PaymentPanelState extends State<PaymentPanel>
 
     _slideController.forward();
     _pulseController.repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     
-    // Start card reading process
-    _connectToCardReader();
+    // Initialize status message here where we have access to BuildContext
+    if (_statusMessage.isEmpty) {
+      _statusMessage = AppLocalizations.of(context)?.translate('place_card_message') ?? 
+                       'Please place your card on the reader or insert it...';
+      
+      // Start card reading process only once
+      _connectToCardReader();
+    }
   }
 
   @override
@@ -1330,7 +1342,8 @@ class _PaymentPanelState extends State<PaymentPanel>
   Future<void> _connectToCardReader() async {
     try {
       setState(() {
-        _statusMessage = AppLocalizations.of(context)?.translate('connecting_card_reader') ?? 'Connecting to card reader...';
+        _statusMessage = AppLocalizations.of(context)?.translate('connecting_card_reader') ?? 
+                        'Connecting to card reader...';
       });
 
       final response = await http.post(
@@ -1341,24 +1354,36 @@ class _PaymentPanelState extends State<PaymentPanel>
       if (response.statusCode == 200) {
         final result = json.decode(response.body);
         if (result['success']) {
-          setState(() {
-            _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connected') ?? 'Card reader connected. Please place your card.';
-          });
-          _startCardReading();
+          if (mounted) {
+            setState(() {
+              _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connected') ?? 
+                              'Card reader connected. Please place your card.';
+            });
+            _startCardReading();
+          }
         } else {
-          setState(() {
-            _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connection_failed') ?? 'Failed to connect card reader: ${result['message']}';
-          });
+          if (mounted) {
+            setState(() {
+              _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connection_failed') ?? 
+                              'Failed to connect card reader: ${result['message']}';
+            });
+          }
         }
       } else {
-        setState(() {
-          _statusMessage = AppLocalizations.of(context)?.translate('card_reader_service_error') ?? 'Error connecting to card reader service';
-        });
+        if (mounted) {
+          setState(() {
+            _statusMessage = AppLocalizations.of(context)?.translate('card_reader_service_error') ?? 
+                            'Error connecting to card reader service';
+          });
+        }
       }
     } catch (e) {
-      setState(() {
-        _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connection_error') ?? 'Error connecting to card reader: $e';
-      });
+      if (mounted) {
+        setState(() {
+          _statusMessage = AppLocalizations.of(context)?.translate('card_reader_connection_error') ?? 
+                          'Error connecting to card reader: $e';
+        });
+      }
     }
   }
 
@@ -1369,19 +1394,20 @@ class _PaymentPanelState extends State<PaymentPanel>
         headers: {'Content-Type': 'application/json'},
       );
     } catch (e) {
-      print('Error disconnecting card reader: $e');
+      log.log('Error disconnecting card reader: $e', level: LogLevel.error);
     }
   }
 
   Future<void> _startCardReading() async {
+    if (!mounted) return;
+    
     setState(() {
       _isReadingCard = true;
       _statusMessage = AppLocalizations.of(context)?.translate('place_card_message') ?? ' ';
     });
 
-    // Start periodic card reading attempts
-    _cardReadingTimer = Timer.periodic(Duration(seconds: 2), (timer) async {
-      if (!_isReadingCard || _paymentSuccessful) {
+    _cardReadingTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      if (!mounted || !_isReadingCard || _paymentSuccessful) {
         timer.cancel();
         return;
       }
@@ -1397,45 +1423,47 @@ class _PaymentPanelState extends State<PaymentPanel>
           
           if (result['success']) {
             timer.cancel();
-            setState(() {
-              _cardData = result;
-              _isReadingCard = false;
-            });
-            _processCardData(result);
-          } else {
-            // Continue reading, update status message occasionally
-            if (timer.tick % 5 == 0) { // Every 10 seconds
+            if (mounted) {
               setState(() {
-                _statusMessage = AppLocalizations.of(context)?.translate('no_card_detected') ?? 'No card detected. Please place your card on the reader or insert it properly.';
+                _cardData = result;
+                _isReadingCard = false;
+              });
+              _processCardData(result);
+            }
+          } else {
+            if (timer.tick % 5 == 0 && mounted) {
+              setState(() {
+                _statusMessage = AppLocalizations.of(context)?.translate('no_card_detected') ?? 
+                                'No card detected. Please place your card on the reader or insert it properly.';
               });
             }
           }
         }
       } catch (e) {
-        print('Error reading card: $e');
-        // Continue trying
+        log.log('Error reading card: $e', level: LogLevel.error);
       }
     });
 
-    // Stop reading after 60 seconds if no card found
-    Timer(Duration(seconds: 60), () {
-      if (_cardReadingTimer?.isActive == true) {
+    Timer(const Duration(seconds: 60), () {
+      if (_cardReadingTimer?.isActive == true && mounted) {
         _cardReadingTimer?.cancel();
         setState(() {
           _isReadingCard = false;
-          _statusMessage = AppLocalizations.of(context)?.translate('card_reading_timeout') ?? 'Card reading timeout. Please try again.';
+          _statusMessage = AppLocalizations.of(context)?.translate('card_reading_timeout') ?? 
+                          'Card reading timeout. Please try again.';
         });
       }
     });
   }
 
   void _processCardData(Map<String, dynamic> cardData) {
+    if (!mounted) return;
+    
     final isCredit = cardData['is_credit_card'] ?? true;
     final cardType = cardData['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
     final applicationLabel = cardData['application_label'] ?? '';
     final cardholderName = cardData['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
     
-    // Determine display text
     String cardDescription;
     if (cardType.toLowerCase().contains('debit') || applicationLabel.toLowerCase().contains('debit')) {
       cardDescription = AppLocalizations.of(context)?.translate('debit') ?? 'Debit';
@@ -1446,67 +1474,78 @@ class _PaymentPanelState extends State<PaymentPanel>
     }
     
     setState(() {
-      _statusMessage = '${AppLocalizations.of(context)?.translate('card_detected') ?? 'card detected'}: $cardholderName\n${AppLocalizations.of(context)?.translate('card') ?? 'Card'}: $cardType';
+      _statusMessage = '${AppLocalizations.of(context)?.translate('card_detected') ?? 'Card detected'}: $cardholderName\n${AppLocalizations.of(context)?.translate('card') ?? 'Card'}: $cardType';
     });
 
     if (isCredit) {
-      // Credit card - process payment immediately
       _processCreditCardPayment(cardData);
     } else {
-      // Debit card - request PIN
       setState(() {
         _showPinInput = true;
-        _statusMessage = AppLocalizations.of(context)?.translate('enter_pin_message') ?? 'Debit card detected. Please enter your 4-digit PIN:';
+        _statusMessage = AppLocalizations.of(context)?.translate('enter_pin_message') ?? 
+                        'Debit card detected. Please enter your 4-digit PIN:';
       });
     }
   }
 
   void _processCreditCardPayment(Map<String, dynamic> cardData) {
+    if (!mounted) return;
+    
     setState(() {
       _isProcessingPayment = true;
-            _statusMessage = AppLocalizations.of(context)?.translate('processing_credit_payment') ?? 'Processing credit card payment...';
+      _statusMessage = AppLocalizations.of(context)?.translate('processing_credit_payment') ?? 
+                      'Processing credit card payment...';
     });
 
-    // Simulate payment processing
-    Timer(Duration(seconds: 2), () {
+    Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      
       setState(() {
         _isProcessingPayment = false;
         _paymentSuccessful = true;
-        _statusMessage = AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!';
+        _statusMessage = AppLocalizations.of(context)?.translate('payment_successful') ?? 
+                        'Payment Successful!';
       });
 
-      // Redirect after 10 seconds
-      _redirectTimer = Timer(Duration(seconds: 10), () {
-        _navigateToEmailPage(cardData, isCredit: true);
+      _redirectTimer = Timer(const Duration(seconds: 10), () {
+        if (mounted) {
+          _navigateToEmailPage(cardData, isCredit: true);
+        }
       });
     });
   }
 
   void _processDebitCardPayment(Map<String, dynamic> cardData, String pin) {
+    if (!mounted) return;
+    
     setState(() {
       _isProcessingPayment = true;
       _showPinInput = false;
-      _statusMessage = AppLocalizations.of(context)?.translate('verifying_pin_processing') ?? 'Verifying PIN and processing payment...';
+      _statusMessage = AppLocalizations.of(context)?.translate('verifying_pin_processing') ?? 
+                      'Verifying PIN and processing payment...';
     });
 
-    // Simulate PIN verification and payment processing
-    Timer(Duration(seconds: 3), () {
-      // In a real implementation, you would verify the PIN here
+    Timer(const Duration(seconds: 3), () {
+      if (!mounted) return;
+      
       if (pin.length == 4) {
         setState(() {
           _isProcessingPayment = false;
           _paymentSuccessful = true;
-          _statusMessage = AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!';
+          _statusMessage = AppLocalizations.of(context)?.translate('payment_successful') ?? 
+                          'Payment Successful!';
         });
 
-        // Redirect after 10 seconds
-        _redirectTimer = Timer(Duration(seconds: 10), () {
-          _navigateToEmailPage(cardData, isCredit: false);
+        _redirectTimer = Timer(const Duration(seconds: 10), () {
+          if (mounted) {
+            _navigateToEmailPage(cardData, isCredit: false);
+          }
         });
       } else {
         setState(() {
           _isProcessingPayment = false;
-          _statusMessage = AppLocalizations.of(context)?.translate('invalid_pin_try_again') ?? 'Invalid PIN. Please try again.';
+          _statusMessage = AppLocalizations.of(context)?.translate('invalid_pin_try_again') ?? 
+                          'Invalid PIN. Please try again.';
           _showPinInput = true;
           _pinInput = '';
         });
@@ -1515,6 +1554,8 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 
   void _navigateToEmailPage(Map<String, dynamic> cardData, {required bool isCredit}) {
+    if (!mounted) return;
+    
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -1550,42 +1591,53 @@ class _PaymentPanelState extends State<PaymentPanel>
 
   Widget _buildPinPad() {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       child: Column(
         children: [
           Text(
             AppLocalizations.of(context)?.translate('enter_pin') ?? 'Enter PIN',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(4, (index) {
               return Container(
-                margin: EdgeInsets.symmetric(horizontal: 10),
-                width: 20,
-                height: 20,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                width: 24,
+                height: 24,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: index < _pinInput.length ? Colors.blue : Colors.grey[300],
+                  color: index < _pinInput.length ? Colors.blue.shade600 : Colors.grey[300],
+                  boxShadow: index < _pinInput.length ? [
+                    BoxShadow(
+                      color: Colors.blue.withOpacity(0.3),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ] : [],
                 ),
               );
             }),
           ),
-          SizedBox(height: 30),
+          const SizedBox(height: 30),
           GridView.builder(
             shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
-              childAspectRatio: 1.5,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
+              childAspectRatio: 1.3,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
             ),
             itemCount: 12,
             itemBuilder: (context, index) {
               if (index == 9) {
-                return SizedBox(); // Empty space
+                return const SizedBox();
               } else if (index == 10) {
                 return _buildPinButton('0');
               } else if (index == 11) {
@@ -1610,28 +1662,31 @@ class _PaymentPanelState extends State<PaymentPanel>
         }
       },
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.grey[200],
-        foregroundColor: Colors.black,
+        backgroundColor: isBackspace ? Colors.red.shade400 : Colors.white,
+        foregroundColor: isBackspace ? Colors.white : Colors.black87,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
         ),
+        elevation: 2,
+        shadowColor: Colors.black26,
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        style: const TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
 
   Widget _buildCardInfo() {
-    if (_cardData == null) return SizedBox();
+    if (_cardData == null) return const SizedBox();
 
-    // Determine the actual payment method
     final isCredit = _cardData!['is_credit_card'] ?? true;
     final cardType = _cardData!['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
     final applicationLabel = _cardData!['application_label'] ?? '';
     
-    // Create a more descriptive payment method
     String paymentMethod;
     if (cardType.toLowerCase().contains('debit') || applicationLabel.toLowerCase().contains('debit')) {
       paymentMethod = AppLocalizations.of(context)?.translate('debit_card') ?? 'Debit Card';
@@ -1642,21 +1697,32 @@ class _PaymentPanelState extends State<PaymentPanel>
     }
 
     return Container(
-      margin: EdgeInsets.all(16),
-      padding: EdgeInsets.all(16),
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[300]!),
+        color: Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.blue.shade200, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             AppLocalizations.of(context)?.translate('card_information') ?? 'Card Information',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+                          ),
           ),
-          SizedBox(height: 10),
+          const SizedBox(height: 16),
           _buildCardInfoRow(
             AppLocalizations.of(context)?.translate('card_brand_type') ?? 'Card Brand/Type', 
             cardType
@@ -1694,12 +1760,29 @@ class _PaymentPanelState extends State<PaymentPanel>
 
   Widget _buildCardInfoRow(String label, String value) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(fontWeight: FontWeight.w500)),
-          Text(value, style: TextStyle(color: Colors.grey[600])),
+          Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+              color: Colors.black87,
+            ),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: Colors.grey[700],
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.right,
+            ),
+          ),
         ],
       ),
     );
@@ -1712,20 +1795,27 @@ class _PaymentPanelState extends State<PaymentPanel>
         return Transform.scale(
           scale: _pulseAnimation.value,
           child: Container(
-            width: 120,
-            height: 120,
+            width: 140,
+            height: 140,
             decoration: BoxDecoration(
-              color: Colors.blue.withOpacity(0.1),
+              color: Colors.blue.shade50,
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.blue,
-                width: 3,
+                color: Colors.blue.shade600,
+                width: 4,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.blue.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.nfc,
-              size: 60,
-              color: Colors.blue,
+              size: 70,
+              color: Colors.blue.shade600,
             ),
           ),
         );
@@ -1740,20 +1830,27 @@ class _PaymentPanelState extends State<PaymentPanel>
         return Transform.scale(
           scale: _pulseAnimation.value,
           child: Container(
-            width: 120,
-            height: 80,
+            width: 140,
+            height: 100,
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: Colors.green,
-                width: 3,
+                color: Colors.green.shade600,
+                width: 4,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.green.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.credit_card,
-              size: 40,
-              color: Colors.green,
+              size: 50,
+              color: Colors.green.shade600,
             ),
           ),
         );
@@ -1764,7 +1861,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final panelWidth = screenWidth < 400 ? screenWidth * 0.6 : 450.0;
+    final panelWidth = screenWidth < 600 ? screenWidth * 0.9 : 700.0;
 
     return Material(
       color: Colors.transparent,
@@ -1772,9 +1869,9 @@ class _PaymentPanelState extends State<PaymentPanel>
         children: [
           // Semi-transparent background
           GestureDetector(
-            onTap: () {}, // Non-dismissible by background tap
+            onTap: () {},
             child: Container(
-              color: Colors.black.withOpacity(0.4),
+              color: Colors.black.withOpacity(0.5),
             ),
           ),
           // Full-height sliding panel
@@ -1788,104 +1885,143 @@ class _PaymentPanelState extends State<PaymentPanel>
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
+                    topLeft: Radius.circular(20),
+                    bottomLeft: Radius.circular(20),
                   ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black26,
-                      blurRadius: 10,
-                      offset: Offset(-2, 0),
+                      blurRadius: 20,
+                      offset: Offset(-4, 0),
                     ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header
+                    // Header with gradient background
                     Container(
-                      padding: const EdgeInsets.all(16.0),
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
                       decoration: BoxDecoration(
-                        color: _paymentSuccessful ? Colors.green.shade50 : Colors.blue.shade50,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(16),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: _paymentSuccessful 
+                            ? [Colors.green.shade600, Colors.green.shade800]
+                            : [Colors.blue.shade600, Colors.blue.shade800],
                         ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Row(
                         children: [
                           Icon(
                             _paymentSuccessful ? Icons.check_circle : Icons.payment,
-                            color: _paymentSuccessful ? Colors.green : Colors.blue,
-                            size: 24,
+                            color: Colors.white,
+                            size: 32,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Expanded(
                             child: Text(
                               _paymentSuccessful 
                                 ? AppLocalizations.of(context)?.translate('payment_complete') ?? 'Payment Complete'
                                 : AppLocalizations.of(context)?.translate('payment_required') ?? 'Payment Required',
-                              style: TextStyle(
-                                fontSize: 20,
+                              style: const TextStyle(
+                                fontSize: 26,
                                 fontWeight: FontWeight.bold,
-                                color: _paymentSuccessful ? Colors.green : Colors.blue,
+                                color: Colors.white,
                               ),
                             ),
                           ),
                           if (!_paymentSuccessful)
                             IconButton(
                               onPressed: widget.onClose,
-                              icon: const Icon(Icons.close),
-                              color: Colors.grey,
+                              icon: const Icon(Icons.close, size: 28),
+                              color: Colors.white,
                             ),
                         ],
                       ),
                     ),
+                    
                     // Content
                     Expanded(
                       child: SingleChildScrollView(
                         child: Padding(
-                          padding: const EdgeInsets.all(20.0),
+                          padding: const EdgeInsets.all(24.0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               // Payment Status
                               Container(
-                                padding: EdgeInsets.all(16),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(20),
                                 decoration: BoxDecoration(
-                                  color: _paymentSuccessful ? Colors.green[50] : Colors.blue[50],
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: _paymentSuccessful 
+                                    ? Colors.green.shade50 
+                                    : Colors.blue.shade50,
+                                  borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: _paymentSuccessful ? Colors.green : Colors.blue,
+                                    color: _paymentSuccessful 
+                                      ? Colors.green.shade600 
+                                      : Colors.blue.shade600,
                                     width: 2,
                                   ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.05),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
                                 ),
                                 child: Column(
                                   children: [
                                     if (_isReadingCard || _isProcessingPayment)
-                                      CircularProgressIndicator(),
-                                    SizedBox(height: 10),
+                                      SizedBox(
+                                        width: 60,
+                                        height: 60,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 5,
+                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                            Colors.blue.shade600
+                                          ),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 16),
                                     Text(
                                       _statusMessage,
                                       style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                        color: _paymentSuccessful ? Colors.green[800] : Colors.blue[800],
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w600,
+                                        color: _paymentSuccessful 
+                                          ? Colors.green[800] 
+                                          : Colors.blue[800],
                                       ),
                                       textAlign: TextAlign.center,
                                     ),
                                     if (_paymentSuccessful) ...[
-                                      SizedBox(height: 10),
+                                      const SizedBox(height: 16),
                                       Icon(
                                         Icons.check_circle,
-                                        color: Colors.green,
-                                        size: 48,
+                                        color: Colors.green.shade600,
+                                        size: 64,
                                       ),
-                                      SizedBox(height: 10),
+                                      const SizedBox(height: 16),
                                       Text(
                                         AppLocalizations.of(context)?.translate('redirecting_email_page') ?? 'Redirecting to email page in 10 seconds...',
                                         style: TextStyle(
-                                          fontSize: 14,
-                                          color: Colors.grey[600],
+                                          fontSize: 18,
+                                          color: Colors.grey[700],
+                                          fontWeight: FontWeight.w500,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
@@ -1894,7 +2030,7 @@ class _PaymentPanelState extends State<PaymentPanel>
                                 ),
                               ),
 
-                              SizedBox(height: 20),
+                              const SizedBox(height: 24),
 
                               // Card Information (if available)
                               if (_cardData != null) _buildCardInfo(),
@@ -1905,44 +2041,53 @@ class _PaymentPanelState extends State<PaymentPanel>
                               // Payment instructions (if not successful)
                               if (!_paymentSuccessful && !_showPinInput) ...[
                                 Text(
-                                                                    AppLocalizations.of(context)?.translate('complete_payment_instruction') ?? 'Please complete your payment using one of the following methods:',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.grey,
+                                  AppLocalizations.of(context)?.translate('complete_payment_instruction') ?? 'Please complete your payment using one of the following methods:',
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    color: Colors.black87,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
-                                const SizedBox(height: 40),
+                                const SizedBox(height: 32),
                                 
                                 // NFC Payment Section
                                 Container(
-                                  padding: const EdgeInsets.all(20),
+                                  padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
                                     color: Colors.blue.shade50,
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: Colors.blue.shade200,
-                                      width: 1,
+                                      color: Colors.blue.shade300,
+                                      width: 2,
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.blue.withOpacity(0.1),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                                   ),
                                   child: Column(
                                     children: [
                                       _buildNFCAnimation(),
-                                      const SizedBox(height: 16),
+                                      const SizedBox(height: 20),
                                       Text(
                                         AppLocalizations.of(context)?.translate('tap_your_phone') ?? 'Tap Your Phone',
                                         style: TextStyle(
-                                          fontSize: 18,
+                                          fontSize: 24,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.blue,
+                                          color: Colors.blue.shade800,
                                         ),
                                       ),
-                                      const SizedBox(height: 8),
+                                      const SizedBox(height: 12),
                                       Text(
                                         AppLocalizations.of(context)?.translate('nfc_instruction') ?? 'Hold your phone close to the NFC reader',
                                         style: TextStyle(
-                                          fontSize: 14,
-                                          color: Colors.grey,
+                                          fontSize: 18,
+                                          color: Colors.grey[700],
+                                          fontWeight: FontWeight.w500,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
@@ -1957,23 +2102,24 @@ class _PaymentPanelState extends State<PaymentPanel>
                                   children: [
                                     Expanded(
                                       child: Container(
-                                        height: 1,
+                                        height: 2,
                                         color: Colors.grey.shade300,
                                       ),
                                     ),
                                     Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: 16),
+                                      padding: const EdgeInsets.symmetric(horizontal: 20),
                                       child: Text(
                                         AppLocalizations.of(context)?.translate('or') ?? 'OR',
-                                        style: TextStyle(
-                                          color: Colors.grey,
+                                        style: const TextStyle(
+                                          color: Colors.black54,
                                           fontWeight: FontWeight.bold,
+                                          fontSize: 18,
                                         ),
                                       ),
                                     ),
                                     Expanded(
                                       child: Container(
-                                        height: 1,
+                                        height: 2,
                                         color: Colors.grey.shade300,
                                       ),
                                     ),
@@ -1984,40 +2130,48 @@ class _PaymentPanelState extends State<PaymentPanel>
                                 
                                 // Card Payment Section
                                 Container(
-                                  padding: const EdgeInsets.all(20),
+                                  padding: const EdgeInsets.all(24),
                                   decoration: BoxDecoration(
                                     color: Colors.green.shade50,
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: Colors.green.shade200,
-                                      width: 1,
+                                      color: Colors.green.shade300,
+                                      width: 2,
                                     ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.green.withOpacity(0.1),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
                                   ),
                                   child: Column(
                                     children: [
                                       _buildCardAnimation(),
-                                      const SizedBox(height: 16),
+                                      const SizedBox(height: 20),
                                       Text(
                                         AppLocalizations.of(context)?.translate('insert_tap_card') ?? 'Insert/Tap Card',
                                         style: TextStyle(
-                                          fontSize: 18,
+                                          fontSize: 24,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.green,
+                                          color: Colors.green.shade800,
                                         ),
                                       ),
-                                      const SizedBox(height: 8),
+                                      const SizedBox(height: 12),
                                       Text(
                                         AppLocalizations.of(context)?.translate('card_payment_instruction') ?? 'Insert your card into the reader or tap for contactless payment',
                                         style: TextStyle(
-                                          fontSize: 14,
-                                          color: Colors.grey,
+                                          fontSize: 18,
+                                          color: Colors.grey[700],
+                                          fontWeight: FontWeight.w500,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
                                     ],
                                   ),
                                 ),
-                              ],
+                               ],
                             ],
                           ),
                         ),
@@ -2026,49 +2180,80 @@ class _PaymentPanelState extends State<PaymentPanel>
                     
                     // Bottom buttons
                     if (!_paymentSuccessful)
-                      Padding(
-                        padding: const EdgeInsets.all(16.0),
+                      Container(
+                        padding: const EdgeInsets.all(24.0),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          border: Border(
+                            top: BorderSide(
+                              color: Colors.grey.shade300,
+                              width: 2,
+                            ),
+                          ),
+                        ),
                         child: Column(
                           children: [
                             // Manual retry button
                             if (!_isReadingCard && !_isProcessingPayment)
                               SizedBox(
                                 width: double.infinity,
+                                height: 60,
                                 child: ElevatedButton(
                                   onPressed: _startCardReading,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.blue,
+                                    backgroundColor: Colors.blue.shade600,
                                     foregroundColor: Colors.white,
-                                    padding: EdgeInsets.symmetric(vertical: 16),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    elevation: 3,
                                   ),
-                                  child: Text(
-                                    AppLocalizations.of(context)?.translate('retry_card_reading') ?? 'Retry Card Reading',
-                                    style: TextStyle(fontSize: 16),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.refresh, size: 28),
+                                      const SizedBox(width: 12),
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('retry_card_reading') ?? 'Retry Card Reading',
+                                        style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                             
-                            SizedBox(height: 12),
+                            const SizedBox(height: 16),
                             
                             // Cancel button
                             SizedBox(
                               width: double.infinity,
+                              height: 60,
                               child: ElevatedButton(
                                 onPressed: widget.onClose,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.grey.shade300,
-                                  foregroundColor: Colors.grey.shade700,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                  foregroundColor: Colors.grey.shade800,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
+                                  elevation: 2,
                                 ),
-                                child: Text(
-                                  AppLocalizations.of(context)?.translate('cancel_payment') ?? 'Cancel Payment',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.close, size: 28),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('cancel_payment') ?? 'Cancel Payment',
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -2112,6 +2297,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   String _statusMessage = '';
 
   final String _apiBaseUrl = 'http://localhost:8001';
+  final LoggingService log = LoggingService();
 
   Future<void> _sendEmail() async {
     if (_emailController.text.trim().isEmpty) {
@@ -2164,6 +2350,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
         _isSendingEmail = false;
         _statusMessage = '${AppLocalizations.of(context)?.translate('error') ?? 'Error'}: $e';
       });
+      log.log('Error sending email: $e', level: LogLevel.error);
     }
   }
 
@@ -2172,356 +2359,469 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     final currencyFormat = NumberFormat.currency(symbol: '\$');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)?.translate('payment_complete') ?? 'Payment Complete'),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-        automaticallyImplyLeading: false, // Remove back button
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('images/SplashBackground.png'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Success Header
-                Container(
-                  padding: EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.green[50]?.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.green, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.check_circle,
-                        color: Colors.green,
-                        size: 64,
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.green[800],
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        AppLocalizations.of(context)?.translate('payment_processed_successfully') ?? 'Your payment has been processed successfully',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.green[600],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header matching checkout style
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.green.shade600,
+                    Colors.green.shade800,
+                  ],
                 ),
-
-                SizedBox(height: 24),
-
-                // Payment Details
-                Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)?.translate('payment_details') ?? 'Payment Details',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 16),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('amount_paid') ?? 'Amount Paid', 
-                        currencyFormat.format(widget.totalAmount)
-                      ),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('payment_method') ?? 'Payment Method', 
-                        widget.isCredit 
-                          ? AppLocalizations.of(context)?.translate('credit_card') ?? 'Credit Card'
-                          : AppLocalizations.of(context)?.translate('debit_card') ?? 'Debit Card'
-                      ),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('card_type') ?? 'Card Type', 
-                        widget.cardData['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
-                      ),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('cardholder') ?? 'Cardholder', 
-                        widget.cardData['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
-                      ),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('card_number') ?? 'Card Number', 
-                        widget.cardData['pan'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
-                      ),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('transaction_date') ?? 'Transaction Date', 
-                        DateTime.now().toString().split('.')[0]
-                      ),
-                      _buildDetailRow(
-                        AppLocalizations.of(context)?.translate('transaction_id') ?? 'Transaction ID', 
-                        'TXN${DateTime.now().millisecondsSinceEpoch}'
-                      ),
-                    ],
+                ],
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle,
+                    color: Colors.white,
+                    size: 32,
                   ),
-                ),
-
-                SizedBox(height: 24),
-
-                // Order Summary
-                Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                  const SizedBox(width: 16),
+                  Text(
+                    AppLocalizations.of(context)?.translate('payment_complete') ?? 'Payment Complete',
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)?.translate('items_purchased') ?? 'Items Purchased',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 16),
-                      ...widget.cartItems.map((item) => Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                ],
+              ),
+            ),
+
+            // Content
+            Expanded(
+              child: Container(
+               
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Success Header
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.green.shade600, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                color: Colors.green.shade600,
+                                size: 80,
+                              ),
+                              const SizedBox(height: 20),
+                              Text(
+                                AppLocalizations.of(context)?.translate('payment_successful') ?? 'Payment Successful!',
+                                style: TextStyle(
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green[800],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                AppLocalizations.of(context)?.translate('payment_processed_successfully') ?? 'Your payment has been processed successfully',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  color: Colors.green[700],
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // Payment Details
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.blue.shade200, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)?.translate('payment_details') ?? 'Payment Details',
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('amount_paid') ?? 'Amount Paid', 
+                                currencyFormat.format(widget.totalAmount)
+                              ),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('payment_method') ?? 'Payment Method', 
+                                widget.isCredit 
+                                  ? AppLocalizations.of(context)?.translate('credit_card') ?? 'Credit Card'
+                                  : AppLocalizations.of(context)?.translate('debit_card') ?? 'Debit Card'
+                              ),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('card_type') ?? 'Card Type', 
+                                widget.cardData['card_type'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+                              ),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('cardholder') ?? 'Cardholder', 
+                                widget.cardData['cardholder_name'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+                              ),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('card_number') ?? 'Card Number', 
+                                widget.cardData['pan'] ?? AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown'
+                              ),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('transaction_date') ?? 'Transaction Date', 
+                                DateTime.now().toString().split('.')[0]
+                              ),
+                              _buildDetailRow(
+                                AppLocalizations.of(context)?.translate('transaction_id') ?? 'Transaction ID', 
+                                'TXN${DateTime.now().millisecondsSinceEpoch}'
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // Order Summary
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.blue.shade200, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)?.translate('items_purchased') ?? 'Items Purchased',
+                                style: const TextStyle(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              ...widget.cartItems.map((item) => Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item['name'] ?? AppLocalizations.of(context)?.translate('unknown_item') ?? 'Unknown Item',
+                                            style: const TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: ${item['quantity'] ?? 1} × ${currencyFormat.format(item['price'] ?? 0.0)}',
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              color: Colors.grey[600],
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Text(
+                                      currencyFormat.format((item['price'] ?? 0.0) * (item['quantity'] ?? 1)),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )).toList(),
+                              const Divider(thickness: 2, height: 32),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    item['name'] ?? AppLocalizations.of(context)?.translate('unknown_item') ?? 'Unknown Item',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                                    '${AppLocalizations.of(context)?.translate('total') ?? 'Total'}:',
+                                    style: const TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
+                                    ),
                                   ),
                                   Text(
-                                    '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: ${item['quantity'] ?? 1} × ${currencyFormat.format(item['price'] ?? 0.0)}',
-                                    style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                                    currencyFormat.format(widget.totalAmount),
+                                    style: TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green.shade700,
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                            Text(
-                              currencyFormat.format((item['price'] ?? 0.0) * (item['quantity'] ?? 1)),
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                            ),
-                          ],
-                        ),
-                      )).toList(),
-                      Divider(thickness: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${AppLocalizations.of(context)?.translate('total') ?? 'Total'}:',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            ],
                           ),
-                          Text(
-                            currencyFormat.format(widget.totalAmount),
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                SizedBox(height: 24),
-
-                // Email Receipt Section
-                Container(
-                  padding: EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.blue[50]?.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue, width: 1),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)?.translate('email_receipt') ?? 'Email Receipt',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        AppLocalizations.of(context)?.translate('enter_email_for_receipt') ?? 'Enter your email address to receive a detailed receipt:',
-                        style: TextStyle(fontSize: 16),
-                      ),
-                      SizedBox(height: 12),
-                      TextField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)?.translate('email_address') ?? 'Email Address',
-                          hintText: AppLocalizations.of(context)?.translate('email_example') ?? 'example@email.com',
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.email),
-                          enabled: !_emailSent,
-                          filled: true,
-                          fillColor: Colors.white,
                         ),
-                      ),
-                      SizedBox(height: 16),
-                      if (_statusMessage.isNotEmpty)
+
+                        const SizedBox(height: 24),
+
+                        // Email Receipt Section
                         Container(
-                          padding: EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: _emailSent ? Colors.green[100] : Colors.orange[100],
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: _emailSent ? Colors.green : Colors.orange,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                _emailSent ? Icons.check_circle : Icons.info,
-                                color: _emailSent ? Colors.green : Colors.orange,
+                            color: Colors.blue.shade50.withOpacity(0.95),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.blue.shade600, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
                               ),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _statusMessage,
-                                  style: TextStyle(
-                                    color: _emailSent ? Colors.green[800] : Colors.orange[800],
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.email,
+                                    color: Colors.blue.shade700,
+                                    size: 28,
                                   ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    AppLocalizations.of(context)?.translate('email_receipt') ?? 'Email Receipt',
+                                    style: TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.blue.shade900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                AppLocalizations.of(context)?.translate('enter_email_for_receipt') ?? 'Enter your email address to receive a detailed receipt:',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.blue.shade800,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              TextField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                style: const TextStyle(fontSize: 20),
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)?.translate('email_address') ?? 'Email Address',
+                                  labelStyle: const TextStyle(fontSize: 18),
+                                  hintText: AppLocalizations.of(context)?.translate('email_example') ?? 'example@email.com',
+                                  hintStyle: const TextStyle(fontSize: 18),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: Colors.blue.shade300, width: 2),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: Colors.blue.shade300, width: 2),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: Colors.blue.shade600, width: 2),
+                                  ),
+                                  prefixIcon: Icon(Icons.email_outlined, size: 26, color: Colors.blue.shade600),
+                                  enabled: !_emailSent,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              if (_statusMessage.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: _emailSent ? Colors.green.shade100 : Colors.orange.shade100,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: _emailSent ? Colors.green.shade600 : Colors.orange.shade600,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        _emailSent ? Icons.check_circle : Icons.info,
+                                        color: _emailSent ? Colors.green.shade700 : Colors.orange.shade700,
+                                        size: 28,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          _statusMessage,
+                                          style: TextStyle(
+                                            color: _emailSent ? Colors.green[900] : Colors.orange[900],
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              const SizedBox(height: 20),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 60,
+                                child: ElevatedButton(
+                                  onPressed: _emailSent ? null : (_isSendingEmail ? null : _sendEmail),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _emailSent ? Colors.green.shade600 : Colors.blue.shade600,
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor: Colors.grey.shade400,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    elevation: 3,
+                                  ),
+                                  child: _isSendingEmail
+                                      ? Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            const SizedBox(
+                                              width: 24,
+                                              height: 24,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 3,
+                                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 16),
+                                            Text(
+                                              AppLocalizations.of(context)?.translate('sending') ?? 'Sending...',
+                                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                                            ),
+                                          ],
+                                        )
+                                      : Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              _emailSent ? Icons.check : Icons.send,
+                                              size: 24,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              _emailSent 
+                                                ? '${AppLocalizations.of(context)?.translate('email_sent') ?? 'Email Sent'} ✓' 
+                                                : AppLocalizations.of(context)?.translate('send_receipt') ?? 'Send Receipt',
+                                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                                            ),
+                                          ],
+                                        ),
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _emailSent ? null : (_isSendingEmail ? null : _sendEmail),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _emailSent ? Colors.green : Colors.blue,
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            disabledBackgroundColor: Colors.grey,
-                          ),
-                          child: _isSendingEmail
-                              ? Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                      ),
-                                    ),
-                                    SizedBox(width: 12),
-                                    Text(AppLocalizations.of(context)?.translate('sending') ?? 'Sending...'),
-                                  ],
-                                )
-                              : Text(
-                                  _emailSent 
-                                    ? '${AppLocalizations.of(context)?.translate('email_sent') ?? 'Email Sent'} ✓' 
-                                    : AppLocalizations.of(context)?.translate('send_receipt') ?? 'Send Receipt',
-                                  style: TextStyle(fontSize: 16),
+
+                        const SizedBox(height: 32),
+
+                        // Action Buttons
+                        SizedBox(
+                          width: double.infinity,
+                          height: 70,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              // Navigate back to shopping
+                              Navigator.of(context).popUntil((route) => route.isFirst);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue.shade600,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 3,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.shopping_cart, size: 28),
+                                const SizedBox(width: 12),
+                                Text(
+                                  AppLocalizations.of(context)?.translate('continue_shopping') ?? 'Continue Shopping',
+                                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                                 ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        
+                        const SizedBox(height: 24),
+                      ],
+                    ),
                   ),
                 ),
-
-                SizedBox(height: 32),
-
-                // Action Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Navigate back to shopping
-                          Navigator.of(context).popUntil((route) => route.isFirst);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey[600],
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('continue_shopping') ?? 'Continue Shopping',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 16),
-                    /*Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Navigate to order history or home
-                          Navigator.of(context).popUntil((route) => route.isFirst);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('view_orders') ?? 'View Orders',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                      ),
-                    ),*/
-                  ],
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -2529,24 +2829,27 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
   Widget _buildDetailRow(String label, String value) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey[700],
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[800],
             ),
           ),
+          const SizedBox(width: 16),
           Flexible(
             child: Text(
               value,
-              style: TextStyle(
-                fontSize: 16,
+              style: const TextStyle(
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
+                color: Colors.black87,
               ),
               textAlign: TextAlign.right,
             ),
@@ -2556,4 +2859,3 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     );
   }
 }
-                

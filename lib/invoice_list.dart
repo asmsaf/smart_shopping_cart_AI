@@ -539,7 +539,7 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
-
+  int stabilityHistorySize = 5;  
   void _startWeightValidation(Map<String, dynamic> product) {
     if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
       log.log(
@@ -562,13 +562,13 @@ int _isWeightUnique(double weight) {
     
     // Create measurement history lists for stabilization detection
     List<double> measurementHistory = [];
-    final int stabilityHistorySize = 5;
+   // final int stabilityHistorySize = 5;
     final double stabilityThreshold = 0.002;
     bool isStable = false;
     bool productAdded = false;
 
     _weightValidationTimer?.cancel();
-    _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+    _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) async {
       if (productAdded || _isDisposed || !mounted) {
         _stopWeightValidation();
         return;
@@ -716,6 +716,7 @@ int _isWeightUnique(double weight) {
   }
 
   DateTime? _lastStableUpdateTime;
+  
   void _startWeightPolling() {
     if (_isDisposed || !mounted) return;
     if (_weightPollingTimer != null) {
@@ -726,12 +727,12 @@ int _isWeightUnique(double weight) {
 
     // Create measurement history lists for stabilization detection
     List<double> measurementHistory = [];
-    final int stabilityHistorySize = 5; // Number of readings to determine stability
+     // Number of readings to determine stability
     final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
     bool isStable = false;
     double? lastStableWeight;
     double rawMeasuredWeight=0.0;
-    _weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+    _weightPollingTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) async {
        
       if (_isDisposed || !mounted || _isWeightPollingPaused) {
         timer.cancel();
@@ -818,6 +819,7 @@ int _isWeightUnique(double weight) {
               );
               
               setState(() {
+                 stabilityHistorySize=3;
                 _isNegativeWeightDialogShowing = true;
               });
               
@@ -1406,7 +1408,7 @@ int _isWeightUnique(double weight) {
               final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
               // Cancel previous stabilization operation if exists
               List<double> measurementHistory = [];
-              final int stabilityHistorySize = 5; // Number of readings to determine stability
+              final int stabilityHistorySize = 4; // Number of readings to determine stability
               final double stabilityThreshold = 0.002; // Maximum variation for "stable" weight
               bool isStable = false;
               double? lastStableWeight;
@@ -2865,7 +2867,506 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
     }
   }
+// Add these state variables to your class
+bool _isCalibrating = false;
+String _calibrationStatus = '';
+bool _initializationComplete = false;
 
+void _showLoadcellCalibrationDialog() {
+  if (_isDisposed || !mounted) {
+    log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
+    return;
+  }
+
+  // Reset calibration state
+  _isCalibrating = false;
+  _calibrationStatus = '';
+  _initializationComplete = false;
+
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: ThemeManager.instance.getColor('dialog.removal.container.barrierColor').withOpacity(0.5),
+    transitionDuration: const Duration(milliseconds: 500),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        ),
+        child: FadeTransition(opacity: animation, child: child),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: WillPopScope(
+          onWillPop: () async => false,
+          child: StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              // Auto-run initialization steps when dialog opens
+              if (!_initializationComplete && !_isCalibrating) {
+                Future.delayed(Duration.zero, () async {
+                  await _runInitializationSteps(setDialogState);
+                });
+              }
+
+              return Container(
+                constraints: BoxConstraints(maxWidth: 700, minWidth: 500),
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
+                      blurRadius: 10,
+                      spreadRadius: 2,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.settings_backup_restore,
+                          color: ThemeManager.instance.getColor('dialog.removal.mainTitle.icon.color'),
+                          size: 30.0,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('loadcell_calibration') ?? 'Loadcell Calibration',
+                            style: TextStyle(
+                              fontSize: ThemeManager.instance.getFontSize('dialog.removal.mainTitle.fontSize'),
+                              fontWeight: FontWeight.bold,
+                              color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    
+                    // Status indicator
+                    if (_isCalibrating || _calibrationStatus.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: _initializationComplete ? Colors.green.withOpacity(0.2) : Colors.blue.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _initializationComplete ? Colors.green : Colors.blue,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            if (_isCalibrating)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 12),
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      _initializationComplete ? Colors.green : Colors.blue,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (!_isCalibrating && _initializationComplete)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 12),
+                                child: Icon(Icons.check_circle, color: Colors.green, size: 24),
+                              ),
+                            Expanded(
+                              child: Text(
+                                _calibrationStatus,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: _initializationComplete ? Colors.green[900] : Colors.blue[900],
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    
+                    // Calibration Steps
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            // Automatic initialization section
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.blue, width: 1),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(Icons.autorenew, color: Colors.blue, size: 20),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('automatic_initialization') ?? 'Automatic Initialization',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.blue[900],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    AppLocalizations.of(context)?.translate('initialization_steps_info') ?? 'Steps 1-3 will run automatically when this dialog opens',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _buildAutoStep('1. Set Range (0-10kg)', '0581002710BD'),
+                                  _buildAutoStep('2. Set Division Value', '0582000018B'),
+                                  _buildAutoStep('3. Set Calibration Weight (1kg)', '058300006473'),
+                                ],
+                              ),
+                            ),
+                            
+                            // Manual calibration section
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.orange, width: 1),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(Icons.touch_app, color: Colors.orange, size: 20),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('manual_calibration') ?? 'Manual Calibration',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.orange[900],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    AppLocalizations.of(context)?.translate('manual_steps_info') ?? 'Click buttons below to run calibration steps',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _buildManualCalibrationStep(
+                                    dialogContext,
+                                    setDialogState,
+                                    4,
+                                    'Calibrate No-Load',
+                                    'Make sure scale tray is empty',
+                                    '05A7000000AC',
+                                    'noload',
+                                    Icons.scale,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _buildManualCalibrationStep(
+                                    dialogContext,
+                                    setDialogState,
+                                    5,
+                                    'Calibrate with 1kg Weight',
+                                    'Place 1kg weight on scale',
+                                    '05A1000000A6',
+                                    'calibrate',
+                                    Icons.fitness_center,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    
+                    // Action Buttons
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.grey[600],
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            log.log(AppLocalizations.of(context)?.translate('calibration_cancelled') ?? 'Calibration cancelled', level: LogLevel.info);
+                          },
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('close') ?? 'Close',
+                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Widget _buildAutoStep(String title, String command) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Icon(Icons.check_circle_outline, color: Colors.blue[700], size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(fontSize: 12, color: Colors.grey[800]),
+          ),
+        ),
+        Text(
+          command,
+          style: TextStyle(
+            fontSize: 10,
+            color: Colors.grey[600],
+            fontFamily: 'monospace',
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildManualCalibrationStep(
+  BuildContext context,
+  StateSetter setDialogState,
+  int stepNumber,
+  String title,
+  String description,
+  String command,
+  String stepKey,
+  IconData icon,
+) {
+  return Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: Colors.orange.withOpacity(0.3), width: 1),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: Colors.orange,
+                borderRadius: BorderRadius.circular(50),
+              ),
+              child: Center(
+                child: Text(
+                  '$stepNumber',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  Text(
+                    description,
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            icon: Icon(icon, size: 18),
+            label: Text(
+              AppLocalizations.of(context)?.translate('run_step') ?? 'Run Step $stepNumber',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              elevation: 2,
+            ),
+            onPressed: _initializationComplete
+                ? () async {
+                    await _sendCalibrationCommand(command, stepKey, setDialogState);
+                  }
+                : null,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Future<void> _runInitializationSteps(StateSetter setDialogState) async {
+  if (_isCalibrating) return;
+  
+  setDialogState(() {
+    _isCalibrating = true;
+    _calibrationStatus = 'Initializing scale... Step 1 of 3';
+  });
+
+  try {
+    // Step 1: Set Range
+    setDialogState(() {
+      _calibrationStatus = 'Step 1/3: Setting range (0-10kg)...';
+    });
+    await _sendCalibrationCommand('0581002710BD', 'range', setDialogState);
+    await Future.delayed(Duration(milliseconds: 800));
+
+    // Step 2: Set Division Value
+    setDialogState(() {
+      _calibrationStatus = 'Step 2/3: Setting division value...';
+    });
+    await _sendCalibrationCommand('0582000018B', 'division', setDialogState);
+    await Future.delayed(Duration(milliseconds: 800));
+
+    // Step 3: Set Calibration Weight
+    setDialogState(() {
+      _calibrationStatus = 'Step 3/3: Setting calibration weight (1kg)...';
+    });
+    await _sendCalibrationCommand('058300006473', 'weight', setDialogState);
+    await Future.delayed(Duration(milliseconds: 800));
+
+    setDialogState(() {
+      _initializationComplete = true;
+      _isCalibrating = false;
+      _calibrationStatus = '✓ Initialization complete! Ready for manual calibration.';
+    });
+
+    log.log(
+      AppLocalizations.of(context)?.translate('initialization_complete') ?? 'Scale initialization completed successfully',
+      level: LogLevel.info,
+    );
+
+  } catch (e) {
+    setDialogState(() {
+      _isCalibrating = false;
+      _calibrationStatus = '✗ Initialization failed: ${e.toString()}';
+    });
+    
+    log.log(
+      AppLocalizations.of(context)?.translate('initialization_error') ?? 'Initialization error: $e',
+      level: LogLevel.error,
+    );
+  }
+}
+
+Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter setDialogState) async {
+  try {
+    widget.resetInactivityTimer?.call();
+    
+    final response = await http.post(
+      Uri.parse('http://localhost:8001/calibrate'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'command': command,
+        'step': stepKey,
+      }),
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      log.log(
+        AppLocalizations.of(context)?.translate('calibration_step_success') ?? 'Calibration step completed: $stepKey',
+        level: LogLevel.info,
+      );
+      
+      if (mounted && stepKey == 'noload' || stepKey == 'calibrate') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['message'] ?? 'Step completed successfully'),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } else {
+      throw Exception('Calibration failed: ${response.statusCode}');
+    }
+  } catch (e) {
+    log.log(
+      AppLocalizations.of(context)?.translate('calibration_error') ?? 'Error: $e',
+      level: LogLevel.error,
+    );
+    
+    if (mounted && (stepKey == 'noload' || stepKey == 'calibrate')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          duration: const Duration(seconds: 3),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+    rethrow;
+  }
+}
 void _showManagerOverrideDialog() {
   if (_isDisposed || !mounted) {
     log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
@@ -3592,26 +4093,31 @@ void _showManagerOverrideDialog() {
                       ),
                       const SizedBox(height: 20),
                       // Actions
+
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          // LEFT SIDE - Calibration button
                           ElevatedButton.icon(
-                            onPressed: refreshWeights,
+                            onPressed: () {
+                              widget.resetInactivityTimer?.call();
+                              _showLoadcellCalibrationDialog();
+                            },
                             icon: Icon(
-                              Icons.refresh,
+                              Icons.settings_backup_restore,
                               size: ThemeManager.instance.getNestedValue('dialog.removal.buttons.refresh.icon.size', defaultValue: 20.0),
-                              color: ThemeManager.instance.getColor('dialog.removal.buttons.refresh.icon.color'),
+                              color: Colors.white,
                             ),
                             label: Text(
-                              AppLocalizations.of(context)?.translate('refresh_weights') ?? 'Refresh Weights',
+                              AppLocalizations.of(context)?.translate('calibrate_scale') ?? 'Calibrate Scale',
                               style: TextStyle(
                                 fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
                                 fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
-                                color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
+                                color: Colors.white,
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
+                              backgroundColor: Colors.deepOrange,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
@@ -3621,43 +4127,75 @@ void _showManagerOverrideDialog() {
                               elevation: 2,
                             ),
                           ),
-                          const SizedBox(width: 16),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor:ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
-                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)),
+                          
+                          // RIGHT SIDE - Existing buttons
+                          Row(
+                            children: [
+                              ElevatedButton.icon(
+                                onPressed: refreshWeights,
+                                icon: Icon(
+                                  Icons.refresh,
+                                  size: ThemeManager.instance.getNestedValue('dialog.removal.buttons.refresh.icon.size', defaultValue: 20.0),
+                                  color: ThemeManager.instance.getColor('dialog.removal.buttons.refresh.icon.color'),
+                                ),
+                                label: Text(
+                                  AppLocalizations.of(context)?.translate('refresh_weights') ?? 'Refresh Weights',
+                                  style: TextStyle(
+                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
+                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                                    color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)
+                                    ),
+                                  ),
+                                  elevation: 2,
+                                ),
                               ),
-                            ),
-                            onPressed: () {
-                              widget.resetInactivityTimer?.call();
-                              if (_isDisposed || !mounted) return;
-                              bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
-                              setState(() {
-                                _isRemovalDialogShowing = false;
-                                _isProductRemovalDialogShowing = false;
-                              });
-                               _barcodeFocusNode.requestFocus();
-                              _startWeightPolling();
-                             Navigator.pop(dialogContext);
-                              // Check if removal dialog is still in the navigation stack and pop it
-                              if (wasRemovalDialogShowing && Navigator.canPop(context)) {
-                                Navigator.pop(context);
-                                log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
-                              } else {
-                                log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_no_removal') ?? 'Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
-                              }
-                              log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_confirmed') ?? 'Manager override dialog confirmed', level: LogLevel.info);
-                            },
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('confirm') ?? 'Confirm',
-                             style: TextStyle(
-                                color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
-                                fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
-                                fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                              const SizedBox(width: 16),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor:ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.background'),
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(ThemeManager.instance.getNestedValue('dialog.removal.buttons.remove.borderRadius', defaultValue: 8.0)),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  widget.resetInactivityTimer?.call();
+                                  if (_isDisposed || !mounted) return;
+                                  bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
+                                  setState(() {
+                                    _isRemovalDialogShowing = false;
+                                    _isProductRemovalDialogShowing = false;
+                                  });
+                                   _barcodeFocusNode.requestFocus();
+                                  _startWeightPolling();
+                                 Navigator.pop(dialogContext);
+                                  // Check if removal dialog is still in the navigation stack and pop it
+                                  if (wasRemovalDialogShowing && Navigator.canPop(context)) {
+                                    Navigator.pop(context);
+                                    log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
+                                  } else {
+                                    log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_no_removal') ?? 'Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
+                                  }
+                                  log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_confirmed') ?? 'Manager override dialog confirmed', level: LogLevel.info);
+                                },
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('confirm') ?? 'Confirm',
+                                 style: TextStyle(
+                                    color: ThemeManager.instance.getColor('dialog.removal.buttons.remove.enabled.textColor'),
+                                    fontSize: ThemeManager.instance.getFontSize('dialog.removal.buttons.remove.enabled.fontSize'),
+                                    fontWeight: ThemeManager.instance.getFontWeight('dialog.removal.buttons.remove.enabled.fontWeight'),
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),
@@ -8694,8 +9232,8 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   
   bool useLoadCell = !isPerEach;
   final List<double> measurementHistory = [];
-  const int stabilityHistorySize = 5;
-  const double stabilityThreshold = 0.01;
+  const int stabilityHistorySize = 2;
+  const double stabilityThreshold = 0.002;
 
   StateSetter? dialogSetState;
   bool isDialogMounted = true;
@@ -8709,9 +9247,10 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   final appDir = Directory.current.path;
   final image = "$appDir/drovver/images/products/${product['barcode']}.png";
 
-  weightPollingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+  weightPollingTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) async {
     if (!isDialogMounted) return;
     try {
+      
       final response = await http.get(Uri.parse('http://localhost:8002/weight'));
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -8734,7 +9273,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
             bool wasStable = isStable;
             isStable = maxDiff < stabilityThreshold && quantityOrWeight > 0.01;
             // Auto-switch to main view when weight becomes stable while in details view
-          if (!wasStable && isStable && _showDetails && !isPerEach) {
+          if (!wasStable && isStable && _showDetails && !isPerEach) {print("plu weighting");
             _showDetails = false;
           }
             dialogSetState?.call(() {});
@@ -9006,7 +9545,7 @@ Widget _buildMainViewPlu(
                             ),
                           ] else ...[
                             Text(
-                              '${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '' : ' (Unstable)'}',
+                              '${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable || quantityOrWeight!=0  ? '' : ' (Wait...)'}',
                               style: const TextStyle(
                                 fontSize: 50,
                                 fontWeight: FontWeight.bold,
