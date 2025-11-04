@@ -599,6 +599,18 @@ Future<void> createProductTable() async {
           'loyaltyPrice': product['loyaltyPrice'] ?? 0,
           'couponPrice': product['couponPrice'] ?? 0,
           'barcodeCoupon': product['barcodeCoupon'] ?? 0,
+          'w0': product['w0'] ?? 0,
+          'w1': product['w1'] ?? 0,
+          'w2': product['w2'] ?? 0,
+          'w3': product['w3'] ?? 0,
+          'w4': product['w4'] ?? 0,
+          'w5': product['w5'] ?? 0,
+          'w6': product['w6'] ?? 0,
+          'w7': product['w7'] ?? 0,
+          'w8': product['w8'] ?? 0,
+          'w9': product['w9'] ?? 0,
+          'w10': product['w10'] ?? 0,
+          
         };
       } else {
         log.log('No product found for barcode: $barcode', level: LogLevel.info);
@@ -848,26 +860,91 @@ Future<List<Map<String, dynamic>>> getAllProducts() async {
       return [];
     }
   }
-}
 
-// Modify your LoggingService to ensure it writes to a persistent file
-/*class LoggingService {
-  Future<void> log(String message, {LogLevel level = LogLevel.info}) async {
+
+
+  ////////////////////////////////////////////update mean weight ////////////////////////////////////////////////
+    Future<void> updateProductWeight(int productId, double meanWeight) async {
+    final db = await database;
+    
     try {
-      final appDir = Directory.current.path;
-      //final Directory appDocumentsDir = await getApplicationDocumentsDirectory();
-      File logFile = File('$appDir/drovver/app_log.txt');
-
-      // Append the log message with timestamp and level
-      await logFile.writeAsString(
-          '${DateTime.now()} - ${level.toString()}: $message\n',
-          mode: FileMode.append
+      await db.update(
+        'tblproduct',
+        {'mean_weight': meanWeight},
+        where: 'id = ?',
+        whereArgs: [productId],
       );
-
-      // Optional: also print to console
-      print(message);
+      log.log('Updated product $productId with mean_weight: $meanWeight', 
+        level: LogLevel.info);
+      print('✅ Updated local database: product $productId, mean_weight: $meanWeight kg');
     } catch (e) {
-      print('Logging failed: $e');
+      log.log('Error updating product weight: $e', level: LogLevel.error);
+      print('❌ Error updating product weight: $e');
     }
   }
-}*/
+
+  // Optional: Get weight learning status for a product
+  // Replace the getProductWeightStatus method in database_helper.dart
+
+// Optional: Get weight learning status for a product
+  Future<Map<String, dynamic>?> getProductWeightStatus(int productId) async {
+    final db = await database;
+    
+    try {
+      final result = await db.query(
+        'tblproduct',
+        columns: ['id', 'barcode', 'name', 'mean_weight', 
+                  'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 
+                  'w6', 'w7', 'w8', 'w9', 'w10'],
+        where: 'id = ?',
+        whereArgs: [productId],
+      );
+      
+      if (result.isNotEmpty) {
+        final product = result.first;
+        
+        // Count non-null weight recordings
+        int recordingCount = 0;
+        for (int i = 0; i <= 10; i++) {
+          final weight = product['w$i'];
+          // Convert to double and check if it's greater than 0
+          final weightValue = weight is num ? weight.toDouble() : 0.0;
+          if (weightValue > 0) {
+            recordingCount++;
+          }
+        }
+        
+        String learningStage;
+        if (recordingCount == 0) {
+          learningStage = 'needs_learning';
+        } else if (recordingCount < 3) {
+          learningStage = 'in_learning';
+        } else if (recordingCount < 10) {
+          learningStage = 'validating';
+        } else {
+          learningStage = 'learned';
+        }
+        
+        // Safely convert mean_weight
+        final meanWeight = product['mean_weight'];
+        final meanWeightValue = meanWeight is num ? meanWeight.toDouble() : null;
+        
+        return {
+          'id': product['id'],
+          'barcode': product['barcode'],
+          'name': product['name'],
+          'mean_weight': meanWeightValue,
+          'recording_count': recordingCount,
+          'learning_stage': learningStage,
+          'has_sufficient_data': recordingCount >= 3,
+        };
+      }
+      
+      return null;
+    } catch (e) {
+      log.log('Error getting product weight status: $e', level: LogLevel.error);
+      return null;
+    }
+  }
+}
+

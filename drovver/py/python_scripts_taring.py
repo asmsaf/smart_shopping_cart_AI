@@ -149,7 +149,7 @@ async def get_stable_weight(stop_on_first_success: bool = True, max_attempts: in
 
 
 def hex_to_float(hex_string):
-    """Convert hex response to float weight in kilograms"""
+    """Convert hex response to float weight in kilograms with proper sign handling"""
     try:
         # Remove any spaces and convert hex string to bytes
         hex_bytes = bytes.fromhex(hex_string.replace(' ', ''))
@@ -160,6 +160,13 @@ def hex_to_float(hex_string):
             print(f"Unexpected response length: {len(hex_bytes)} bytes")
             return None
         
+        # Check the second byte for sign information
+        second_byte = hex_bytes[1]
+        print(f"Second byte (sign indicator): 0x{second_byte:02x}")
+        
+        # Determine if weight is negative based on second byte
+        is_negative = (second_byte == 0x50)  # 0x50 indicates negative
+        
         # Extract bytes 4-6 (indices 3:6) for 24-bit weight data
         weight_bytes = hex_bytes[3:6]
         print(f"Weight bytes (4-6): {weight_bytes.hex()}")
@@ -168,9 +175,15 @@ def hex_to_float(hex_string):
         weight_raw = int.from_bytes(weight_bytes, byteorder='big')
         print(f"Weight raw value: {weight_raw}")
         
-        # Convert to kilograms (divide by 10,000 for 4 decimal places)
+        # Convert to kilograms (divide by 1000 for 3 decimal places)
         weight_kg = weight_raw / 1000.0
-        print(f"Weight in kilograms: {weight_kg:.4f}")
+        
+        # Apply sign
+        if is_negative:
+            weight_kg = -weight_kg
+            print(f"Weight in kilograms (NEGATIVE): {weight_kg:.4f}")
+        else:
+            print(f"Weight in kilograms (POSITIVE): {weight_kg:.4f}")
         
         return weight_kg
     
@@ -185,7 +198,6 @@ def hex_to_float(hex_string):
 @app.get("/weight")
 async def get_weight():
     """Test the exact command 05a9000000ae with verification and float conversion"""
-    # Verify the command is correct
     command_hex = "05a9000000ae"
     command = bytes.fromhex(command_hex)
     
@@ -200,62 +212,117 @@ async def get_weight():
             # Wait for stabilization
             time.sleep(0.5)
             
-            #print("Sending command...")
             bytes_sent = ser.write(command)
             ser.flush()
             
-            #print(f"Bytes sent: {bytes_sent}")
+            # Wait for response
+            time.sleep(0.1)  # Give device time to respond
             
-            # Try multiple read attempts
-            for i in range(10):
-                time.sleep(0.007)
-                
-                #if ser.in_waiting > 0:
+            # Read response
+            if ser.in_waiting > 0:
                 response = ser.read(ser.in_waiting)
                 hex_response = response.hex()
+                print(f"Raw hex response: {hex_response}")
+                
                 weight = hex_to_float(hex_response)
                 if weight is not None:
                     print(f"✓ Response received: {hex_response}")
                     print(f"Weight: {weight:.4f} kg ({weight*1000:.1f} g)")
-                    return {"weight": weight}
+                    return {"weight": weight, "raw_response": hex_response}
                 else:
-                    #print(f"✓ Response received: {hex_response} (failed to convert to float)")
-                    return {"error": "Failed to read weight from Modbus device"}
+                    print(f"✗ Failed to convert response: {hex_response}")
+                    return {"error": "Failed to convert weight response", "raw_response": hex_response}
+            else:
+                print("✗ No response received")
+                return {"error": "No response from scale"}
                     
-                # print(f"Attempt {i+1}: No response")
-            
-            print("✗ No response after 10 attempts")
-            #return None
-            
     except Exception as e:
         print(f"Error: {e}")
-        return None
+        return {"error": str(e)}
 
 
 
 
 @app.post("/zero")      
 async def zero_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
+    """
+    Zeros the scale. This is functionally the same as taring but named for clarity.
+    It uses the verified command from the /tare endpoint.
+    """
+    # CORRECTED: Use the same command as your working /tare function
+    command_hex = "05 85 00 00 01 8B"
+    command = bytes.fromhex(command_hex.replace(" ", ""))
+    
     try:
         with serial.Serial(port, baudrate, timeout=timeout) as ser:
-            print("Serial port opened successfully")
+             # Clear buffers
             ser.reset_input_buffer()
             ser.reset_output_buffer()
-            time.sleep(0.5)
-
-            tare_command = bytes.fromhex("05 A6 00 00 00 AB")
-            print(f"Sending tare command: {tare_command.hex()}")
             
-            ser.reset_input_buffer()
-            ser.write(tare_command)
+            # Send command
+            bytes_sent = ser.write(command)
             ser.flush()
-            time.sleep(1.5)
-            if ser.in_waiting > 0:
-                response = ser.read(ser.in_waiting).hex()
-            print(response)
+            
+            print(f"✓ Sent {bytes_sent} bytes")
+            
+            # Wait for response
+            time.sleep(0.5)
+            
+            response_data = b''
+            start_time = time.time()
+            
+            while time.time() - start_time < timeout:
+                if ser.in_waiting > 0:
+                    chunk = ser.read(ser.in_waiting)
+                    response_data += chunk
+                
+                if len(response_data) >= 7:  # Minimum response length
+                    break
+                
+                time.sleep(0.05)
+
+            if response_data:
+                hex_response = response_data.hex()
+                print(f"✓ Received response: {hex_response}")
+                
+                return {
+                    "status": "success",
+                    "command": command_hex,  # ← FIXED: Return hex string, not bytes
+                    "response": hex_response,
+                    "bytes_received": len(response_data),
+                    "message": "Command sent successfully"
+                }
+            else:
+                print(f"⚠️ No response received")
+                return {
+                    "status": "success",
+                    "command": command_hex,  # ← FIXED: Return hex string, not bytes
+                    "response": None,
+                    "bytes_received": 0,
+                    "message": "Command sent (no response expected)"
+                }
+    
+    except serial.SerialException as e:
+        print(f"❌ Serial error: {e}")
+        return {
+            "status": "error",
+            "error": f"Serial port error: {str(e)}",
+            "command": command_hex  # ← FIXED: Return hex string, not bytes
+        }
+    except ValueError as e:
+        print(f"❌ Invalid hex command: {e}")
+        return {
+            "status": "error",
+            "error": f"Invalid command format: {str(e)}",
+            "command": command_hex  # ← FIXED: Return hex string, not bytes
+        }
     except Exception as e:
-        print(f"Error during tare operation: {e}")
-        return {"status": "error", "error": str(e)}
+        print(f"❌ Unexpected error: {e}")
+        return {
+            "status": "error",
+            "error": f"Unexpected error: {str(e)}",
+            "command": command_hex  # ← FIXED: Return hex string, not bytes
+        }
 
 
 @app.post("/tare")      

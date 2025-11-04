@@ -9,19 +9,344 @@ import 'localization.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
 import 'bluetooth_service.dart';
 import 'connectivity_service.dart';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'package:convert/convert.dart';
 
 class VersionManager {
   final ApiService apiService;
   final DatabaseHelper dbHelper;
   static const String UPDATE_FLAG_FILE = '.update_ready';
   static const String STAGING_SUFFIX = '.staging';
-
+  static const int MIN_ZIP_SIZE = 1024; // Minimum 1KB for a valid zip
+  static const List<int> ZIP_SIGNATURE = [0x50, 0x4B, 0x03, 0x04]; // PK\x03\x04
   VersionManager({
     required this.apiService,
     required this.dbHelper,
   });
+   /// Verify ZIP file integrity
+  Future<bool> _verifyZipFile(String zipPath) async {
+    try {
+      final file = File(zipPath);
+      
+      // 1. Check if file exists
+      if (!await file.exists()) {
+        log.log('ZIP file does not exist: $zipPath', level: LogLevel.error);
+        return false;
+      }
 
-  // Check for any pending updates that were previously downloaded
+      // 2. Check file size
+      final fileSize = await file.length();
+      if (fileSize < MIN_ZIP_SIZE) {
+        log.log('ZIP file too small: $fileSize bytes', level: LogLevel.error);
+        return false;
+      }
+
+      // 3. Verify ZIP signature (magic bytes)
+      final bytes = await file.openRead(0, 4).first;
+      bool hasValidSignature = true;
+      for (int i = 0; i < ZIP_SIGNATURE.length; i++) {
+        if (bytes[i] != ZIP_SIGNATURE[i]) {
+          hasValidSignature = false;
+          break;
+        }
+      }
+
+      if (!hasValidSignature) {
+        log.log('Invalid ZIP signature', level: LogLevel.error);
+        return false;
+      }
+
+      // 4. Test ZIP integrity using unzip -t
+      final testResult = await Process.run('unzip', ['-t', zipPath]);
+      if (testResult.exitCode != 0) {
+        log.log('ZIP integrity test failed: ${testResult.stderr}', level: LogLevel.error);
+        return false;
+      }
+
+      log.log('ZIP file verification passed: $fileSize bytes', level: LogLevel.info);
+      return true;
+    } catch (e) {
+      log.log('Error verifying ZIP file: $e', level: LogLevel.error);
+      return false;
+    }
+  }
+
+  /// Calculate MD5 checksum of a file
+  Future<String?> _calculateMD5(String filePath) async {
+    try {
+      final file = File(filePath);
+      final bytes = await file.readAsBytes();
+      final digest = md5.convert(bytes);
+      return digest.toString();
+    } catch (e) {
+      log.log('Error calculating MD5: $e', level: LogLevel.error);
+      return null;
+    }
+  }
+
+  /// Verify extracted directory contents
+ /// Verify extracted directory contents
+/// Verify extracted directory contents
+Future<bool> _verifyExtractedContents(String stagingPath) async {
+  // Just use the comprehensive staging validation
+  return await _isStagingValid(stagingPath);
+}
+  /// Enhanced download with verification
+ /// Check if staging directory has valid extracted content
+Future<bool> _isStagingValid(String stagingPath) async {
+  try {
+    final dir = Directory(stagingPath);
+    
+    // Check if directory exists
+    if (!await dir.exists()) {
+      log.log('Staging directory does not exist', level: LogLevel.info);
+      return false;
+    }
+
+    // Check for required files/folders
+    final requiredItems = {
+      'smart_shopping_cart': 'file',  // Main executable
+      'lib': 'directory',              // Library directory
+      'data': 'directory',             // Data directory
+    };
+
+    bool allItemsExist = true;
+    
+    for (var entry in requiredItems.entries) {
+      final itemName = entry.key;
+      final itemType = entry.value;
+      final itemPath = '$stagingPath/$itemName';
+      
+      if (itemType == 'file') {
+        final file = File(itemPath);
+        if (!await file.exists()) {
+          log.log('Required file missing in staging: $itemName', level: LogLevel.warning);
+          allItemsExist = false;
+          break;
+        } else {
+          // Check if file is executable (for smart_shopping_cart)
+          if (itemName == 'smart_shopping_cart') {
+            final stat = await file.stat();
+            // On Linux, check if executable bit is set (simplified check)
+            log.log('Found executable: $itemName (size: ${stat.size} bytes)', level: LogLevel.info);
+          }
+        }
+      } else if (itemType == 'directory') {
+        final directory = Directory(itemPath);
+        if (!await directory.exists()) {
+          log.log('Required directory missing in staging: $itemName', level: LogLevel.warning);
+          allItemsExist = false;
+          break;
+        } else {
+          log.log('Found directory: $itemName', level: LogLevel.info);
+        }
+      }
+    }
+
+    if (allItemsExist) {
+      log.log('Staging directory has valid content', level: LogLevel.info);
+      return true;
+    } else {
+      log.log('Staging directory is incomplete or invalid', level: LogLevel.warning);
+      return false;
+    }
+    
+  } catch (e) {
+    log.log('Error checking staging validity: $e', level: LogLevel.error);
+    return false;
+  }
+}
+
+Future<bool> downloadAndPrepareUpdate(
+  String cartSerialNumber,
+  String newVersion,
+) async {
+  try {
+    log.log('Starting download and preparation of update version $newVersion', level: LogLevel.info);
+
+    // Define paths
+    final appDir = Directory.current.path;
+    final stagingPath = '$appDir/drovver$STAGING_SUFFIX';
+    final downloadsDir = '$appDir/drovver/downloads';
+    final updateFilePath = '$downloadsDir/update-$newVersion.zip';
+
+    // Check if valid staging already exists
+    if (await _isStagingValid(stagingPath)) {
+      log.log('Valid staging directory already exists at $stagingPath, skipping download', level: LogLevel.info);
+      
+      // Still create/update the flag file
+      final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
+      await writeFileWithFallbacks(
+        flagFilePath,
+        jsonEncode({
+          'timestamp': DateTime.now().toIso8601String(),
+          'version': newVersion,
+          'from_cache': true,
+        }),
+      );
+      
+      return true;
+    }
+
+    // Staging doesn't exist or is invalid - clean it up and download fresh
+    log.log('Staging directory is invalid or missing, proceeding with fresh download', level: LogLevel.info);
+    
+    final stagingDir = Directory(stagingPath);
+    if (await stagingDir.exists()) {
+      log.log('Removing invalid staging directory: $stagingPath', level: LogLevel.info);
+      try {
+        await stagingDir.delete(recursive: true);
+        log.log('Invalid staging directory removed successfully', level: LogLevel.info);
+      } catch (e) {
+        log.log('Error removing invalid staging directory: $e', level: LogLevel.warning);
+        // Try with sudo
+        try {
+          final result = await Process.run('sudo', ['rm', '-rf', stagingPath]);
+          if (result.exitCode == 0) {
+            log.log('Invalid staging directory removed with sudo', level: LogLevel.info);
+          } else {
+            log.log('Failed to remove staging directory even with sudo: ${result.stderr}', level: LogLevel.error);
+            return false;
+          }
+        } catch (sudoError) {
+          log.log('Error using sudo to remove staging directory: $sudoError', level: LogLevel.error);
+          return false;
+        }
+      }
+    }
+
+    // Create downloads directory if needed
+    bool downloadsCreated = await createDirectoryWithFallbacks(downloadsDir);
+    if (!downloadsCreated) {
+      log.log('Failed to create downloads directory', level: LogLevel.error);
+      return false;
+    }
+
+    // Delete old zip file if exists
+    final oldZipFile = File(updateFilePath);
+    if (await oldZipFile.exists()) {
+      log.log('Deleting old ZIP file: $updateFilePath', level: LogLevel.info);
+      try {
+        await oldZipFile.delete();
+      } catch (e) {
+        log.log('Error deleting old ZIP: $e', level: LogLevel.warning);
+      }
+    }
+
+    // Download the update with retry mechanism
+    bool downloadSuccess = false;
+    int maxRetries = 3;
+    
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      log.log('Download attempt $attempt of $maxRetries', level: LogLevel.info);
+      
+      downloadSuccess = await apiService.downloadUpdate(newVersion, updateFilePath);
+      
+      if (!downloadSuccess) {
+        log.log('Failed to download update', level: LogLevel.error);
+        return false;
+      }
+
+      // File should exist and be valid now
+      if (!await File(updateFilePath).exists()) {
+        log.log('Download reported success but file does not exist!', level: LogLevel.error);
+        return false;
+      }
+      if (downloadSuccess && await File(updateFilePath).exists()) {
+        // Verify the downloaded ZIP
+        bool zipValid = await _verifyZipFile(updateFilePath);
+        
+        if (zipValid) {
+          log.log('ZIP verification passed on attempt $attempt', level: LogLevel.info);
+          break;
+        } else {
+          log.log('ZIP verification failed on attempt $attempt', level: LogLevel.warning);
+          downloadSuccess = false;
+          
+          // Delete corrupted file
+          if (await File(updateFilePath).exists()) {
+            await File(updateFilePath).delete();
+          }
+          
+          if (attempt < maxRetries) {
+            await Future.delayed(Duration(seconds: 2)); // Wait before retry
+          }
+        }
+      } else {
+        log.log('Download failed on attempt $attempt', level: LogLevel.warning);
+        if (attempt < maxRetries) {
+          await Future.delayed(Duration(seconds: 2));
+        }
+      }
+    }
+
+    if (!downloadSuccess) {
+      log.log('Failed to download valid update after $maxRetries attempts', level: LogLevel.error);
+      return false;
+    }
+
+    log.log('Update successfully downloaded to: $updateFilePath', level: LogLevel.info);
+
+    // Optional: Calculate and log checksum
+    final checksum = await _calculateMD5(updateFilePath);
+    if (checksum != null) {
+      log.log('Downloaded file MD5: $checksum', level: LogLevel.info);
+    }
+
+    // Create fresh staging directory
+    bool stagingCreated = await createDirectoryWithFallbacks(stagingPath);
+    if (!stagingCreated) {
+      log.log('Failed to create staging directory', level: LogLevel.error);
+      return false;
+    }
+
+    // Extract the zip file
+    bool extractSuccess = await extractZipWithFallbacks(updateFilePath, stagingPath);
+    if (!extractSuccess) {
+      log.log('Failed to extract the update', level: LogLevel.error);
+      return false;
+    }
+
+    // Verify extracted contents (using the comprehensive check)
+    bool contentsValid = await _isStagingValid(stagingPath);
+    if (!contentsValid) {
+      log.log('Extracted contents verification failed - required files missing', level: LogLevel.error);
+      // Cleanup failed extraction
+      if (await Directory(stagingPath).exists()) {
+        try {
+          await Directory(stagingPath).delete(recursive: true);
+        } catch (e) {
+          await Process.run('sudo', ['rm', '-rf', stagingPath]);
+        }
+      }
+      return false;
+    }
+
+    // Create flag file
+    final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
+    bool flagFileCreated = await writeFileWithFallbacks(
+      flagFilePath,
+      jsonEncode({
+        'timestamp': DateTime.now().toIso8601String(),
+        'version': newVersion,
+        'checksum': checksum,
+        'from_cache': false,
+      }),
+    );
+
+    if (!flagFileCreated) {
+      log.log('Failed to create flag file', level: LogLevel.error);
+      return false;
+    }
+
+    log.log('Update successfully prepared and verified in staging directory', level: LogLevel.info);
+    return true;
+  } catch (e) {
+    log.log('Unexpected error in downloadAndPrepareUpdate: $e', level: LogLevel.error);
+    return false;
+  }
+}  // Check for any pending updates that were previously downloaded
   Future<bool> checkPendingUpdates() async {
     try {
       final appDir = Directory(Directory.current.path);
@@ -182,80 +507,7 @@ class VersionManager {
 
   // Download and prepare update in staging directory
   // Change from private to public
-Future<bool> downloadAndPrepareUpdate(
-  String cartSerialNumber,
-  String newVersion,
-) async {
-  try {
-    log.log('Starting download and preparation of update version $newVersion', level: LogLevel.info);
 
-    // Define paths
-    final appDir = Directory.current.path;
-    final stagingPath = '$appDir/drovver$STAGING_SUFFIX';
-    final downloadsDir = '$appDir/drovver/downloads';
-    final updateFilePath = '$downloadsDir/update-$newVersion.zip';
-
-    // Create downloads directory if needed
-    bool downloadsCreated = await createDirectoryWithFallbacks(downloadsDir);
-    if (!downloadsCreated) {
-      log.log('Failed to create downloads directory', level: LogLevel.error);
-      return false;
-    }
-
-    // Download the update
-    bool downloadSuccess = await apiService.downloadUpdate(newVersion, updateFilePath);
-    if (!downloadSuccess) {
-      log.log('Failed to download the update', level: LogLevel.error);
-      return false;
-    }
-
-    if (!await File(updateFilePath).exists()) {
-      log.log('Download completed but file does not exist at: $updateFilePath', level: LogLevel.error);
-      return false;
-    }
-
-    log.log('Update successfully downloaded to: $updateFilePath', level: LogLevel.info);
-
-    // Delete existing staging directory if it exists
-    final stagingDir = Directory(stagingPath);
-    if (await stagingDir.exists()) {
-      await stagingDir.delete(recursive: true);
-      log.log('Removed existing staging directory', level: LogLevel.info);
-    }
-
-    // Create staging directory
-    bool stagingCreated = await createDirectoryWithFallbacks(stagingPath);
-    if (!stagingCreated) {
-      log.log('Failed to create staging directory', level: LogLevel.error);
-      return false;
-    }
-
-    // Extract the zip file
-    bool extractSuccess = await extractZipWithFallbacks(updateFilePath, stagingPath);
-    if (!extractSuccess) {
-      log.log('Failed to extract the update', level: LogLevel.error);
-      return false;
-    }
-
-    // Create flag file
-    final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
-    bool flagFileCreated = await writeFileWithFallbacks(
-      flagFilePath,
-      DateTime.now().toIso8601String(),
-    );
-
-    if (!flagFileCreated) {
-      log.log('Failed to create flag file', level: LogLevel.error);
-      return false;
-    }
-
-    log.log('Update successfully prepared in staging directory', level: LogLevel.info);
-    return true;
-  } catch (e) {
-    log.log('Unexpected error in downloadAndPrepareUpdate: $e', level: LogLevel.error);
-    return false;
-  }
-}
   Future<bool> createDirectoryWithFallbacks(String dirPath) async {
     print('Attempting to create directory: $dirPath');
 

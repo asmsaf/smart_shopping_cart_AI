@@ -553,7 +553,7 @@ Future<void> _zeroLoadCell() async {
             setState(() {
               _isZeroing = false;
               // Uncomment if needed: _zeroingWeight = data['weight'];
-              print(data['weight']);
+              print(data['message']);
             });
             
             log.log('✅ Zero successful on attempt $attempt', level: LogLevel.info);
@@ -625,7 +625,7 @@ Future<void> _zeroLoadCell() async {
     // Get the last sync timestamp
     final lastUpdated = await dbHelper.getLastSyncTimestamp();
     final lastUpdatedCategory = await dbHelper.getLastSyncTimestampCategory();
-    // Fetch updated products from the server
+    // Fetch syncProductsFromServerdated products from the server
     final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z');
     final updatedProductsCategories = await apiService.fetchUpdatedCategories(lastUpdatedCategory ?? '1970-01-01T00:00:00Z');
     if (updatedProducts.isNotEmpty) {

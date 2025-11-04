@@ -481,7 +481,7 @@ class ApiService {
         Uri.parse('$baseUrl/api/check_for_updates'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'cartCode': cartSerialNumber,
+          'code_cart': cartSerialNumber,  // ✅ CHANGED from 'cartCode'
           'current_version': currentVersion,
         }),
       ).timeout(const Duration(seconds: 10));
@@ -502,8 +502,9 @@ class ApiService {
           return null;
         }
       } else {
-        log.log('Server error during update check: ${response.statusCode}', level: LogLevel.info);
+        log.log('Server error during update check: ${response.statusCode}', level: LogLevel.error);
         print('Server error during update check: ${response.statusCode}');
+        print('Response body: ${response.body}'); // ✅ ADD THIS for debugging
         return null;
       }
     } catch (e) {
@@ -524,12 +525,27 @@ class ApiService {
       await directory.create(recursive: true);
     }
 
+    // Check if file already exists and is valid
     final file = File(destPath);
     if (await file.exists()) {
-      log.log('Update file already exists at $destPath, skipping download', level: LogLevel.info);
-      print('Update file already exists at $destPath, skipping download');
-      if (onProgress != null) onProgress(1.0); // Report 100% progress if file already exists
-      return true;
+      final fileSize = await file.length();
+      log.log('Update file already exists at $destPath (${_formatBytes(fileSize)})', level: LogLevel.info);
+      
+      // Try to verify if it's a valid ZIP
+      try {
+        final testResult = await Process.run('unzip', ['-t', destPath]);
+        if (testResult.exitCode == 0) {
+          log.log('Existing ZIP file is valid, skipping download', level: LogLevel.info);
+          if (onProgress != null) onProgress(1.0);
+          return true;
+        } else {
+          log.log('Existing ZIP file is corrupted, will re-download', level: LogLevel.warning);
+          await file.delete();
+        }
+      } catch (e) {
+        log.log('Could not verify existing ZIP, will re-download: $e', level: LogLevel.warning);
+        await file.delete();
+      }
     }
 
     final updateUrl = '$baseUrl/api/updates/$version.zip';
@@ -537,8 +553,9 @@ class ApiService {
     print('Downloading update from: $updateUrl');
 
     final tempFilePath = '$destPath.temp';
-
     final tempFile = File(tempFilePath);
+    
+    // Delete temp file if exists
     if (await tempFile.exists()) {
       await tempFile.delete();
     }
@@ -554,21 +571,29 @@ class ApiService {
     final response = await request.close();
 
     if (response.statusCode != 200) {
-      log.log('Server returned status code: ${response.statusCode}', level: LogLevel.info);
+      log.log('Server returned status code: ${response.statusCode}', level: LogLevel.error);
       print('Server returned status code: ${response.statusCode}');
       return false;
     }
 
-    int totalBytes = response.contentLength ?? 0;
-    if (totalBytes == 0) {
-      log.log('Warning: Total download size unknown.', level: LogLevel.info);
-      print('Warning: Total download size unknown.');
+    // Get content length from headers
+    int totalBytes = response.contentLength;
+    
+    // Also check X-File-Size header if available
+    final fileSizeHeader = response.headers.value('x-file-size');
+    if (fileSizeHeader != null) {
+      totalBytes = int.tryParse(fileSizeHeader) ?? totalBytes;
+    }
+    
+    if (totalBytes <= 0) {
+      log.log('Warning: Total download size unknown or zero', level: LogLevel.warning);
+      print('Warning: Total download size unknown or zero');
     } else {
       log.log('Total download size: ${_formatBytes(totalBytes)}', level: LogLevel.info);
       print('Total download size: ${_formatBytes(totalBytes)}');
     }
 
-    sink = tempFile.openWrite(mode: FileMode.append);
+    sink = tempFile.openWrite(mode: FileMode.write);
     int receivedBytes = 0;
     double lastReportedProgress = 0.0;
     int lastLogTime = DateTime.now().millisecondsSinceEpoch;
@@ -586,8 +611,8 @@ class ApiService {
         if (progressValue - lastReportedProgress >= 0.01 || progressValue == 1.0 || currentTime - lastLogTime > 500) {
           lastReportedProgress = progressValue;
           lastLogTime = currentTime;
-          onProgress(progressValue); // Report progress to the caller
-          log.log('Download progress: ${(progressValue * 100).toStringAsFixed(1)}%', level: LogLevel.info);
+          onProgress(progressValue);
+          log.log('Download progress: ${(progressValue * 100).toStringAsFixed(1)}% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})', level: LogLevel.info);
           print('Download progress: ${(progressValue * 100).toStringAsFixed(1)}%');
         }
       }
@@ -600,22 +625,60 @@ class ApiService {
     client.close();
     client = null;
 
-    if (!downloadCancelled && await tempFile.exists()) {
-      await tempFile.rename(destPath);
+    // Verify the downloaded file exists and has content
+    if (!await tempFile.exists()) {
+      log.log('Downloaded temp file does not exist!', level: LogLevel.error);
+      print('Downloaded temp file does not exist!');
+      return false;
     }
 
-    if (!downloadCancelled && onProgress != null && totalBytes > 0) {
-      onProgress(1.0); // Report 100% progress at the end
-      log.log('Download complete: 100.0% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})', level: LogLevel.info);
-      print('Download complete: 100.0% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})');
+    final downloadedSize = await tempFile.length();
+    log.log('Download complete: ${_formatBytes(downloadedSize)} downloaded', level: LogLevel.info);
+    print('Download complete: ${_formatBytes(downloadedSize)} downloaded');
+
+    // Check if size matches expected (if we had content-length)
+    if (totalBytes > 0 && downloadedSize != totalBytes) {
+      log.log('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)', level: LogLevel.warning);
+      print('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)');
     }
-    log.log('Successfully downloaded update to $destPath', level: LogLevel.info);
-    print('Successfully downloaded update to $destPath');
+
+    // Verify it's a valid ZIP file before renaming
+    log.log('Verifying ZIP integrity...', level: LogLevel.info);
+    print('Verifying ZIP integrity...');
+    
+    try {
+      final testResult = await Process.run('unzip', ['-t', tempFilePath]);
+      if (testResult.exitCode != 0) {
+        log.log('Downloaded ZIP file is corrupted: ${testResult.stderr}', level: LogLevel.error);
+        print('Downloaded ZIP file is corrupted: ${testResult.stderr}');
+        await tempFile.delete();
+        return false;
+      }
+      log.log('ZIP integrity verified successfully', level: LogLevel.info);
+      print('ZIP integrity verified successfully');
+    } catch (e) {
+      log.log('Could not verify ZIP integrity: $e', level: LogLevel.warning);
+      print('Could not verify ZIP integrity: $e');
+      // Continue anyway if unzip command is not available
+    }
+
+    // Rename temp file to final destination
+    if (!downloadCancelled) {
+      await tempFile.rename(destPath);
+      log.log('Successfully downloaded and verified update to $destPath', level: LogLevel.info);
+      print('Successfully downloaded and verified update to $destPath');
+      
+      if (onProgress != null) {
+        onProgress(1.0);
+      }
+    }
+
     return !downloadCancelled;
   } catch (e) {
-    log.log('Error downloading update: $e', level: LogLevel.info);
+    log.log('Error downloading update: $e', level: LogLevel.error);
     print('Error downloading update: $e');
 
+    // Clean up temp file on error
     final tempFilePath = '$destPath.temp';
     final tempFile = File(tempFilePath);
     if (await tempFile.exists()) {
@@ -816,25 +879,32 @@ class ApiService {
   }
 
   Future<bool> downloadProductImage(String barcode, String savePath) async {
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/product_images/$barcode.png'),
-        headers: {'Content-Type': 'application/json'},
-      );
+  try {
+    final imageUrl = '$baseUrl/api/product_images/$barcode.png';
+    log.log('Downloading product image: $imageUrl', level: LogLevel.info);
+    
+    final response = await http.get(Uri.parse(imageUrl)).timeout(
+      const Duration(seconds: 10),
+    );
 
-      if (response.statusCode == 200) {
-        final file = File(savePath);
-        await file.writeAsBytes(response.bodyBytes);
-        return true;
-      } else {
-        log.log('Failed to download product image: ${response.statusCode}', level: LogLevel.warning);
-        return false;
-      }
-    } catch (e) {
-      log.log('Error downloading product image: $e', level: LogLevel.error);
+    if (response.statusCode == 200) {
+      final file = File(savePath);
+      await file.writeAsBytes(response.bodyBytes);
+      log.log('Successfully downloaded image for barcode: $barcode', level: LogLevel.info);
+      return true;
+    } else if (response.statusCode == 404) {
+      log.log('Image not found for barcode: $barcode (404)', level: LogLevel.warning);
+      return false;
+    } else {
+      log.log('Failed to download image for barcode: $barcode - Status: ${response.statusCode}', 
+              level: LogLevel.error);
       return false;
     }
+  } catch (e) {
+    log.log('Error downloading product image for barcode $barcode: $e', level: LogLevel.error);
+    return false;
   }
+}
   Future<bool> downloadProductImagesZip(String saveDir) async {
   try {
     // Download the ZIP file from the server
@@ -1237,4 +1307,241 @@ Future<bool> sendWeightMeasurement({
       return [];
     }
   }
+
+  /////////////////////////////////////////////////////////////////update mean weight //////////////////////////////////////////////
+  ///
+  /// Record a weight measurement for a product
+/// 
+/// Parameters:
+/// - productId: The ID of the product
+/// - barcode: The product barcode
+/// - weight: The measured weight in kilograms
+/// 
+/// Returns a Map with status, slot_index, total_recordings, mean_weight, and learning_stage
+// Update in api_service.dart - the recordProductWeight method
+
+Future<Map<String, dynamic>?> recordProductWeight({
+  required int productId,
+  required String barcode,
+  required double weight,
+}) async {
+  try {
+    if (_offlineMode) {
+      log.log('Offline mode: Cannot record weight to server', level: LogLevel.info);
+      print('Offline mode: Cannot record weight to server');
+      return null;
+    }
+
+    log.log('Recording weight for product $productId (barcode: $barcode): ${weight.toStringAsFixed(4)}kg', 
+      level: LogLevel.info);
+    print('Recording weight for product $productId (barcode: $barcode): ${weight.toStringAsFixed(4)}kg');
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/api/product/record-weight'),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: {
+        'product_id': productId.toString(),
+        'barcode': barcode,
+        'weight': weight.toString(),
+      },
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      
+      if (data['status'] == 'success') {
+        log.log(
+          'Weight recorded successfully: Slot w${data['slot_index']}, '
+          'Total recordings: ${data['total_recordings']}, '
+          'Mean weight: ${data['mean_weight']}, '
+          'Learning stage: ${data['learning_stage']}',
+          level: LogLevel.info
+        );
+        print(
+          '✅ Weight recorded: Slot w${data['slot_index']}, '
+          'Count: ${data['total_recordings']}, '
+          'Mean: ${data['mean_weight']}, '
+          'Stage: ${data['learning_stage']}'
+        );
+        
+        return {
+          'success': true,
+          'slot_index': data['slot_index'],
+          'recorded_weight': data['recorded_weight'],
+          'total_recordings': data['total_recordings'],
+          'mean_weight': data['mean_weight'],
+          'all_weights': data['all_weights'],
+          'learning_stage': data['learning_stage'],
+          'message': data['message'],
+        };
+      } else {
+        log.log('Server error recording weight: ${data['error']}', level: LogLevel.error);
+        print('❌ Server error: ${data['error']}');
+        
+        // Return error details for inconsistency errors
+        return {
+          'success': false,
+          'error': data['error'],
+          'message': data['message'],
+          'details': data['details'],
+        };
+      }
+    } else if (response.statusCode == 400) {
+      // Bad request - likely a consistency error
+      final data = jsonDecode(response.body);
+      log.log('Weight validation failed: ${data['message']}', level: LogLevel.warning);
+      print('⚠️ Weight validation failed: ${data['message']}');
+      
+      return {
+        'success': false,
+        'error': data['error'],
+        'message': data['message'],
+        'details': data['details'],
+      };
+    } else {
+      log.log('Failed to record weight: HTTP ${response.statusCode}', level: LogLevel.error);
+      print('❌ HTTP error: ${response.statusCode}');
+      return {
+        'success': false,
+        'error': 'HTTP error: ${response.statusCode}',
+      };
+    }
+  } catch (e) {
+    log.log('Error recording weight: $e', level: LogLevel.error);
+    print('❌ Error recording weight: $e');
+    return {
+      'success': false,
+      'error': e.toString(),
+    };
+  }
+}
+
+/// Get weight data for a specific product
+Future<Map<String, dynamic>?> getProductWeightData(int productId) async {
+  try {
+    if (_offlineMode) {
+      log.log('Offline mode: Cannot fetch weight data from server', level: LogLevel.info);
+      return null;
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/product/weight-data/$productId'),
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      
+      if (data['status'] == 'success') {
+        return data;
+      } else {
+        log.log('Error fetching weight data: ${data['error']}', level: LogLevel.error);
+        return null;
+      }
+    } else {
+      log.log('Failed to fetch weight data: HTTP ${response.statusCode}', level: LogLevel.error);
+      return null;
+    }
+  } catch (e) {
+    log.log('Error fetching weight data: $e', level: LogLevel.error);
+    return null;
+  }
+}
+
+/// Get weight learning statistics
+Future<Map<String, dynamic>?> getWeightStatistics() async {
+  try {
+    if (_offlineMode) {
+      log.log('Offline mode: Cannot fetch weight statistics', level: LogLevel.info);
+      return null;
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/product/weight-statistics'),
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      
+      if (data['status'] == 'success') {
+        return data;
+      } else {
+        log.log('Error fetching statistics: ${data['error']}', level: LogLevel.error);
+        return null;
+      }
+    } else {
+      log.log('Failed to fetch statistics: HTTP ${response.statusCode}', level: LogLevel.error);
+      return null;
+    }
+  } catch (e) {
+    log.log('Error fetching statistics: $e', level: LogLevel.error);
+    return null;
+  }
+}
+
+/// Get learning dashboard data
+Future<Map<String, dynamic>?> getLearningDashboard() async {
+  try {
+    if (_offlineMode) {
+      log.log('Offline mode: Cannot fetch learning dashboard', level: LogLevel.info);
+      return null;
+    }
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/product/learning-dashboard'),
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      
+      if (data['status'] == 'success') {
+        return data;
+      } else {
+        log.log('Error fetching dashboard: ${data['error']}', level: LogLevel.error);
+        return null;
+      }
+    } else {
+      log.log('Failed to fetch dashboard: HTTP ${response.statusCode}', level: LogLevel.error);
+      return null;
+    }
+  } catch (e) {
+    log.log('Error fetching dashboard: $e', level: LogLevel.error);
+    return null;
+  }
+}
+
+/// Reset weight data for a product (for re-learning)
+Future<bool> resetProductWeight(int productId) async {
+  try {
+    if (_offlineMode) {
+      log.log('Offline mode: Cannot reset weight data', level: LogLevel.info);
+      return false;
+    }
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/api/product/reset-weight/$productId'),
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      
+      if (data['status'] == 'success') {
+        log.log('Weight data reset successfully for product $productId', level: LogLevel.info);
+        return true;
+      } else {
+        log.log('Error resetting weight: ${data['error']}', level: LogLevel.error);
+        return false;
+      }
+    } else {
+      log.log('Failed to reset weight: HTTP ${response.statusCode}', level: LogLevel.error);
+      return false;
+    }
+  } catch (e) {
+    log.log('Error resetting weight: $e', level: LogLevel.error);
+    return false;
+  }
+}
 }
