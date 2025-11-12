@@ -68,7 +68,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
-
+double productWeightReal=0.0;
   Timer? _switchTimer;
   bool _isDisposed = false;
   bool _isLayoutComplete = false;
@@ -361,16 +361,16 @@ int _isWeightUnique(double weight) {
     // Function to calculate total weight
   void _calculateTotalWeight() {
     double calculatedWeight = 0.0;
+    double weight=0.0;
     for (var product in _products) {
-      final weight = product['weight']?.toDouble() ?? 0.0;
+      weight = product['weight']?.toDouble() ?? 0.0;;
       final quantity = product['quantity']?.toDouble() ?? 1.0;
       calculatedWeight += weight * quantity;
       //log.log('Product: ${product['name']}, weight=$weight, qty=$quantity, contribution=${weight * quantity}', level: LogLevel.debug);
-    }
+    } 
 
     setState(() {
       _totalWeight = double.parse(calculatedWeight.toStringAsFixed(3));
-      // Only sync expected weight with current weight if valid and no discrepancies
       if (_currentWeight != null && _currentWeight! >= 0 && (_currentWeight! - _totalWeight).abs() <= 0.005) {
         _expectedWeight = _currentWeight!;
       } else {
@@ -524,7 +524,7 @@ int _isWeightUnique(double weight) {
       _showProductPopup = true;
       _currentScannedProduct = product;
     });
-    _stopWeightPolling();
+    //_stopWeightPolling();
     _startWeightValidation(product);
   }
 
@@ -543,6 +543,7 @@ int _isWeightUnique(double weight) {
   int stabilityHistorySize = 5;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
+  
   // Update your _startWeightValidation method to integrate with the server validation
 bool _isRestartingPolling = false;
 void _startWeightValidation(Map<String, dynamic> product) {
@@ -554,7 +555,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
     return;
   }
 
-  // ✅ Stop validation first if already running
+  // ✅ Stop any existing validation
   _stopWeightValidation();
   
   // ✅ Increment generation to invalidate old callbacks
@@ -563,29 +564,46 @@ void _startWeightValidation(Map<String, dynamic> product) {
 
   setState(() {
     _isValidating = true;
-    _isWeightPollingPaused = true;
     _isRestartingPolling = false;
   });
 
+  // ✅ Capture initial weight from current state
   double initialWeight = _currentWeight ?? 0.0;
-  List<double> measurementHistory = [];
-  final double stabilityThreshold = 0.002;
-  bool isStable = false;
+  double lastCheckedWeight = initialWeight;
+  
+  List<double> measurementHistory = [initialWeight];
+  
+  final int validationStabilitySize = 3;
+  final double validationStabilityThreshold = 0.005;
+  
   bool productAdded = false;
   bool serverRequestInProgress = false;
  
-  final meanWeight = product['mean_weight']?.toDouble();
+  final meanWeight = product['weight']?.toDouble();
+  
+  // ✅ NEW: Check if we have local mean_weight
+  final bool hasLearnedWeight = meanWeight != null && meanWeight > 0;
+  
+  log.log(
+    hasLearnedWeight 
+      ? '🎯 Product has learned weight: ${meanWeight!.toStringAsFixed(4)}kg - using local validation'
+      : '📚 Product needs learning - will validate with server',
+    level: LogLevel.info
+  );
 
-  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) async {
-    // ✅ Check generation BEFORE doing anything
+  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) async {
+    
     if (currentGeneration != _weightValidationGeneration) {
       timer.cancel();
       return;
     }
     
     if (productAdded || _isDisposed || !mounted) {
-      _stopWeightValidation();
-      _restartWeightPolling();
+      timer.cancel();
+      _weightValidationTimer = null;
+      setState(() {
+        _isValidating = false;
+      });
       return;
     }
 
@@ -594,75 +612,113 @@ void _startWeightValidation(Map<String, dynamic> product) {
     }
 
     try {
-      final response = await http.get(Uri.parse('http://localhost:8002/weight'));
+      final currentWeight = _currentWeight ?? 0.0;
       
-      // ✅ Check generation AFTER await (critical!)
-      if (currentGeneration != _weightValidationGeneration) {
-        return;
-      }
-      
-      if (_isDisposed || !mounted || productAdded) {
-        _stopWeightValidation();
-        _restartWeightPolling();
-        return;
-      }
-      
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+      if ((currentWeight - lastCheckedWeight).abs() > 0.001) {
+        measurementHistory.add(currentWeight);
         
-        // ✅ Check generation again
-        if (currentGeneration != _weightValidationGeneration) {
-          return;
+        if (measurementHistory.length > validationStabilitySize) {
+          measurementHistory.removeAt(0);
         }
         
-        if (data.containsKey('weight')) {
-          final rawMeasuredWeight = double.tryParse(data['weight']?.toString() ?? '0.0') ?? 0.0;
-          
-          measurementHistory.add(rawMeasuredWeight);
-          if (measurementHistory.length > stabilityHistorySize) {
-            measurementHistory.removeAt(0);
+        if (measurementHistory.length >= validationStabilitySize) {
+          double maxDiff = 0.0;
+          for (int i = 1; i < measurementHistory.length; i++) {
+            double diff = (measurementHistory[i] - measurementHistory[i-1]).abs();
+            maxDiff = max(maxDiff, diff);
           }
           
-          if (measurementHistory.length >= stabilityHistorySize) {
-            double maxDiff = 0.0;
-            for (int i = 1; i < measurementHistory.length; i++) {
-              double diff = (measurementHistory[i] - measurementHistory[i-1]).abs();
-              maxDiff = max(maxDiff, diff);
+          bool isStable = maxDiff < validationStabilityThreshold;
+          
+          if (isStable && !productAdded && !serverRequestInProgress) {
+            double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
+            measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
+            
+            if (currentGeneration != _weightValidationGeneration) {
+              return;
             }
             
-            isStable = maxDiff < stabilityThreshold;
+            print('Weight stabilized at: $measuredWeight kg');
+            final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
+            productWeightReal = actualWeightIncrease;
             
-            if (isStable && !productAdded && !serverRequestInProgress) {
-              double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
-              measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
-              
-              // ✅ Check before setState
-              if (currentGeneration != _weightValidationGeneration) {
+            // ✅ Handle incorrect product removal
+            if (_isIncorrectProductDialogShowing) {
+              if (actualWeightIncrease <= 0.005) {
+                log.log('✅ Incorrect product removed', level: LogLevel.info);
+                _closeIncorrectProductDialog();
+                productAdded = true;
+                lastCheckedWeight = currentWeight;
+                _barcodeFocusNode.requestFocus();
+                timer.cancel();
+                _weightValidationTimer = null;
+                setState(() {
+                  _isValidating = false;
+                });
                 return;
               }
+              return;
+            }
+            
+            // ✅ Validate weight increase
+            if (actualWeightIncrease > 0.005) {
               
-              setState(() {
-                _currentWeight = measuredWeight;
-              });
-              print('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
-              final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
-              
-              if (_isIncorrectProductDialogShowing) {
-                if (actualWeightIncrease <= 0.005) {
-                  log.log('✅ Incorrect product removed', level: LogLevel.info);
-                  _closeIncorrectProductDialog();
-                  productAdded = true;
-                  _stopWeightValidation();
-                  _restartWeightPolling();
+              // ========================================
+              // ✅ NEW: LOCAL VALIDATION PATH (FAST)
+              // ========================================
+              if (hasLearnedWeight) {
+                final weightDifference = (actualWeightIncrease - meanWeight!).abs();
+                final maxAllowedDifference = 0.010; // 10 grams tolerance
+                
+                // Local consistency check
+                if (weightDifference > maxAllowedDifference) {
+                  log.log(
+                    '❌ Local weight validation failed: '
+                    'Expected ~${meanWeight.toStringAsFixed(4)}kg, '
+                    'Got ${actualWeightIncrease.toStringAsFixed(4)}kg, '
+                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
+                    level: LogLevel.warning
+                  );
+                  
+                  if (!_isIncorrectProductDialogShowing) {
+                    _showIncorrectProductDialog(product);
+                  }
                   return;
                 }
+                
+                // ✅ Local validation PASSED - Add product immediately
+                log.log(
+                  '✅ Local weight validation passed: ${actualWeightIncrease.toStringAsFixed(4)}kg ≈ ${meanWeight.toStringAsFixed(4)}kg',
+                  level: LogLevel.info
+                );
+                
+                productAdded = true;
+                _handleProductAccepted(product);
+                
+                timer.cancel();
+                _weightValidationTimer = null;
+                setState(() {
+                  _isValidating = false;
+                });
+                
+                // ✅ Send to server in BACKGROUND (non-blocking)
+                _sendWeightToServerInBackground(
+                  barcode: product['barcode'],
+                  measuredWeight: actualWeightIncrease,
+                  productId: product['id'],
+                  product: product,
+                );
+                
                 return;
               }
               
-              if (actualWeightIncrease > 0.005 && !serverRequestInProgress) {
+              // ========================================
+              // ✅ OLD: SERVER VALIDATION PATH (LEARNING)
+              // ========================================
+              else {
                 serverRequestInProgress = true;
                 
-                log.log('📊 Sending weight to server: ${actualWeightIncrease.toStringAsFixed(4)}kg', level: LogLevel.info);
+                log.log('📊 Sending weight to server for learning: ${actualWeightIncrease.toStringAsFixed(4)}kg', level: LogLevel.info);
                 
                 final serverResponse = await _sendWeightToServer(
                   barcode: product['barcode'],
@@ -670,7 +726,6 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   productId: product['id']
                 );
                 
-                // ✅ Check generation AFTER server call
                 if (currentGeneration != _weightValidationGeneration) {
                   return;
                 }
@@ -678,11 +733,15 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 serverRequestInProgress = false;
                 
                 if (productAdded || _isDisposed || !mounted) {
-                  _stopWeightValidation();
-                  _restartWeightPolling();
+                  timer.cancel();
+                  _weightValidationTimer = null;
+                  setState(() {
+                    _isValidating = false;
+                  });
                   return;
                 }
                 
+                // ✅ Handle server rejection
                 if (serverResponse != null && 
                     serverResponse['success'] == false && 
                     serverResponse['error'] == 'incorrect_product') {
@@ -696,6 +755,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   return;
                 }
                 
+                // ✅ Handle successful validation
                 if (serverResponse != null && serverResponse['success'] == true) {
                   final totalRecordings = serverResponse['total_recordings'] ?? 0;
                   final newMeanWeight = serverResponse['mean_weight'];
@@ -714,8 +774,12 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   
                   productAdded = true;
                   _handleProductAccepted(product);
-                  _stopWeightValidation();
-                  _restartWeightPolling();
+                  
+                  timer.cancel();
+                  _weightValidationTimer = null;
+                  setState(() {
+                    _isValidating = false;
+                  });
                   return;
                 }
               }
@@ -726,7 +790,6 @@ void _startWeightValidation(Map<String, dynamic> product) {
     } catch (e) {
       serverRequestInProgress = false;
       
-      // ✅ Check generation even in error
       if (currentGeneration != _weightValidationGeneration) {
         return;
       }
@@ -734,6 +797,70 @@ void _startWeightValidation(Map<String, dynamic> product) {
       log.log('Exception in weight validation: $e', level: LogLevel.error);
     }
   });
+}
+
+// ✅ NEW: Background weight recording (non-blocking)
+void _sendWeightToServerInBackground({
+  required String barcode,
+  required double measuredWeight,
+  required int productId,
+  required Map<String, dynamic> product,
+}) async {
+  try {
+    log.log('📤 Sending weight to server in background for continuous learning...', level: LogLevel.info);
+    
+    final response = await widget.apiService.recordProductWeight(
+      productId: productId,
+      barcode: barcode,
+      weight: measuredWeight,
+    );
+    
+    if (response != null && response['success'] == true) {
+      final totalRecordings = response['total_recordings'] ?? 0;
+      final newMeanWeight = response['mean_weight'];
+      final meanWeightUpdated = response['mean_weight_updated'] ?? false;
+      final slotIndex = response['slot_index'];
+      
+      log.log(
+        '✅ Background weight recorded: '
+        'Slot w$slotIndex, '
+        'Count: $totalRecordings/11, '
+        'Mean: ${newMeanWeight?.toStringAsFixed(4) ?? 'calculating...'}, '
+        'Stage: ${response['learning_stage']}',
+        level: LogLevel.info
+      );
+      
+      // Update local database if mean_weight was updated
+      if (meanWeightUpdated && newMeanWeight != null) {
+        await dbHelper.updateProductWeight(productId, newMeanWeight);
+        
+        // Update the product data in memory (if still exists)
+        if (!_isDisposed && mounted) {
+          // Find and update the product in the basket
+          final productIndex = _products.indexWhere((p) => p['id'] == productId);
+          if (productIndex != -1) {
+            setState(() {
+              _products[productIndex]['weight'] = newMeanWeight;
+              _products[productIndex]['mean_weight'] = newMeanWeight;
+            });
+          }
+        }
+        
+        log.log(
+          '💾 Background update: mean_weight = ${newMeanWeight.toStringAsFixed(4)}kg',
+          level: LogLevel.info
+        );
+      }
+    } else if (response != null && response['success'] == false) {
+      log.log(
+        '⚠️ Background weight recording failed: ${response['error']}',
+        level: LogLevel.warning
+      );
+    }
+  } catch (e) {
+    log.log('⚠️ Error in background weight recording: $e', level: LogLevel.warning);
+    // Don't show error to user - this is background operation
+  }
 }
 
 Future<Map<String, dynamic>?> _sendWeightToServer({
@@ -825,8 +952,8 @@ void _handleProductAccepted(Map<String, dynamic> product) {
   _popupAnimationController.reverse().then((_) {
     if (mounted && !_isDisposed) {
       setState(() {
-        _showProductPopup = false;
-        _currentScannedProduct = null;
+        //_showProductPopup = false;
+        //_currentScannedProduct = null;
         _isIncorrectProductDialogShowing = false;
       });
       if (_incorrectOverlay != null) {
@@ -855,6 +982,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) {
       onClose: () {
         if (_isDisposed || !mounted) return;
         _closeIncorrectProductDialog();
+
       },
     ),
   );
@@ -865,8 +993,8 @@ void _closeIncorrectProductDialog() {
   if (_isDisposed || !mounted) return;
   setState(() {
     _isIncorrectProductDialogShowing = false;
-    _showProductPopup = false;
-    _currentScannedProduct = null;
+    //_showProductPopup = false;
+    //_currentScannedProduct = null;
   });
   if (_incorrectOverlay != null) {
     _incorrectOverlay?.remove();
@@ -1084,8 +1212,8 @@ void _closeIncorrectProductDialog() {
               if (_isDisposed || !mounted) return;
               setState(() {
                 _isIncorrectProductDialogShowing = false;
-                _showProductPopup = false;
-                _currentScannedProduct = null;
+                //_showProductPopup = false;
+               // _currentScannedProduct = null;
               });
               if (_incorrectOverlay!=null) {
                 _incorrectOverlay?.remove();
@@ -1231,17 +1359,18 @@ void _closeIncorrectProductDialog() {
     _isProcessingRemoval = false; // **RESET processing flag**
   });
 
-  log.log(AppLocalizations.of(context)?.translate('showing_removal_dialog') ?? 'Showing removal dialog', level: LogLevel.info);
+  //log.log(AppLocalizations.of(context)?.translate('showing_removal_dialog') ?? 'Showing removal dialog', level: LogLevel.info);
   final TextEditingController barcodeController = TextEditingController();
+  Timer? weightMonitorTimer; // ✅ Simple timer instead of HTTP operation
   
   bool _showKeyboard = false;
-  CancelableOperation? stabilizationOperation;
+  //CancelableOperation? stabilizationOperation;
   
   _productsPendingRemoval.clear();
   _productsPendingRemovalOriginally.clear();
 
   double weightDifference = double.parse((_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs().toStringAsFixed(3));
-  log.log(AppLocalizations.of(context)?.translate('weight_difference_detected') ?? 'Weight difference detected: $weightDifference kg', level: LogLevel.debug);
+  //log.log(AppLocalizations.of(context)?.translate('weight_difference_detected') ?? 'Weight difference detected: $weightDifference kg', level: LogLevel.debug);
 
   // Generate combinations of products (up to 4 products)
   List<List<Map<String, dynamic>>> generateCombinations(List<Map<String, dynamic>> products, double targetWeight) {
@@ -1538,99 +1667,74 @@ void _closeIncorrectProductDialog() {
   barcodeController.clear();
 
   showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (dialogContext) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_dialogBarcodeFocusNode.canRequestFocus) {
-          _dialogBarcodeFocusNode.requestFocus();
-        }
-      });
-      
-      return WillPopScope(
-        onWillPop: () async => false,
-        child: StatefulBuilder(
-          builder: (dialogContext, setDialogState) {
-            final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
-            List<double> measurementHistory = [];
-            final int stabilityHistorySize = 4;
-            final double stabilityThreshold = 0.002;
-            bool isStable = false;
-            
-            // Cancel previous stabilization operation if exists
-            stabilizationOperation?.cancel();
-            stabilizationOperation = CancelableOperation.fromFuture(
-              Future.delayed(const Duration(seconds: 1), () async {
-                if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
-                  log.log('Widget disposed before weight stabilization check');
-                  return;
+  context: context,
+  barrierDismissible: false,
+  builder: (dialogContext) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_dialogBarcodeFocusNode.canRequestFocus) {
+        _dialogBarcodeFocusNode.requestFocus();
+      }
+    });
+    
+    return WillPopScope(
+      onWillPop: () async => false,
+      child: StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          // ✅ NEW: Simple timer to monitor weight changes (no HTTP calls)
+          //Timer? weightMonitorTimer;
+          double lastCheckedWeight = _currentWeight ?? 0.0;
+          
+          // Cancel previous timer if exists
+          weightMonitorTimer?.cancel();
+          
+          // ✅ Monitor weight changes every 500ms
+          weightMonitorTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
+            if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
+              timer.cancel();
+              return;
+            }
+
+            // ✅ Use existing _currentWeight (updated by _startWeightPolling)
+            final currentWeight = _currentWeight ?? 0.0;
+            final double updatedWeightDifference = (_weightBeforeRemoval - currentWeight).abs();
+
+            // Check if weight has changed significantly
+            if ((currentWeight - lastCheckedWeight).abs() > 0.005) {
+              lastCheckedWeight = currentWeight;
+              
+              log.log('Weight changed to: $currentWeight, difference: $updatedWeightDifference');
+
+              // ✅ Auto-close if product returned
+              if (updatedWeightDifference <= 0.01) {
+                if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
+                
+                setState(() {
+                  _isProductRemovalDialogShowing = false;
+                  _isRemovalDialogShowing = false;
+                });
+                
+                timer.cancel();
+                
+                if (Navigator.canPop(dialogContext)) {
+                  Navigator.pop(dialogContext);
+                  log.log('Dismissed removal dialog - products returned');
                 }
+                return;
+              }
 
-                try {
-                  final newResponse = await http.get(Uri.parse('http://localhost:8002/weight'));
-                  if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
-                  if (newResponse.statusCode == 200) {
-                    final newData = json.decode(newResponse.body);
-                    if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
-                    if (newData.containsKey('weight')) {
-                      final stabilizedWeight = double.parse(newData['weight']?.toStringAsFixed(3) ?? '0.0');
-                      measurementHistory.add(stabilizedWeight);
-                                            if (measurementHistory.length > stabilityHistorySize) {
-                        measurementHistory.removeAt(0);
-                      }
-                      double smoothedWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
-                      smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
-                      if (measurementHistory.length >= stabilityHistorySize) {
-                        double maxDiff = 0.0;
-                        for (int i = 1; i < measurementHistory.length; i++) {
-                          double diff = (measurementHistory[i] - measurementHistory[i - 1]).abs();
-                          maxDiff = max(maxDiff, diff);
-                        }
-                        isStable = maxDiff < stabilityThreshold;
-                      }
-                      
-                      if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
-                        log.log('Widget disposed after stabilization check');
-                        return;
-                      }
+              // ✅ Update candidates based on new weight
+              if (updatedWeightDifference > 0.01) {
+                List<Map<String, dynamic>> newCandidates = findProductCombinations(updatedWeightDifference);
+                setDialogState(() {
+                  _candidates = newCandidates;
+                  log.log('Updated candidates: ${_candidates.length}');
+                });
+              }
+            }
+          });
 
-                      setState(() {
-                        _currentWeight = smoothedWeight;
-                      });
-
-                      final double updatedWeightDifference = (_weightBeforeRemoval - smoothedWeight).abs();
-
-                      if (updatedWeightDifference > 0.01) {
-                        log.log('Weight stabilized, difference: $updatedWeightDifference');
-                        if (_isRemovalDialogShowing && isStable) {
-                          List<Map<String, dynamic>> newCandidates = findProductCombinations(updatedWeightDifference);
-                          setDialogState(() {
-                            _candidates = newCandidates;
-                            log.log('Updated candidates: ${_candidates.length}');
-                          });
-                        }
-                      } else {
-                        if (_isDisposed || !mounted || !_isRemovalDialogShowing) return;
-                        setState(() {
-                          _isProductRemovalDialogShowing = false;
-                          _isRemovalDialogShowing = false;
-                        });
-                        stabilizationOperation?.cancel();
-                        if (Navigator.canPop(dialogContext)) {
-                          Navigator.pop(dialogContext);
-                          log.log('Dismissed removal dialog due to weight return');
-                        }
-                      }
-                    }
-                  }
-                } catch (e) {
-                  log.log('Error fetching stabilized weight: $e');
-                }
-              }),
-            );
-
-            return Stack(
-              children: [
+          return Stack(
+            children: [
                 // Background overlay
                 Container(
                   color: Colors.black.withOpacity(0.6),
@@ -1688,8 +1792,9 @@ void _closeIncorrectProductDialog() {
                                         _isWeightPollingPaused = false;
                                         _candidates.clear();
                                       });
-                                      stabilizationOperation?.cancel();
+                                      //stabilizationOperation?.cancel();
                                       Navigator.pop(dialogContext);
+                                      //_startWeightPolling();
                                       _barcodeFocusNode.requestFocus();
                                     },
                                     child: Container(
@@ -2341,138 +2446,127 @@ void _closeIncorrectProductDialog() {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                // Cancel button
-                                /*SizedBox(
-                                  height: 70,
-                                  child: ElevatedButton(
-                                    onPressed: () {
-                                      widget.resetInactivityTimer?.call();
-                                      setState(() {
-                                        _isProductRemovalDialogShowing = false;
-                                        _productsPendingRemoval.clear();
-                                        _isWeightPollingPaused = false;
-                                        _candidates.clear();
-                                      });
-                                      stabilizationOperation?.cancel();
-                                      Navigator.pop(dialogContext);
-                                      _barcodeFocusNode.requestFocus();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.grey.shade600,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      elevation: 3,
-                                    ),
-                                    child: Text(
-                                      AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                                      style: const TextStyle(
-                                        fontSize: 28,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 20),*/
-                                
-                                // Remove button
-                                                      // Remove button
-                                SizedBox(
-                                  height: 70,
-                                  child: ElevatedButton(
-                                    onPressed: (_productsPendingRemoval.isNotEmpty && !_isProcessingRemoval)
-                                        ? () async {
-                                            widget.resetInactivityTimer?.call();
+                              // Remove button
+                              SizedBox(
+                                height: 70,
+                                child: ElevatedButton(
+                                  onPressed: (_productsPendingRemoval.isNotEmpty && !_isProcessingRemoval)
+                                      ? () async {
+                                          widget.resetInactivityTimer?.call();
+                                          
+                                          // **Update dialog state to show processing**
+                                          setDialogState(() {
+                                            _isProcessingRemoval = true;
+                                          });
+                                          
+                                          setState(() {
+                                            _isWeightPollingPaused = true;
+                                          });
+                                          
+                                          //stabilizationOperation?.cancel();
+                                          
+                                          try {
+                                            log.log('Starting product removal...', level: LogLevel.info);
                                             
-                                            // **Update dialog state to show processing**
-                                            setDialogState(() {
-                                              _isProcessingRemoval = true;
+                                            // **Save the list before removal**
+                                            _productsPendingRemovalLast = _productsPendingRemoval
+                                                .map((map) => Map<String, dynamic>.from(map))
+                                                .toList();
+                                            
+                                            // **AWAIT the removal operation**
+                                            await _removeScannedProducts();
+                                            
+                                            log.log('Products removed successfully', level: LogLevel.info);
+                                            
+                                            // **Update weight baseline to current weight**
+                                            setState(() {
+                                              _weightBeforeRemoval = _currentWeight ?? 0.0;
+                                              _candidates.clear();
+                                              _productsPendingRemoval.clear();
+                                              _productsPendingRemovalOriginally.clear();
+                                              notpartial = false;
+                                              _isRemovalDialogShowing = false;
+                                              _isProductRemovalDialogShowing = false;
                                             });
+                                            
+                                            // **Close the dialog**
+                                            if (Navigator.canPop(dialogContext)) {
+                                              
+                                              Navigator.pop(dialogContext);
+                                            }
+                                            
+                                            // **Add delay before resuming weight polling**
+                                            //await Future.delayed(const Duration(milliseconds: 500));
                                             
                                             setState(() {
-                                              _isWeightPollingPaused = true;
+                                              _isWeightPollingPaused = false;
                                             });
+                                            //_startWeightPolling();
+                                            _barcodeFocusNode.requestFocus();
                                             
-                                            stabilizationOperation?.cancel();
+                                          } catch (e) {
+                                            log.log('Error during removal: $e', level: LogLevel.error);
                                             
-                                            try {
-                                              // Call removal
-                                              await _removeScannedProducts();
-                                            } catch (e) {
-                                              log.log('Error during removal: $e');
-                                            } finally {
-                                              // **ALWAYS reset processing state**
-                                              if (mounted && !_isDisposed) {
-                                                setDialogState(() {
-                                                  _isProcessingRemoval = false;
-                                                });
-                                                
-                                                setState(() {
-                                                  _isWeightPollingPaused = false;
-                                                });
-                                              }
-                                            }
-                                            
-                                            // Check if dialog should close
-                                            if (!_isRemovalDialogShowing) {
-                                              _productsPendingRemovalLast = _productsPendingRemoval.map((map) => Map<String, dynamic>.from(map)).toList();
-                                              
-                                              if (Navigator.canPop(dialogContext)) {
-                                                Navigator.pop(dialogContext);
-                                              }
-                                              
-                                              setState(() {
-                                                _candidates.clear();
+                                            // **Reset processing state on error**
+                                            if (mounted && !_isDisposed) {
+                                              setDialogState(() {
+                                                _isProcessingRemoval = false;
                                               });
                                               
-                                              _focusBarcodeField();
+                                              setState(() {
+                                                _isWeightPollingPaused = false;
+                                              });
+                                            }
+                                            
+                                            // **Optionally show error message**
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  AppLocalizations.of(context)?.translate('removal_failed') ?? 
+                                                  'Failed to remove products. Please try again.',
+                                                ),
+                                                backgroundColor: Colors.red,
+                                              ),
+                                            );
+                                          } finally {
+                                            // **Ensure processing flag is reset**
+                                            if (mounted && !_isDisposed) {
+                                              setDialogState(() {
+                                                _isProcessingRemoval = false;
+                                              });
                                             }
                                           }
-                                        : null,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: _productsPendingRemoval.isNotEmpty && !_isProcessingRemoval
-                                          ? Colors.red.shade600 
-                                          : Colors.grey.shade400,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      elevation: _productsPendingRemoval.isNotEmpty && !_isProcessingRemoval ? 5 : 0,
+                                        }
+                                      : null,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _productsPendingRemoval.isNotEmpty && !_isProcessingRemoval
+                                        ? Colors.red.shade600 
+                                        : Colors.grey.shade400,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
-                                    child: _isProcessingRemoval
-                                        ? Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              SizedBox(
-                                                width: 24,
-                                                height: 24,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Text(
-                                                AppLocalizations.of(context)?.translate('processing') ?? 'Processing...',
-                                                style: const TextStyle(
-                                                  fontSize: 28,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : Text(
-                                            AppLocalizations.of(context)?.translate('remove') ?? 'Remove',
-                                            style: const TextStyle(
-                                              fontSize: 28,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
+                                    elevation: _productsPendingRemoval.isNotEmpty && !_isProcessingRemoval ? 5 : 0,
                                   ),
+                                  child: _isProcessingRemoval
+                                      ? const SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            color: Colors.white,
+                                            strokeWidth: 3,
+                                          ),
+                                        )
+                                      : Text(
+                                          AppLocalizations.of(context)?.translate('remove') ?? 'Remove',
+                                          style: const TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
                                 ),
+                              ),
                                             ],
                             ),
                           ),
@@ -2487,27 +2581,22 @@ void _closeIncorrectProductDialog() {
         ),
       );
     },
-  ).whenComplete(() {
-    stabilizationOperation?.cancel();
-    barcodeController.dispose();
-    _dialogBarcodeFocusNode.dispose();
-    setState(() {
-      _isWeightPollingPaused = false;
-      _isProductRemovalDialogShowing = false;
-      _isRemovalDialogShowing = false;
-      _productsPendingRemoval.clear();
-      _isProcessingRemoval = false; // **RESET processing flag**
-      _candidates.clear();
-      notpartial = false;
-    });
-    _focusBarcodeField();
+ ).whenComplete(() {
+  weightMonitorTimer?.cancel(); // ✅ Cancel timer when dialog closes
+  barcodeController.dispose();
+  _dialogBarcodeFocusNode.dispose();
+  setState(() {
+    // ❌ REMOVE: _isWeightPollingPaused = false; // Don't unpause since we never paused
+    _isProductRemovalDialogShowing = false;
+    _isRemovalDialogShowing = false;
+    _productsPendingRemoval.clear();
+    _isProcessingRemoval = false;
+    _candidates.clear();
+    notpartial = false;
   });
+  _focusBarcodeField();
+});
 
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted && !_isDisposed && _dialogBarcodeFocusNode.canRequestFocus) {
-      _dialogBarcodeFocusNode.requestFocus();
-    }
-  });
 }
 
 // Add this function near the top of your _showSimplifiedRemovalDialog method:
@@ -2810,223 +2899,49 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
   bool _isProcessingRemoval = false;
 
-Future<void> _removeScannedProducts() async {
+// Remove the scanned products
+  Future<void> _removeScannedProducts() async {
   if (_productsPendingRemoval.isEmpty) {
-    log.log('No products to remove');
+    log.log('No products to remove', level: LogLevel.warning);
     return;
   }
-  
-  // **REMOVED: Don't set _isProcessingRemoval here anymore**
-  // setState(() {
-  //   _isProcessingRemoval = true;
-  //   _isWeightPollingPaused = true;
-  // });
-  
-  try {
-    log.log('Before removal: products count=${_products.length}, totalWeight=$_totalWeight');
-    
-    bool anyProductRemoved = false;
-    bool anyProductUpdated = false;
-    
-    // Process each product for removal
-    for (final productToRemove in List.from(_productsPendingRemoval)) {
-      final barcode = productToRemove['barcode'];
-      final id = productToRemove['id'];
-      final removeQuantity = productToRemove['removeQuantity']?.toInt() ?? 1;
-      
-      if (barcode == null || id == null) {
-        log.log('Invalid product data: barcode=$barcode, id=$id');
-        continue;
-      }
-      
-      log.log('Processing removal: barcode=$barcode, id=$id, removeQty=$removeQuantity');
-      
-      // Find the product index
-      int productIndex = -1;
-      for (int i = 0; i < _products.length; i++) {
-        if (_products[i]['barcode'] == barcode && _products[i]['id'] == id) {
-          productIndex = i;
-          break;
-        }
-      }
-      
-      if (productIndex != -1) {
-        final currentQuantity = _products[productIndex]['quantity']?.toInt() ?? 1;
-        final newQuantity = currentQuantity - removeQuantity;
-        
-        log.log('Found product at index $productIndex: currentQty=$currentQuantity, newQty=$newQuantity');
-        
-        if (newQuantity <= 0) {
-          _products.removeAt(productIndex);
-          await dbHelper.removeFromInvoice(_currentInvoiceCode, id);
-          anyProductRemoved = true;
-          log.log('Product completely removed');
 
-        } else {
-          _products[productIndex]['quantity'] = newQuantity;
-          _products[productIndex]['total'] = newQuantity * (_products[productIndex]['finalPrice']?.toDouble() ?? 0.0);
-          await dbHelper.updateInvoiceItemQuantity(_currentInvoiceCode, id, newQuantity);
-          anyProductUpdated = true;
-          log.log('Product quantity updated to $newQuantity');
-        }
-      } else {
-        log.log('Product not found for removal: barcode=$barcode, id=$id');
-      }
-    }
+  log.log('Removing ${_productsPendingRemoval.length} products', level: LogLevel.info);
+
+  for (var productToRemove in _productsPendingRemoval) {
+    final removeQuantity = productToRemove['removeQuantity']?.toInt() ?? 1;
+    final productKey = productToRemove['barcode'] ?? productToRemove['name'];
     
-    // Recalculate totals
-    _calculateTotalWeight();
-    _calculateTotal();
-    _updateShoppingListStatus();
+    // Find and update the product in the main list
+    final index = _products.indexWhere(
+      (p) => (p['barcode'] ?? p['name']) == productKey
+    );
     
-    // **CRITICAL: Wait for weight to stabilize before verification**
-    log.log('Waiting for weight stabilization...');
-    
-    // Longer delay for PLU products
-    final bool isPLURemoval = _productsPendingRemoval.any((p) => p['isPlu'] == true);
-    final int stabilizationDelay = isPLURemoval ? 2000 : 1500;
-    await Future.delayed(Duration(milliseconds: stabilizationDelay));
-    
-    if (_isDisposed || !mounted) return;
-    
-    // **Take multiple weight readings for accuracy**
-    List<double> weightReadings = [];
-    for (int i = 0; i < 2; i++) {
-      try {
-        final response = await http.get(Uri.parse('http://localhost:8001/weight'));
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data.containsKey('weight')) {
-            double reading = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
-            weightReadings.add(reading);
-            log.log('Weight reading ${i + 1}: $reading kg');
-          }
-        }
-        // Wait between readings
-        if (i < 3) await Future.delayed(const Duration(milliseconds: 300));
-      } catch (e) {
-        log.log('Error reading weight sample ${i + 1}: $e');
-      }
-    }
-    
-    if (_isDisposed || !mounted) return;
-    
-    if (weightReadings.isNotEmpty) {
-      // Use average of readings for stability
-      final avgWeight = weightReadings.reduce((a, b) => a + b) / weightReadings.length;
-      final stabilizedWeight = double.parse(avgWeight.toStringAsFixed(3));
+    if (index != -1) {
+      final currentQuantity = _products[index]['quantity']?.toInt() ?? 1;
+      final newQuantity = currentQuantity - removeQuantity;
       
-      // Check stability
-      double maxVariation = 0.0;
-      for (int i = 1; i < weightReadings.length; i++) {
-        double diff = (weightReadings[i] - weightReadings[i - 1]).abs();
-        if (diff > maxVariation) maxVariation = diff;
-      }
-      
-      final bool isStable = maxVariation < 0.005; // 5g variation tolerance
-      
-      setState(() {
-        _currentWeight = stabilizedWeight;
-      });
-      
-      final weightDifference = (_totalWeight - stabilizedWeight).abs();
-      log.log('Stabilized weight: $stabilizedWeight kg (stable: $isStable, variation: ${maxVariation.toStringAsFixed(3)} kg)');
-      log.log('Expected weight: $_totalWeight kg, Difference: ${weightDifference.toStringAsFixed(3)} kg');
-      
-      // **Determine if removal is successful**
-      final double tolerance = isPLURemoval ? 0.005 : 0.005; // 20g for PLU, 10g for regular
-      
-      final bool weightMatches = weightDifference <= tolerance;
-      final bool noChanges = !anyProductRemoved && !anyProductUpdated;
-      
-      log.log('Weight matches: $weightMatches (tolerance: ${tolerance.toStringAsFixed(3)} kg)');
-      log.log('Any changes made: removed=$anyProductRemoved, updated=$anyProductUpdated');
-      
-      if (weightMatches || noChanges) {
-        // **SUCCESS: Close dialog**
-        log.log('Removal successful - closing dialog');
+      if (newQuantity <= 0) {
+        // Remove product completely
         setState(() {
-          _productsPendingRemoval.clear();
-          _isProductRemovalDialogShowing = false;
-          _isRemovalDialogShowing = false;
-          _expectedWeight = _totalWeight;
-          _weightBeforeRemoval = _totalWeight;
-          _previousWeight = _totalWeight;
+          _products.removeAt(index);
         });
-      } else if (!isStable) {
-        // **Weight still unstable - wait a bit more**
-        log.log('Weight still unstable, waiting longer...');
-        await Future.delayed(const Duration(milliseconds: 500));
-        
-        if (_isDisposed || !mounted) return;
-        
-        // One more reading
-        try {
-          final response = await http.get(Uri.parse('http://localhost:8001/weight'));
-          if (response.statusCode == 200) {
-            final data = json.decode(response.body);
-            final finalWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
-            final finalDiff = (_totalWeight - finalWeight).abs();
-            
-            setState(() {
-              _currentWeight = finalWeight;
-            });
-            
-            if (finalDiff <= tolerance) {
-              log.log('Weight stabilized after retry - closing dialog');
-              setState(() {
-                _productsPendingRemoval.clear();
-                _isProductRemovalDialogShowing = false;
-                _isRemovalDialogShowing = false;
-                _expectedWeight = _totalWeight;
-                _weightBeforeRemoval = _totalWeight;
-                _previousWeight = _totalWeight;
-              });
-            } else {
-              log.log('Weight mismatch persists (diff: ${finalDiff.toStringAsFixed(3)} kg)');
-              setState(() {
-                _weightBeforeRemoval = finalWeight;
-                _productsPendingRemoval.clear();
-              });
-            }
-          }
-        } catch (e) {
-          log.log('Error in retry weight check: $e');
-        }
+        log.log('Removed product completely: ${productToRemove['name']}');
       } else {
-        // **Weight is stable but doesn't match**
-        log.log('Weight mismatch - expected: $_totalWeight kg, actual: $stabilizedWeight kg, diff: ${weightDifference.toStringAsFixed(3)} kg');
-        
+        // Update quantity
         setState(() {
-          _weightBeforeRemoval = stabilizedWeight;
-          _productsPendingRemoval.clear();
+          _products[index]['quantity'] = newQuantity;
         });
+        log.log('Updated quantity for ${productToRemove['name']}: $newQuantity');
       }
-    } else {
-      log.log('No valid weight readings obtained');
-      setState(() {
-        _productsPendingRemoval.clear();
-        _isProductRemovalDialogShowing = false;
-        _isRemovalDialogShowing = false;
-        _expectedWeight = _totalWeight;
-        _weightBeforeRemoval = _totalWeight;
-        _previousWeight = _totalWeight;
-      });
     }
-    
-    log.log('After removal: products count=${_products.length}, totalWeight=$_totalWeight');
-    
-  } catch (e) {
-    log.log('Error in _removeScannedProducts: $e');
-    if (mounted && !_isDisposed) {
-      setState(() {
-        _productsPendingRemoval.clear();
-        _isProductRemovalDialogShowing = false;
-        _isRemovalDialogShowing = false;
-      });
-    }
-  } 
-  // **REMOVED: finally block that was resetting _isProcessingRemoval**
+  }
+  
+  // Recalculate total
+  _calculateTotalWeight();
+  _updateTotal();
+  
+  log.log('Product removal completed', level: LogLevel.info);
 }
 void _restartWeightPolling() {
   if (_isRestartingPolling || _isDisposed || !mounted) {
@@ -3055,7 +2970,7 @@ void _restartWeightPolling() {
   
   setState(() {
     _isValidating = false;
-    _isWeightPollingPaused = false; // ✅ Critical: Resume polling flag
+    // ❌ DON'T MODIFY POLLING: _isWeightPollingPaused = false;
   });
 }
   // Show a message that the system is still processing the previous scan
@@ -3089,7 +3004,7 @@ void _restartWeightPolling() {
           _showProductPopup = false;
           _currentScannedProduct = null;
           _showDetails = false;
-          _startWeightPolling();
+          //_startWeightPolling();
           _stopWeightValidation();
         });
         log.log(AppLocalizations.of(context)?.translate('popup_hidden') ?? "Popup hidden", level: LogLevel.info);
@@ -3099,7 +3014,7 @@ void _restartWeightPolling() {
     if (_isDisposed || !mounted) return;
 
     // Pause weight polling during validation
-    setState(() => _isWeightPollingPaused = true);
+    //setState(() => _isWeightPollingPaused = true);
 
     log.log(AppLocalizations.of(context)?.translate('starting_add_product') ?? 'Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
 
@@ -3187,7 +3102,7 @@ void _restartWeightPolling() {
             'tax': tax,
             'quantity': 1,
             'total': total,
-            'weight': weight,
+            'weight': productWeightReal,
             'isPlu':isPlu,
             'isPerEach':isPerEach,
             'quantityplu':quantityplu,
@@ -3203,12 +3118,14 @@ void _restartWeightPolling() {
         }
 
         _calculateTotalWeight();
+         _updateTotal();
         _expectedWeight = _totalWeight; // Update expected weight when adding products
         if (!isPlu)
           diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
         _calculateTotal();
         //_stopWeightPolling();
-        _startWeightPolling();
+
+        //_startWeightPolling();
         _updateShoppingListStatus();
       });
 
@@ -5100,9 +5017,9 @@ void _showManagerOverrideDialog() {
         );
         int quantity = product['quantity'] ?? 1;
         product['total'] = product['finalPrice'] * quantity;
-        setState(() => _isWeightPollingPaused = true);
+        //setState(() => _isWeightPollingPaused = true);
         _showProductInfoPopup(product);
-        _startWeightValidation(product);
+        //_startWeightValidation(product);
       } else {
         await showDialog(
           context: context,
@@ -5357,12 +5274,13 @@ void _showManagerOverrideDialog() {
       setState(() => _isScanning = false);
       _focusBarcodeField();
     }
+   
   }
 }
     
 void _focusBarcodeField() {
   if (_isDisposed || !mounted) return;
-
+   _barcodeFocusNode.requestFocus();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (_isDisposed || !mounted) return;
     try {
@@ -5720,7 +5638,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         _currentScannedProduct = null;
                         _showDetails = false;
                         _stopWeightValidation();
-                        _startWeightPolling();
+                        //_startWeightPolling();
                       });
                       log.log(AppLocalizations.of(context)?.translate('product_popup_dismissed_cancel') ?? "Product popup dismissed via Cancel button", level: LogLevel.info);
                     },
@@ -9955,43 +9873,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
     }
   });
 }
-// Create a single method to handle weight polling cleanup
-void _cleanupWeightPolling() {
-  // Cancel existing timer
- 
-  _weightPollingTimer?.cancel();
-  _weightPollingTimer = null;
-  _popupTimer?.cancel();
-  _popupTimer = null;
-  _stopWeightPolling();
-  // Update state
-  setState(() {
-    _isWeightPollingPaused = true;
-    
-  });
-  
-  // Log the cleanup
-  log.log('Weight polling cleaned up', level: LogLevel.debug);
-}
 
-void _restoreWeightPolling() {
-  // Ensure any existing timers are cancelled
-  _weightPollingTimer?.cancel();
-  _weightPollingTimer = null;
-  _popupTimer?.cancel();
-  _popupTimer = null;
-  // Start new polling
-  _startWeightPolling();
-  
-  // Update state
-  setState(() {
-    _isWeightPollingPaused = false;
-    _currentScannedProduct = null;
-  });
-  
-  // Log the restoration
-  log.log('Weight polling restored', level: LogLevel.debug);
-}
 
 void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   _showpluweighting = true;
@@ -10022,7 +9904,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
 
   // Create a timer to check for weight changes and update the dialog
   Timer? dialogUpdateTimer;
-  dialogUpdateTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+  dialogUpdateTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
     if (!isDialogMounted) {
       timer.cancel();
       return;
@@ -10130,13 +10012,14 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
                                     () {
                                       isDialogMounted = false;
                                       dialogUpdateTimer?.cancel();
-                                      _startWeightPolling();
+                                      //_startWeightPolling();
                                       Navigator.pop(dialogContext);
                                     },
                                     () {
                                       final productToAdd = Map<String, dynamic>.from(product);
                                       productToAdd['quantity'] = 1.0;
                                       productToAdd['weight'] = quantityOrWeight;
+                                      productWeightReal=quantityOrWeight;
                                       productToAdd['finalPrice'] = finalPrice;
                                       productToAdd['total'] = totalPrice;
                                       couponPriceOrigin = product['couponPrice'];
@@ -10151,6 +10034,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
                                       productToAdd['isPlu'] = true;
                                       productToAdd['isPerEach'] = isPerEach;
                                       productToAdd['quantityplu'] = quantityplu;
+                                      
                                       _addProduct(productToAdd, product);
                                       isDialogMounted = false;
                                       dialogUpdateTimer?.cancel();

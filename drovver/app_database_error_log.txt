@@ -1,0 +1,52 @@
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:24.311956
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 2, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:28.643218
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 3, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:28.679730
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 4, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:28.714469
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 5, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:28.775238
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 6, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:34.069146
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 7, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:34.113122
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 8, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:43.617184
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 9, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:43.924055
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 10, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:44.657039
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 11, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:45.060399
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 12, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:45.371726
+Database Initialization Error: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version}) DatabaseException(SqliteException(5): while selecting from statement, database is locked, database is locked (code 5)
+  Causing statement: PRAGMA user_version) sql 'PRAGMA user_version' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 13, readOnly: false, singleInstance: true}}}
+Timestamp: 2025-11-12 04:09:45.840385

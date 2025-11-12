@@ -110,7 +110,7 @@ class ConnectivityService {
       ];
       
       final results = await Future.wait(
-        futures.map((future) => future.timeout(Duration(seconds: 3))),
+        futures.map((future) => future.timeout(Duration(seconds: 10))),
         eagerError: false,
       );
       
