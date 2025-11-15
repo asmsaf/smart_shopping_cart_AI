@@ -526,12 +526,12 @@ double? _currentWeight;
         Process.run('python3', [pythonScript.path]);
       // log.log('Started advertising for cart $cartId', level: LogLevel.info);
       }
-      final pythonScript2 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_show_plu.py'));
+     /* final pythonScript2 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_show_plu.py'));
       
       if (await pythonScript2.exists()) {
         Process.run('python3', [pythonScript2.path]);
 
-      }
+      }*/
       
     } catch (e) {
       log.log('Error starting cart advertising: $e', level: LogLevel.error);

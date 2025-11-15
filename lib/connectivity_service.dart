@@ -30,9 +30,9 @@ class ConnectivityService {
     _onConnectionRestoredCallback = onConnectionRestored;
     
     // Start monitoring immediately
-    _checkInitialConnectivity();
-    _startListening();
-    _startPeriodicConnectivityCheck();
+   // _checkInitialConnectivity();
+   // _startListening();
+   // _startPeriodicConnectivityCheck();
     
     _log.log('ConnectivityService initialized with callback', level: LogLevel.info);
   }

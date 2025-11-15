@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
 import 'dart:io';
 import 'dart:math';
+import 'main.dart' as mainglobals;
 
 final LoggingService log = LoggingService();
 class DatabaseHelper {
@@ -841,15 +842,36 @@ Future<List<Map<String, dynamic>>> getAllProducts() async {
     );
     return result.isNotEmpty ? result.first : null;
   }
-  Future<bool> isManagerBarcode(String barcode) async {
+  // Keep the existing isManagerBarcode method as is
+Future<bool> isManagerBarcode(String barcode) async {
+  final db = await database;
+  final result = await db.query(
+    'tblManager',
+    where: 'barcode = ?',
+    whereArgs: [barcode],
+  );
+  return result.isNotEmpty;
+}
+
+// Update getManagerByBarcode to check storeCode as well
+Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
+  try {
     final db = await database;
-    final result = await db.query(
-      'tblManager', // Assume a 'managers' table with barcode column
-      where: 'barcode = ?',
-      whereArgs: [barcode],
+    final List<Map<String, dynamic>> results = await db.query(
+      'tblManager',
+      where: 'barcode = ? AND storeCode = ?',
+      whereArgs: [barcode, mainglobals.storeCode],
     );
-    return result.isNotEmpty;
+    
+    if (results.isNotEmpty) {
+      return results.first;
+    }
+    return null;
+  } catch (e) {
+    print('Error getting manager by barcode: $e');
+    return null;
   }
+}
   Future<List<Map<String, dynamic>>> getCategories() async {
     try {
       final db = await database;

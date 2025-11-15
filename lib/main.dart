@@ -196,7 +196,7 @@ Future<bool> initializeDatabase() async {
         // Add this new section to fetch storeCode
         Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
         if (storeDetails != null) {
-          //storeCode = storeDetails['storeCode'];
+           storeCode = storeDetails['storeCode'];
            holdingCode = storeDetails['holdingCode'];
            bannerCode = storeDetails['bannerCode'];
            weightUnitCode= storeDetails['weightUnitCode'];
