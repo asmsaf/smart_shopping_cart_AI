@@ -3718,6 +3718,7 @@ void _showLoadcellCalibrationDialog() {
                                       onPressed: () {
                                         Navigator.pop(ctx);
                                         Navigator.pop(dialogContext);
+                                        _barcodeFocusNode.requestFocus();
                                         log.log(
                                           AppLocalizations.of(context)?.translate('calibration_closed_incomplete') ?? 
                                             'Calibration closed with ${_calibratedWeights.length}/5 weights calibrated',
@@ -3737,6 +3738,7 @@ void _showLoadcellCalibrationDialog() {
                               );
                             } else {
                               Navigator.pop(dialogContext);
+                              _barcodeFocusNode.requestFocus();
                               log.log(
                                 AppLocalizations.of(context)?.translate('calibration_completed') ?? 'Calibration completed successfully with all weights',
                                 level: LogLevel.info,
@@ -5120,194 +5122,210 @@ void _showManagerSettingsDialog() {
 
   log.log(AppLocalizations.of(context)?.translate('showing_manager_settings_dialog') ?? 'Showing manager settings dialog', level: LogLevel.info);
   
-  showDialog(
+  showGeneralDialog(
     context: context,
     barrierDismissible: false,
-    builder: (dialogContext) {
-      return WillPopScope(
-        onWillPop: () async => false,
-        child: Stack(
-          children: [
-            // Background overlay
-            Container(
-              color: Colors.black.withOpacity(0.6),
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 5000),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          constraints: const BoxConstraints(
+            maxWidth: 650,
+            minWidth: 600,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(int.parse('0xFF1976D2')),
+                Color(int.parse('0xFF0D47A1')),
+              ],
             ),
-            
-            // Main dialog
-            Center(
-              child: Material(
-                elevation: 8,
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  width: MediaQuery.of(context).size.width * 0.5,
-                  constraints: const BoxConstraints(
-                    maxWidth: 600,
-                    minWidth: 500,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Header
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.purple.shade700,
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(16),
-                            topRight: Radius.circular(16),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(20),
+          child: Stack(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 5),
+                  
+                  // Header
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8, bottom: 20),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.settings,
+                            color: Colors.white,
+                            size: 32,
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.settings,
-                              color: Colors.white,
-                              size: 40,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                AppLocalizations.of(context)?.translate('manager_settings') ?? 'Manager Settings',
-                                style: const TextStyle(
-                                  fontSize: 36,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            const SizedBox(width: 52),
-                          ],
+                        const SizedBox(width: 16),
+                        Text(
+                          AppLocalizations.of(context)?.translate('manager_settings') ?? 'Manager Settings',
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-                      
-                      // Separator line
-                      Container(
-                        height: 1,
-                        width: double.infinity,
-                        color: Colors.grey.shade300,
-                      ),
-                      
-                      // Settings Options
-                      Padding(
-                        padding: const EdgeInsets.all(30),
-                        child: Column(
-                          children: [
-                            // WiFi Settings
-                            _buildSettingOption(
-                              icon: Icons.wifi,
-                              iconColor: Colors.blue.shade600,
-                              title: AppLocalizations.of(context)?.translate('wifi_settings') ?? 'WiFi Settings',
-                              subtitle: AppLocalizations.of(context)?.translate('configure_network_connection') ?? 'Configure network connection',
-                              onTap: () {
-                                widget.resetInactivityTimer?.call();
-                                Navigator.pop(dialogContext);
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => WifiSettingPage(),
-                                  ),
-                                ).then((_) {
-                                  setState(() {
-                                    _isRemovalDialogShowing = false;
-                                  });
-                                  _startWeightPolling();
-                                  _focusBarcodeField();
-                                });
-                              },
-                            ),
-                            
-                            const SizedBox(height: 15),
-                            
-                            // Calibration
-                            _buildSettingOption(
-                              icon: Icons.balance,
-                              iconColor: Colors.orange.shade600,
-                              title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
-                              subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 'Calibrate weight scale',
-                              onTap: () {
-                                widget.resetInactivityTimer?.call();
-                                Navigator.pop(dialogContext);
-                                _showLoadcellCalibrationDialog();
-                              },
-                            ),
-                            
-                            const SizedBox(height: 15),
-                            
-                            // Reboot System
-                            _buildSettingOption(
-                              icon: Icons.restart_alt,
-                              iconColor: Colors.red.shade600,
-                              title: AppLocalizations.of(context)?.translate('reboot_system') ?? 'Reboot System',
-                              subtitle: AppLocalizations.of(context)?.translate('restart_the_application') ?? 'Restart the application',
-                              onTap: () {
-                                widget.resetInactivityTimer?.call();
-                                _showRebootConfirmationDialog(dialogContext);
-                              },
-                            ),
-                            
-                            // Add more settings options here in the future
-                            // Example:
-                            // const SizedBox(height: 15),
-                            // _buildSettingOption(
-                            //   icon: Icons.print,
-                            //   iconColor: Colors.green.shade600,
-                            //   title: 'Printer Settings',
-                            //   subtitle: 'Configure receipt printer',
-                            //   onTap: () {},
-                            // ),
-                          ],
+                      ],
+                    ),
+                  ),
+                  
+                  // Settings options container
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                      
-                      // Close Button
-                      Padding(
-                        padding: const EdgeInsets.only(left: 30, right: 30, bottom: 30),
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 60,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.grey.shade600,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        // WiFi Settings
+                        _buildSettingOption(
+                          icon: Icons.wifi,
+                          iconColor: Colors.blue.shade600,
+                          title: AppLocalizations.of(context)?.translate('wifi_settings') ?? 'WiFi Settings',
+                          subtitle: AppLocalizations.of(context)?.translate('configure_network_connection') ?? 'Configure network connection',
+                          onTap: () {
+                            widget.resetInactivityTimer?.call();
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => WifiSettingPage(),
                               ),
-                              elevation: 3,
-                            ),
-                            onPressed: () {
-                              widget.resetInactivityTimer?.call();
-                              if (_isDisposed || !mounted) return;
+                            ).then((_) {
                               setState(() {
                                 _isRemovalDialogShowing = false;
                               });
-                              _barcodeFocusNode.requestFocus();
                               _startWeightPolling();
-                              Navigator.pop(dialogContext);
-                              log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 'Manager settings dialog closed', level: LogLevel.info);
-                            },
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('close') ?? 'Close',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
+                              _focusBarcodeField();
+                            });
+                          },
+                        ),
+                        
+                        const SizedBox(height: 12),
+                        
+                        // Calibration
+                        _buildSettingOption(
+                          icon: Icons.balance,
+                          iconColor: Colors.orange.shade600,
+                          title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
+                          subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 'Calibrate weight scale',
+                          onTap: () {
+                            widget.resetInactivityTimer?.call();
+                            Navigator.pop(context);
+                            _showLoadcellCalibrationDialog();
+                          },
+                        ),
+                        
+                        const SizedBox(height: 12),
+                        
+                        // Reboot System
+                        _buildSettingOption(
+                          icon: Icons.restart_alt,
+                          iconColor: Colors.red.shade600,
+                          title: AppLocalizations.of(context)?.translate('reboot_system') ?? 'Reboot System',
+                          subtitle: AppLocalizations.of(context)?.translate('restart_the_application') ?? 'Restart the application',
+                          onTap: () {
+                            widget.resetInactivityTimer?.call();
+                            _showRebootConfirmationDialog(context);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 10),
+                ],
+              ),
+              
+              // Close button (X) in top right corner
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      widget.resetInactivityTimer?.call();
+                      if (_isDisposed || !mounted) return;
+                      setState(() {
+                        _isRemovalDialogShowing = false;
+                      });
+                      _barcodeFocusNode.requestFocus();
+                      _startWeightPolling();
+                      Navigator.pop(context);
+                      log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 'Manager settings dialog closed', level: LogLevel.info);
+                    },
+                    borderRadius: BorderRadius.circular(30),
+                    child: Container(
+                      width: 55,
+                      height: 55,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.25),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.4),
+                          width: 2,
                         ),
                       ),
-                    ],
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 35,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     },
@@ -5321,120 +5339,288 @@ Widget _buildSettingOption({
   required String subtitle,
   required VoidCallback onTap,
 }) {
-  return InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300, width: 2),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              icon,
-              color: iconColor,
-              size: 32,
-            ),
+  return Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.grey.shade50,
+              Colors.grey.shade100,
+            ],
           ),
-          const SizedBox(width: 20),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.grey.shade200,
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 5,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    iconColor.withOpacity(0.15),
+                    iconColor.withOpacity(0.08),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey.shade600,
-                  ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: iconColor.withOpacity(0.2),
+                  width: 1,
                 ),
-              ],
+              ),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 32,
+              ),
             ),
-          ),
-          Icon(
-            Icons.arrow_forward_ios,
-            color: Colors.grey.shade400,
-            size: 24,
-          ),
-        ],
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade600,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.arrow_forward_ios,
+                color: Colors.grey.shade600,
+                size: 18,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
 }
 
 void _showRebootConfirmationDialog(BuildContext parentContext) {
-  showDialog(
+  showGeneralDialog(
     context: context,
     barrierDismissible: false,
-    builder: (confirmContext) {
-      return AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.warning, color: Colors.orange.shade700, size: 32),
-            const SizedBox(width: 12),
-            Text(
-              AppLocalizations.of(context)?.translate('confirm_reboot') ?? 'Confirm Reboot',
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
-        content: Text(
-          AppLocalizations.of(context)?.translate('reboot_confirmation_message') ?? 
-          'Are you sure you want to reboot the system? This will restart the application.',
-          style: const TextStyle(fontSize: 18),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              widget.resetInactivityTimer?.call();
-              Navigator.pop(confirmContext);
-            },
-            child: Text(
-              AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-              style: const TextStyle(fontSize: 18, color: Colors.grey),
-            ),
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 300),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+        ),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          constraints: const BoxConstraints(
+            maxWidth: 500,
+            minWidth: 400,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(int.parse('0xFF1976D2')),
+                Color(int.parse('0xFF0D47A1')),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
-            ),
-            onPressed: () {
-              widget.resetInactivityTimer?.call();
-              Navigator.pop(confirmContext);
-              Navigator.pop(parentContext);
-              _performReboot();
-            },
-            child: Text(
-              AppLocalizations.of(context)?.translate('reboot') ?? 'Reboot',
-              style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
-            ),
+            ],
           ),
-        ],
+          padding: const EdgeInsets.all(24),
+          child: Stack(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 10),
+                  
+                  // Warning Icon
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade400,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.orange.withOpacity(0.4),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.warning_rounded,
+                      color: Colors.white,
+                      size: 40,
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  Text(
+                    AppLocalizations.of(context)?.translate('confirm_reboot') ?? 'Confirm Reboot',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.95),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('reboot_confirmation_message') ?? 
+                      'Are you sure you want to reboot the system? This will restart the application.',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.black87,
+                        height: 1.5,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 24),
+                  
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            widget.resetInactivityTimer?.call();
+                            Navigator.pop(context);
+                            Navigator.pop(parentContext);
+                            _performReboot();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red.shade600,
+                            foregroundColor: Colors.white,
+                            elevation: 5,
+                            shadowColor: Colors.red.withOpacity(0.5),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('reboot') ?? 'Reboot',
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      widget.resetInactivityTimer?.call();
+                      Navigator.pop(context);
+                    },
+                    borderRadius: BorderRadius.circular(25),
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.25),
+                        borderRadius: BorderRadius.circular(25),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.4),
+                          width: 2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     },
   );
@@ -5444,39 +5630,76 @@ void _performReboot() async {
   log.log(AppLocalizations.of(context)?.translate('system_rebooting') ?? 'System rebooting...', level: LogLevel.info);
   
   // Show loading dialog
-  showDialog(
+  showGeneralDialog(
     context: context,
     barrierDismissible: false,
-    builder: (context) => WillPopScope(
-      onWillPop: () async => false,
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.all(30),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 20),
-              Text(
-                AppLocalizations.of(context)?.translate('rebooting') ?? 'Rebooting...',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    barrierLabel: '',
+    barrierColor: Colors.black87,
+    transitionDuration: const Duration(milliseconds: 300),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return WillPopScope(
+        onWillPop: () async => false,
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.all(40),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(int.parse('0xFF1976D2')),
+                  Color(int.parse('0xFF0D47A1')),
+                ],
               ),
-            ],
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 5,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  AppLocalizations.of(context)?.translate('rebooting') ?? 'Rebooting...',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.white.withOpacity(0.8),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
   
   // Wait a moment then restart the app
   await Future.delayed(const Duration(seconds: 2));
+  await rebootSystem();
   
-  // You can use packages like 'restart_app' or 'flutter_phoenix' to restart the app
-  // For now, we'll just exit and let the system restart it
   if (mounted && !_isDisposed) {
     setState(() {
       _isRemovalDialogShowing = false;
@@ -5484,11 +5707,37 @@ void _performReboot() async {
     _startWeightPolling();
     _focusBarcodeField();
   }
-  
-  // If you have a restart method, call it here
-  // Phoenix.rebirth(context); // if using flutter_phoenix
-  // Restart.restartApp(); // if using restart_app
 }
+Future<void> rebootSystem() async {
+    try {
+      // Start the process
+      Process process = await Process.start(
+        'sudo',
+        ['-S', '/sbin/reboot'], // -S option to read password from stdin
+        environment: Platform.environment,
+      );
+
+      // Provide the password to the process's stdin
+      process.stdin.writeln('Asmsaf1657\$'); // Replace with the actual password
+      await process.stdin.flush(); // Ensure the password is sent
+
+      // Wait for the process to complete
+      final exitCode = await process.exitCode;
+      final stdout = await process.stdout.transform(utf8.decoder).join();
+      final stderr = await process.stderr.transform(utf8.decoder).join();
+
+      // Log the results
+      print('Exit Code: $exitCode');
+      print('Stdout: $stdout');
+      print('Stderr: $stderr');
+
+      if (exitCode != 0) {
+        print('Reboot failed with exit code $exitCode');
+      }
+    } catch (e) {
+      print('Error during reboot: $e');
+    }
+  }
  void _onBarcodeSubmitted(String barcode) async {
   _barcodeController.clear();
 
@@ -11949,35 +12198,17 @@ Widget build(BuildContext context) {
                           const SizedBox(width: 15),
                           if (_products.isEmpty)
                             _buildTaskbarStaticButton(
-                            icon: Icons.arrow_back,
-                            label: AppLocalizations.of(context)?.translate('home') ?? 'Home',
-                            onPressed: () {
-                              widget.resetInactivityTimer?.call();
-                              log.log('Help button pressed', level: LogLevel.debug);
-                              
-                              // Check if products list is empty
-                              if (_products.isEmpty) {
+                              icon: Icons.arrow_back,
+                              label: AppLocalizations.of(context)?.translate('home') ?? 'Home',
+                              onPressed: () {
+                                widget.resetInactivityTimer?.call();
+                                log.log('Help button pressed', level: LogLevel.debug);
                                 
-                                // Navigate back if products list is empty
-                                 
-                                WidgetsBinding.instance.addPostFrameCallback((_) async{
-                                 // _tareLoadCell();
-                                  if (mounted) {
-                                    //await _tareLoadCell();
-                                    //await _tareLoadCell();
-                                    //await Process.run('pkill', ['-9', '-f', 'python_scripts.py']);
-                                    //await Process.run('pkill', ['-9', '-f', 'python_scripts_show_plu.py']);
-                                    //await Process.run('pkill', ['-9', '-f', 'python_scripts_taring.py']);
-                                    Navigator.of(context).pop();
-                                  }
-                                });
-                              } else {
-                                // Your existing help functionality here
-                                print('Help button pressed - showing help');
-                                // Add your help dialog or navigation here
-                              }
-                            },
-                          ),
+                                if (_products.isEmpty && mounted) {
+                                  Navigator.of(context).pop();
+                                }
+                              },
+                            ),
                         ],
                       ),
                       

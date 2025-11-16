@@ -537845,3 +537845,188 @@ eset at 2025-11-12 04:24:26.130273 from MainAppScreen
 2025-11-12 04:24:34.781115 - LogLevel.debug: Processing barcode: %s
 ng: %s
 11-12 04:24:34.776449 from MainAppScreen
+2025-11-16 04:05:00.936833 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 04:05:01.070321 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 04:05:02.824289 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 04:05:08.670644 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 04:05:14.364573 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 04:05:14.370455 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 04:05:14.376095 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 04:05:40.769593 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 04:06:40.220656 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 04:06:40.358307 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 04:06:42.078195 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 04:06:46.966852 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 04:06:47.583287 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 04:06:57.354 - LogLevel.info: Sync with server successful
+reCode: 1
+2025-11-16 04:06:58.011012 - LogLevel.info: Setting locale to: en from server
+2025-11-16 04:06:58.019019 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 04:06:58.029368 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 04:06:58.615527 - LogLevel.info: Cart verification successful
+status: 200
+2025-11-16 04:06:59.175092 - LogLevel.info: Setting locale to: en
+2025-11-16 04:06:59.805005 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 04:06:59.828392 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 04:06:59.850848 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 04:07:00.587702 - LogLevel.info: Background sync with server successful
+2025-11-16 04:07:00.608291 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 04:07:02.146681 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 04:07:02.256905 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 04:07:02.509513 - LogLevel.info: Initial connectivity status: true
+2025-11-16 04:07:02.568878 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 04:07:02.762709 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 04:07:03.575474 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 04:07:04.198917 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 04:07:04.323271 - LogLevel.debug: Input field focused
+2025-11-16 04:07:04.426005 - LogLevel.info: Inactivity timer reset at 2025-11-16 04:07:04.425865 from MainAppScreen
+2025-11-16 04:07:04.702332 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 04:07:05.065459 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-11-16 04:09:51.701228 - LogLevel.info: Inactivity timer reset at 2025-11-16 04:09:51.701035 from MainAppScreen
+2025-11-16 04:09:51.911493 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 04:09:51.858203 from MainAppScreen
+2025-11-16 04:09:52.014834 - LogLevel.info: Inactivity timer reset at 2025-11-16 04:09:52.014554 from MainAppScreen
+2025-11-16 04:09:54.105115 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 04:09:54.124624 - LogLevel.info: Inactivity timer reset at 2025-11-16 04:09:54.124437 from MainAppScreen
+2025-11-16 04:09:54.457075 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+448331 from MainAppScreen
+2025-11-16 04:09:54.719247 - LogLevel.info: No existing libcamera-vid processes found
+2025-11-16 04:09:54.819633 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 04:09:55.380259 - LogLevel.info: Found %s media files: %s
+2025-11-16 04:09:55.727589 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 04:09:56.168389 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 04:09:56.824123 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 04:10:07.271592 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:10:07.265424 from MainAppScreen
+2025-11-16 04:10:07.328972 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:10:38.421154 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:10:38.414835 from MainAppScreen
+2025-11-16 04:10:44.112922 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:10:44.106101 from MainAppScreen
+2025-11-16 04:10:44.203617 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:11:31.716218 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:11:31.701574 from MainAppScreen
+2025-11-16 04:11:35.591082 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:11:35.581622 from MainAppScreen
+2025-11-16 04:11:35.666505 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:12:32.820264 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:12:32.811885 from MainAppScreen
+2025-11-16 04:12:35.324833 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:12:35.313214 from MainAppScreen
+2025-11-16 04:12:35.426290 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:13:56.015135 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:13:56.008747 from MainAppScreen
+2025-11-16 04:13:59.377516 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:13:59.371944 from MainAppScreen
+2025-11-16 04:13:59.393773 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:14:31.848167 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:14:31.838810 from MainAppScreen
+2025-11-16 04:14:34.000437 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:14:33.996863 from MainAppScreen
+2025-11-16 04:14:34.167622 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:14:37.889001 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:14:37.879126 from MainAppScreen
+2025-11-16 04:14:42.605144 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:14:42.594385 from MainAppScreen
+2025-11-16 04:14:42.706919 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:16:28.113587 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:16:28.104330 from MainAppScreen
+2025-11-16 04:16:30.599903 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:16:30.592263 from MainAppScreen
+2025-11-16 04:16:30.696286 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:17:02.594736 - LogLevel.info: Starting periodic sync...
+2025-11-16 04:17:06.330260 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6260222600547.png
+2025-11-16 04:17:08.602734 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart2025-11-16 04:17:08.603356 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/12347.png
+2025-11-16 04:17:12.965679 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/12347.png
+2025-11-16 04:17:12.969696 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/1234.png
+2025-11-16 04:17:14.321916 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/1234.png
+2025-11-16 04:17:14.322945 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/1233.png
+2025-11-16 04:17:16.786413 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/12345.png
+es/products/1233.png
+2025-11-16 04:17:17.402782 - LogLevel.warning: Failed to download product image: 12345
+et.com:3002/api/product_images/123456789.png
+2025-11-16 04:17:18.551112 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/123456789.png
+2025-11-16 04:17:18.551916 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/12348.png
+2025-11-16 04:17:21.338589 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/12348.png
+2025-11-16 04:17:21.339975 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/047400664685.png
+2025-11-16 04:17:23.453486 - LogLevel.info: Successfully downloaded image for barcode: 047400664685
+t_shopping_cart/drovver/images/products/047400664685.png
+2025-11-16 04:17:23.454168 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6260482524126.png
+2025-11-16 04:17:24.848239 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/6260482524126.png
+2025-11-16 04:17:24.849184 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/8696630126627.png
+2025-11-16 04:17:25.908912 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart2025-11-16 04:17:25.909568 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/8690506353711.png
+2025-11-16 04:17:30.205941 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/8690506353711.png
+2025-11-16 04:17:30.210457 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/076808533583.png
+2025-11-16 04:17:31.787487 - LogLevel.info: Successfully downloaded image for barcode: 076808533583
+t_shopping_cart/drovver/images/products/076808533583.png
+2025-11-16 04:17:31.789335 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/4260625730973.png
+2025-11-16 04:17:45.326513 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6260193300095.png
+cts/4260625730973.png
+2025-11-16 04:17:55.067287 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/6260193300095.png
+2025-11-16 04:17:55.068190 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/041387530100.png
+2025-11-16 04:17:57.383578 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/041387530100.png
+2025-11-16 04:17:57.384792 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6263412270537.png
+2025-11-16 04:18:01.701836 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/6263412270537.png
+2025-11-16 04:18:01.702497 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/070074649368.png
+2025-11-16 04:18:03.025419 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/070074649368.png
+2025-11-16 04:18:03.028148 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6260579200117.png
+2025-11-16 04:18:05.647861 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/6260579200117.png
+2025-11-16 04:18:05.651320 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6262211804240.png
+2025-11-16 04:18:06.784882 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/6262211804240.png
+2025-11-16 04:18:06.785513 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/096619507320.png
+2025-11-16 04:18:08.733440 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/096619507320.png
+2025-11-16 04:18:08.734290 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/9512.png
+2025-11-16 04:18:09.889940 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/9512.png
+2025-11-16 04:18:09.891689 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/8806090144059.png
+2025-11-16 04:18:12.307056 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/8806090144059.png
+2025-11-16 04:18:12.308468 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/020200070306.png
+2025-11-16 04:18:14.935913 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/020200070306.png
+2025-11-16 04:18:14.943330 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/96987.png
+2025-11-16 04:18:19.652111 - LogLevel.info: No updated categories to sync
+ their images
+/asmsaf/smart_shopping_cart/drovver/images/products/96987.png
+2025-11-16 04:18:19.655281 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 04:18:51.600871 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:18:51.589996 from MainAppScreen
+2025-11-16 04:18:56.236665 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:18:56.227552 from MainAppScreen
+2025-11-16 04:18:56.320553 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:20:24.598233 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:20:24.586680 from MainAppScreen
+2025-11-16 04:20:28.105912 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:20:28.101485 from MainAppScreen
+2025-11-16 04:20:28.176976 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:22:30.937439 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:22:30.923858 from MainAppScreen
+2025-11-16 04:22:34.218384 - LogLevel.info: Manager barcode detected: %s
+s
+11-16 04:22:34.213337 from MainAppScreen
+2025-11-16 04:22:34.280902 - LogLevel.info: showing_manager_settings_dialog
+2025-11-16 04:22:39.965776 - LogLevel.info: manager_settings_dialog_closed
+11-16 04:22:39.962106 from MainAppScreen
