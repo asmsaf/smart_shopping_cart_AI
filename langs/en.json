@@ -296,7 +296,7 @@
   "customer_info_updated_from_barcode": "Customer info updated from barcode: %s",
   "scan_ignored_validation_cooldown": "Scan ignored: validating=%s, cooldown=%s, barcode=%s",
   "coupon_ignored_customer_exists": "Coupon barcodes are ignored when customer is logged in.",
-  "barcode_not_in_database_message": "Barcode \"%s\" not in database",
+  "barcode_not_in_database_message": "Barcode {barcode} not in the list",
   "failed_to_check_barcode": "Failed to check barcode: %s",
   "error_focusing_barcode_field": "Error focusing barcode field: %s",
   "barcode_submitted": "Barcode submitted: %s",

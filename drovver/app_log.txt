@@ -538030,3 +538030,1325 @@ s
 2025-11-16 04:22:34.280902 - LogLevel.info: showing_manager_settings_dialog
 2025-11-16 04:22:39.965776 - LogLevel.info: manager_settings_dialog_closed
 11-16 04:22:39.962106 from MainAppScreen
+2025-11-16 19:16:40.836524 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 19:16:40.967898 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 19:16:42.630096 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 19:16:43.384287 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 19:16:44.067128 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:16:44.072436 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:16:44.077995 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:16:44.796093 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 19:16:46.744617 - LogLevel.info: Setting locale to: en from server
+2025-11-16 19:16:46.746833 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 19:16:46.753460 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 19:16:47.434210 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 19:16:47.869202 - LogLevel.info: Setting locale to: en
+2025-11-16 19:16:48.488748 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:16:48.511633 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:16:48.515284 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:16:49.237685 - LogLevel.info: Background sync with server successful
+2025-11-16 19:16:49.259287 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 19:16:50.540939 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 19:16:50.650 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 19:16:50.926200 - LogLevel.info: Initial connectivity status: true
+2025-11-16 19:16:50.967468 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 19:16:51.152724 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 19:16:51.973619 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 19:16:52.580747 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 19:16:52.713307 - LogLevel.debug: Input field focused
+2025-11-16 19:16:52.801800 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:16:52.801693 from MainAppScreen
+2025-11-16 19:16:53.042704 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 19:16:53.440851 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 19:16:53.821938 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:16:53.821755 from MainAppScreen
+2025-11-16 19:16:53.972752 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 19:16:53.964525 from MainAppScreen
+2025-11-16 19:16:54.072115 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:16:54.071861 from MainAppScreen
+2025-11-16 19:16:56.128715 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:16:56.128526 from MainAppScreen
+2025-11-16 19:16:56.511325 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+503795 from MainAppScreen
+2025-11-16 19:16:56.777704 - LogLevel.info: No existing libcamera-vid processes found
+2025-11-16 19:16:56.874599 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 19:16:57.575343 - LogLevel.error: libcamera-vid error (Cam2025-11-16 19:16:57.668821 - LogLevel.error: libcamera-vid error (Camera %s): %s
+
+2025-11-16 19:16:58.003138 - LogLevel.debug: Inactivity timer reset due to screen pan
+:58.002813 from MainAppScreen
+2025-11-16 19:16:58.153490 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:16:58.153267 from MainAppScreen
+2025-11-16 19:16:59.010454 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:16:59.710797 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:17:06.634900 - LogLevel.debug: PLU Product tapped: Pomegranate
+-16 19:17:06.633512 from MainAppScreen
+2025-11-16 19:28:18.342195 - LogLevel.info: Starting periodic sync...
+2025-11-16 19:28:21.714184 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/1234.png
+2025-11-16 19:28:23.597782 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/1234.png
+2025-11-16 19:28:23.659485 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/076808533583.png
+2025-11-16 19:28:25.516829 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/076808533583.png
+2025-11-16 19:28:25.526413 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/041387530100.png
+2025-11-16 19:28:26.319317 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:28:26.319196 from MainAppScreen
+2025-11-16 19:28:27.942092 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/041387530100.png
+2025-11-16 19:28:27.945179 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/070074649368.png
+2025-11-16 19:28:29.217206 - LogLevel.debug: Inactivity timer reset due to screen pan
+:29.216473 from MainAppScreen
+2025-11-16 19:28:29.380126 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:28:29.379897 from MainAppScreen
+2025-11-16 19:28:29.524263 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/070074649368.png
+2025-11-16 19:28:29.524910 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/096619507320.png
+2025-11-16 19:28:31.898460 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/096619507320.png
+2025-11-16 19:28:31.916934 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/020200070306.png
+2025-11-16 19:28:32.318824 - LogLevel.debug: PLU Product tapped: Pomegranate
+-16 19:28:32.318298 from MainAppScreen
+2025-11-16 19:28:34.343066 - LogLevel.info: Synced 6 updated products and their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/020200070306.png
+2025-11-16 19:28:34.404819 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 19:28:36.114692 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:28:36.114505 from MainAppScreen
+2025-11-16 19:29:01.998958 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 19:29:02.177686 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 19:29:04.778554 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 19:29:05.577668 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 19:29:06.306909 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:29:06.316016 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:29:06.323595 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:29:07.025532 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 19:29:07.782346 - LogLevel.info: Setting locale to: en from server
+2025-11-16 19:29:07.787648 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 19:29:07.798991 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 19:29:08.465880 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 19:29:09.049822 - LogLevel.info: Setting locale to: en
+2025-11-16 19:29:09.699426 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:29:09.765394 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:29:09.801441 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:29:10.586864 - LogLevel.info: Background sync with server successful
+2025-11-16 19:29:10.622433 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 19:29:13.103923 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 19:29:13.278102 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 19:29:13.730764 - LogLevel.info: Initial connectivity status: true
+2025-11-16 19:29:13.803064 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 19:29:14.812384 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 19:29:15.688691 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 19:29:15.882602 - LogLevel.debug: Input field focused
+2025-11-16 19:29:15.993310 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:15.993106 from MainAppScreen
+2025-11-16 19:29:16.303410 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 19:29:16.734322 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 19:29:16.771383 - LogLevel.error: Exception during zero: setState() called after dispose(): _SplashScreenState#ff0f1(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-11-16 19:29:17.274004 - LogLevel.error: Zero operation error: setState() called after dispose(): _SplashScreenState#ff0f1(lifecycle state: defunct, not mounted)
+This error happens if you call setState() on a State object for a widget that no longer appears in the widget tree (e.g., whose parent widget no longer includes the widget in its build). This error can occur when code calls setState() from a timer or an animation callback.
+The preferred solution is to cancel the timer or stop listening to the animation in the dispose() callback. Another solution is to check the "mounted" property of this object before calling setState() to ensure the object is still in the tree.
+This error might indicate a memory leak if setState() is being called because another object is retaining a reference to this State object after it has been removed from the tree. To avoid memory leaks, consider breaking the reference to this object during dispose().
+2025-11-16 19:29:23.424154 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:23.423967 from MainAppScreen
+2025-11-16 19:29:23.544445 - LogLevel.debug: Input field focused
+t at 2025-11-16 19:29:23.483360 from MainAppScreen
+2025-11-16 19:29:23.566328 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:23.566144 from MainAppScreen
+2025-11-16 19:29:24.291117 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:24.290928 from MainAppScreen
+2025-11-16 19:29:24.297051 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:24.296866 from MainAppScreen
+2025-11-16 19:29:24.478597 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 19:29:24.469550 from MainAppScreen
+2025-11-16 19:29:24.614961 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:24.614796 from MainAppScreen
+2025-11-16 19:29:26.623550 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 19:29:26.644494 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:26.644236 from MainAppScreen
+2025-11-16 19:29:27.094986 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+079069 from MainAppScreen
+2025-11-16 19:29:27.547321 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-11-16 19:29:27.654237 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 19:29:28.302215 - LogLevel.debug: Inactivity timer reset d2025-11-16 19:29:28.589290 - LogLevel.error: li2025-11-16 19:29:28.598941 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:29:28.598848 from MainAppScreen
+2025-11-16 19:29:29.617298 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:29:30.275159 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:29:31.322344 - LogLevel.debug: PLU Product tapped: Pomegranate
+-16 19:29:31.321492 from MainAppScreen
+2025-11-16 19:30:02.242137 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:30:02.242031 from MainAppScreen
+2025-11-16 19:32:01.877995 - LogLevel.debug: Inactivity timer reset due to screen pan
+:01.876323 from MainAppScreen
+2025-11-16 19:32:01.938091 - LogLevel.debug: Inactivity timer reset due to screen tap
+:01.937386 from MainAppScreen
+2025-11-16 19:32:02.997064 - LogLevel.debug: Inactivity timer reset due to screen pan
+:02.996704 from MainAppScreen
+2025-11-16 19:32:03.134527 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:32:03.134360 from MainAppScreen
+2025-11-16 19:32:10.677647 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:32:10.677498 from MainAppScreen
+2025-11-16 19:32:12.045457 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:32:12.045323 from MainAppScreen
+2025-11-16 19:32:12.176735 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:32:12.176589 from MainAppScreen
+2025-11-16 19:32:19.408755 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:32:19.408593 from MainAppScreen
+2025-11-16 19:32:19.625453 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 19:32:26.234873 - LogLevel.debug: Product tapped: Lettuce 
+2025-11-16 19:32:26.234535 from MainAppScreen
+2025-11-16 19:32:45.825286 - LogLevel.debug: Product tapped: Lettuce 
+2025-11-16 19:32:45.824674 from MainAppScreen
+2025-11-16 19:33:54.940011 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:33:54.939769 from MainAppScreen
+2025-11-16 19:39:13.848152 - LogLevel.info: Starting periodic sync...
+2025-11-16 19:39:27.486162 - LogLevel.info: No updated categories to sync
+2025-11-16 19:39:27.487386 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 19:40:43.910747 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:40:43.910498 from MainAppScreen
+2025-11-16 19:40:57.054380 - LogLevel.debug: PLU Product tapped: Pomegranate
+-16 19:40:57.053919 from MainAppScreen
+2025-11-16 19:41:12.618001 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 19:41:12.837521 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 19:41:15.653732 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 19:41:16.453571 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 19:41:17.155562 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:41:17.164231 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:41:17.173149 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:41:17.900380 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 19:41:18.547906 - LogLevel.info: Setting locale to: en from server
+2025-11-16 19:41:18.553574 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 19:41:18.564085 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 19:41:19.231812 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 19:41:19.740779 - LogLevel.info: Setting locale to: en
+2025-11-16 19:41:20.455308 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:41:20.490372 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:41:20.497741 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:41:21.790115 - LogLevel.info: Background sync with server successful
+2025-11-16 19:41:21.826004 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 19:41:23.854617 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 19:41:24.025327 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 19:41:24.477009 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 19:41:24.521605 - LogLevel.info: Initial connectivity status: true
+2025-11-16 19:41:24.589975 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 19:41:25.600532 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 19:41:26.501593 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 19:41:26.831405 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:41:26.831279 from MainAppScreen
+2025-11-16 19:41:27.154775 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 19:41:27.574804 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 19:41:28.412086 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:41:28.411871 from MainAppScreen
+2025-11-16 19:41:28.498774 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 19:41:28.491534 from MainAppScreen
+2025-11-16 19:41:28.631907 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:41:28.631697 from MainAppScreen
+2025-11-16 19:41:30.657668 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 19:41:30.709085 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:41:30.708861 from MainAppScreen
+2025-11-16 19:41:31.552736 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+528877 from MainAppScreen
+2025-11-16 19:41:32.206902 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-11-16 19:41:32.535328 - LogLevel.info: Found lingering libcamera-vid process, killing it
+2025-11-16 19:41:32.754737 - LogLevel.info: Found %s media files: %s
+ Camera %s
+2025-11-16 19:41:32.940042 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 19:41:33.865468 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 19:41:34.277354 - LogLevel.error: libcamera-vid error (Camera %s): %s
+ pan
+:34.264457 from MainAppScreen
+2025-11-16 19:41:34.532601 - LogLevel.error: libcamera-vid error (Camera %s): %s
+19:41:34.523591 from MainAppScreen
+2025-11-16 19:41:35.495140 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:41:36.622108 - LogLevel.debug: PLU Product tapped: Pomegranate
+-16 19:41:36.621531 from MainAppScreen
+2025-11-16 19:49:49.430048 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 19:49:49.551307 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 19:49:51.310183 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 19:49:59.195878 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 19:50:04.960766 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:50:04.967943 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:50:04.973928 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:50:13.565931 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 19:50:22.425560 - LogLevel.info: Setting locale to: en from server
+2025-11-16 19:50:22.427947 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 19:50:22.435673 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 19:50:23.098453 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 19:50:23.520823 - LogLevel.info: Setting locale to: en
+2025-11-16 19:50:24.264817 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 19:50:24.269209 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 19:50:24.295834 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 19:50:26.363100 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 19:50:26.694454 - LogLevel.info: Initial connectivity status: true
+2025-11-16 19:50:29.888104 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 19:50:31.434783 - LogLevel.info: Background sync with server successful
+2025-11-16 19:50:31.481127 - LogLevel.info: Local database already has data. Skipping initial sync.
+rovver/images/logo21.png
+g
+2025-11-16 19:50:32.487616 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 19:50:33.087193 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 19:50:33.219982 - LogLevel.debug: Input field focused
+2025-11-16 19:50:33.456759 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+rom MainAppScreen
+2025-11-16 19:50:33.884238 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-11-16 19:50:35.534635 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:50:35.534448 from MainAppScreen
+2025-11-16 19:50:35.678275 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 19:50:35.669822 from MainAppScreen
+2025-11-16 19:50:35.797631 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:50:35.797396 from MainAppScreen
+2025-11-16 19:50:37.827531 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 19:50:38.169325 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+162235 from MainAppScreen
+2025-11-16 19:50:38.428729 - LogLevel.info: No existing libcamera-vid processes found
+2025-11-16 19:50:38.848174 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 19:50:38.881549 - LogLevel.info: Found %s media files: %s
+2025-11-16 19:50:39.301129 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 19:50:39.474214 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 19:50:39.938870 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:50:40.432723 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 19:50:42.091292 - LogLevel.debug: Inactivity timer reset due to screen pan
+:42.090723 from MainAppScreen
+2025-11-16 19:50:42.227015 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:50:42.226891 from MainAppScreen
+2025-11-16 19:50:44.548101 - LogLevel.debug: PLU Product tapped: Pomegranate
+-16 19:50:44.547586 from MainAppScreen
+2025-11-16 19:58:27.843761 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:58:27.843596 from MainAppScreen
+2025-11-16 19:58:30.132673 - LogLevel.debug: Inactivity timer reset due to screen pan
+:30.131653 from MainAppScreen
+2025-11-16 19:58:30.287441 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:58:30.287281 from MainAppScreen
+2025-11-16 19:59:20.356952 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:59:20.356812 from MainAppScreen
+2025-11-16 19:59:21.627269 - LogLevel.debug: Inactivity timer reset due to screen pan
+:21.626297 from MainAppScreen
+2025-11-16 19:59:21.774180 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:59:21.774014 from MainAppScreen
+2025-11-16 19:59:34.833257 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:59:34.833115 from MainAppScreen
+2025-11-16 19:59:35.122906 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 19:59:35.814923 - LogLevel.debug: Opening non-PLU product popup for: Vaseline
+.814247 from MainAppScreen
+2025-11-16 19:59:38.100749 - LogLevel.debug: Non-PLU popup dialog completed
+e tap
+9:59:38.097273 from MainAppScreen
+2025-11-16 19:59:40.310418 - LogLevel.debug: Opening non-PLU product popup for: CREAM
+:40.309522 from MainAppScreen
+2025-11-16 19:59:41.354929 - LogLevel.debug: Non-PLU popup dialog completed
+e tap
+9:59:41.352444 from MainAppScreen
+2025-11-16 19:59:43.453650 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:59:43.453519 from MainAppScreen
+2025-11-16 19:59:44.042552 - LogLevel.info: Inactivity timer reset at 2025-11-16 19:59:44.042418 from MainAppScreen
+2025-11-16 19:59:44.945887 - LogLevel.debug: Product tapped: Banana
+t 2025-11-16 19:59:44.945304 from MainAppScreen
+2025-11-16 20:00:31.540601 - LogLevel.info: Starting periodic sync...
+2025-11-16 20:00:33.577438 - LogLevel.info: No updated categories to sync
+2025-11-16 20:00:33.579715 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 20:00:53.373771 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:00:53.373470 from MainAppScreen
+2025-11-16 20:00:54.720261 - LogLevel.debug: Inactivity timer reset due to screen pan
+:54.719736 from MainAppScreen
+2025-11-16 20:00:54.831810 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:00:54.831551 from MainAppScreen
+2025-11-16 20:01:04.475380 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:04.475208 from MainAppScreen
+2025-11-16 20:01:05.842763 - LogLevel.debug: Inactivity timer reset due to screen pan
+:05.842236 from MainAppScreen
+2025-11-16 20:01:06.046996 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:06.046828 from MainAppScreen
+2025-11-16 20:01:35.526206 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:35.525792 from MainAppScreen
+2025-11-16 20:01:36.875046 - LogLevel.debug: Inactivity timer reset due to screen pan
+:36.874248 from MainAppScreen
+2025-11-16 20:01:36.973958 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:36.973707 from MainAppScreen
+2025-11-16 20:01:41.820478 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:41.820300 from MainAppScreen
+2025-11-16 20:01:43.089087 - LogLevel.debug: Inactivity timer reset due to screen pan
+:43.088166 from MainAppScreen
+2025-11-16 20:01:43.273956 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:43.273744 from MainAppScreen
+2025-11-16 20:01:45.542921 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:45.542614 from MainAppScreen
+2025-11-16 20:01:46.317515 - LogLevel.debug: Inactivity timer reset due to screen pan
+:46.316861 from MainAppScreen
+2025-11-16 20:01:46.614392 - LogLevel.debug: Focus requested on cell number text field
+
+6.466223 from MainAppScreen
+2025-11-16 20:01:48.367593 - LogLevel.debug: Inactivity timer reset due to dialog close
+8.367082 from MainAppScreen
+2025-11-16 20:01:49.314385 - LogLevel.debug: Inactivity timer reset due to screen pan
+:49.313957 from MainAppScreen
+2025-11-16 20:01:49.452493 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:49.452317 from MainAppScreen
+2025-11-16 20:01:52.518546 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:52.518422 from MainAppScreen
+2025-11-16 20:01:53.622221 - LogLevel.debug: Inactivity timer reset due to screen pan
+:53.621514 from MainAppScreen
+2025-11-16 20:01:53.748447 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:53.748264 from MainAppScreen
+2025-11-16 20:01:55.094735 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:01:55.094585 from MainAppScreen
+2025-11-16 20:02:19.096023 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:02:19.095780 from MainAppScreen
+2025-11-16 20:02:24.912067 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:02:24.911962 from MainAppScreen
+2025-11-16 20:02:25.869210 - LogLevel.debug: Inactivity timer reset due to screen pan
+:25.868504 from MainAppScreen
+2025-11-16 20:02:26.033023 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:02:26.032832 from MainAppScreen
+2025-11-16 20:02:31.282482 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:02:31.282197 from MainAppScreen
+2025-11-16 20:02:33.131747 - LogLevel.debug: Inactivity timer reset due to screen pan
+:33.131350 from MainAppScreen
+2025-11-16 20:02:33.313433 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:02:33.313320 from MainAppScreen
+2025-11-16 20:02:48.847384 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:02:48.847248 from MainAppScreen
+2025-11-16 20:03:42.434498 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:03:42.434344 from MainAppScreen
+2025-11-16 20:03:48.564282 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:03:48.563744 from MainAppScreen
+2025-11-16 20:03:50.239790 - LogLevel.debug: Inactivity timer reset due to screen pan
+:50.239336 from MainAppScreen
+2025-11-16 20:03:50.330437 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:03:50.330237 from MainAppScreen
+2025-11-16 20:03:55.767299 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:03:55.767071 from MainAppScreen
+2025-11-16 20:04:26.765872 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:04:26.765771 from MainAppScreen
+2025-11-16 20:04:32.780993 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:04:32.780806 from MainAppScreen
+2025-11-16 20:04:33.849927 - LogLevel.debug: Inactivity timer reset due to screen pan
+:33.849229 from MainAppScreen
+2025-11-16 20:04:34.009635 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:04:34.009447 from MainAppScreen
+2025-11-16 20:04:39.103765 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:04:39.103591 from MainAppScreen
+2025-11-16 20:05:33.222290 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:05:33.222179 from MainAppScreen
+2025-11-16 20:05:38.248856 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:05:38.248628 from MainAppScreen
+2025-11-16 20:05:39.211620 - LogLevel.debug: Inactivity timer reset due to screen pan
+:39.211135 from MainAppScreen
+2025-11-16 20:05:39.301573 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:05:39.301308 from MainAppScreen
+2025-11-16 20:05:50.848332 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:05:50.848167 from MainAppScreen
+2025-11-16 20:05:54.122957 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:05:54.122814 from MainAppScreen
+2025-11-16 20:05:54.280989 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:06:28.638757 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:06:29.768008 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:29.767618 from MainAppScreen
+2025-11-16 20:06:31.094554 - LogLevel.debug: Inactivity timer reset due to screen pan
+:31.093983 from MainAppScreen
+2025-11-16 20:06:31.209433 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:31.209244 from MainAppScreen
+2025-11-16 20:06:33.927656 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:33.927542 from MainAppScreen
+2025-11-16 20:06:34.147989 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:06:37.888569 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:37.888364 from MainAppScreen
+2025-11-16 20:06:37.941661 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:06:38.065277 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:06:39.890998 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:39.890821 from MainAppScreen
+2025-11-16 20:06:39.961362 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:06:40.284950 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:40.284721 from MainAppScreen
+2025-11-16 20:06:40.627967 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:06:42.826739 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:42.826508 from MainAppScreen
+2025-11-16 20:06:42.864062 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:06:44.163836 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:44.163696 from MainAppScreen
+2025-11-16 20:06:47.459242 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:06:47.459088 from MainAppScreen
+2025-11-16 20:07:04.296976 - LogLevel.debug: Inactivity timer reset due to screen pan
+:04.291959 from MainAppScreen
+2025-11-16 20:07:04.316472 - LogLevel.debug: Inactivity timer reset due to screen tap
+:04.315757 from MainAppScreen
+2025-11-16 20:07:15.254446 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:15.254288 from MainAppScreen
+2025-11-16 20:07:20.326702 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:20.324551 from MainAppScreen
+2025-11-16 20:07:20.685427 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/192835002622.png
+2025-11-16 20:07:23.298569 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:23.298408 from MainAppScreen
+2025-11-16 20:07:23.375264 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/192835002622.png
+2025-11-16 20:07:23.651414 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:07:26.112182 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:26.111926 from MainAppScreen
+2025-11-16 20:07:26.168135 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:07:26.489505 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/192835002622.png
+2025-11-16 20:07:27.358861 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:27.358659 from MainAppScreen
+2025-11-16 20:07:28.531640 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:28.531442 from MainAppScreen
+2025-11-16 20:07:28.838070 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:07:30.195923 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:30.195570 from MainAppScreen
+2025-11-16 20:07:33.483376 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:07:33.483219 from MainAppScreen
+2025-11-16 20:08:43.951932 - LogLevel.debug: Inactivity timer reset due to screen pan
+:43.951461 from MainAppScreen
+2025-11-16 20:08:44.036098 - LogLevel.debug: Inactivity timer reset due to screen tap
+:44.035645 from MainAppScreen
+2025-11-16 20:08:56.036299 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:08:56.036172 from MainAppScreen
+2025-11-16 20:09:10.871941 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:09:10.871701 from MainAppScreen
+2025-11-16 20:09:46.164710 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:09:46.164613 from MainAppScreen
+2025-11-16 20:09:53.659624 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:09:53.659422 from MainAppScreen
+2025-11-16 20:10:14.342230 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:10:14.342026 from MainAppScreen
+2025-11-16 20:10:31.601720 - LogLevel.info: Starting periodic sync...
+2025-11-16 20:10:53.153625 - LogLevel.info: No updated categories to sync
+2025-11-16 20:10:53.263984 - LogLevel.info: Staging directory exists at /home/asmsaf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 20:10:57.223818 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:10:57.223563 from MainAppScreen
+2025-11-16 20:10:58.700712 - LogLevel.debug: Inactivity timer reset due to screen pan
+:58.699935 from MainAppScreen
+2025-11-16 20:10:58.847139 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:10:58.846942 from MainAppScreen
+2025-11-16 20:11:03.904227 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:11:03.903923 from MainAppScreen
+2025-11-16 20:11:36.824845 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:11:36.824748 from MainAppScreen
+2025-11-16 20:11:48.829601 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:11:48.829467 from MainAppScreen
+2025-11-16 20:12:20.979088 - LogLevel.debug: Inactivity timer reset due to screen pan
+:20.978666 from MainAppScreen
+2025-11-16 20:12:21.052777 - LogLevel.debug: Inactivity timer reset due to screen tap
+:21.052231 from MainAppScreen
+2025-11-16 20:12:35.905155 - LogLevel.debug: Inactivity timer reset due to screen pan
+.902788 from MainAppScreen
+2025-11-16 20:12:36.040446 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:36.040183 from MainAppScreen
+2025-11-16 20:12:41.347249 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:41.347076 from MainAppScreen
+2025-11-16 20:12:41.822829 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/192835002622.png
+2025-11-16 20:12:43.754247 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:43.754104 from MainAppScreen
+2025-11-16 20:12:43.846182 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/192835002622.png
+2025-11-16 20:12:43.972024 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:12:47.861583 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:47.861277 from MainAppScreen
+2025-11-16 20:12:47.928548 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:12:48.078687 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/192835002622.png
+2025-11-16 20:12:49.605585 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:49.605478 from MainAppScreen
+2025-11-16 20:12:50.777952 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:50.777808 from MainAppScreen
+2025-11-16 20:12:50.908370 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:12:51.926680 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:12:51.926459 from MainAppScreen
+2025-11-16 20:12:51.969453 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:12:52.083272 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:12:53.550011 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:13:02.383393 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:02.383202 from MainAppScreen
+2025-11-16 20:13:03.529724 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:03.529597 from MainAppScreen
+2025-11-16 20:13:03.808212 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:13:05.618123 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:05.617973 from MainAppScreen
+2025-11-16 20:13:05.655035 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:13:06.190465 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:06.190345 from MainAppScreen
+2025-11-16 20:13:10.654378 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:10.654247 from MainAppScreen
+2025-11-16 20:13:10.789996 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:13:13.198214 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:13.198068 from MainAppScreen
+2025-11-16 20:13:13.223613 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:13:13.481319 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:13:14.220839 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:13:15.717275 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:13:15.717059 from MainAppScreen
+2025-11-16 20:13:15.979850 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:02.667998 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:02.667716 from MainAppScreen
+2025-11-16 20:14:03.879394 - LogLevel.debug: Inactivity timer reset due to screen pan
+:03.878595 from MainAppScreen
+2025-11-16 20:14:03.913264 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:03.913099 from MainAppScreen
+2025-11-16 20:14:06.656534 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:06.656256 from MainAppScreen
+2025-11-16 20:14:08.462719 - LogLevel.debug: Inactivity timer reset due to screen pan
+:08.462328 from MainAppScreen
+2025-11-16 20:14:08.611024 - LogLevel.debug: Inactivity timer reset due to screen tap
+:08.610318 from MainAppScreen
+2025-11-16 20:14:09.577555 - LogLevel.debug: Inactivity timer reset due to screen pan
+:09.576949 from MainAppScreen
+2025-11-16 20:14:09.755449 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:09.755198 from MainAppScreen
+2025-11-16 20:14:12.569460 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:12.569207 from MainAppScreen
+2025-11-16 20:14:12.876215 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:14.387935 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:14.387771 from MainAppScreen
+2025-11-16 20:14:14.434959 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:14.607654 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:18.210356 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:18.210214 from MainAppScreen
+2025-11-16 20:14:18.284797 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:18.417496 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:20.305576 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:20.305389 from MainAppScreen
+2025-11-16 20:14:20.381849 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:20.511984 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:21.630368 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:21.630206 from MainAppScreen
+2025-11-16 20:14:21.718723 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:22.124732 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:23.232599 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:23.452367 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:23.774481 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:14:24.016041 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:24.275376 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:24.275290 from MainAppScreen
+2025-11-16 20:14:24.388128 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:24.509213 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:25.439691 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:25.439473 from MainAppScreen
+2025-11-16 20:14:25.490762 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:14:26.924111 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:14:26.924004 from MainAppScreen
+2025-11-16 20:16:40.716549 - LogLevel.debug: Inactivity timer reset due to screen tap
+:40.714844 from MainAppScreen
+2025-11-16 20:16:42.920444 - LogLevel.debug: Inactivity timer reset due to screen pan
+:42.919753 from MainAppScreen
+2025-11-16 20:16:43.062643 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:16:43.062425 from MainAppScreen
+2025-11-16 20:16:45.725325 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:16:45.725222 from MainAppScreen
+2025-11-16 20:16:48.801795 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:16:48.801690 from MainAppScreen
+2025-11-16 20:16:49.116650 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:16:50.540485 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:16:50.783423 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:16:53.901985 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:16:53.901863 from MainAppScreen
+2025-11-16 20:17:25.695782 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:17:25.695672 from MainAppScreen
+2025-11-16 20:17:28.484131 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:17:28.484014 from MainAppScreen
+2025-11-16 20:17:40.969916 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:17:40.969724 from MainAppScreen
+2025-11-16 20:18:26.494997 - LogLevel.debug: Inactivity timer reset due to screen tap
+:26.494781 from MainAppScreen
+2025-11-16 20:18:27.831944 - LogLevel.debug: Inactivity timer reset due to screen pan
+:27.829622 from MainAppScreen
+2025-11-16 20:18:27.967070 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:18:27.966774 from MainAppScreen
+2025-11-16 20:18:29.935907 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:18:29.935722 from MainAppScreen
+2025-11-16 20:18:46.669975 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:18:46.669829 from MainAppScreen
+2025-11-16 20:19:20.314010 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:19:20.313882 from MainAppScreen
+2025-11-16 20:19:23.278848 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:19:23.278656 from MainAppScreen
+2025-11-16 20:19:23.748014 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:19:24.826223 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:19:25.167821 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:19:26.142462 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:19:26.142338 from MainAppScreen
+2025-11-16 20:19:26.213613 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:19:26.352266 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:19:27.569842 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:19:27.569694 from MainAppScreen
+2025-11-16 20:19:27.634652 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:19:27.785297 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12345.png
+2025-11-16 20:19:28.584959 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:19:28.844945 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12345.png
+2025-11-16 20:19:43.212073 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:19:43.211852 from MainAppScreen
+2025-11-16 20:20:15.755576 - LogLevel.debug: Inactivity timer reset due to screen pan
+:15.754885 from MainAppScreen
+2025-11-16 20:20:15.865999 - LogLevel.debug: Inactivity timer reset due to screen tap
+:15.865664 from MainAppScreen
+2025-11-16 20:20:31.548449 - LogLevel.info: Starting periodic sync...
+2025-11-16 20:20:37.454520 - LogLevel.debug: Inactivity timer reset due to screen pan
+:37.451288 from MainAppScreen
+2025-11-16 20:20:37.659537 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:20:37.659322 from MainAppScreen
+2025-11-16 20:20:40.098185 - LogLevel.info: No updated categories to sync
+2025-11-16 20:20:40.103733 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 20:20:41.028522 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:20:41.028286 from MainAppScreen
+2025-11-16 20:20:41.213219 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:20:44.137386 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:20:44.425816 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:20:46.004902 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:20:46.004787 from MainAppScreen
+2025-11-16 20:20:46.049242 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:20:46.170941 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:21:31.983508 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:21:33.757593 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:21:33.757452 from MainAppScreen
+2025-11-16 20:21:35.073875 - LogLevel.debug: Inactivity timer reset due to screen pan
+:35.073374 from MainAppScreen
+2025-11-16 20:21:35.243103 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:21:35.242920 from MainAppScreen
+2025-11-16 20:21:39.292232 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:21:39.292099 from MainAppScreen
+2025-11-16 20:21:39.471024 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:21:40.870258 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:21:40.869964 from MainAppScreen
+2025-11-16 20:21:40.914866 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:21:41.057602 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:21:50.283917 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:21:50.283692 from MainAppScreen
+2025-11-16 20:23:16.677893 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:23:16.677785 from MainAppScreen
+2025-11-16 20:23:44.896850 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:23:44.896658 from MainAppScreen
+2025-11-16 20:23:51.582698 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:23:51.582497 from MainAppScreen
+2025-11-16 20:23:51.830026 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:23:55.261457 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:23:55.261233 from MainAppScreen
+2025-11-16 20:24:28.540723 - LogLevel.debug: Inactivity timer reset due to screen tap
+:28.540467 from MainAppScreen
+2025-11-16 20:24:31.734982 - LogLevel.debug: Inactivity timer reset due to screen pan
+:31.734480 from MainAppScreen
+2025-11-16 20:24:31.919568 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:24:31.919368 from MainAppScreen
+2025-11-16 20:24:34.061165 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:24:34.060942 from MainAppScreen
+2025-11-16 20:24:34.461077 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:24:44.359490 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:24:44.664203 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:24:52.088450 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:24:52.088142 from MainAppScreen
+2025-11-16 20:24:52.145478 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:24:52.247318 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:24:56.482689 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:24:56.482557 from MainAppScreen
+2025-11-16 20:25:32.470022 - LogLevel.debug: Inactivity timer reset due to screen tap
+:32.469650 from MainAppScreen
+2025-11-16 20:25:35.902495 - LogLevel.debug: Inactivity timer reset due to screen pan
+:35.901788 from MainAppScreen
+2025-11-16 20:25:36.078187 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:25:36.078052 from MainAppScreen
+2025-11-16 20:25:39.835603 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:25:39.835496 from MainAppScreen
+2025-11-16 20:25:40.096803 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:25:43.375200 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:25:43.621430 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:25:48.081864 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:25:48.081702 from MainAppScreen
+2025-11-16 20:26:07.119680 - LogLevel.debug: Inactivity timer reset due to screen pan
+:07.118853 from MainAppScreen
+2025-11-16 20:26:07.300170 - LogLevel.debug: Inactivity timer reset due to screen tap
+:07.299746 from MainAppScreen
+2025-11-16 20:26:19.688243 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:26:19.688135 from MainAppScreen
+2025-11-16 20:26:23.162822 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:26:23.162620 from MainAppScreen
+2025-11-16 20:26:23.545223 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:26:27.773488 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:26:27.773251 from MainAppScreen
+2025-11-16 20:26:27.823094 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:26:28.004109 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+135.png
+2025-11-16 20:26:52.733173 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+135.png
+2025-11-16 20:26:56.728373 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:26:56.728127 from MainAppScreen
+2025-11-16 20:26:58.049781 - LogLevel.debug: Inactivity timer reset due to screen pan
+:58.048613 from MainAppScreen
+2025-11-16 20:26:58.206207 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:26:58.206038 from MainAppScreen
+2025-11-16 20:27:00.183228 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:00.182900 from MainAppScreen
+2025-11-16 20:27:00.489777 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:27:05.251389 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:05.251172 from MainAppScreen
+2025-11-16 20:27:43.896602 - LogLevel.debug: Inactivity timer reset due to screen pan
+:43.892473 from MainAppScreen
+2025-11-16 20:27:44.051800 - LogLevel.debug: Inactivity timer reset due to screen tap
+:44.050568 from MainAppScreen
+2025-11-16 20:27:44.991019 - LogLevel.debug: Inactivity timer reset due to screen pan
+:44.990584 from MainAppScreen
+2025-11-16 20:27:45.110168 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:45.109919 from MainAppScreen
+2025-11-16 20:27:47.493943 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:47.493780 from MainAppScreen
+2025-11-16 20:27:47.726134 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:27:52.547386 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:52.547294 from MainAppScreen
+2025-11-16 20:27:52.585657 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:27:52.886809 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:27:53.844224 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:53.844031 from MainAppScreen
+2025-11-16 20:27:53.915775 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:27:54.240246 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:27:55.207133 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:27:55.496951 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:27:55.896566 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:27:56.110608 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:27:59.925837 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:27:59.925616 from MainAppScreen
+2025-11-16 20:28:30.508686 - LogLevel.debug: Inactivity timer reset due to screen tap
+:30.508337 from MainAppScreen
+2025-11-16 20:28:30.941843 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:28:30.941740 from MainAppScreen
+2025-11-16 20:28:33.448853 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:28:33.448688 from MainAppScreen
+2025-11-16 20:28:33.924182 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:28:39.837400 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:28:39.837297 from MainAppScreen
+2025-11-16 20:29:03.725388 - LogLevel.debug: Inactivity timer reset due to screen pan
+:03.724989 from MainAppScreen
+2025-11-16 20:29:03.820930 - LogLevel.debug: Inactivity timer reset due to screen tap
+:03.820451 from MainAppScreen
+2025-11-16 20:29:04.498940 - LogLevel.debug: Inactivity timer reset due to screen pan
+:04.498349 from MainAppScreen
+2025-11-16 20:29:04.667804 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:29:04.667646 from MainAppScreen
+2025-11-16 20:29:06.491703 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:29:06.491541 from MainAppScreen
+2025-11-16 20:29:14.749887 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:29:14.749681 from MainAppScreen
+2025-11-16 20:29:18.147461 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:29:18.147289 from MainAppScreen
+2025-11-16 20:29:53.973740 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:29:53.973627 from MainAppScreen
+2025-11-16 20:29:54.922965 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:29:54.922765 from MainAppScreen
+2025-11-16 20:30:00.160231 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:00.159986 from MainAppScreen
+2025-11-16 20:30:02.564337 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:02.564185 from MainAppScreen
+2025-11-16 20:30:02.874409 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:30:04.069667 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/810102111135.png
+2025-11-16 20:30:04.324197 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:05.814407 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:05.814222 from MainAppScreen
+2025-11-16 20:30:05.886293 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:06.221838 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:07.884490 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:08.115928 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:08.937825 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:08.937616 from MainAppScreen
+2025-11-16 20:30:08.988242 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:09.080826 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12345.png
+2025-11-16 20:30:11.932474 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:11.932257 from MainAppScreen
+2025-11-16 20:30:27.031661 - LogLevel.debug: Inactivity timer reset due to screen pan
+:27.031210 from MainAppScreen
+2025-11-16 20:30:27.156138 - LogLevel.debug: Inactivity timer reset due to screen tap
+:27.155684 from MainAppScreen
+2025-11-16 20:30:39.158696 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:39.158558 from MainAppScreen
+2025-11-16 20:30:42.582554 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:42.582360 from MainAppScreen
+2025-11-16 20:30:42.949959 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:30:44.242790 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:30:44.592474 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:30:45.112690 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:45.112595 from MainAppScreen
+2025-11-16 20:30:45.200916 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:30:45.341016 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:48.218294 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:48.511995 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:50.959277 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:51.353353 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:30:51.876220 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 20:30:56.680947 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:30:56.680781 from MainAppScreen
+2025-11-16 20:32:57.249729 - LogLevel.debug: Inactivity timer reset due to screen pan
+:57.249317 from MainAppScreen
+2025-11-16 20:32:57.394500 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:32:57.394295 from MainAppScreen
+2025-11-16 20:33:51.498938 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:33:51.498746 from MainAppScreen
+2025-11-16 20:33:52.218863 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:33:52.218755 from MainAppScreen
+2025-11-16 20:33:55.446879 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:33:55.446691 from MainAppScreen
+2025-11-16 20:33:56.102475 - LogLevel.debug: Inactivity timer reset due to screen pan
+:56.101820 from MainAppScreen
+2025-11-16 20:33:56.247941 - LogLevel.debug: Inactivity timer reset due to screen tap
+:56.247477 from MainAppScreen
+2025-11-16 20:33:57.820960 - LogLevel.debug: Inactivity timer reset due to screen pan
+:57.819890 from MainAppScreen
+2025-11-16 20:34:00.564948 - LogLevel.debug: Inactivity timer reset due to screen pan
+:00.564524 from MainAppScreen
+2025-11-16 20:34:00.707871 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:34:00.707667 from MainAppScreen
+2025-11-16 20:34:06.770063 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:34:06.769903 from MainAppScreen
+2025-11-16 20:34:09.254904 - LogLevel.debug: Inactivity timer reset due to screen pan
+:09.254502 from MainAppScreen
+2025-11-16 20:34:09.393193 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:34:09.393001 from MainAppScreen
+2025-11-16 20:34:13.445169 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:34:13.444890 from MainAppScreen
+2025-11-16 20:36:55.525511 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:36:55.525314 from MainAppScreen
+2025-11-16 20:38:54.256627 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:38:54.256228 from MainAppScreen
+2025-11-16 20:38:54.414794 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:38:55.690815 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:38:55.828281 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:38:56.261315 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:38:56.261191 from MainAppScreen
+2025-11-16 20:40:31.534369 - LogLevel.info: Starting periodic sync...
+2025-11-16 20:40:33.005881 - LogLevel.info: No updated categories to syn2025-11-16 20:40:33.009322 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 20:40:38.303365 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:38.303195 from MainAppScreen
+2025-11-16 20:40:40.713258 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:40.713083 from MainAppScreen
+2025-11-16 20:40:43.542215 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:43.542078 from MainAppScreen
+2025-11-16 20:40:46.599894 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:46.599825 from MainAppScreen
+2025-11-16 20:40:48.623162 - LogLevel.debug: Inactivity timer reset due to screen pan
+:48.622797 from MainAppScreen
+2025-11-16 20:40:48.849339 - LogLevel.debug: Inactivity timer reset due to screen pan
+:48.848945 from MainAppScreen
+2025-11-16 20:40:48.996480 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:48.996182 from MainAppScreen
+2025-11-16 20:40:53.431049 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:53.430756 from MainAppScreen
+2025-11-16 20:40:53.665857 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:40:55.047105 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:55.046865 from MainAppScreen
+2025-11-16 20:40:55.070979 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:40:55.338312 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:40:57.258499 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:40:57.258370 from MainAppScreen
+2025-11-16 20:40:57.301325 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/9653.png
+2025-11-16 20:40:57.409708 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:41:03.787005 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:41:04.003426 - LogLevel.warning: Image file not found at /home/asmsaf/smart_shopping_cart/drovver/images/products/12346.png
+2025-11-16 20:41:07.297202 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:41:07.297021 from MainAppScreen
+2025-11-16 20:41:08.168639 - LogLevel.debug: Inactivity timer reset due to screen pan
+:08.165353 from MainAppScreen
+2025-11-16 20:41:08.304586 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:41:08.304310 from MainAppScreen
+2025-11-16 20:41:13.271872 - LogLevel.info: Inactivity timer reset at 2025-11-16 20:41:13.271548 from MainAppScreen
+2025-11-16 21:02:24.635718 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 21:02:25.009343 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 21:02:27.871935 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 21:02:29.227684 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 21:02:29.921351 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 21:02:29.932373 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 21:02:29.945506 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 21:02:35.082743 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 21:02:48.246172 - LogLevel.info: Setting locale to: en from server
+2025-11-16 21:02:48.252975 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 21:02:48.276884 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 21:02:48.959722 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 21:02:49.490479 - LogLevel.info: Setting locale to: en
+2025-11-16 21:02:50.187351 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 21:02:50.254375 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 21:02:50.289562 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 21:02:52.693624 - LogLevel.info: Background sync with server successful
+2025-11-16 21:02:52.730329 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 21:02:59.125583 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 21:03:00.838847 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 21:03:01.230053 - LogLevel.debug: Input field focused
+2025-11-16 21:03:01.457509 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:01.457273 from MainAppScreen
+2025-11-16 21:03:01.793621 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 21:03:02.306273 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 21:03:02.717326 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:02.717166 from MainAppScreen
+2025-11-16 21:03:02.789845 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:02.789664 from MainAppScreen
+2025-11-16 21:03:02.867721 - LogLevel.debug: Input field focused
+2025-11-16 21:03:02.881764 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:02.881565 from MainAppScreen
+2025-11-16 21:03:03.768663 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:03.768261 from MainAppScreen
+2025-11-16 21:03:03.781297 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:03.781098 from MainAppScreen
+2025-11-16 21:03:03.956673 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 21:03:03.948370 from MainAppScreen
+2025-11-16 21:03:04.157088 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:04.156912 from MainAppScreen
+2025-11-16 21:03:06.167253 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 21:03:06.398321 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+391983 from MainAppScreen
+2025-11-16 21:03:06.752155 - LogLevel.info: No existing libcamera-vid processes found
+2025-11-16 21:03:06.854822 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 21:03:07.399019 - LogLevel.info: Found %s media files: %s
+2025-11-16 21:03:07.899369 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 21:03:08.528993 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 21:03:09.404629 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 21:03:16.481170 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:03:16.474052 from MainAppScreen
+2025-11-16 21:03:16.641300 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:03:22.250503 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:03:22.250224 from MainAppScreen
+2025-11-16 21:04:14.096618 - LogLevel.debug: Inactivity timer reset due to screen pan
+:14.093351 from MainAppScreen
+2025-11-16 21:04:14.182006 - LogLevel.debug: Inactivity timer reset due to screen tap
+:14.181461 from MainAppScreen
+2025-11-16 21:04:18.778396 - LogLevel.debug: Inactivity timer reset due to screen pan
+:18.777791 from MainAppScreen
+2025-11-16 21:04:18.903034 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:04:18.902901 from MainAppScreen
+2025-11-16 21:04:21.994750 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:04:21.994593 from MainAppScreen
+2025-11-16 21:05:29.353364 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:05:29.343903 from MainAppScreen
+2025-11-16 21:05:29.497842 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:05:39.188780 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:05:39.188618 from MainAppScreen
+2025-11-16 21:07:37.391201 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:07:37.390421 from MainAppScreen
+2025-11-16 21:07:37.517002 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:07:44.688433 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:07:44.688118 from MainAppScreen
+2025-11-16 21:07:55.880722 - LogLevel.debug: Inactivity timer reset due to screen pan
+:55.880300 from MainAppScreen
+2025-11-16 21:07:57.107912 - LogLevel.debug: Inactivity timer reset due to screen pan
+:57.107415 from MainAppScreen
+2025-11-16 21:07:57.288858 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:07:57.288592 from MainAppScreen
+2025-11-16 21:07:59.377856 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:07:59.377676 from MainAppScreen
+2025-11-16 21:08:00.908145 - LogLevel.debug: Inactivity timer reset due to screen pan
+:00.907564 from MainAppScreen
+2025-11-16 21:08:01.024270 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:08:01.024117 from MainAppScreen
+2025-11-16 21:08:01.117892 - LogLevel.debug: Focus requested on cell number text field
+
+2025-11-16 21:08:02.678943 - LogLevel.debug: Inactivity timer reset due to dialog close
+2.678484 from MainAppScreen
+2025-11-16 21:08:03.605184 - LogLevel.debug: Inactivity timer reset due to screen pan
+:03.604668 from MainAppScreen
+2025-11-16 21:08:03.752722 - LogLevel.debug: Help button pressed
+t at 2025-11-16 21:08:03.752156 from MainAppScreen
+2025-11-16 21:08:03.886060 - LogLevel.info: Stopped cart tracking
+ at 2025-11-16 21:08:03.854162 from MainAppScreen
+2025-11-16 21:08:05.005227 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:08:05.005047 from MainAppScreen
+2025-11-16 21:08:05.187587 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 21:08:05.183448 from MainAppScreen
+2025-11-16 21:08:07.256795 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 21:08:07.420827 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+407785 from MainAppScreen
+2025-11-16 21:08:07.611879 - LogLevel.info: No existing libcamera-vid processes found
+2025-11-16 21:08:07.696562 - LogLevel.debug: Beacon API response: %s
+ Camera %s
+2025-11-16 21:08:07.843 - LogLevel.info: Found %s media files: %s
+2025-11-16 21:08:07.932857 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 21:08:08.504932 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:08:08.627062 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:08:08.750255 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:08:08.835374 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:08:08.844350 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:08:08.900827 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 21:08:36.803743 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:08:36.802249 from MainAppScreen
+2025-11-16 21:08:36.868891 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:13:08.119468 - LogLevel.info: Starting periodic sync...
+2025-11-16 21:13:20.667792 - LogLevel.info: No updated categories to sync
+2025-11-16 21:13:20.674214 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 21:13:25.777197 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:13:25.777085 from MainAppScreen
+2025-11-16 21:14:27.896330 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:14:27.884299 from MainAppScreen
+2025-11-16 21:14:27.977277 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:16:26.248830 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:16:26.248606 from MainAppScreen
+2025-11-16 21:17:32.392830 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:17:32.390387 from MainAppScreen
+2025-11-16 21:17:32.445037 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:17:37.091272 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:17:37.091053 from MainAppScreen
+2025-11-16 21:21:27.042660 - LogLevel.debug: Inactivity timer reset due to screen tap
+:27.042237 from MainAppScreen
+2025-11-16 21:21:53.358363 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 21:21:53.527011 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 21:21:55.571145 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 21:21:56.432498 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 21:21:57.045938 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 21:21:57.051053 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 21:21:57.058361 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 21:21:57.719727 - LogLevel.info: Synced 2 managers for storeCode: 1
+2025-11-16 21:21:58.372701 - LogLevel.info: Setting locale to: en from server
+2025-11-16 21:21:58.375873 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 21:21:58.380790 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 21:21:59.010264 - LogLevel.info: Cart verification successful
+status: 200
+2025-11-16 21:21:59.426861 - LogLevel.info: Setting locale to: en
+2025-11-16 21:22:00.073775 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 21:22:00.094187 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 21:22:00.114400 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 21:22:00.883321 - LogLevel.info: Background sync with server successful
+2025-11-16 21:22:00.904022 - LogLevel.info: Logo already exists at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 21:22:02.025118 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 21:22:02.171698 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 21:22:02.447103 - LogLevel.info: Initial connectivity status: true
+2025-11-16 21:22:02.490476 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 21:22:02.640780 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 21:22:03.497586 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 21:22:04.445077 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 21:22:04.608316 - LogLevel.debug: Input field focused
+2025-11-16 21:22:04.859271 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+rom MainAppScreen
+2025-11-16 21:22:04.865165 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-11-16 21:22:05.218248 - LogLevel.info: Resetting offline mode to false
+vailable
+ 1
+2025-11-16 21:22:50.812633 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:22:50.812442 from MainAppScreen
+2025-11-16 21:22:51.007290 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 21:22:50.984152 from MainAppScreen
+2025-11-16 21:22:51.168748 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:22:51.168581 from MainAppScreen
+2025-11-16 21:22:53.196601 - LogLevel.info: ⏳ Waiting 500ms before retry...
+ tare command
+2025-11-16 21:22:53.699050 - LogLevel.info: Tare attempt 2/25
+2025-11-16 21:22:55.756758 - LogLevel.info: ✅ Tare successful on attempt 2
+2025-11-16 21:22:56.451080 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+443697 from MainAppScreen
+2025-11-16 21:22:56.751379 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-11-16 21:22:56.896484 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 21:22:57.262346 - LogLevel.info: Found %s media files: %s
+2025-11-16 21:22:57.540777 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 21:22:58.227581 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 21:22:58.613263 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 21:22:58.717819 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:22:58.723379 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:22:58.815494 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 21:23:18.315329 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:23:18.307941 from MainAppScreen
+2025-11-16 21:23:18.378966 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:29:03.842303 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:29:03.842169 from MainAppScreen
+2025-11-16 21:29:07.929857 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 21:29:07.924909 from MainAppScreen
+2025-11-16 21:29:08.059639 - LogLevel.info: No product found for barcode: 1983204161001833000381110
+2025-11-16 21:29:15.146543 - LogLevel.info: Inactivity timer reset at 2025-11-16 21:29:15.146381 from MainAppScreen
+2025-11-16 21:32:02.531692 - LogLevel.info: Starting periodic sync...
+2025-11-16 21:32:09.186787 - LogLevel.info: No updated categories to sync
+2025-11-16 21:32:09.191306 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 21:42:02.531043 - LogLevel.info: Starting periodic sync...
+2025-11-16 21:42:12.194311 - LogLevel.info: No updated categories to syn2025-11-16 21:42:12.197642 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 21:52:02.524973 - LogLevel.info: Starting periodic sync...
+2025-11-16 21:52:04.410678 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 22:02:02.518602 - LogLevel.info: Starting periodic sync...
+2025-11-16 22:02:04.041817 - LogLevel.info: No updated categories to sync
+2025-11-16 22:02:04.042426 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 22:12:02.518842 - LogLevel.info: Starting periodic sync...
+2025-11-16 22:12:04.018712 - LogLevel.info: No updated categories to sync
+2025-11-16 22:12:04.021672 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 22:12:09.570920 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:12:09.570834 from MainAppScreen
+2025-11-16 22:12:09.574066 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:12:09.573976 from MainAppScreen
+2025-11-16 22:13:30.458267 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:13:30.458039 from MainAppScreen
+2025-11-16 22:13:31.584641 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:13:31.580520 from MainAppScreen
+2025-11-16 22:13:36.632658 - LogLevel.debug: Inactivity timer reset due to screen tap
+:36.632249 from MainAppScreen
+2025-11-16 22:15:27.465699 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:15:27.453023 from MainAppScreen
+2025-11-16 22:15:27.588153 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:15:58.364362 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 22:15:58.866596 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 22:16:01.780735 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 22:16:02.655382 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 22:16:03.371140 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:16:03.382031 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:16:03.394354 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:16:04.044113 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 22:16:04.685034 - LogLevel.info: Setting locale to: en from server
+2025-11-16 22:16:04.690465 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 22:16:04.701302 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 22:16:05.327834 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 22:16:05.921712 - LogLevel.info: Setting locale to: en
+2025-11-16 22:16:06.521335 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:16:06.563083 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:16:06.592259 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:16:07.332388 - LogLevel.info: Background sync with server successful
+2025-11-16 22:16:07.374937 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 22:16:10.323368 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 22:16:10.517095 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 22:16:10.974181 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 22:16:11.022650 - LogLevel.info: Initial connectivity status: true
+2025-11-16 22:16:11.214100 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 22:16:12.220363 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 22:16:12.925953 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: O2025-11-16 22:16:13.131113 - LogLevel.debug: Input field focused
+t at 2025-11-16 22:16:12.937659 from MainAppScreen
+2025-11-16 22:16:13.235888 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:13.235772 from MainAppScreen
+2025-11-16 22:16:13.630517 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:13.630092 f2025-11-16 22:16:13.643313 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:13.643162 from MainAppScreen
+2025-11-16 22:16:13.813987 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:13.813874 from MainAppScreen
+2025-11-16 22:16:13.974428 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:13.974031 from MainAppScreen
+2025-11-16 22:16:14.134621 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 22:16:14.125186 from MainAppScreen
+2025-11-16 22:16:14.230558 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 22:16:14.256579 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:14.256324 from MainAppScreen
+2025-11-16 22:16:16.271847 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 22:16:16.297435 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:16:16.297271 from MainAppScreen
+2025-11-16 22:16:16.724560 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+715311 from MainAppScreen
+2025-11-16 22:16:17.149220 - LogLevel.debug: Beacon API response: %s
+-vid processes on page entry
+2025-11-16 22:16:17.267131 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 22:16:17.638001 - LogLevel.info: Found %s media files: %s
+2025-11-16 22:16:18.025326 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 22:16:19.348612 - LogLevel.error: libcamera-vid error (Camera %s): %s
+22:16:19.188050 from MainAppScreen
+2025-11-16 22:16:19.469256 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:16:19.649671 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:16:20.451678 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:17:16.820066 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:17:16.819750 from MainAppScreen
+2025-11-16 22:17:23.884731 - LogLevel.debug: Inactivity timer reset due to screen pan
+:23.884350 from MainAppScreen
+2025-11-16 22:17:24.031895 - LogLevel.debug: Inactivity timer reset due to screen tap
+:24.031456 from MainAppScreen
+2025-11-16 22:17:26.272272 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:17:26.270233 from MainAppScreen
+2025-11-16 22:17:26.425330 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:17:29.796673 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:17:29.796438 from MainAppScreen
+2025-11-16 22:17:49.832492 - LogLevel.debug: Inactivity timer reset due to screen tap
+:49.832152 from MainAppScreen
+2025-11-16 22:17:53.607444 - LogLevel.debug: Normal barcode processing: %s
+11-16 22:17:53.604523 from MainAppScreen
+2025-11-16 22:17:59.251035 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:17:59.250848 from MainAppScreen
+2025-11-16 22:18:01.200651 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:18:01.197413 from MainAppScreen
+2025-11-16 22:18:01.570401 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:18:06.123446 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:18:06.123292 from MainAppScreen
+2025-11-16 22:25:02.229632 - LogLevel.debug: Inactivity timer reset due to screen tap
+:02.229345 from MainAppScreen
+2025-11-16 22:25:02.233794 - LogLevel.debug: Inactivity timer reset due to screen pan
+:02.233480 from MainAppScreen
+2025-11-16 22:25:02.236688 - LogLevel.debug: Inactivity timer reset due to screen tap
+:02.236277 from MainAppScreen
+2025-11-16 22:25:02.269689 - LogLevel.debug: Inactivity timer reset due to screen tap
+:02.269394 from MainAppScreen
+2025-11-16 22:25:03.321645 - LogLevel.debug: Inactivity timer reset due to screen tap
+:03.321369 from MainAppScreen
+2025-11-16 22:25:04.260801 - LogLevel.debug: Normal barcode processing: %s
+11-16 22:25:04.258670 from MainAppScreen
+2025-11-16 22:25:10.689600 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:25:10.689418 from MainAppScreen
+2025-11-16 22:25:12.813334 - LogLevel.debug: Normal barcode processing: %s
+11-16 22:25:12.812303 from MainAppScreen
+2025-11-16 22:26:11.271938 - LogLevel.info: Starting periodic sync...
+2025-11-16 22:26:12.758461 - LogLevel.info: No updated categories to sync
+2025-11-16 22:26:12.767619 - LogLevel.info: Periodic sync completed successfully
+saf/smart_shopping_cart/drovver.staging, skipping download
+2025-11-16 22:26:29.526394 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:26:29.526052 from MainAppScreen
+2025-11-16 22:26:33.010964 - LogLevel.debug: Normal barcode processing: %s
+11-16 22:26:33.009678 from MainAppScreen
+2025-11-16 22:26:42.883837 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:26:42.883733 from MainAppScreen
+2025-11-16 22:26:45.293495 - LogLevel.debug: Normal barcode processing: %s
+11-16 22:26:45.293055 from MainAppScreen
+2025-11-16 22:26:48.235115 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:26:48.234983 from MainAppScreen
+2025-11-16 22:26:50.378688 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:26:50.373452 from MainAppScreen
+2025-11-16 22:26:50.479004 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:26:57.771807 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:26:57.770972 from MainAppScreen
+2025-11-16 22:27:24.549491 - LogLevel.debug: Inactivity timer reset due to screen pan
+:24.549221 from MainAppScreen
+2025-11-16 22:27:24.718489 - LogLevel.debug: Inactivity timer reset due to screen tap
+:24.718064 from MainAppScreen
+2025-11-16 22:27:32.279907 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:27:32.275669 from MainAppScreen
+2025-11-16 22:27:32.378106 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:27:35.741292 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:27:35.741140 from MainAppScreen
+2025-11-16 22:27:38.163328 - LogLevel.debug: Processing barcode: %s
+t 2025-11-16 22:27:38.161856 from MainAppScreen
+2025-11-16 22:27:38.259018 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:27:40.489149 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:27:40.489012 from MainAppScreen
+2025-11-16 22:27:42.887128 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:27:42.885495 from MainAppScreen
+2025-11-16 22:27:42.967987 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:27:45.395198 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:27:45.395034 from MainAppScreen
+2025-11-16 22:27:46.516572 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:27:46.516421 from MainAppScreen
+2025-11-16 22:27:48.577068 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:27:48.576916 from MainAppScreen
+2025-11-16 22:27:50.310989 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:27:50.310520 from MainAppScreen
+2025-11-16 22:27:50.441827 - LogLevel.info: No product found for barcode: 6921183670092
+2025-11-16 22:27:53.477002 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:27:53.476773 from MainAppScreen
+2025-11-16 22:44:50.269525 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 22:44:50.436260 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 22:44:54.659603 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 22:44:55.497571 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 22:44:56.199573 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:44:56.210677 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:44:56.220491 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:44:57.280196 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 22:44:57.975940 - LogLevel.info: Setting locale to: en from server
+2025-11-16 22:44:57.981248 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 22:44:57.998345 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 22:44:58.582136 - LogLevel.info: Cart verification successful
+status: 200
+2025-11-16 22:44:59.264717 - LogLevel.info: Setting locale to: en
+2025-11-16 22:44:59.954110 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:44:59.994034 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:45:00.031603 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:45:00.847728 - LogLevel.info: Background sync with server successful
+2025-11-16 22:45:00.908773 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 22:45:04.642342 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 22:45:04.827112 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 22:45:05.299410 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 22:45:05.303332 - LogLevel.info: Initial connectivity status: true
+2025-11-16 22:45:05.482420 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 22:45:06.487861 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 22:45:07.640118 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 22:45:07.908570 - LogLevel.debug: Input field focused
+2025-11-16 22:45:08.164780 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:45:08.164600 from MainAppScreen
+2025-11-16 22:45:08.465884 - LogLevel.debug: Input field focused
+t at 2025-11-16 22:45:08.401066 from MainAppScreen
+2025-11-16 22:45:08.549174 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 22:45:08.555656 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:45:08.555523 from MainAppScreen
+2025-11-16 22:45:08.902283 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 22:45:18.278458 - LogLevel.info: ✅ Tare successful on attempt 1
+-16 22:45:16.174108 from MainAppScreen
+2025-11-16 22:46:09.694756 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+683153 from MainAppScreen
+2025-11-16 22:46:10.144745 - LogLevel.info: No existing libcamera-vid processes found
+2025-11-16 22:46:10.217401 - LogLevel.debug: Beacon API response: %s
+2025-11-16 22:46:10.501589 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 22:46:10.704647 - LogLevel.info: Initialized new invoice with code: %s
+2025-11-16 22:46:27.659143 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 22:46:43.683036 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:46:50.697183 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:47:30.960287 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 22:47:31.173900 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 22:51:06.093151 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 22:51:06.230164 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 22:51:08.161110 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 22:51:09.415526 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 22:51:10.092017 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:51:10.097227 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:51:10.102761 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:51:21.816423 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 22:51:22.493184 - LogLevel.info: Setting locale to: en from server
+2025-11-16 22:51:22.495933 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 22:51:22.502325 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 22:51:23.135344 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 22:51:23.595635 - LogLevel.info: Setting locale to: en
+2025-11-16 22:51:24.695913 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:51:24.721103 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:51:24.741618 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:51:25.531110 - LogLevel.info: Background sync with server successful
+2025-11-16 22:51:25.574864 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 22:51:26.482863 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 22:51:26.599268 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 22:51:26.887049 - LogLevel.info: Initial connectivity status: true
+2025-11-16 22:51:27.008804 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 22:51:27.112442 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 22:51:28.013577 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 22:51:28.648976 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 22:51:28.788057 - LogLevel.debug: Input field focused
+2025-11-16 22:51:28.892763 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:51:28.892611 from MainAppScreen
+2025-11-16 22:51:29.201932 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 22:51:29.705260 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 22:51:30.706366 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:51:30.706157 from MainAppScreen
+2025-11-16 22:51:30.801096 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 22:51:30.791947 from MainAppScreen
+2025-11-16 22:51:30.929667 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:51:30.929463 from MainAppScreen
+2025-11-16 22:51:32.960519 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 22:51:33.357711 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+347065 from MainAppScreen
+2025-11-16 22:51:33.726365 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-11-16 22:51:34.205212 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-11-16 22:51:36.538751 - LogLevel.debug: Inactivity timer reset due to screen pan
+:36.538513 from MainAppScreen
+2025-11-16 22:52:08.697363 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:52:12.288298 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:52:12.934279 - LogLevel.debug: Inactivity timer reset due to screen pan
+:12.933676 from MainAppScreen
+2025-11-16 22:52:12.982257 - LogLevel.debug: Inactivity timer reset due to screen tap
+:12.981771 from MainAppScreen
+2025-11-16 22:52:14.378004 - LogLevel.debug: Inactivity timer reset due to screen pan
+:14.377398 from MainAppScreen
+2025-11-16 22:54:09.541267 - LogLevel.info: Database FFI initialized successfully
+2025-11-16 22:54:09.685610 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-11-16 22:54:11.681269 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-11-16 22:54:13.032608 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-11-16 22:54:13.704820 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:54:13.712166 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:54:13.718788 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:54:18.410835 - LogLevel.info: Sync with server successful
+ode: 1
+2025-11-16 22:54:19.112286 - LogLevel.info: Setting locale to: en from server
+2025-11-16 22:54:19.117287 - LogLevel.info: Retrieved storeCode from server: 21
+2025-11-16 22:54:19.127547 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-11-16 22:54:20.344887 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-11-16 22:54:20.824003 - LogLevel.info: Setting locale to: en
+2025-11-16 22:54:21.447898 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.5, weightUnitCode=1
+2025-11-16 22:54:21.472565 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-11-16 22:54:21.494609 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-11-16 22:54:22.289083 - LogLevel.info: Background sync with server successful
+2025-11-16 22:54:22.314600 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-11-16 22:54:23.744916 - LogLevel.info: ConnectivityService initialized with callback
+2025-11-16 22:54:23.864425 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-11-16 22:54:24.184058 - LogLevel.info: Initial connectivity status: true
+2025-11-16 22:54:24.286499 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-11-16 22:54:24.371272 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-11-16 22:54:25.293740 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-11-16 22:54:25.947653 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-11-16 22:54:26.116058 - LogLevel.debug: Input field focused
+2025-11-16 22:54:26.227790 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:54:26.224375 from MainAppScreen
+2025-11-16 22:54:26.519188 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-11-16 22:54:26.913205 - LogLevel.info: Network connected and internet available
+ 1
+2025-11-16 22:54:29.403480 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:54:29.403334 from MainAppScreen
+2025-11-16 22:54:29.502073 - LogLevel.info: Tare attempt 1/25
+eset at 2025-11-16 22:54:29.491943 from MainAppScreen
+2025-11-16 22:54:29.633828 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:54:29.633628 from MainAppScreen
+2025-11-16 22:54:31.664421 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-11-16 22:54:31.690834 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:54:31.690582 from MainAppScreen
+2025-11-16 22:54:32.153486 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+143911 from MainAppScreen
+2025-11-16 22:54:33.451222 - LogLevel.debug: Inactivity timer reset due to screen pan
+:33.450878 f2025-11-16 22:55:31.632940 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-11-16 22:55:33.123157 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:55:33.157402 - LogLevel.debug: Inactivity timer reset due to screen pan
+:33.156841 from MainAppScreen
+2025-11-16 22:55:33.423122 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:55:33.423005 from MainAppScreen
+2025-11-16 22:55:33.963680 - LogLevel.info: Successfully initialized video: %s
+2025-11-16 22:55:35.024116 - LogLevel.debug: Inactivity timer reset due to screen pan
+:35.023433 from MainAppScreen
+2025-11-16 22:56:12.427216 - LogLevel.debug: Inactivity timer reset due to screen pan
+:12.425304 from MainAppScreen
+2025-11-16 22:56:12.586602 - LogLevel.debug: Inactivity timer reset due to screen tap
+:12.585969 from MainAppScreen
+2025-11-16 22:56:13.555843 - LogLevel.debug: Inactivity timer reset due to screen pan
+:13.555332 from MainAppScreen
+2025-11-16 22:56:19.301327 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:56:19.301129 from MainAppScreen
+2025-11-16 22:56:23.936610 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:56:23.936125 from MainAppScreen
+2025-11-16 22:56:26.546242 - LogLevel.debug: Processing barcode: %s
+ng: %s
+11-16 22:56:26.542393 from MainAppScreen
+2025-11-16 22:56:42.152651 - LogLevel.info: 🎯 Product has learned weight: 1.0000kg - using local validation
+reen
+2025-11-16 22:56:42.895685 - LogLevel.debug: Inactivity timer reset due to screen tap
+:42.895323 from MainAppScreen
+2025-11-16 22:56:45.338481 - LogLevel.debug: Inactivity timer reset due to screen pan
+:45.337980 from MainAppScreen
+2025-11-16 22:56:51.284357 - LogLevel.info: Inactivity timer reset at 2025-11-16 22:56:51.284178 from MainAppScreen
+2025-11-16 22:56:51.411172 - LogLevel.debug: Inactivity timer reset due to screen tap
+:51.410593 from MainAppScreen
+2025-11-16 22:56:52.721245 - LogLevel.debug: Inactivity timer reset due to screen pan
+:52.720932 from MainAppScreen
+2025-11-16 22:56:52.891399 - LogLevel.info: Product popup dismissed via Cancel button
+:52.888613 from MainAppScreen

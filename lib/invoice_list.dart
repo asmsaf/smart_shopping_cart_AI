@@ -2855,33 +2855,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                     ),
                   ),
                   
-                  const SizedBox(height: 20),
-                  
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        widget.resetInactivityTimer?.call();
-                        Navigator.pop(context);
-                        _focusBarcodeField();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.blue.shade900,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: Text(
-                        AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
+                   
                 ],
               ),
               
@@ -2953,7 +2927,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           });
 
           try {
-            print('b2b2b2b2b2bh2b2b2b2b2');
+      
             final response = await http.get(Uri.parse('http://localhost:8001/weight'));
             if (_isDisposed || !mounted) return;
             if (response.statusCode == 200) {
@@ -2981,44 +2955,22 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             context: context,
             builder: (context) => AlertDialog(
               title: Text(AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found'),
-              content: Text(AppLocalizations.of(context)?.translate('barcode_not_found_in_cart') ?? 'Barcode "$cleanedBarcode" not found in the cart.'),
+              content: Text(AppLocalizations.of(context)?.translate('barcode_not_found_in_cart') ?? "Barcode "+ cleanedBarcode +" not found in the cart."),
               actions: [
-                TextButton(
-                  onPressed: () {
-                    widget.resetInactivityTimer?.call();
-                    Navigator.pop(context);
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && !_isDisposed && dialogFocusNode != null) {
-                        dialogFocusNode.requestFocus();
-                      }
-                    });
-                  },
-                  child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
-                ),
+               
               ],
             ),
           );
         }
       } else {
-                log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? 'Barcode $cleanedBarcode not in database', level: LogLevel.warning);
+                log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database', level: LogLevel.warning);
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found'),
-            content: Text(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? 'Barcode "$cleanedBarcode" not in database.'),
+            content: Text(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database'),
             actions: [
-              TextButton(
-                onPressed: () {
-                  widget.resetInactivityTimer?.call();
-                  Navigator.pop(context);
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && !_isDisposed && dialogFocusNode != null) {
-                      dialogFocusNode.requestFocus();
-                    }
-                  });
-                },
-                child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
-              ),
+              
             ],
           ),
         );
@@ -3032,18 +2984,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             title: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error'),
             content: Text(AppLocalizations.of(context)?.translate('failed_to_process_barcode') ?? 'Failed to process barcode: ${e.toString()}'),
             actions: [
-              TextButton(
-                onPressed: () {
-                  widget.resetInactivityTimer?.call();
-                  Navigator.pop(context);
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && !_isDisposed && dialogFocusNode != null) {
-                      dialogFocusNode.requestFocus();
-                    }
-                  });
-                },
-                child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
-              ),
+              
             ],
           ),
         );
@@ -4249,7 +4190,8 @@ void _showManagerOverrideDialog() {
           builder: (dialogContext, setDialogState) {
             final expectedWeight = _expectedWeight;
             final currentWeight = _currentWeight ?? 0.0 - diffrenceWeightTolerance;
-            double weightDifference = currentWeight - expectedWeight - diffrenceWeightTolerance;
+            double weightDifference = currentWeight - expectedWeight ;
+            double errorWeight=diffrenceWeightTolerance;
             if (weightDifference.abs() <= 0.002) {
               weightDifference = 0.0;
             }
@@ -4461,7 +4403,37 @@ void _showManagerOverrideDialog() {
                                     ),
                                   ],
                                 ),
+                                 // Divider
+                                Container(
+                                  height: 60,
+                                  width: 2,
+                                  color: Colors.blue.shade200,
+                                ),
                                 
+                                // Weight Difference
+                                Column(
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('error_weighting') ?? 'Weight Error',
+                                      style: TextStyle(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.blue.shade900,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      mainglobals.weightUnitCode == 2 
+                                        ? WeightConverter.formatWeight(double.parse(diffrenceWeightTolerance.toStringAsFixed(3)))
+                                        : '${diffrenceWeightTolerance.toStringAsFixed(3)} kg',
+                                      style: TextStyle(
+                                        fontSize: 28,
+                                        color: getWeightDifferenceColor(),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                                 // Refresh Button
                                 ElevatedButton.icon(
                                   onPressed: refreshWeights,
@@ -5018,38 +4990,6 @@ void _showManagerOverrideDialog() {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                // Calibration button
-                                SizedBox(
-                                  height: 70,
-                                  child: ElevatedButton.icon(
-                                    onPressed: () {
-                                      widget.resetInactivityTimer?.call();
-                                      _showLoadcellCalibrationDialog();
-                                    },
-                                    icon: const Icon(
-                                      Icons.settings_backup_restore,
-                                      size: 28,
-                                      color: Colors.white,
-                                    ),
-                                    label: Text(
-                                      AppLocalizations.of(context)?.translate('calibrate_scale') ?? 'Calibrate Scale',
-                                      style: const TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.deepOrange.shade600,
-                                      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      elevation: 5,
-                                    ),
-                                  ),
-                                ),
-                                
                                 // Confirm button
                                 SizedBox(
                                   height: 70,
@@ -5832,23 +5772,101 @@ Future<void> rebootSystem() async {
   
   if (cleanedBarcode.isEmpty) {
     setState(() => _isScanning = false);
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)?.translate('invalid_barcode') ?? 'Invalid Barcode'),
-        content: Text(AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 'The scanned barcode contains no valid numeric data.'),
-        actions: [
-          TextButton(
-            onPressed: () {
-              widget.resetInactivityTimer?.call();
-              Navigator.pop(context);
-              _focusBarcodeField();
-            },
-            child: Text(AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
+     await showDialog(
+          context: context,
+          barrierDismissible: false,
+          barrierColor: Colors.black54,
+          builder: (context) => Dialog(
+            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 500,
+                minWidth: 400,
+              ),
+              padding: const EdgeInsets.all(20),
+              child: Stack(
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 30),
+                      
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.search_off,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('invalid_barcode') ?? 'Invalid Barcode',
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      
+                      const SizedBox(height: 20),
+                      
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          //color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                                AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 'The scanned barcode contains no valid numeric data.',
+                          style: const TextStyle(
+                            fontSize: 25,
+                            color: Color.fromARGB(255, 255, 255, 255),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      
+                      
+                    ],
+                  ),
+                  
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: () {
+                        widget.resetInactivityTimer?.call();
+                        Navigator.pop(context);
+                        _focusBarcodeField();
+                      },
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(35),
+                          border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
-      ),
+   
     );
     return;
   }
@@ -5940,7 +5958,7 @@ Future<void> rebootSystem() async {
                             child: Text(
                               AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
                               style: const TextStyle(
-                                fontSize: 24,
+                                fontSize: 28,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                               ),
@@ -5955,46 +5973,22 @@ Future<void> rebootSystem() async {
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          //color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          AppLocalizations.of(context)?.translate('barcode_not_in_database_message') ?? 'Barcode "$cleanedBarcode" not in database',
+                                AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
+                                ?.replaceAll('{barcode}', cleanedBarcode) 
+                                ?? "Barcode $cleanedBarcode not in database",
                           style: const TextStyle(
-                            fontSize: 18,
-                            color: Colors.black87,
+                            fontSize: 25,
+                            color: Color.fromARGB(255, 255, 255, 255),
                           ),
                           textAlign: TextAlign.center,
                         ),
                       ),
                       
-                      const SizedBox(height: 20),
                       
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            widget.resetInactivityTimer?.call();
-                            Navigator.pop(context);
-                            _focusBarcodeField();
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Colors.blue.shade900,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   
@@ -6095,33 +6089,7 @@ Future<void> rebootSystem() async {
                     ),
                   ),
                   
-                  const SizedBox(height: 20),
                   
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        widget.resetInactivityTimer?.call();
-                        Navigator.pop(context);
-                        _focusBarcodeField();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.blue.shade900,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: Text(
-                        AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
               
@@ -6195,7 +6163,7 @@ Widget _buildBarcodeField() {
       showCursor: false,
       onSubmitted: (barcode) {
         widget.resetInactivityTimer?.call();
-        log.log(AppLocalizations.of(context)?.translate('barcode_submitted') ?? 'Barcode submitted: $barcode', level: LogLevel.debug);
+        log.log(AppLocalizations.of(context)?.translate('barcode_submitted') ?? 'Barcode submitted: ' + barcode, level: LogLevel.debug);
         
         // Check if non-PLU popup is open
         if (_isNonPluPopupOpen) {
@@ -9711,7 +9679,7 @@ void _showLookUpDialog() {
                   children: [
                     Column(
                       children: [
-                        const SizedBox(height: 45),
+                        const SizedBox(height: 60),
                         // Search TextField
                         TextField(
                           controller: _searchController,
@@ -9743,6 +9711,7 @@ void _showLookUpDialog() {
                                 ),
                                 builder: (context) => Container(
                                   padding: const EdgeInsets.all(16),
+                                  
                                   child: CustomKeyboard(
                                     controller: _searchController,
                                     onDone: () {
@@ -10101,7 +10070,7 @@ void _showSearchDialog() {
           return WillPopScope(
             onWillPop: () async => false,
             child: AlertDialog(
-              contentPadding: const EdgeInsets.all(16),
+              contentPadding: const EdgeInsets.all(10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               content: SizedBox(
                 width: MediaQuery.of(context).size.width * 0.9,
@@ -10112,7 +10081,7 @@ void _showSearchDialog() {
                       children: [
                         // Categories Section
                         Container(
-                          height: 120,
+                          height: 140,
                           child: FutureBuilder<List<Map<String, dynamic>>>(
                             future: _loadCategories(),
                             builder: (context, snapshot) {
@@ -10163,7 +10132,8 @@ void _showSearchDialog() {
                                       });
                                     },
                                     child: Container(
-                                      width: 120,
+                                      width: 160,
+                                      height: 140,
                                       margin: const EdgeInsets.symmetric(horizontal: 2),
                                       decoration: BoxDecoration(
                                         border: Border.all(
@@ -10176,17 +10146,17 @@ void _showSearchDialog() {
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Container(
-                                            height: 80,
-                                            width: 100,
+                                            height: 140,
+                                            width: 160,
                                             child: Image.file(
-                                                                                            File('$appDir/drovver/images/categories/${category['code']}.png'),
+                                             File('$appDir/drovver/images/categories/${category['code']}.png'),
                                               fit: BoxFit.cover,
                                               errorBuilder: (context, error, stackTrace) {
                                                 return const Icon(Icons.category, size: 40);
                                               },
                                             ),
                                           ),
-                                          const SizedBox(height: 4),
+                                          const SizedBox(height: 0),
                                           Text(
                                             category['description'] ?? '',
                                             style: TextStyle(
@@ -10207,7 +10177,7 @@ void _showSearchDialog() {
                             },
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 40),
                         
                         // Search TextField with category indicators
                         Row(
@@ -10228,8 +10198,8 @@ void _showSearchDialog() {
                                       child: Stack(
                                         children: [
                                           Container(
-                                            width: 100,
-                                            height: 100,
+                                            width: 200,
+                                            height: 200,
                                             decoration: BoxDecoration(
                                               border: Border.all(color: Colors.blue, width: 2),
                                               borderRadius: BorderRadius.circular(8),
@@ -10243,8 +10213,8 @@ void _showSearchDialog() {
                                             ),
                                           ),
                                           Positioned(
-                                            top: -5,
-                                            right: -5,
+                                            top: 0,
+                                            right: 0,
                                             child: GestureDetector(
                                               onTap: () {
                                                 widget.resetInactivityTimer?.call();
@@ -10768,9 +10738,9 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   double finalPrice = (product['final_price'] ?? 0.0).toDouble();
   
   if (globals.customerInfo == null) {
-    finalPrice = product['price'] - product['discountPrice'];
+    finalPrice = product['price'] - product['discountPrice']  ?? 0.0;
   } else {
-    finalPrice = product['price'] - (product['discountPrice'] + product['couponPrice'] + product['loyaltyPrice']);
+    finalPrice = product['price'] - (product['discountPrice'] ?? 0.0 + product['couponPrice'] ?? 0.0 + product['loyaltyPrice'] ?? 0.0);
   }
 
   StateSetter? dialogSetState;
@@ -12181,13 +12151,16 @@ Widget build(BuildContext context) {
                          _buildTaskbarStaticButton(
                             icon: Icons.shopping_basket_outlined,
                             label: AppLocalizations.of(context)?.translate('look_up') ?? 'Look Up',
-                            onPressed: _showLookUpDialog,
+                             onPressed:  () {if(!_isValidating) {_showLookUpDialog();}},
                           ),
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.search,
                             label: AppLocalizations.of(context)?.translate('search') ?? 'Search',
-                            onPressed: _showSearchDialog,
+                            onPressed:  () {
+                              if(!_isValidating)
+                               {_showSearchDialog();}
+                               }
                           ),
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
