@@ -541,7 +541,7 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
-  int stabilityHistorySize = 3;  
+  int stabilityHistorySize = 5;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
   
@@ -669,7 +669,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
               // ========================================
               if (hasLearnedWeight) {
                 final weightDifference = (actualWeightIncrease - meanWeight!).abs();
-                final maxAllowedDifference = 0.010; // 10 grams tolerance
+                final maxAllowedDifference = 0.005; // 10 grams tolerance
                 
                 // Local consistency check
                 if (weightDifference > maxAllowedDifference) {
@@ -1242,9 +1242,9 @@ void _cleanupWeightPolling() {
 
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
-  
+ 
   final currentWeight = _currentWeight ?? 0.0;
-  
+   print (currentWeight);
   // 1. Negative weight detection
   if (!_isNegativeWeightDialogShowing &&
       !_isUnscannedProductDialogShowing &&
@@ -1257,7 +1257,7 @@ void _handleWeightConditions() {
     _showNegativeWeightDialog();
     if (mounted) {
       setState(() {
-        stabilityHistorySize = 3;
+        stabilityHistorySize = 5;
         _isNegativeWeightDialogShowing = true;
       });
     }
@@ -3659,6 +3659,11 @@ void _showLoadcellCalibrationDialog() {
                                       onPressed: () {
                                         Navigator.pop(ctx);
                                         Navigator.pop(dialogContext);
+                                        if (_isDisposed || !mounted) return;
+                                        setState(() {
+                                          _isRemovalDialogShowing = false;
+                                        });
+                                                          //_startWeightPolling();
                                         _barcodeFocusNode.requestFocus();
                                         log.log(
                                           AppLocalizations.of(context)?.translate('calibration_closed_incomplete') ?? 
@@ -3679,6 +3684,11 @@ void _showLoadcellCalibrationDialog() {
                               );
                             } else {
                               Navigator.pop(dialogContext);
+                             // _startWeightPolling();
+                             if (_isDisposed || !mounted) return;
+                              setState(() {
+                                _isRemovalDialogShowing = false;
+                              });
                               _barcodeFocusNode.requestFocus();
                               log.log(
                                 AppLocalizations.of(context)?.translate('calibration_completed') ?? 'Calibration completed successfully with all weights',
@@ -5054,7 +5064,7 @@ void _showManagerSettingsDialog() {
     return;
   }
   
-  _stopWeightPolling();
+  //_stopWeightPolling();
 
   setState(() {
     _isRemovalDialogShowing = true;
@@ -5536,6 +5546,10 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
                     onTap: () {
                       widget.resetInactivityTimer?.call();
                       Navigator.pop(context);
+                      if (_isDisposed || !mounted) return;
+                      setState(() {
+                        _isRemovalDialogShowing = false;
+                      });
                     },
                     borderRadius: BorderRadius.circular(25),
                     child: Container(
@@ -9589,7 +9603,7 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
     log.log('Error searching PLU products: $e', level: LogLevel.error);
   }
 }
-
+bool _hasTriggeredInitialPluSearch = false;
 // New Look Up Dialog Method - Shows only PLU products without categories
 void _showLookUpDialog() {
   widget.resetInactivityTimer?.call();
@@ -9647,11 +9661,15 @@ void _showLookUpDialog() {
       return StatefulBuilder(
         builder: (context, setDialogState) {
            // Trigger initial search with pre-selected Fruits category
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _searchResults.isEmpty && _selectedCategories.isNotEmpty) {
-              _onLookUpSearchChanged(setDialogState);
-            }
-          });
+          // Then inside showDialog builder, BEFORE return WillPopScope:
+          if (!_hasTriggeredInitialPluSearch && _selectedCategories.isNotEmpty) {
+            _hasTriggeredInitialPluSearch = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _onLookUpSearchChanged(setDialogState);
+              }
+            });
+          }
           void textChangeListener() {
             try {
               log.log('Look Up text changed: "${_searchController.text}"', level: LogLevel.debug);

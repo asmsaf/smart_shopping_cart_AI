@@ -91,64 +91,64 @@ class _CustomKeyboardState extends State<CustomKeyboard>
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],
-          ['Shift', 'w', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'w', 'x', 'c', 'v', 'b', 'n', 'm', 'More'],
         ];
       case 'gr':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ'],
-          ['λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ'],
-          ['Shift', 'φ', 'χ', 'ψ', 'ω', 'ς', 'q', '⌫', 'More'],
+          ['λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', '⌫'],
+          ['Shift', 'φ', 'χ', 'ψ', 'ω', 'ς', 'q', 'υ', 'More'],
         ];
       case 'es':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ñ' to 'm'
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'ñ', '⌫', 'More'],  // Move 'ñ' here
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'ñ', 'More'],
         ];
       case 'de':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ö' to 'm'
-          ['Shift', 'y', 'x', 'c', 'v', 'b', 'n', 'ö', '⌫', 'More'],  // Move 'ö' here
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'y', 'x', 'c', 'v', 'b', 'n', 'm', 'ö', 'More'],
         ];
       case 'tr':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'ı', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ş' to 'm'
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'ş', '⌫', 'More'],  // Move 'ş' here
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'ş', 'More'],
         ];
       case 'zh':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ''],
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'More'],
         ];
       case 'ar':
         return [
           ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٠'],
           ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح'],
-          ['ج', 'د', 'ذ', 'ر', 'ز', 'و', 'ة', 'ت', 'ن', 'م'],
-          ['Shift', 'ل', 'ب', 'ي', 'س', 'ش', 'ظ', '⌫', 'More'],
+          ['ج', 'د', 'ذ', 'ر', 'ز', 'و', 'ة', 'ت', 'ن', '⌫'],
+          ['Shift', 'ل', 'ب', 'ي', 'س', 'ش', 'ظ', 'م', 'More'],
         ];
       case 'it':
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],  // Change 'ò' to 'm'
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'ò', '⌫', 'More'],  // Move 'ò' here
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'ò', 'More'],
         ];
       default:
         return [
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
           ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],
-          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', '⌫', 'More'],
+          ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', '⌫'],
+          ['Shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'More'],
         ];
     }
   }
@@ -227,7 +227,7 @@ class _CustomKeyboardState extends State<CustomKeyboard>
     final screenWidth = MediaQuery.of(context).size.width;
     final baseKeyWidth = screenWidth / 13;
     final shiftKeyWidth = baseKeyWidth * 1.5;
-    final moreKeyWidth = baseKeyWidth * 1.2;
+    final moreKeyWidth = baseKeyWidth * 1.5;  // Changed from 1.2 to 1.5
     const keyHeight = 75.0;
 
     return Container(
@@ -283,7 +283,7 @@ class _CustomKeyboardState extends State<CustomKeyboard>
     final isRtl = widget.locale.languageCode == 'ar';
     final screenWidth = MediaQuery.of(context).size.width;
     final baseKeyWidth = screenWidth / 12;
-    final abcKeyWidth = baseKeyWidth * 1.2;
+    final abcKeyWidth = baseKeyWidth * 1.5;  // Changed from 1.2 to 1.5
         const keyHeight = 75.0;
 
     return Container(
