@@ -628,7 +628,124 @@ void _showManagerSettingsDialog() {
     },
   );
 }
-
+void _showVersionDialog() async{
+  // Get app version - you'll need to add package_info_plus to your pubspec.yaml
+  // For now, I'll use a placeholder. Replace with actual version retrieval
+  String currentVersion = await dbHelper.getSoftwareVersion(); // Replace with actual version from PackageInfo
+  
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        child: Stack(
+          children: [
+            // Main dialog content
+            Container(
+              width: 400,
+              //margin: const EdgeInsets.only(top: 27.5), // Half of button height to account for positioning
+              decoration: BoxDecoration(
+                color: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              padding: const EdgeInsets.all(30),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 10), // Space for close button
+                  
+                  // App icon or logo
+                  Icon(
+                    Icons.info_outline,
+                    size: 60,
+                    color: Colors.white,
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  // Title
+                  Text(
+                    AppLocalizations.of(context)?.translate('app_version') ?? 'App Version',
+                    style: const TextStyle(
+                      fontSize: 25,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  // Version number
+                  Text(
+                    currentVersion,
+                    style: TextStyle(
+                      fontSize: 32,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2.0,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 15),
+                  
+                  // Additional info
+                  Text(
+                    AppLocalizations.of(context)?.translate('version_info') ?? 
+                    'Current version installed',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.white.withOpacity(0.8),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+            
+            // Close button (X)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    _resetInactivityTimer();
+                    if (_isDisposed || !mounted) return;
+                    Navigator.pop(context);
+                    _focusInputField();
+                  },
+                  borderRadius: BorderRadius.circular(30),
+                  child: Container(
+                    width: 55,
+                    height: 55,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.25),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.4),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 35,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
 Widget _buildSettingOption({
   required IconData icon,
   required Color iconColor,
@@ -994,7 +1111,7 @@ void _performReboot() async {
   );
   
   await Future.delayed(const Duration(seconds: 2));
-  
+  await rebootSystem();
   // Add your actual reboot implementation here
   // For example: await Process.run('reboot', []);
   
@@ -2318,6 +2435,7 @@ void _showErrorDialog(String message) {
               padding: const EdgeInsets.all(40),
               child: GestureDetector(
                 onTap: () {
+                   _showVersionDialog();
                   // Navigate to terms and conditions page
                   _resetInactivityTimer();
                 },

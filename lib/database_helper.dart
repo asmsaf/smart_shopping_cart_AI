@@ -114,7 +114,8 @@ Future<void> createProductTable() async {
       loyaltyPrice REAL,
       couponPrice REAL,
       barcodeCoupon TEXT NOT NULL UNIQUE,
-      categories INTEGER
+      categories INTEGER,
+      total_weight_recordings INTEGER
 
     )
   ''');

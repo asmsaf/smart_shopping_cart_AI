@@ -541,7 +541,7 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
-  int stabilityHistorySize = 5;  
+  int stabilityHistorySize = 3;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
   
@@ -592,7 +592,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
     level: LogLevel.info
   );
 
-  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) async {
+  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) async {
     
     if (currentGeneration != _weightValidationGeneration) {
       timer.cancel();
@@ -1066,7 +1066,7 @@ void _startWeightPolling() {
       try {
         final response = await http
           .get(Uri.parse('http://localhost:8001/weight'))
-          .timeout(const Duration(milliseconds: 800));
+          .timeout(const Duration(milliseconds: 500));
         
         if (currentGeneration != _weightPollingGeneration) return;
         if (_isDisposed || !mounted || _isWeightPollingPaused) return;
@@ -9614,6 +9614,7 @@ void _showLookUpDialog() {
     _searchController.clear();
     _searchResults = [];
     _selectedCategories = [4]; // Add this for category filtering
+    _hasTriggeredInitialPluSearch = false;
   });
 
   final focusNode = FocusNode();
@@ -9766,7 +9767,7 @@ void _showLookUpDialog() {
                             focusNode.requestFocus();
                           },
                         ),
-                                                const SizedBox(height: 16),
+                         const SizedBox(height: 16),
                         
                         // Main content area with categories (30%) and PLU products (70%)
                         Expanded(
@@ -9979,6 +9980,7 @@ void _showLookUpDialog() {
                             _isSearchDialogOpen = false;
                             _showKeyboard = false;
                             _selectedCategories = [];
+                            _hasTriggeredInitialPluSearch = false;
                           });
                         },
                         icon: const Icon(Icons.close),
@@ -10004,6 +10006,7 @@ void _showLookUpDialog() {
         _isSearchDialogOpen = false;
         _showKeyboard = false;
         _selectedCategories = [];
+        _hasTriggeredInitialPluSearch = false; 
       });
     }
   });
@@ -10746,11 +10749,80 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
     }
   });
 }
+// Weight stability tracking
+List<double> _weightReadings = [];
+static const int _requiredStableReadings = 5; // Number of consecutive stable readings needed
+static const double _stabilityTolerance = 0.005; // kg tolerance for stability
+DateTime? _firstStableTime;
+static const Duration _requiredStableDuration = Duration(milliseconds: 250);
+bool _checkWeightStability(double currentWeight) {
+  final isPerEach = _currentScannedProduct?['perEachPLU'] == 1;
+  
+  // ⭐ For per-each items, just verify item is on scale
+  if (isPerEach) {
+    // Item must have minimum weight (at least 10g)
+    if (currentWeight < 0.010) {
+      _weightReadings.clear();
+      return false;
+    }
+    
+    // Require 3 consecutive readings showing weight
+    _weightReadings.add(currentWeight);
+    if (_weightReadings.length > 3) {
+      _weightReadings.removeAt(0);
+    }
+    
+    // All 3 readings must show weight above threshold
+    if (_weightReadings.length >= 3) {
+      return _weightReadings.every((w) => w >= 0.010);
+    }
+    
+    return false;
+  }
 
+  // ⭐ For weight-based items, full stability check
+  if (currentWeight < 0.005) {
+    _weightReadings.clear();
+    _firstStableTime = null;
+    return false;
+  }
 
+  _weightReadings.add(currentWeight);
+  
+  if (_weightReadings.length > _requiredStableReadings) {
+    _weightReadings.removeAt(0);
+  }
+
+  if (_weightReadings.length < _requiredStableReadings) {
+    return false;
+  }
+
+  double sum = _weightReadings.reduce((a, b) => a + b);
+  double average = sum / _weightReadings.length;
+  
+  bool allStable = _weightReadings.every((reading) {
+    return (reading - average).abs() <= _stabilityTolerance;
+  });
+
+  if (allStable) {
+    _firstStableTime ??= DateTime.now();
+    
+    if (DateTime.now().difference(_firstStableTime!) >= _requiredStableDuration) {
+      return true;
+    }
+  } else {
+    _firstStableTime = null;
+  }
+
+  return false;
+}
 void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   _showpluweighting = true;
-  bool isStable = false;
+  
+  // ⭐ CLEAR PREVIOUS WEIGHT READINGS
+  _weightReadings.clear();
+  _firstStableTime = null;
+  
   final isPerEach = product['perEachPLU'] == 1;
   double quantityplu = 1.0;
   double finalPrice = (product['final_price'] ?? 0.0).toDouble();
@@ -10764,9 +10836,6 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   StateSetter? dialogSetState;
   bool isDialogMounted = true;
   bool _showDetails = false;
-  
-  // Store the previous weight to track changes
-  double? _previousWeight;
 
   setState(() {
     _currentScannedProduct = product;
@@ -10775,7 +10844,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   final appDir = Directory.current.path;
   final image = "$appDir/drovver/images/products/${product['barcode']}.png";
 
-  // Create a timer to check for weight changes and update the dialog
+  // ⭐ FIXED TIMER - Always updates for stability checking
   Timer? dialogUpdateTimer;
   dialogUpdateTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
     if (!isDialogMounted) {
@@ -10783,12 +10852,8 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
       return;
     }
     
-    // Check if weight has changed
-    if (_currentWeight != _previousWeight) {
-      _previousWeight = _currentWeight;
-      // Trigger dialog rebuild
-      dialogSetState?.call(() {});
-    }
+    // Always trigger rebuild to allow stability checking
+    dialogSetState?.call(() {});
   });
 
   showDialog(
@@ -10798,18 +10863,22 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
       builder: (dialogContext, setState) {
         dialogSetState = setState;
         
-        // Calculate weight dynamically from _currentWeight
-        /*double quantityOrWeight = isPerEach 
-            ? quantityplu 
-            : max(0.0, (_currentWeight ?? 0.0) - _totalWeight);*/
+        // ⭐ MOVE isStable DECLARATION HERE
+        bool isStable = false;
+        
+        // Calculate weight
+        final valueofweight;
+        print ('diffrenceWeightTolerance=$diffrenceWeightTolerance');
+        if(diffrenceWeightTolerance<0)
+          valueofweight= (_currentWeight ?? 0.0) - (_totalWeight)+diffrenceWeightTolerance;
+        else
+          valueofweight= (_currentWeight ?? 0.0) - (_totalWeight)-diffrenceWeightTolerance;
 
-        double quantityOrWeight = max(0.0, (_currentWeight ?? 0.0) - _totalWeight);
-        // Simple stability check based on weight being positive
-        if(quantityOrWeight> 0.005)
-          isStable = true;
-        else  
-          isStable = false;
-
+        double quantityOrWeight = max(0.0,valueofweight);
+        
+        // ⭐ USE STABILITY CHECK METHOD
+        isStable = _checkWeightStability(quantityOrWeight);
+        
         double totalPrice;
         if (!isPerEach) {
           totalPrice = quantityOrWeight * finalPrice;
@@ -10818,6 +10887,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
         }
 
         return Stack(
+          // ... rest of UI code
           children: [
             Container(
               color: ThemeManager.instance.getColor('ProductInfoPopup.container.background.color')?.withOpacity(
@@ -10866,7 +10936,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
                       Expanded(
                         child: ClipRect(
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
+                            duration: const Duration(milliseconds: 5000),
                             transitionBuilder: (Widget child, Animation<double> animation) {
                               final offsetAnimation = Tween<Offset>(
                                 begin: _showDetails ? const Offset(-1.0, 0.0) : const Offset(1.0, 0.0),
@@ -10937,6 +11007,8 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
     _showpluweighting = false;
     isDialogMounted = false;
     dialogUpdateTimer?.cancel();
+    _weightReadings.clear();
+    _firstStableTime = null;
   });
 }
 
@@ -13139,7 +13211,7 @@ Widget _buildDailyOffersView() {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '\$${product['final_price']?.toStringAsFixed(2) ?? '0.00'}',
+                      '\$${(product['price']-product['discountPrice']-product['loyaltyPrice']-product['couponPrice'])?.toStringAsFixed(2) ?? '0.00'}',
                       style: const TextStyle(
                         fontSize: 25, 
                         color: Colors.green, 
