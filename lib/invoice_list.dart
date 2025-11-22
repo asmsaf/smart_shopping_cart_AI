@@ -362,16 +362,19 @@ int _isWeightUnique(double weight) {
     // Function to calculate total weight
   void _calculateTotalWeight() {
     double calculatedWeight = 0.0;
-    double weight=0.0;
+    double weight = 0.0;
     for (var product in _products) {
-      weight = product['weight']?.toDouble() ?? 0.0;;
+      weight = product['weight']?.toDouble() ?? 0.0;
       final quantity = product['quantity']?.toDouble() ?? 1.0;
       calculatedWeight += weight * quantity;
-      //log.log('Product: ${product['name']}, weight=$weight, qty=$quantity, contribution=${weight * quantity}', level: LogLevel.debug);
     } 
 
     setState(() {
       _totalWeight = double.parse(calculatedWeight.toStringAsFixed(3));
+      
+      // Calculate fill percentage (0.0 to 1.0)
+      _basketFillPercentage = (_totalWeight / 40.0).clamp(0.0, 1.0);
+      
       if (_currentWeight != null && _currentWeight! >= 0 && (_currentWeight! - _totalWeight).abs() <= 0.005) {
         _expectedWeight = _currentWeight!;
       } else {
@@ -381,7 +384,8 @@ int _isWeightUnique(double weight) {
     });
 
     log.log(
-      AppLocalizations.of(context)?.translate('calculated_weights_debug') ?? 'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
+      AppLocalizations.of(context)?.translate('calculated_weights_debug') ?? 
+      'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
       level: LogLevel.debug,
     );
 
@@ -389,7 +393,8 @@ int _isWeightUnique(double weight) {
       _showWeightLimitPopup();
     }
   }
-    
+  double _basketFillPercentage = 0.0; // Add this to your state variables
+
     void _showWeightLimitPopup() {
   showDialog(
     context: context,
@@ -574,7 +579,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
   
   List<double> measurementHistory = [initialWeight];
   
-  final int validationStabilitySize = 3;
+  final int validationStabilitySize = 4;
   final double validationStabilityThreshold = 0.005;
   
   bool productAdded = false;
@@ -645,7 +650,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
             
             // ✅ Handle incorrect product removal
             if (_isIncorrectProductDialogShowing) {
-              if (actualWeightIncrease <= 0.005) {
+              if (actualWeightIncrease <= 0.005 +(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
                 log.log('✅ Incorrect product removed', level: LogLevel.info);
                 _closeIncorrectProductDialog();
                 productAdded = true;
@@ -669,7 +674,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
               // ========================================
               if (hasLearnedWeight) {
                 final weightDifference = (actualWeightIncrease - meanWeight!).abs();
-                final maxAllowedDifference = 0.005; // 10 grams tolerance
+                final maxAllowedDifference = 0.01;// 10 grams tolerance
                 
                 // Local consistency check
                 if (weightDifference > maxAllowedDifference) {
@@ -1018,7 +1023,7 @@ bool _isRemovalDialogShowing = false;
 
 // 🔥 OPTIMIZED CONSTANTS FOR FAST DETECTION
 static const int _maxConsecutiveFailures = 5;
-static const Duration _minStateUpdateInterval = Duration(milliseconds: 100); // 🔥 Reduced from 500ms
+static const Duration _minStateUpdateInterval = Duration(milliseconds: 200); // 🔥 Reduced from 500ms
 
 
 static const double _significantChangeThreshold = 0.01; // 🔥 NEW: 10g minimum change
@@ -1242,7 +1247,7 @@ void _cleanupWeightPolling() {
 
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
- 
+  print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
   final currentWeight = _currentWeight ?? 0.0;
    print (currentWeight);
   // 1. Negative weight detection
@@ -1252,7 +1257,7 @@ void _handleWeightConditions() {
       !_isProductRemovalDialogShowing &&
       !_isRemovalDialogShowing &&
       !_showProductPopup && 
-      currentWeight < -0.005) {
+      currentWeight < -0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
     
     _showNegativeWeightDialog();
     if (mounted) {
@@ -1266,8 +1271,8 @@ void _handleWeightConditions() {
   
   // 2. Items returned (negative weight resolved)
   if (_isNegativeWeightDialogShowing && 
-      currentWeight >= -0.005 && 
-      currentWeight <= 0.005) {
+      currentWeight >= -0.005 +(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance) 
+      ) {
     
     _dismissNegativeWeightDialog();
     return;
@@ -1275,7 +1280,7 @@ void _handleWeightConditions() {
   
   // 3. Unscanned product removed
   if (_isUnscannedProductDialogShowing && 
-      (currentWeight - _expectedWeight).abs() <= 0.005) {
+      (currentWeight - _expectedWeight).abs() <= 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
     
     _dismissUnscannedProductDialog();
     return;
@@ -1283,7 +1288,7 @@ void _handleWeightConditions() {
 
   // 4. Unscanned product detected
   if (!_anyDialogShowing() && 
-      currentWeight > _totalWeight + 0.005) {
+      currentWeight > _totalWeight + 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
     
     _showUnscannedProductDialog();
     return;
@@ -1291,7 +1296,7 @@ void _handleWeightConditions() {
 
   // 5. Incorrect product removed
   if (_isIncorrectProductDialogShowing && 
-      (currentWeight - _totalWeight).abs() <= 0.005) {
+      (currentWeight - _totalWeight).abs() <= 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
     
     _dismissIncorrectProductDialog();
     return;
@@ -1300,7 +1305,7 @@ void _handleWeightConditions() {
   // 6. Product removal detection
   if (!_anyDialogShowing() &&
       _totalWeight > 0 &&
-      currentWeight < _totalWeight - 0.005) {
+      currentWeight < (_totalWeight - 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance))) {
     
     _handleProductRemoval();
     return;
@@ -1308,7 +1313,7 @@ void _handleWeightConditions() {
 
   // 7. Product returned (removal canceled)
   if (_isProductRemovalDialogShowing && 
-      currentWeight >= _totalWeight - 0.005 - diffrenceWeightTolerance) {
+      currentWeight >= (_totalWeight - 0.005 +(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance))) {
     
     _dismissProductRemovalDialog();
     return;
@@ -1773,7 +1778,7 @@ String getConnectionStatus() {
       
       for (var combination in combinations) {
         double totalWeight = combination.fold(0.0, (sum, item) => sum + item['effectiveWeight']);
-        if ((totalWeight - targetWeight).abs() <= 0.01 + diffrenceWeightTolerance) {
+        if ((totalWeight - targetWeight).abs() <= 0.01) {
           String combinationName = combination.map((p) => "${p['name']} (${p['removeQuantity']})").join(" + ");
           tempCombinations.add({
             'name': combinationName,
@@ -10869,11 +10874,9 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
         // Calculate weight
         final valueofweight;
         print ('diffrenceWeightTolerance=$diffrenceWeightTolerance');
-        if(diffrenceWeightTolerance<0)
-          valueofweight= (_currentWeight ?? 0.0) - (_totalWeight)+diffrenceWeightTolerance;
-        else
-          valueofweight= (_currentWeight ?? 0.0) - (_totalWeight)-diffrenceWeightTolerance;
-
+        
+        valueofweight= (_currentWeight ?? 0.0) - (_totalWeight);
+        
         double quantityOrWeight = max(0.0,valueofweight);
         
         // ⭐ USE STABILITY CHECK METHOD
@@ -12472,12 +12475,12 @@ Widget build(BuildContext context) {
                                                   loyalty = 0.0;
                                                 }
                                                 
-                                                double finalPrice = _calculateFinalPrice(totalplu,price, discount, coupon, loyalty, isPlu, isPerEach);
+                                                double finalPrice = _calculateFinalPrice(totalplu,price, discount, 0.0, 0.0, isPlu, isPerEach);
                                                 product['finalPrice'] = finalPrice;
                                                 product['couponPrice'] = coupon;
                                                 product['loyaltyPrice'] = loyalty;
                                                 int quantity = product['quantity'] ?? 1;
-                                                final total = finalPrice * quantity;
+                                                final total = _calculateFinalPrice(totalplu,price, discount,coupon, loyalty, isPlu, isPerEach) * quantity;
 
                                                 return Card(
                                                   margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
@@ -12523,7 +12526,7 @@ Widget build(BuildContext context) {
                                                               // Name and Price Details
                                                               Expanded(
                                                                 child: Column(
-                                                                                                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                                  crossAxisAlignment: CrossAxisAlignment.start,
                                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                                   children: [
                                                                     Text(
@@ -12577,7 +12580,7 @@ Widget build(BuildContext context) {
                                                                       final isPlu = product['isPlu'] ?? false;
                                                                       final isPerEach = product['isPerEach'] ?? false;
                                                                       final totalplu = product['total'] ?? 0.0;
-                                                                      product['finalPrice'] = _calculateFinalPrice(totalplu, price, discount, couponPrice, loyalty, isPlu, isPerEach);
+                                                                      product['finalPrice'] = _calculateFinalPrice(totalplu, price, discount, 0.0, 0.0, isPlu, isPerEach);
                                                                       _updateTotal();
                                                                     });
                                                                   }
@@ -12757,23 +12760,35 @@ Widget build(BuildContext context) {
                                                 
                                                 const SizedBox(height: 16),
                                                 
-                                                // Checkout button
-                                                SizedBox(
-                                                  width: double.infinity,
-                                                  child: ElevatedButton(
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor: _totalWeight >= 40.0 ? Colors.red : Colors.blue,
-                                                      padding: const EdgeInsets.symmetric(vertical: 15),
-                                                      shape: RoundedRectangleBorder(
-                                                        borderRadius: BorderRadius.circular(8),
+                                                // Checkout button with basket icon
+                                                Row(
+                                                  children: [
+                                                    // Basket icon on the left
+                                                    FilledBasketIcon(
+                                                      fillPercentage: _basketFillPercentage,
+                                                      size: 72,
+                                                      fillColor: Colors.blue,
+                                                      emptyColor: Colors.grey.shade400,
+                                                    ),
+                                                    const SizedBox(width: 12),
+                                                    // Checkout button
+                                                    Expanded(
+                                                      child: ElevatedButton(
+                                                        style: ElevatedButton.styleFrom(
+                                                          backgroundColor: _totalWeight >= 40.0 ? Colors.red : Colors.blue,
+                                                          padding: const EdgeInsets.symmetric(vertical: 15),
+                                                          shape: RoundedRectangleBorder(
+                                                            borderRadius: BorderRadius.circular(8),
+                                                          ),
+                                                        ),
+                                                        onPressed: _totalWeight >= 40.0 ? null : _handleCheckout,
+                                                        child: Text(
+                                                          AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
+                                                          style: TextStyle(fontSize: 30, color: Colors.white),
+                                                        ),
                                                       ),
                                                     ),
-                                                    onPressed: _totalWeight >= 40.0 ? null : _handleCheckout,
-                                                    child: Text(
-                                                      AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
-                                                      style: TextStyle(fontSize: 30, color: Colors.white),
-                                                    ),
-                                                  ),
+                                                  ],
                                                 ),
                                               ],
                                             ),
@@ -12881,6 +12896,7 @@ Widget build(BuildContext context) {
     },
   );
 }
+
 Widget _buildProfileButton() {
   return GestureDetector(
     onTap: () {
@@ -13610,15 +13626,22 @@ Future<void> _recalculateProductPrices() async {
       product['finalPrice'] = _calculateFinalPrice( product['total'] ?? 0.0,
         product['price'] ?? 0.0,
         product['discountPrice'] ?? 0.0,
-        coupon,
-        loyalty,
+        0.0,
+        0.0,
         product['isPlu'] ?? false,
         product['isPerEach'] ?? false,
       );
       int quantity = product['quantity'] ?? 1;
       if(!product['isPlu'])
       {
-        product['total'] = product['finalPrice'] * quantity;
+        product['total'] = _calculateFinalPrice( product['total'] ?? 0.0,
+        product['price'] ?? 0.0,
+        product['discountPrice'] ?? 0.0,
+        coupon,
+        loyalty,
+        product['isPlu'] ?? false,
+        product['isPerEach'] ?? false,
+      ) * quantity;
       }
 
       log.log(
@@ -13667,15 +13690,22 @@ void _applyCoupon(Map<String, dynamic> coupon) {
         product['finalPrice'] = _calculateFinalPrice(product['total'] ?? 0.0,
           product['price'] ?? 0.0,
           product['discountPrice'] ?? 0.0,
-          product['couponPrice'] ?? 0.0,
-          product['loyaltyPrice'] ?? 0.0,
+          0.0,
+          0.0,
           product['isPlu'] ?? false,
           product['isPerEach'] ?? false,
         );
         int quantity = product['quantity'] ?? 1;
         if(!product['isPlu'])
         {
-         product['total'] = product['finalPrice'] * quantity;
+         product['total'] = _calculateFinalPrice(product['total'] ?? 0.0,
+          product['price'] ?? 0.0,
+          product['discountPrice'] ?? 0.0,
+          product['couponPrice'] ?? 0.0,
+          product['loyaltyPrice'] ?? 0.0,
+          product['isPlu'] ?? false,
+          product['isPerEach'] ?? false,
+        ) * quantity;
         }
         applied = true;
         log.log('Coupon applied: $coupon for product $productId', level: LogLevel.debug);
@@ -15912,6 +15942,129 @@ class _NegativeWeightPanel extends StatelessWidget {
            
           ],
         ),
+      ),
+    );
+  }
+}
+class AnimatedFilledBasketIcon extends StatelessWidget {
+  final double fillPercentage;
+  final double size;
+  final Color fillColor;
+  final Color emptyColor;
+
+  const AnimatedFilledBasketIcon({
+    Key? key,
+    required this.fillPercentage,
+    this.size = 40.0,
+    this.fillColor = Colors.blue,
+    this.emptyColor = Colors.grey,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        children: [
+          // Grey background basket
+          Icon(
+            Icons.shopping_cart_outlined,
+            size: size,
+            color: emptyColor,
+          ),
+          // Animated blue filled portion
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            child: ClipRect(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: fillPercentage,
+                child: Icon(
+                  Icons.shopping_cart_outlined,
+                  size: size,
+                  color: fillColor,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+class BasketWithWeight extends StatelessWidget {
+  final double fillPercentage;
+  final double totalWeight;
+
+  const BasketWithWeight({
+    Key? key,
+    required this.fillPercentage,
+    required this.totalWeight,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedFilledBasketIcon(
+          fillPercentage: fillPercentage,
+          size: 28.0,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${totalWeight.toStringAsFixed(1)}kg',
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}
+class FilledBasketIcon extends StatelessWidget {
+  final double fillPercentage; // 0.0 to 1.0
+  final double size;
+  final Color fillColor;
+  final Color emptyColor;
+
+  const FilledBasketIcon({
+    Key? key,
+    required this.fillPercentage,
+    this.size = 40.0,
+    this.fillColor = Colors.blue,
+    this.emptyColor = Colors.grey,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        children: [
+          // Grey background basket
+          Icon(
+            Icons.shopping_cart_outlined,
+            size: size,
+            color: emptyColor,
+          ),
+          // Blue filled portion (from bottom to top)
+          ClipRect(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              heightFactor: fillPercentage,
+              child: Icon(
+                Icons.shopping_cart_outlined,
+                size: size,
+                color: fillColor,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
