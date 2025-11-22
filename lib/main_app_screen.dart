@@ -51,6 +51,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   final LoggingService log = LoggingService();
   final DatabaseHelper dbHelper = DatabaseHelper();  
   late NetworkConnectivityService _networkMonitor;
+  bool _isDisposed = false;
   int batteryPercentage = 100;
   String currentTime = '';
   Locale _currentLocale = Locale('en', '');
@@ -62,7 +63,6 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   Process? _serverProcess;
   double _currentVolume = 50.0;
   bool _isMuted = false;
-  bool _isDisposed = false;
   double _lastNonZeroVolume = 50.0;
   final FocusNode _inputFocusNode = FocusNode();
   final TextEditingController _inputController = TextEditingController();
@@ -75,36 +75,106 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   double _taringWeight=0.0;
   bool _isRemovalDialogShowing = false; // ADD THIS LINE
 
-  @override
-  void initState() {
-    super.initState();
-    
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      widget.connectivityService.updateContext(context);
-      if (mounted && !_isDisposed) {
-        _resetInactivityTimer?.call();
-        _focusInputField();
-        await _preloadAudioFiles();
-        await _loadStoreLogo();
-      }
+ @override
+void initState() {
+  super.initState();
+  
+  // NEW: Register callback for when connection is restored
+  widget.connectivityService.addConnectionRestoredListener(_onConnectionRestored);
+  
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    widget.connectivityService.updateContext(context);
+    if (mounted && !_isDisposed) {
+      _resetInactivityTimer?.call();
+      _focusInputField();
+      await _preloadAudioFiles();
+      await _loadStoreLogo();
+    }
+  });
+  
+  _bluetoothService.startCartTracking();
+  
+  _networkMonitor = NetworkConnectivityService(
+    apiService: widget.apiService,
+    onNetworkAvailable: _handleNetworkAvailable,
+  );
+  _networkMonitor.startMonitoring();
+  
+  updateTime();
+  _timer = Timer.periodic(const Duration(seconds: 1), (timer) => updateTime());
+  _fetchBatteryLevel();
+  
+  _rotationController = AnimationController(
+    duration: const Duration(seconds: 5),
+    vsync: this,
+  )..repeat();
+  
+  _startInactivityTimer();
+  //_startFlaskServer();
+}
+/// Called when internet connection is restored after being lost
+void _onConnectionRestored() {
+  log.log('🔄 Connection restored in MainAppScreen, refreshing UI state', level: LogLevel.info);
+  
+  if (!mounted || _isDisposed) return;
+  
+  // IMMEDIATE state update to rebuild entire UI including keyboard
+  if (mounted) {
+    setState(() {
+      // Clear any processing flags
+      _isProcessingScan = false;
+      _isCalibrating = false;
+      _isRemovalDialogShowing = false;
     });
-    _bluetoothService.startCartTracking();
-    _networkMonitor = NetworkConnectivityService(
-      apiService: widget.apiService,
-      onNetworkAvailable: _handleNetworkAvailable,
-    );
-    _networkMonitor.startMonitoring();
-    updateTime();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) => updateTime());
-    _fetchBatteryLevel();
-    _rotationController = AnimationController(
-      duration: const Duration(seconds: 5),
-      vsync: this,
-    )..repeat();
-    _startInactivityTimer();
-    //_startFlaskServer();
   }
-
+  
+  // Multiple delayed refocus attempts with longer delays
+  Future.delayed(Duration(milliseconds: 300), () {
+    if (!mounted || _isDisposed) return;
+    
+    log.log('🔄 First rebuild after connection restored', level: LogLevel.info);
+    
+    setState(() {
+      // Force complete rebuild
+    });
+    
+    // Clear focus
+    FocusScope.of(context).unfocus();
+  });
+  
+  Future.delayed(Duration(milliseconds: 600), () {
+    if (!mounted || _isDisposed) return;
+    
+    log.log('🔄 Second rebuild and refocus attempt', level: LogLevel.info);
+    
+    setState(() {
+      // Another rebuild to ensure keyboard is fresh
+    });
+    
+    // Refocus input field
+    _focusInputField();
+  });
+  
+  Future.delayed(Duration(milliseconds: 1000), () {
+    if (!mounted || _isDisposed) return;
+    
+    log.log('🔄 Final refocus attempt', level: LogLevel.info);
+    
+    // Final refocus
+    _focusInputField();
+    _resetInactivityTimer?.call();
+    
+    log.log('✅ Input field refocused and keyboard should be responsive', level: LogLevel.info);
+  });
+  
+  // Extra attempt after 2 seconds
+  Future.delayed(Duration(milliseconds: 2000), () {
+    if (mounted && !_isDisposed) {
+      _focusInputField();
+      log.log('✅ Final focus guarantee', level: LogLevel.info);
+    }
+  });
+}
 Future<void> tare_process() async {
     final appDir = Directory.current.path;
       final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_taring.py'));
@@ -286,7 +356,28 @@ Future<void> tare_process() async {
     // If more than 10 digits, return as loyalty number (no formatting)
     return digitsOnly;
   }
-
+  // Add this helper method:
+    void _showNoConnectionMessage() {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.wifi_off, color: Colors.white),
+                SizedBox(width: 10),
+                Text(
+                  AppLocalizations.of(context)?.translate('no_internet_connection') ?? 
+                  'No internet connection. Please check your network.',
+                  style: TextStyle(fontSize: 16),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.red.shade700,
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    }
   void _onInputSubmitted(String input) async {
   if (_isProcessingScan || input.trim().isEmpty) {
     print('⏭️ Skipping input: processing=$_isProcessingScan, empty=${input.trim().isEmpty}');
@@ -302,7 +393,7 @@ Future<void> tare_process() async {
   log.log('Processing input: $input', level: LogLevel.debug);
 
   try {
-    // Check if it's a manager barcode FIRST
+    // Check if it's a manager barcode FIRST (local database - no internet needed)
     final isManager = await dbHelper.isManagerBarcode(input.trim());
     
     if (isManager) {
@@ -314,23 +405,17 @@ Future<void> tare_process() async {
       if (manager != null) {
         log.log('Manager barcode detected for store: ${mainglobals.storeCode}', 
                level: LogLevel.info);
-        _isProcessingScan = false; // Reset before showing dialog
+        _isProcessingScan = false;
         _showManagerSettingsDialog();
         return;
       } else {
         log.log('Manager barcode detected but not for this store', 
                level: LogLevel.warning);
         _playAudio('error_audio');
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.translate('unauthorized_manager') ?? 
-              'Unauthorized manager barcode',
-              style: const TextStyle(fontSize: 16),
-            ),
-            backgroundColor: Colors.red,
-          ),
+        _showMessage(
+          AppLocalizations.of(context)?.translate('unauthorized_manager') ?? 
+          'Unauthorized manager barcode',
+          isError: true,
         );
         _isProcessingScan = false;
         _focusInputField();
@@ -338,13 +423,25 @@ Future<void> tare_process() async {
       }
     }
 
-    // Check connectivity for customer lookup
-    if (!widget.connectivityService.ensureConnectivity()) {
+    // ✅ NOW check connectivity for customer lookup (requires server)
+    print('🔍 Checking connection for customer lookup...');
+    bool hasConnection = await widget.connectivityService.quickCheck();
+    
+    if (!hasConnection) {
+      print('❌ No connection available');
+      _playAudio('error_audio');
+      _showMessage(
+        AppLocalizations.of(context)?.translate('no_internet_connection') ?? 
+        'No internet connection. Please check your network and try again.',
+        isError: true,
+      );
       _isProcessingScan = false;
       _focusInputField();
       return;
     }
 
+    print('✅ Connection available, proceeding with customer lookup');
+    
     // Proceed with customer lookup
     final isPhone = _isPhoneNumber(input);
     final customer = await widget.apiService.fetchCustomer(
@@ -354,33 +451,23 @@ Future<void> tare_process() async {
     
     if (customer != null && mounted) {
       customerInfo = customer;
-      _isProcessingScan = false; // Reset before navigation
+      _isProcessingScan = false;
       _navigateToInvoiceList();
       log.log('Customer found: $customer', level: LogLevel.info);
     } else {
       _playAudio('customer_not_found_audio');
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.translate('customer_not_found') ?? 
-            'Customer not found',
-            style: const TextStyle(fontSize: 16),
-          ),
-        ),
+      _showMessage(
+        AppLocalizations.of(context)?.translate('customer_not_found') ?? 
+        'Customer not found',
+        isError: false,
       );
       log.log('Customer not found for input: $input', level: LogLevel.warning);
     }
   } catch (e) {
     _playAudio('error_audio');
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppLocalizations.of(context)?.translate('error') ?? 'Error: $e',
-          style: const TextStyle(fontSize: 16),
-        ),
-      ),
+    _showMessage(
+      AppLocalizations.of(context)?.translate('error') ?? 'Error: $e',
+      isError: true,
     );
     log.log('Error fetching customer for input $input: $e', level: LogLevel.error);
   } finally {
@@ -388,6 +475,36 @@ Future<void> tare_process() async {
     _focusInputField();
     print('✅ Input processing complete');
   }
+}
+
+// ✅ Add this helper method for consistent messaging
+void _showMessage(String message, {bool isError = false}) {
+  if (!mounted) return;
+  
+  ScaffoldMessenger.of(context).clearSnackBars();
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Row(
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.info_outline,
+            color: Colors.white,
+            size: 24,
+          ),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+      backgroundColor: isError ? Colors.red.shade700 : Colors.orange.shade700,
+      duration: Duration(seconds: 3),
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
 }
 
 void _showManagerSettingsDialog() {
@@ -2087,8 +2204,10 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
   }
   void _navigateToInvoiceList() async {
   try {
-    // Check connectivity first
-    if (!widget.connectivityService.ensureConnectivity()) {
+    // Quick check before proceeding
+    bool hasConnection = await widget.connectivityService.quickCheck();
+    if (!hasConnection) {
+      _showNoConnectionMessage();
       return;
     }
     
@@ -2099,10 +2218,8 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     await _tareLoadCell1();
     Navigator.of(context).pop(); // Close loading dialog
     
-    // Set Bluetooth advertising data
     await setBluetooth_Advertising_Data();
     
-    // Navigate to invoice list and AWAIT the return
     final currentLocale = Localizations.localeOf(context);
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -2116,7 +2233,6 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
       ),
     );
     
-    // USER RETURNED - Reinitialize everything
     print('🔙 User returned from InvoiceList');
     await _reinitializeAfterNavigation();
     
@@ -2300,17 +2416,24 @@ void _showErrorDialog(String message) {
   );
 }
 
-  void _startShoppingAsGuest() {
-    // Add connectivity check for guest shopping
-    if (!widget.connectivityService.ensureConnectivity()) {
-      return; // Block operation if no internet
-    }
-
-    _resetInactivityTimer();
-    customerInfo = null;
-    _navigateToInvoiceList();
+  void _startShoppingAsGuest() async {
+  _resetInactivityTimer();
+  
+  // Quick check before proceeding
+  bool hasConnection = await widget.connectivityService.quickCheck();
+  if (!hasConnection) {
+    _playAudio('error_audio');
+    _showMessage(
+      AppLocalizations.of(context)?.translate('no_internet_connection') ?? 
+      'No internet connection. Please check your network and try again.',
+      isError: true,
+    );
+    return;
   }
-
+  
+  customerInfo = null;
+  _navigateToInvoiceList();
+}
   Widget _buildLeftPanel() {
     return GestureDetector(
       onTap: () {
@@ -2464,13 +2587,7 @@ void _showErrorDialog(String message) {
   }) {
     return GestureDetector(
       onTap: () {
-        // Add connectivity check for button actions (except volume which is local)
-        if (icon == Icons.language) {
-          // Language change might need server sync, so check connectivity
-          if (!widget.connectivityService.ensureConnectivity()) {
-            return; // Block operation if no internet
-          }
-        }
+       
         // Volume control is local, so no connectivity check needed
         onPressed();
       },
@@ -2534,219 +2651,219 @@ void _showErrorDialog(String message) {
   }
 
   Widget _buildRightPanel() {
-    return GestureDetector(
-      onTap: () {
-        // Always return focus to input field when anywhere in right panel is tapped
-        _focusInputField();
-        _resetInactivityTimer();
-      },
-      child: Container(
-        width: MediaQuery.of(context).size.width * 0.35,
-        color: const Color.fromARGB(255, 188, 218, 252),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Header Text
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
-                  'PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER',
+  return GestureDetector(
+    onTap: () {
+      // Always return focus to input field when anywhere in right panel is tapped
+      _focusInputField();
+      _resetInactivityTimer();
+    },
+    child: Container(
+      width: MediaQuery.of(context).size.width * 0.35,
+      color: const Color.fromARGB(255, 188, 218, 252),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Header Text
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
+                'PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            
+            const SizedBox(height: 30),
+            
+            // Input Display Area - Much Larger Font with Enhanced Phone Formatting
+            Container(
+              width: double.infinity,
+              height: 100,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey.shade300, width: 2),
+                borderRadius: BorderRadius.circular(12),
+                color: Colors.white,
+              ),
+              child: Center(
+                child: TextField(
+                  controller: _inputController,
+                  focusNode: _inputFocusNode,
+                  showCursor: false,
+                  enableInteractiveSelection: false,
                   style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w600,
                     color: Colors.black87,
-                    letterSpacing: 1.2,
+                    letterSpacing: 2.0,
                   ),
                   textAlign: TextAlign.center,
-                ),
-              ),
-              
-              const SizedBox(height: 30),
-              
-              // Input Display Area - Much Larger Font with Enhanced Phone Formatting
-              Container(
-                width: double.infinity,
-                height: 100, // Increased height
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300, width: 2),
-                  borderRadius: BorderRadius.circular(12),
-                  color: Colors.white, // Changed from grey.shade50 to white
-                ),
-                child: Center(
-                  child: TextField(
-                    controller: _inputController,
-                    focusNode: _inputFocusNode,
-                    showCursor: false, // Hide cursor
-                    enableInteractiveSelection: false, // Disable text selection
-                    style: const TextStyle(
-                      fontSize: 36, // Much larger font size
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                      letterSpacing: 2.0,
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    hintText: AppLocalizations.of(context)?.translate('enter_phone_or_loyalty') ?? 
+                             'Enter phone number or scan loyalty code',
+                    hintStyle: TextStyle(
+                      color: Colors.grey.shade400,
+                      fontSize: 22,
+                      fontWeight: FontWeight.normal,
                     ),
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      hintText: AppLocalizations.of(context)?.translate('enter_phone_or_loyalty') ?? 'Enter phone number or scan loyalty code',
-                      hintStyle: TextStyle(
-                        color: Colors.grey.shade400,
-                        fontSize: 22, // Larger hint text
-                        fontWeight: FontWeight.normal,
-                      ),
-                    ),
-                    keyboardType: TextInputType.none, // Disable system keyboard
-                    onSubmitted: _onInputSubmitted,
-                    onChanged: (value) {
-                      _resetInactivityTimer();
-                      
-                      // Enhanced phone number formatting
-                      final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
-                      
-                      // Only format if it looks like a phone number (10 digits or less)
-                      if (digitsOnly.length <= 10) {
-                        final formatted = _formatPhoneNumber(value);
-                        if (formatted != value) {
-                          // Calculate new cursor position
-                          int newCursorPosition = formatted.length;
-                          
-                          // If we're in the middle of typing, try to maintain relative position
-                          final currentPosition = _inputController.selection.baseOffset;
-                          if (currentPosition < value.length) {
-                            // Count digits before cursor in original text
-                            final digitsBeforeCursor = value.substring(0, currentPosition)
-                                .replaceAll(RegExp(r'[^0-9]'), '').length;
-                            
-                            // Find position in formatted text that has same number of digits
-                            int formattedPosition = 0;
-                            int digitCount = 0;
-                            for (int i = 0; i < formatted.length && digitCount < digitsBeforeCursor; i++) {
-                              if (RegExp(r'[0-9]').hasMatch(formatted[i])) {
-                                digitCount++;
-                              }
-                              formattedPosition = i + 1;
-                            }
-                            newCursorPosition = formattedPosition;
-                          }
-                          
-                          _inputController.value = TextEditingValue(
-                            text: formatted,
-                            selection: TextSelection.collapsed(
-                              offset: math.min(newCursorPosition, formatted.length),
-                            ),
-                          );
-                        }
-                      } else {
-                        // For loyalty numbers (more than 10 digits), don't format
-                        // Just ensure we only have digits
-                        if (digitsOnly != value) {
-                          _inputController.value = TextEditingValue(
-                            text: digitsOnly,
-                            selection: TextSelection.collapsed(
-                              offset: math.min(_inputController.selection.baseOffset, digitsOnly.length),
-                            ),
-                          );
-                        }
-                      }
-                      
-                      // Auto-submit for barcode scanning (longer codes)
-                      if (value.length > 15) {
-                        if (_debounceTimer?.isActive ?? false) {
-                          _debounceTimer!.cancel();
-                        }
-                        _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-                          if (value != _lastInput && value.isNotEmpty) {
-                            _onInputSubmitted(value);
-                          }
-                        });
-                      }
-                    },
-                    onTap: () {
-                      _resetInactivityTimer();
-                    },
                   ),
-                ),
-              ),
-              
-              const SizedBox(height: 30),
-              
-              // Custom Numeric Keyboard - Fixed container size
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    return Container(
-                      width: constraints.maxWidth,
-                      height: constraints.maxHeight,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.grey.shade300),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12), // Reduced padding to fit keys better
-                        child: CustomNumericKeyboard(
-                          controller: _inputController,
-                          onSubmit: () {
-                            // Add connectivity check for keyboard submit
-                            if (!widget.connectivityService.ensureConnectivity()) {
-                              return; // Block operation if no internet
+                  keyboardType: TextInputType.none,
+                  onSubmitted: _onInputSubmitted,
+                  onChanged: (value) {
+                    _resetInactivityTimer();
+                    
+                    // Enhanced phone number formatting
+                    final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
+                    
+                    // Only format if it looks like a phone number (10 digits or less)
+                    if (digitsOnly.length <= 10) {
+                      final formatted = _formatPhoneNumber(value);
+                      if (formatted != value) {
+                        // Calculate new cursor position
+                        int newCursorPosition = formatted.length;
+                        
+                        // If we're in the middle of typing, try to maintain relative position
+                        final currentPosition = _inputController.selection.baseOffset;
+                        if (currentPosition < value.length) {
+                          // Count digits before cursor in original text
+                          final digitsBeforeCursor = value.substring(0, currentPosition)
+                              .replaceAll(RegExp(r'[^0-9]'), '').length;
+                          
+                          // Find position in formatted text that has same number of digits
+                          int formattedPosition = 0;
+                          int digitCount = 0;
+                          for (int i = 0; i < formatted.length && digitCount < digitsBeforeCursor; i++) {
+                            if (RegExp(r'[0-9]').hasMatch(formatted[i])) {
+                              digitCount++;
                             }
-                            _onInputSubmitted(_inputController.text);
-                          },
-                          onFocusRequest: _focusInputField, // Pass focus callback
-                          formatPhoneNumber: _formatPhoneNumber, // Pass formatting function
-                        ),
-                      ),
-                    );
+                            formattedPosition = i + 1;
+                          }
+                          newCursorPosition = formattedPosition;
+                        }
+                        
+                        _inputController.value = TextEditingValue(
+                          text: formatted,
+                          selection: TextSelection.collapsed(
+                            offset: math.min(newCursorPosition, formatted.length),
+                          ),
+                        );
+                      }
+                    } else {
+                      // For loyalty numbers (more than 10 digits), don't format
+                      // Just ensure we only have digits
+                      if (digitsOnly != value) {
+                        _inputController.value = TextEditingValue(
+                          text: digitsOnly,
+                          selection: TextSelection.collapsed(
+                            offset: math.min(_inputController.selection.baseOffset, digitsOnly.length),
+                          ),
+                        );
+                      }
+                    }
+                    
+                    // Auto-submit for barcode scanning (longer codes)
+                    if (value.length > 15) {
+                      if (_debounceTimer?.isActive ?? false) {
+                        _debounceTimer!.cancel();
+                      }
+                      _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+                        if (value != _lastInput && value.isNotEmpty) {
+                          _onInputSubmitted(value);
+                        }
+                      });
+                    }
+                  },
+                  onTap: () {
+                    _resetInactivityTimer();
                   },
                 ),
               ),
-              
-              const SizedBox(height: 20),
-              
-              // Guest Shopping Button
-              SizedBox(
-                width: double.infinity,
-                height: 100,
-                child: ElevatedButton(
-                  onPressed: _startShoppingAsGuest,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade600,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
+            ),
+            
+            const SizedBox(height: 30),
+            
+            // Custom Numeric Keyboard - Fixed container size
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return Container(
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.grey.shade300),
                     ),
-                    elevation: 5,
-                    shadowColor: Colors.blue.withOpacity(0.3),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.shopping_cart_outlined, size: 40),
-                      const SizedBox(width: 10),
-                      Text(
-                        AppLocalizations.of(context)?.translate('start_shopping_as_guest') ?? 'START SHOPPING AS GUEST',
-                        style: const TextStyle(
-                          fontSize: 25,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: CustomNumericKeyboard(
+                        controller: _inputController,
+                        onSubmit: () {
+                          // ✅ REMOVED connectivity check - let _onInputSubmitted handle it
+                          // The actual method will check and show proper feedback
+                          _onInputSubmitted(_inputController.text);
+                        },
+                        onFocusRequest: _focusInputField,
+                        formatPhoneNumber: _formatPhoneNumber,
                       ),
-                    ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            
+            const SizedBox(height: 20),
+            
+            // Guest Shopping Button
+            SizedBox(
+              width: double.infinity,
+              height: 100,
+              child: ElevatedButton(
+                onPressed: _startShoppingAsGuest,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue.shade600,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
                   ),
+                  elevation: 5,
+                  shadowColor: Colors.blue.withOpacity(0.3),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.shopping_cart_outlined, size: 40),
+                    const SizedBox(width: 10),
+                    Text(
+                      AppLocalizations.of(context)?.translate('start_shopping_as_guest') ?? 
+                      'START SHOPPING AS GUEST',
+                      style: const TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // Keep all existing methods for server management, audio, etc.
   Future<bool> _isServerRunning() async {
@@ -3140,6 +3257,8 @@ void _showErrorDialog(String message) {
 
   @override
   void dispose() {
+
+     widget.connectivityService.removeConnectionRestoredListener(_onConnectionRestored);
     _debounceTimer?.cancel();
     _inputController.dispose();
     _inputFocusNode.dispose();
@@ -3340,14 +3459,8 @@ void _showErrorDialog(String message) {
 
     @override
   Widget build(BuildContext context) {
-  // Check connectivity before building UI
-  /* if (!widget.connectivityService.ensureConnectivity()) {
-    return Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(),
-      ),
-    );
-  }*/
+  // Always update context so connectivity service has the latest one
+  widget.connectivityService.updateContext(context);
 
   return Listener(
     onPointerDown: (_) => _resetInactivityTimer(),
@@ -3485,64 +3598,55 @@ class CustomNumericKeyboard extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: 1.36,
-      mainAxisSpacing: 8, // Reduced spacing
-      crossAxisSpacing: 8, // Reduced spacing
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
       children: [
-        // Numbers 1-9
+        // Numbers 1-9 - ✅ NO CONNECTIVITY CHECKS!
         for (int i = 1; i <= 9; i++)
           _buildKeyButton(
             context,
             i.toString(),
             () {
-              // Add connectivity check for number input
-              if (!ConnectivityService().ensureConnectivity()) {
-                return; // Block operation if no internet
-              }
+              // ✅ REMOVED connectivity check - this is local input!
               _onNumberPressed(i.toString());
               onFocusRequest?.call();
             },
           ),
         
-        // Backspace button - Fixed color
+        // Backspace button
         _buildKeyButton(
           context,
           '⌫',
           () {
-            // Backspace is local operation, no connectivity check needed
+            // ✅ No connectivity check - local operation
             _onBackspacePressed();
             onFocusRequest?.call();
           },
-          backgroundColor: Colors.grey.shade300, // Changed to grey
+          backgroundColor: Colors.grey.shade300,
           textColor: Colors.black87,
         ),
         
-        // Zero
+        // Zero - ✅ NO CONNECTIVITY CHECK!
         _buildKeyButton(
           context,
           '0',
           () {
-            // Add connectivity check for number input
-            if (!ConnectivityService().ensureConnectivity()) {
-              return; // Block operation if no internet
-            }
+            // ✅ REMOVED connectivity check - this is local input!
             _onNumberPressed('0');
             onFocusRequest?.call();
           },
         ),
         
-        // Submit/Enter button - Fixed color
+        // Submit/Enter button
         _buildKeyButton(
           context,
           '↵',
           () {
-            // Add connectivity check for submit
-            if (!ConnectivityService().ensureConnectivity()) {
-              return; // Block operation if no internet
-            }
+            // ✅ No connectivity check here - onSubmit will handle it
             onSubmit?.call();
             onFocusRequest?.call();
           },
-          backgroundColor: Colors.blue.shade600, // Changed to blue
+          backgroundColor: Colors.blue.shade600,
           textColor: const Color.fromARGB(255, 255, 255, 255),
           fontSize: 60,
         ),
@@ -3551,6 +3655,7 @@ class CustomNumericKeyboard extends StatelessWidget {
   }
 
   void _onNumberPressed(String number) {
+    // ✅ This is LOCAL input - no server needed!
     final currentText = controller.text;
     final newText = currentText + number;
     
@@ -3590,12 +3695,16 @@ class CustomNumericKeyboard extends StatelessWidget {
     VoidCallback onPressed, {
     Color? backgroundColor,
     Color? textColor,
-    double? fontSize, // Add this parameter
+    double? fontSize,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onPressed,
+        onTap: () {
+          // ✅ JUST CALL THE ACTION - NO BLOCKING!
+          print('🔢 Key pressed: $text'); // Debug log
+          onPressed();
+        },
         borderRadius: BorderRadius.circular(12),
         splashColor: Colors.blue.withOpacity(0.2),
         highlightColor: Colors.blue.withOpacity(0.05),
@@ -3616,7 +3725,7 @@ class CustomNumericKeyboard extends StatelessWidget {
             child: Text(
               text,
               style: TextStyle(
-                fontSize: fontSize ?? 42, // Use custom fontSize or default
+                fontSize: fontSize ?? 42,
                 fontWeight: FontWeight.w600,
                 color: textColor ?? Colors.black87,
               ),

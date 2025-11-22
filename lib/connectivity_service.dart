@@ -19,80 +19,56 @@ class ConnectivityService {
   bool _isConnected = false;
   BuildContext? _currentContext;
   bool _isDialogShowing = false;
-   bool _isInitialized = false;
+  bool _isInitialized = false;
   bool get isConnected => _isConnected;
   VoidCallback? _onConnectionRestoredCallback;
   
-  // Initialize connectivity monitoring
+  // Completer for waiting on connection during initialization
+  Completer<bool>? _connectionCompleter;
+  
+  // NEW: List of runtime callbacks for when connection is restored
+  final List<VoidCallback> _runtimeCallbacks = [];
+  
+  // Initialize with context
   void initialize(BuildContext context, {VoidCallback? onConnectionRestored}) {
     _currentContext = context;
     _isInitialized = true;
     _onConnectionRestoredCallback = onConnectionRestored;
-    
-    // Start monitoring immediately
-   // _checkInitialConnectivity();
-   // _startListening();
-   // _startPeriodicConnectivityCheck();
-    
-    _log.log('ConnectivityService initialized with callback', level: LogLevel.info);
+    _log.log('ConnectivityService initialized', level: LogLevel.info);
+  }
+
+  // NEW: Register a callback for connection restored (for runtime use)
+  void addConnectionRestoredListener(VoidCallback callback) {
+    if (!_runtimeCallbacks.contains(callback)) {
+      _runtimeCallbacks.add(callback);
+      _log.log('Added connection restored listener', level: LogLevel.info);
+    }
+  }
+
+  // NEW: Remove callback
+  void removeConnectionRestoredListener(VoidCallback callback) {
+    _runtimeCallbacks.remove(callback);
+    _log.log('Removed connection restored listener', level: LogLevel.info);
   }
 
   // Update context when navigating
   void updateContext(BuildContext context) {
     _currentContext = context;
+    _log.log('Context updated', level: LogLevel.debug);
   }
 
-  // Check initial connectivity status
-  Future<bool> _checkInitialConnectivity() async {
+  // Check connectivity status
+  Future<bool> checkConnectivity() async {
     try {
       final result = await _connectivity.checkConnectivity();
       _isConnected = await _hasInternetConnection(result);
-      _log.log('Initial connectivity status: $_isConnected', level: LogLevel.info);
+      _log.log('Connectivity check: $_isConnected', level: LogLevel.info);
       return _isConnected;
     } catch (e) {
-      _log.log('Error checking initial connectivity: $e', level: LogLevel.error);
+      _log.log('Error checking connectivity: $e', level: LogLevel.error);
       _isConnected = false;
       return false;
     }
-  }
-
-  // Start listening to connectivity changes
-  void _startListening() {
-    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
-      (List<ConnectivityResult> results) async {
-        final wasConnected = _isConnected;
-        _isConnected = await _hasInternetConnection(results);
-        
-        _log.log('Connectivity changed: $results, Has Internet: $_isConnected', level: LogLevel.info);
-        
-        // If connection was lost, immediately block the app
-        if (wasConnected && !_isConnected) {
-          _onConnectionLost();
-        }
-        // If connection was restored, dismiss blocking dialog
-        else if (!wasConnected && _isConnected) {
-          _onConnectionRestored();
-        }
-      },
-    );
-  }
-
-  // Start periodic connectivity checking (every 3 seconds)
-  void _startPeriodicConnectivityCheck() {
-    _connectivityCheckTimer = Timer.periodic(Duration(seconds: 2), (timer) async {
-      final wasConnected = _isConnected;
-      final result = await _connectivity.checkConnectivity();
-      _isConnected = await _hasInternetConnection(result);
-      
-      // If connection status changed
-      if (wasConnected != _isConnected) {
-        if (!_isConnected) {
-          _onConnectionLost();
-        } else {
-          _onConnectionRestored();
-        }
-      }
-    });
   }
 
   // Actually test internet connectivity
@@ -102,19 +78,17 @@ class ConnectivityService {
     }
 
     try {
-      // Try multiple reliable servers for better connectivity detection
       final futures = [
         InternetAddress.lookup('google.com'),
-        InternetAddress.lookup('104.238.213.232'),
+        InternetAddress.lookup('1.1.1.1'),
         InternetAddress.lookup('8.8.8.8'),
       ];
       
       final results = await Future.wait(
-        futures.map((future) => future.timeout(Duration(seconds: 10))),
+        futures.map((future) => future.timeout(Duration(seconds: 5))),
         eagerError: false,
       );
       
-      // If any lookup succeeds, we have internet
       for (final result in results) {
         if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
           return true;
@@ -127,35 +101,76 @@ class ConnectivityService {
     }
   }
 
-  // Handle connection lost - block app immediately
-  void _onConnectionLost() {
-    _log.log('Internet connection lost - blocking app usage', level: LogLevel.warning);
-    if (_currentContext != null && !_isDialogShowing) {
-      _showBlockingDialog();
-    }
+  // Start monitoring only when waiting for connection
+  void _startMonitoring() {
+    _log.log('Starting connectivity monitoring', level: LogLevel.info);
+    
+    _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
+      (List<ConnectivityResult> results) async {
+        _isConnected = await _hasInternetConnection(results);
+        _log.log('Connectivity changed: $_isConnected', level: LogLevel.info);
+        
+        if (_isConnected) {
+          _onConnectionRestored();
+        }
+      },
+    );
+    
+    _connectivityCheckTimer = Timer.periodic(Duration(seconds: 2), (timer) async {
+      final result = await _connectivity.checkConnectivity();
+      _isConnected = await _hasInternetConnection(result);
+      
+      if (_isConnected) {
+        _onConnectionRestored();
+      }
+    });
+  }
+
+  // Stop monitoring
+  void _stopMonitoring() {
+    _log.log('Stopping connectivity monitoring', level: LogLevel.info);
+    _connectivitySubscription?.cancel();
+    _connectivitySubscription = null;
+    _connectivityCheckTimer?.cancel();
+    _connectivityCheckTimer = null;
   }
 
   // Handle connection restored
   void _onConnectionRestored() {
     _log.log('Internet connection restored', level: LogLevel.info);
-    if (_isDialogShowing && _currentContext != null) {
-      Navigator.of(_currentContext!).pop(); // Dismiss the blocking dialog
-      _isDialogShowing = false;
     
-    }
-    // Call the callback to reinitialize the app
-      if (_onConnectionRestoredCallback != null) {
-        _log.log('Calling reinitialize callback', level: LogLevel.info);
-        // Add a small delay to let the dialog dismiss properly
-        Future.delayed(Duration(milliseconds: 500), () {
-          _onConnectionRestoredCallback!();
-        });
-      } else {
-        _log.log('No reinitialize callback available', level: LogLevel.warning);
+    // Stop monitoring
+    _stopMonitoring();
+    
+    // Dismiss the blocking dialog - IMPROVED
+    if (_isDialogShowing && _currentContext != null) {
+      try {
+        Navigator.of(_currentContext!, rootNavigator: true).pop();
+        _log.log('Blocking dialog dismissed', level: LogLevel.info);
+      } catch (e) {
+        _log.log('Error dismissing dialog: $e', level: LogLevel.error);
       }
+      _isDialogShowing = false;
+    }
+    
+    // Complete the connection completer if waiting
+    if (_connectionCompleter != null && !_connectionCompleter!.isCompleted) {
+      _connectionCompleter!.complete(true);
+      _connectionCompleter = null;
+      _log.log('Connection completer resolved', level: LogLevel.info);
+    }
+    
+    // NEW: Call all runtime callbacks to refresh UI state
+    for (var callback in _runtimeCallbacks) {
+      try {
+        callback();
+      } catch (e) {
+        _log.log('Error calling runtime callback: $e', level: LogLevel.error);
+      }
+    }
   }
 
-  // Show blocking dialog that prevents app usage - NO BUTTONS
+  // Show blocking dialog that prevents app usage
   void _showBlockingDialog() {
     if (_currentContext == null || _isDialogShowing) return;
     
@@ -164,9 +179,10 @@ class ConnectivityService {
     showDialog(
       context: _currentContext!,
       barrierDismissible: false,
+      useRootNavigator: true, // IMPORTANT: Use root navigator
       builder: (BuildContext context) {
         return WillPopScope(
-          onWillPop: () async => false, // Prevent back button
+          onWillPop: () async => false,
           child: AlertDialog(
             backgroundColor: Colors.red.shade700,
             shape: RoundedRectangleBorder(
@@ -178,7 +194,6 @@ class ConnectivityService {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Animated WiFi off icon
                   TweenAnimationBuilder<double>(
                     duration: Duration(seconds: 2),
                     tween: Tween(begin: 0.5, end: 1.0),
@@ -193,9 +208,7 @@ class ConnectivityService {
                       );
                     },
                   ),
-                  
                   SizedBox(height: 30),
-                  
                   Text(
                     AppLocalizations.of(context)?.translate('no_internet_connection') ?? 'No Internet Connection',
                     textAlign: TextAlign.center,
@@ -205,9 +218,7 @@ class ConnectivityService {
                       color: Colors.white,
                     ),
                   ),
-                  
                   SizedBox(height: 20),
-                  
                   Text(
                     AppLocalizations.of(context)?.translate('cart_cannot_operate_without_internet') ?? 'Cart cannot operate without internet connection.',
                     textAlign: TextAlign.center,
@@ -216,9 +227,7 @@ class ConnectivityService {
                       color: Colors.white,
                     ),
                   ),
-                  
                   SizedBox(height: 15),
-                  
                   Text(
                     AppLocalizations.of(context)?.translate('please_check_network_connection') ?? 'Please check your network connection.',
                     textAlign: TextAlign.center,
@@ -227,10 +236,7 @@ class ConnectivityService {
                       color: Colors.white70,
                     ),
                   ),
-                  
                   SizedBox(height: 30),
-                  
-                  // Animated checking indicator
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -256,37 +262,48 @@ class ConnectivityService {
                 ],
               ),
             ),
-            // NO ACTIONS/BUTTONS - Dialog will auto-dismiss when connection is restored
           ),
         );
       },
     );
   }
 
-  // Check connectivity and block if no internet
-  Future<bool> checkConnectivityAndBlock() async {
-    bool hasConnection = await _checkInitialConnectivity();
+  // Wait for internet connection
+  Future<bool> waitForConnection() async {
+    _log.log('Checking for internet connection...', level: LogLevel.info);
     
-    if (!hasConnection && _currentContext != null) {
-      _showBlockingDialog();
-      return false;
+    bool hasConnection = await checkConnectivity();
+    if (hasConnection) {
+      _log.log('Internet connection available', level: LogLevel.info);
+      return true;
     }
     
-    return true;
+    _log.log('No connection, showing blocking dialog and waiting...', level: LogLevel.warning);
+    
+    if (_currentContext != null && !_isDialogShowing) {
+      _showBlockingDialog();
+    }
+    
+    _startMonitoring();
+    
+    _connectionCompleter = Completer<bool>();
+    return await _connectionCompleter!.future;
   }
 
-  // Method to call from any screen to ensure connectivity
+  // Quick connectivity check
+  Future<bool> quickCheck() async {
+    return await checkConnectivity();
+  }
+
+  // Ensures connectivity is available
   bool ensureConnectivity() {
-    if (!_isConnected && _currentContext != null && !_isDialogShowing) {
-      _showBlockingDialog();
-      return false;
-    }
     return _isConnected;
   }
 
   // Dispose resources
   void dispose() {
-    _connectivitySubscription?.cancel();
-    _connectivityCheckTimer?.cancel();
+    _stopMonitoring();
+    _connectionCompleter = null;
+    _runtimeCallbacks.clear();
   }
 }

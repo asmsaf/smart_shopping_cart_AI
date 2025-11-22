@@ -286,19 +286,19 @@ class _MyAppState extends State<MyApp> {
     }
   }
   @override
-  void initState() {
-    super.initState();
-    
-    _initNetworkMonitoring();
-    _supportedLocalesFuture = _getSupportedLocales(); // Initialize the future
-    _loadInitialLocale().then((_) {
-      if (mounted) {
-        setState(() {
-          _isLocaleLoaded = true;
-        });
-      }
-    });
-  }
+void initState() {
+  super.initState();
+  
+  _initNetworkMonitoring(); // Now this works correctly
+  _supportedLocalesFuture = _getSupportedLocales();
+  _loadInitialLocale().then((_) {
+    if (mounted) {
+      setState(() {
+        _isLocaleLoaded = true;
+      });
+    }
+  });
+}
   
    Future<void> _loadInitialLocale() async {
   try {
@@ -408,32 +408,48 @@ Future<List<Locale>> _getSupportedLocales() async {
     );
   }
 
-    void _initNetworkMonitoring() async{
-       if (!ConnectivityService().ensureConnectivity()) {
-        try {
-        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-        await apiService.syncManagers(cartSerialNumber!);
-        log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
-        
-        // If we have a store code, try to download the logo
-        if ((bannerCode != null && holdingCode != null)  && (bannerCode! > 0 && holdingCode! > 0)) {
-          logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
-          if (logoPath != null) {
-            log.log('Logo is available at: $logoPath', level: LogLevel.info);
-            // Optionally refresh UI if needed
-          }
+ Future<void> _initNetworkMonitoring() async {
+  // FIXED: Changed from ! (NOT) to just check if connected
+  bool isConnected = await _connectivityService.quickCheck();
+  
+  if (isConnected) {
+    try {
+      log.log('Network available, syncing data...', level: LogLevel.info);
+      
+      bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+      await apiService.syncManagers(cartSerialNumber!);
+      log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
+      
+      // If we have a store code, try to download the logo
+      if ((bannerCode != null && holdingCode != null) && (bannerCode! > 0 && holdingCode! > 0)) {
+        logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
+        if (logoPath != null) {
+          log.log('Logo is available at: $logoPath', level: LogLevel.info);
         }
-        
-        // Optionally refresh UI to show online status
+      }
+      
+      // Update UI to show online status
+      if (mounted) {
         setState(() {
           _isNetworkAvailable = true;
-          // Update any UI elements that show network status
         });
-      } catch (e) {
-        log.log('Error during network recovery sync: $e', level: LogLevel.error);
+      }
+    } catch (e) {
+      log.log('Error during network sync: $e', level: LogLevel.error);
+      if (mounted) {
+        setState(() {
+          _isNetworkAvailable = false;
+        });
       }
     }
-
+  } else {
+    log.log('No network connection, skipping sync', level: LogLevel.warning);
+    if (mounted) {
+      setState(() {
+        _isNetworkAvailable = false;
+      });
+    }
+  }
 }
 
  @override
@@ -492,35 +508,12 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.connectivityService.initialize(
-        context,
-        onConnectionRestored: _reinitializeApp, // Pass the callback here
-      );
-    });
-    _initializeApp();
+    
+   _initializeApp();
    _zeroLoadCell();
     //_startMinimumDelayTimer(); // Start the minimum delay timer
   }
-  // Method to reinitialize the entire app when connection is restored
-  void _reinitializeApp() {
-    if (!mounted) return;
-    
-    log.log('Reinitializing app after connection restored', level: LogLevel.info);
-    
-    // Reset all state variables
-    setState(() {
-      _isLoadingData = true;
-      _syncStatus = 'Reinitializing...';
-      _syncProgress = 0.0;
-      _initialSyncCompleted = false;
-      _isCartVerified = false;
-      _dbInitError = false;
-    });
-    
-    // Call the full initialization process again
-    _initializeApp();
-  }
+  
 bool _isZeroing = false;
 int _zeroAttempt = 0;
 Future<void> _zeroLoadCell() async {
@@ -597,27 +590,35 @@ Future<void> _zeroLoadCell() async {
   }
 }
   Future<void> _initializeApp() async {
-
+  try {
+    // Check and wait for internet connection (only checks when called)
+    bool hasInternet = await widget.connectivityService.waitForConnection();
+    
+    if (!hasInternet) {
+      log.log('Failed to establish internet connection', level: LogLevel.error);
+      return;
+    }
+    
+    // Connection is available, proceed with initialization
+    log.log('Internet connection established, continuing initialization', level: LogLevel.info);
     
     await _fetchVersion();
     await _loadLogo();
-    bool hasInternet = await widget.connectivityService.checkConnectivityAndBlock();
-    if (!hasInternet) {
-      // App is blocked, don't proceed further
-      return;
-    }
-
     await _checkCartStatus();
-    //await _checkForUpdates();
-    await _initializeDatabase(); // Initialize database and fetch data
+    // await _checkForUpdates();
+    await _initializeDatabase();
     await Future.delayed(Duration(seconds: 1));
+    
     if (mounted) {
       setState(() {
         _isLoadingData = false;
       });
       _navigateToMainAppScreenIfReady();
     }
+  } catch (e) {
+    log.log('Error during app initialization: $e', level: LogLevel.error);
   }
+}
   
   
   Future<void> _syncData() async {
