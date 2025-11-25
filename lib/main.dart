@@ -44,22 +44,6 @@ final VersionManager versionManager = VersionManager(
   dbHelper: dbHelper
 );
 
-/*Future<void> _startPythonBeaconScanner() async {
-  try {
-    final appDir = Directory.current.path;
-    final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
-    
-    if (await pythonScript.exists()) {
-      log.log('Starting Python beacon scanner...', level: LogLevel.info);
-      Process.run('python3', [pythonScript.path]);
-    } else {
-      log.log('Python script not found at ${pythonScript.path}', level: LogLevel.error);
-    }
-  } catch (e) {
-    log.log('Error starting Python beacon scanner: $e', level: LogLevel.error);
-  }
-}*/
-
 void main() async {
   
   WidgetsFlutterBinding.ensureInitialized();
