@@ -359,22 +359,10 @@ Future<void> tare_process() async {
   // Add this helper method:
     void _showNoConnectionMessage() {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.wifi_off, color: Colors.white),
-                SizedBox(width: 10),
-                Text(
-                  AppLocalizations.of(context)?.translate('no_internet_connection') ?? 
+         _showMessage(
+         AppLocalizations.of(context)?.translate('no_internet_connection') ?? 
                   'No internet connection. Please check your network.',
-                  style: TextStyle(fontSize: 16),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.red.shade700,
-            duration: Duration(seconds: 3),
-          ),
+          isError: false,
         );
       }
     }
@@ -477,36 +465,129 @@ Future<void> tare_process() async {
   }
 }
 
-// ✅ Add this helper method for consistent messaging
 void _showMessage(String message, {bool isError = false}) {
   if (!mounted) return;
   
-  ScaffoldMessenger.of(context).clearSnackBars();
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Row(
-        children: [
-          Icon(
-            isError ? Icons.error_outline : Icons.info_outline,
-            color: Colors.white,
-            size: 24,
-          ),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(fontSize: 16),
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withOpacity(0.4),
+    transitionDuration: const Duration(milliseconds: 300),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, -0.3),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutBack,
+        )),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      // Auto dismiss after 3 seconds
+      Future.delayed(const Duration(seconds: 3), () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
+      
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.45,
+          padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isError
+                  ? [Colors.red.shade700, Colors.red.shade900]
+                  : [
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                    ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: [
+              BoxShadow(
+                color: isError 
+                    ? Colors.red.withOpacity(0.4)
+                    : Colors.black.withOpacity(0.3),
+                blurRadius: 25,
+                offset: const Offset(0, 10),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
             ),
           ),
-        ],
-      ),
-      backgroundColor: isError ? Colors.red.shade700 : Colors.orange.shade700,
-      duration: Duration(seconds: 3),
-      behavior: SnackBarBehavior.floating,
-    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  isError ? Icons.error_outline : Icons.info_outline,
+                  color: Colors.white,
+                  size: 50,
+                ),
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 20),
+              
+              // Auto-dismiss indicator
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('tap_to_dismiss') ?? 
+                  'Tap anywhere to dismiss',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
-
 void _showManagerSettingsDialog() {
   if (_isDisposed || !mounted) {
     log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 
@@ -2110,16 +2191,8 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
     });
     
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${weight}kg weight calibrated successfully! Remove weight. ${5 - _calibratedWeights.length} weights remaining.',
-            style: TextStyle(fontSize: 18),
-          ),
-          duration: const Duration(seconds: 4),
-          backgroundColor: Colors.green.shade600,
-        ),
-      );
+      _showMessage('${weight}kg weight calibrated successfully! Remove weight. ${5 - _calibratedWeights.length} weights remaining.');
+      
     }
     
     log.log(
@@ -2134,16 +2207,8 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
     });
     
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to calibrate ${weight}kg: $e',
-            style: TextStyle(fontSize: 18),
-          ),
-          duration: const Duration(seconds: 5),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+      _showMessage( 'Failed to calibrate ${weight}kg: $e');
+      
     }
     
     log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
@@ -2191,12 +2256,6 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
         Process.run('python3', [pythonScript.path]);
       // log.log('Started advertising for cart $cartId', level: LogLevel.info);
       }
-     /* final pythonScript2 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_show_plu.py'));
-      
-      if (await pythonScript2.exists()) {
-        Process.run('python3', [pythonScript2.path]);
-
-      }*/
       
     } catch (e) {
       log.log('Error starting cart advertising: $e', level: LogLevel.error);
@@ -2208,6 +2267,14 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     bool hasConnection = await widget.connectivityService.quickCheck();
     if (!hasConnection) {
       _showNoConnectionMessage();
+      return;
+    }
+    
+    // Show confirmation dialog for placing personal items
+    bool? shouldContinue = await _showPlaceItemsDialog();
+    
+    // If user cancelled or dismissed the dialog, don't proceed
+    if (shouldContinue != true) {
       return;
     }
     
@@ -2240,6 +2307,194 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     log.log('Error in navigation: $e', level: LogLevel.error);
     _showErrorDialog('Failed to proceed: $e');
   }
+}
+Future<bool?> _showPlaceItemsDialog() {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black.withOpacity(0.5),
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.5,
+          padding: const EdgeInsets.all(40),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 30,
+                offset: const Offset(0, 15),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  Icons.shopping_bag_outlined,
+                  color: Colors.white,
+                  size: 60,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('before_you_continue') ?? 
+                'Before You Continue',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('place_items_message') ?? 
+                  'If you wish to use your own shopping bag or have any personal item, please place it in the cart now.',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 40),
+              
+              // Buttons
+              Row(
+                children: [
+                  // Cancel Button
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(false),
+                      child: Container(
+                        height: 65,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          color: Colors.white.withOpacity(0.15),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 2,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(width: 20),
+                  
+                  // Continue Button
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(true),
+                      child: Container(
+                        height: 65,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.green.shade400,
+                              Colors.green.shade600,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.green.withOpacity(0.4),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)?.translate('continue') ?? 'Continue',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Icon(
+                                Icons.arrow_forward,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 Future<void> _reinitializeAfterNavigation() async {
   if (!mounted || _isDisposed) return;
@@ -2435,150 +2690,286 @@ void _showErrorDialog(String message) {
   _navigateToInvoiceList();
 }
   Widget _buildLeftPanel() {
-    return GestureDetector(
-      onTap: () {
-        // Focus input field when left panel is tapped (for barcode scanning)
-        _focusInputField();
-        _resetInactivityTimer();
-      },
-      child: Container(
-        width: MediaQuery.of(context).size.width * 0.65,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+  return GestureDetector(
+    onTap: () {
+      _focusInputField();
+      _resetInactivityTimer();
+    },
+    child: Container(
+      width: MediaQuery.of(context).size.width * 0.65,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        child: Column(
+      ),
+      child: Column(
+        children: [
+          // Store Logo Header
+          const SizedBox(height: 50),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            child: Center(
+              child: _storeLogoPath.isNotEmpty
+                  ? Image.file(
+                      File(_storeLogoPath),
+                      height: 320,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Text(
+                          'Store Logo',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 48,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 2.0,
+                          ),
+                        );
+                      },
+                    )
+                  : Text(
+                      '',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 48,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2.0,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'A Smarter Shopping Experience',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 48,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 2.0,
+              shadows: [
+                Shadow(
+                  offset: Offset(2, 2),
+                  blurRadius: 4,
+                  color: Color.fromARGB(255, 255, 254, 254),
+                ),
+              ],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          
+          const Spacer(),
+          // Help Section
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: FractionallySizedBox(
+              widthFactor: 0.8,
+              child: Column(
+                children: [
+                  
+                  // Help Button
+                  _buildLargeHelpButton(
+                    icon: Icons.play_circle_outline,
+                    label: AppLocalizations.of(context)?.translate('help_tutorial_message') ?? 
+                    'Touch here if you would like to watch a short tutorial of how to use the cart!',
+                    onPressed: () => _resetInactivityTimer(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 30),
+          
+          // Language and Volume - Small buttons with EQUAL width, aligned left
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 30),
+            child: FractionallySizedBox(
+              widthFactor: 0.8,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  // Fixed width container for Language button
+                  SizedBox(
+                    width: 180, // Fixed width for both buttons
+                    child: _buildSmallButton(
+                      icon: Icons.language,
+                      label: AppLocalizations.of(context)?.translate('language') ?? 'Language',
+                      onPressed: () => {_showLanguageMenu(context),_focusInputField()}
+                    ),
+                  ),
+                  const SizedBox(width: 15),
+                  // Fixed width container for Volume button
+                  SizedBox(
+                    width: 180, // Same fixed width
+                    child: _buildSmallButton(
+                      icon: _isMuted ? Icons.volume_off : Icons.volume_up,
+                      label: AppLocalizations.of(context)?.translate('volume') ?? 'Volume',
+                      onPressed: () => {_showVolumeSlider(context), _focusInputField()}
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          
+          const SizedBox(height: 40),
+          
+          // Terms and Conditions
+          Container(
+            padding: const EdgeInsets.all(40),
+            child: GestureDetector(
+              onTap: () {
+                _showVersionDialog();
+                _resetInactivityTimer();
+              },
+              child: Text(
+                AppLocalizations.of(context)?.translate('terms_and_conditions') ?? 'Terms and Conditions',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 20,
+                  decoration: TextDecoration.underline,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// Updated Small Button - removed MainAxisSize.min to fill container
+Widget _buildSmallButton({
+  required IconData icon,
+  required String label,
+  required VoidCallback onPressed,
+}) {
+  return GestureDetector(
+    onTap: onPressed,
+    child: Container(
+      height: 80,
+      width: double.infinity, // Takes full width of parent SizedBox
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withOpacity(0.25),
+            Colors.white.withOpacity(0.1),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(3, 3),
+          ),
+        ],
+        border: Border.all(
+          color: Colors.white.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: Colors.white,
+            size: 36,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+// Large Help Button
+// Large Help Button with icon left, centered wrapping text
+Widget _buildLargeHelpButton({
+  required IconData icon,
+  required String label,
+  required VoidCallback onPressed,
+}) {
+  return GestureDetector(
+    onTap: onPressed,
+    child: Container(
+      height: 200,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(25),
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withOpacity(0.35),
+            Colors.white.withOpacity(0.15),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 20,
+            offset: const Offset(5, 5),
+          ),
+          BoxShadow(
+            color: Colors.white.withOpacity(0.1),
+            blurRadius: 15,
+            offset: const Offset(-5, -5),
+          ),
+        ],
+        border: Border.all(
+          color: Colors.white.withOpacity(0.3),
+          width: 2,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
+        child: Row(
           children: [
-            // Store Logo Header
-            const SizedBox(height: 50),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              
-              child: Center(
-                child: _storeLogoPath.isNotEmpty
-                    ? Image.file(
-                        File(_storeLogoPath),
-                        height: 320,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Text(
-                            'Store Logo',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 48,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 2.0,
-                            ),
-                          );
-                        },
-                      )
-                    : Text(
-                        '',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2.0,
-                          shadows: [
-                            Shadow(
-                              offset: Offset(2, 2),
-                              blurRadius: 4,
-                              color: Colors.black26,
-                            ),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-              ),
+            Icon(
+              icon,
+              color: Colors.white,
+              size: 70,
             ),
-            const SizedBox(height: 10),
-            Text(
-                  'A Smarter Shopping Experience',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2.0,
-                    shadows: [
-                      Shadow(
-                        offset: Offset(2, 2),
-                        blurRadius: 4,
-                        color: Color.fromARGB(255, 255, 254, 254),
-                      ),
-                    ],
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-            const SizedBox(height: 200),
-            // Horizontal Static Buttons (No Animation) - Much Larger
+            const SizedBox(width: 20),
             Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 30),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _buildStaticButton(
-                          icon: Icons.language,
-                          label: AppLocalizations.of(context)?.translate('language') ?? 'Language',
-                          onPressed: () => _showLanguageMenu(context),
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: _buildStaticButton(
-                          icon: _isMuted ? Icons.volume_off : Icons.volume_up,
-                          label: AppLocalizations.of(context)?.translate('volume') ?? 'Volume',
-                          onPressed: () => _showVolumeSlider(context),
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        child: _buildStaticButton(
-                          icon: Icons.help,
-                          label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
-                          onPressed: () => _resetInactivityTimer(),
-                        ),
-                      ),
-                    ],
-                  ),
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  height: 1.4,
                 ),
-              ),
-            ),
-            
-            // Terms and Conditions (moved higher)
-            Container(
-              padding: const EdgeInsets.all(40),
-              child: GestureDetector(
-                onTap: () {
-                   _showVersionDialog();
-                  // Navigate to terms and conditions page
-                  _resetInactivityTimer();
-                },
-                child: Text(
-                  AppLocalizations.of(context)?.translate('terms_and_conditions') ?? 'Terms and Conditions',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 18,
-                    decoration: TextDecoration.underline,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+                textAlign: TextAlign.center,
+                softWrap: true,
               ),
             ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
 
     Widget _buildStaticButton({
     required IconData icon,
@@ -2653,7 +3044,6 @@ void _showErrorDialog(String message) {
   Widget _buildRightPanel() {
   return GestureDetector(
     onTap: () {
-      // Always return focus to input field when anywhere in right panel is tapped
       _focusInputField();
       _resetInactivityTimer();
     },
@@ -2683,7 +3073,7 @@ void _showErrorDialog(String message) {
             
             const SizedBox(height: 30),
             
-            // Input Display Area - Much Larger Font with Enhanced Phone Formatting
+            // Input Display Area
             Container(
               width: double.infinity,
               height: 100,
@@ -2723,24 +3113,18 @@ void _showErrorDialog(String message) {
                   onChanged: (value) {
                     _resetInactivityTimer();
                     
-                    // Enhanced phone number formatting
                     final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
                     
-                    // Only format if it looks like a phone number (10 digits or less)
                     if (digitsOnly.length <= 10) {
                       final formatted = _formatPhoneNumber(value);
                       if (formatted != value) {
-                        // Calculate new cursor position
                         int newCursorPosition = formatted.length;
                         
-                        // If we're in the middle of typing, try to maintain relative position
                         final currentPosition = _inputController.selection.baseOffset;
                         if (currentPosition < value.length) {
-                          // Count digits before cursor in original text
                           final digitsBeforeCursor = value.substring(0, currentPosition)
                               .replaceAll(RegExp(r'[^0-9]'), '').length;
                           
-                          // Find position in formatted text that has same number of digits
                           int formattedPosition = 0;
                           int digitCount = 0;
                           for (int i = 0; i < formatted.length && digitCount < digitsBeforeCursor; i++) {
@@ -2760,8 +3144,6 @@ void _showErrorDialog(String message) {
                         );
                       }
                     } else {
-                      // For loyalty numbers (more than 10 digits), don't format
-                      // Just ensure we only have digits
                       if (digitsOnly != value) {
                         _inputController.value = TextEditingValue(
                           text: digitsOnly,
@@ -2772,7 +3154,6 @@ void _showErrorDialog(String message) {
                       }
                     }
                     
-                    // Auto-submit for barcode scanning (longer codes)
                     if (value.length > 15) {
                       if (_debounceTimer?.isActive ?? false) {
                         _debounceTimer!.cancel();
@@ -2793,7 +3174,7 @@ void _showErrorDialog(String message) {
             
             const SizedBox(height: 30),
             
-            // Custom Numeric Keyboard - Fixed container size
+            // Custom Numeric Keyboard
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -2810,8 +3191,6 @@ void _showErrorDialog(String message) {
                       child: CustomNumericKeyboard(
                         controller: _inputController,
                         onSubmit: () {
-                          // ✅ REMOVED connectivity check - let _onInputSubmitted handle it
-                          // The actual method will check and show proper feedback
                           _onInputSubmitted(_inputController.text);
                         },
                         onFocusRequest: _focusInputField,
@@ -2823,12 +3202,73 @@ void _showErrorDialog(String message) {
               ),
             ),
             
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
+            
+            // Login with Phone Button (NEW)
+            SizedBox(
+              width: double.infinity,
+              height: 80,
+              child: ElevatedButton(
+                onPressed: _inputController.text.trim().isNotEmpty 
+                    ? () => _loginWithPhone(_inputController.text)
+                    : null, // Disabled when input is empty
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green.shade600,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.grey.shade400,
+                  disabledForegroundColor: Colors.white70,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  elevation: 5,
+                  shadowColor: Colors.green.withOpacity(0.3),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.login, size: 36),
+                    const SizedBox(width: 12),
+                    Text(
+                      AppLocalizations.of(context)?.translate('login_with_phone') ?? 
+                      'LOGIN WITH PHONE NUMBER',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            
+            const SizedBox(height: 10),
+            
+            // OR Divider
+            Row(
+              children: [
+                Expanded(child: Divider(color: Colors.grey.shade500, thickness: 1)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Text(
+                    AppLocalizations.of(context)?.translate('or') ?? 'OR',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Expanded(child: Divider(color: Colors.grey.shade500, thickness: 1)),
+              ],
+            ),
+            
+            const SizedBox(height: 10),
             
             // Guest Shopping Button
             SizedBox(
               width: double.infinity,
-              height: 100,
+              height: 80,
               child: ElevatedButton(
                 onPressed: _startShoppingAsGuest,
                 style: ElevatedButton.styleFrom(
@@ -2843,13 +3283,13 @@ void _showErrorDialog(String message) {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.shopping_cart_outlined, size: 40),
-                    const SizedBox(width: 10),
+                    const Icon(Icons.shopping_cart_outlined, size: 36),
+                    const SizedBox(width: 12),
                     Text(
                       AppLocalizations.of(context)?.translate('start_shopping_as_guest') ?? 
                       'START SHOPPING AS GUEST',
                       style: const TextStyle(
-                        fontSize: 25,
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0,
                       ),
@@ -2858,6 +3298,8 @@ void _showErrorDialog(String message) {
                 ),
               ),
             ),
+            
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -2865,6 +3307,27 @@ void _showErrorDialog(String message) {
   );
 }
 
+// Add this method for login functionality
+void _loginWithPhone(String input) {
+  _resetInactivityTimer();
+  
+  final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
+  
+  // Validate phone number (10 digits)
+  if (digitsOnly.length != 10) {
+    _showMessage(
+          AppLocalizations.of(context)?.translate('invalid_phone_number') ?? 
+          'Please enter a valid 10-digit phone number',
+        
+          isError: false,
+        );
+   
+    return;
+  }
+  
+  // Call your login API or handle login logic
+  _onInputSubmitted(input);
+}
   // Keep all existing methods for server management, audio, etc.
   Future<bool> _isServerRunning() async {
     try {
@@ -2949,13 +3412,11 @@ void _showErrorDialog(String message) {
         globals.cartSerialNumber!,
         context,
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)?.translate('connected_to_server_data_synced_successfully') ?? 'Connected to server. Data synced successfully.'),
-          backgroundColor: Colors.green,
-          duration: Duration(seconds: 3),
-        ),
-      );
+      _showMessage(
+          AppLocalizations.of(context)?.translate('connected_to_server_data_synced_successfully') ?? 'Connected to server. Data synced successfully.',
+          isError: true,
+        );
+     
     } catch (e) {
       log.log('Error syncing data when network became available: $e', level: LogLevel.info);
     }
@@ -3487,54 +3948,6 @@ void _showErrorDialog(String message) {
             child: _buildConnectivityIndicator(),
           ),
           
-          // Tare progress overlay
-          /*if (_isTaring)
-            Container(
-              color: Colors.black.withOpacity(0.7), // Semi-transparent overlay
-              child: Center(
-                
-                child: Container(
-                 
-                  width: 400,
-                  padding: const EdgeInsets.all(40),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 15,
-                        spreadRadius: 3,
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Large circular progress indicator
-                      const SizedBox(
-                        width: 80,
-                        height: 80,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 6,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
-                        ),
-                      ),                
-                      const SizedBox(height: 30),
-                      // Additional message
-                      Text(
-                        AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
-                        style: const TextStyle(
-                          fontSize: 25,
-                          color: Colors.grey,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),*/
         ],
       ),
     ),
@@ -3597,7 +4010,7 @@ class CustomNumericKeyboard extends StatelessWidget {
       crossAxisCount: 3,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.36,
+      childAspectRatio: 1.60,
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
       children: [

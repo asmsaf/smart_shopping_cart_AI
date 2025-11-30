@@ -195,6 +195,7 @@ double productWeightReal=0.0;
   Timer? weightPollingTimer;
   bool _showpluweighting=false;
   bool _isNonPluPopupOpen = false;
+   //double calculatedWeight = 0.0;
 
   @override
   void initState() {
@@ -296,12 +297,10 @@ double productWeightReal=0.0;
             _currentRoute = null;
             _navigationPath = [];
             //_navigationPath = null;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(AppLocalizations.of(context)?.translate('destination_reached') ?? '🎯 Destination reached!'),
-                backgroundColor: Colors.green,
-              ),
+            _showMessage(
+            AppLocalizations.of(context)?.translate('destination_reached') ?? '🎯 Destination reached!', isError: false,
             );
+            
           } else if (data['type'] == 'navigation_error') {
             _navigationError = data['error'];
             _isNavigating = false;
@@ -311,7 +310,129 @@ double productWeightReal=0.0;
     });
   
 }
-
+void _showMessage(String message, {bool isError = false}) {
+  if (!mounted) return;
+  
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withOpacity(0.4),
+    transitionDuration: const Duration(milliseconds: 300),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, -0.3),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutBack,
+        )),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      // Auto dismiss after 3 seconds
+      Future.delayed(const Duration(seconds: 3), () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
+      
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.45,
+          padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isError
+                  ? [Colors.red.shade700, Colors.red.shade900]
+                  : [
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                    ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: [
+              BoxShadow(
+                color: isError 
+                    ? Colors.red.withOpacity(0.4)
+                    : Colors.black.withOpacity(0.3),
+                blurRadius: 25,
+                offset: const Offset(0, 10),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  isError ? Icons.error_outline : Icons.info_outline,
+                  color: Colors.white,
+                  size: 50,
+                ),
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 20),
+              
+              // Auto-dismiss indicator
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('tap_to_dismiss') ?? 
+                  'Tap anywhere to dismiss',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 
 int _isWeightUnique(double weight) {
   if (weight <= 0) return 3;
@@ -361,17 +482,13 @@ int _isWeightUnique(double weight) {
 }
 
     // Function to calculate total weight
-  void _calculateTotalWeight() {
-    double calculatedWeight = 0.0;
-    double weight = 0.0;
-    for (var product in _products) {
-      weight = product['weight']?.toDouble() ?? 0.0;
-      final quantity = product['quantity']?.toDouble() ?? 1.0;
-      calculatedWeight += weight * quantity;
-    } 
+  void _calculateTotalWeight(Map<String, dynamic> product_basket) {
 
+      final weight = product_basket['weight']?.toDouble() ?? 0.0;
+      final quantity = product_basket['quantity']?.toDouble() ?? 1.0;
+     
     setState(() {
-      _totalWeight = double.parse(calculatedWeight.toStringAsFixed(3));
+       _totalWeight += double.parse((weight * quantity).toStringAsFixed(3));
       
       // Calculate fill percentage (0.0 to 1.0)
       _basketFillPercentage = (_totalWeight / 40.0).clamp(0.0, 1.0);
@@ -393,7 +510,7 @@ int _isWeightUnique(double weight) {
     if (_totalWeight >= 40.0) {
       _showWeightLimitPopup();
     }
-    diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
+    //diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
   }
   double _basketFillPercentage = 0.0; // Add this to your state variables
 
@@ -1249,11 +1366,12 @@ void _cleanupWeightPolling() {
 
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
-  _barcodeFocusNode.requestFocus();
+  //_barcodeFocusNode.requestFocus();
   
   print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
   final currentWeight = _currentWeight ?? 0.0;
-   print (currentWeight);
+   print ('currentWeight = $currentWeight');
+   print ('totalWeight = $_totalWeight');
   // 1. Negative weight detection
   if (!_isNegativeWeightDialogShowing &&
       !_isUnscannedProductDialogShowing &&
@@ -2689,15 +2807,11 @@ String getConnectionStatus() {
                                             }
                                             
                                             // **Optionally show error message**
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  AppLocalizations.of(context)?.translate('removal_failed') ?? 
-                                                  'Failed to remove products. Please try again.',
-                                                ),
-                                                backgroundColor: Colors.red,
-                                              ),
+                                             _showMessage(
+                                            AppLocalizations.of(context)?.translate('removal_failed') ?? 
+                                                  'Failed to remove products. Please try again.', isError: false,
                                             );
+                                            
                                           } finally {
                                             // **Ensure processing flag is reset**
                                             if (mounted && !_isDisposed) {
@@ -3035,7 +3149,33 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       if (newQuantity <= 0) {
         // Remove product completely
         setState(() {
+          double productTotal=0.0;
+          _totalWeight -= _products[index]['weight'] * _products[index]['quantity'];
+          if(_products[index]['isPlu'])
+          { 
+            if(_products[index]['isPerEach'])
+            {
+              productTotal=_products[index]['total'];
+              _discountAmount -= _products[index]['quantityplu'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
+            }else
+            {
+              productTotal=_products[index]['total'];
+              _discountAmount -= _products[index]['weight'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
+            }
+          }else
+          {
+            productTotal = _products[index]['quantity'] * (_products[index]['price']-_products[index]['discountPrice']-_products[index]['couponPrice']-_products[index]['loyaltyPrice']);
+            _discountAmount -= _products[index]['quantity'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
+          }
+          subtotal -= productTotal;
+          if (_products[index]['tax'] == 1) {
+            _taxAmount -= productTotal * (taxFromDatabase / 100);
+          }
+          _originalPrice -=_products[index]['totalPricePluBeforeDiscount'];
+          _total = subtotal + _taxAmount;
           _products.removeAt(index);
+         //_updateTotal();
+          
         });
         log.log('Removed product completely: ${productToRemove['name']}');
       } else {
@@ -3049,30 +3189,12 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   }
   
   // Recalculate total
-  _calculateTotalWeight();
+  //_calculateTotalWeight();
   _updateTotal();
   
   log.log('Product removal completed', level: LogLevel.info);
 }
-void _restartWeightPolling() {
-  if (_isRestartingPolling || _isDisposed || !mounted) {
-    return; // ✅ Already restarting, skip
-  }
-  
-  _isRestartingPolling = true;
-  
-  // Small delay to ensure validation timer is fully stopped
-  Future.delayed(const Duration(milliseconds: 50), () {
-    if (_isDisposed || !mounted) {
-      _isRestartingPolling = false;
-      return;
-    }
-    
-    _startWeightPolling();
-    _barcodeFocusNode.requestFocus();
-    _isRestartingPolling = false;
-  });
-}
+
  void _stopWeightValidation() {
   _weightValidationTimer?.cancel();
   _weightValidationTimer = null;
@@ -3094,16 +3216,9 @@ void _restartWeightPolling() {
       remainingMs = max(0, remainingMs);
     
     }
-    
-    // Show toast or message to the user
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Please wait ${(remainingMs / 1000).toStringAsFixed(1)} seconds before scanning again'),
-        duration: Duration(milliseconds: min(remainingMs, 2000)),
-        
-      ),
-      
-    );
+     _showMessage(
+      'Please wait ${(remainingMs / 1000).toStringAsFixed(1)} seconds before scanning again', isError: false,
+      );
     
     _barcodeFocusNode.requestFocus();
   }
@@ -3248,12 +3363,12 @@ void _restartWeightPolling() {
           });
         }
 
-        _calculateTotalWeight();
+        _calculateTotalWeight(_products.last);
          _updateTotal();
         _expectedWeight = _totalWeight; // Update expected weight when adding products
         //if (!isPlu)
-          //diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
-        _calculateTotal();
+        diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
+        _calculateTotal(_products.last);
         //_stopWeightPolling();
 
         //_startWeightPolling();
@@ -4124,16 +4239,10 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
     });
     
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${weight}kg weight calibrated successfully! Remove weight. ${5 - _calibratedWeights.length} weights remaining.',
-            style: TextStyle(fontSize: 18),
-          ),
-          duration: const Duration(seconds: 4),
-          backgroundColor: Colors.green.shade600,
-        ),
-      );
+       _showMessage(
+            '${weight}kg weight calibrated successfully! Remove weight. ${5 - _calibratedWeights.length} weights remaining.', isError: false,
+            );
+     
     }
     
     log.log(
@@ -4148,16 +4257,10 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
     });
     
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to calibrate ${weight}kg: $e',
-            style: TextStyle(fontSize: 18),
-          ),
-          duration: const Duration(seconds: 5),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
+       _showMessage(
+            'Failed to calibrate ${weight}kg: $e', isError: false,
+            );
+      
     }
     
     log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
@@ -4764,10 +4867,13 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                                       setDialogState(() {
                                                                                         if (isPLU && isWeightBased) {
                                                                                           product['quantityplu'] = quantity - 1;
+                                                                                           _totalWeight -= double.parse(product['weight'] * product['quantityplu']);
                                                                                         } else {
                                                                                           product['quantity'] = quantity - 1;
+                                                                                           _totalWeight -= double.parse(product['weight'] * product['quantity']);
                                                                                         }
-                                                                                        _calculateTotalWeight();
+                                                                                       
+                                                                                        
                                                                                         _updateTotal();
                                                                                         log.log(AppLocalizations.of(context)?.translate('decreased_quantity_for_product') ?? 'Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                                       });
@@ -4801,7 +4907,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                                     } else {
                                                                                       product['quantity'] = quantity + 1;
                                                                                     }
-                                                                                    _calculateTotalWeight();
+                                                                                    _calculateTotalWeight(product);
                                                                                     _updateTotal();
                                                                                     log.log(AppLocalizations.of(context)?.translate('increased_quantity_for_product') ?? 'Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                                   });
@@ -4834,8 +4940,9 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                               'removeQuantity': quantity,
                                                                               'effectiveWeight': (product['weight']?.toDouble() ?? 0.0) * quantity,
                                                                             });
+                                                                            _totalWeight -= _products[index]['weight'] * _products[index]['quantity'];
                                                                             _products.removeAt(index);
-                                                                            _calculateTotalWeight();
+                                                                            
                                                                             _updateTotal();
                                                                             log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                           });
@@ -5098,7 +5205,9 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                         _isProductRemovalDialogShowing = false;
                                       });
                                       _barcodeFocusNode.requestFocus();
+                                      //_currentWeight=_totalWeight;
                                       _startWeightPolling();
+                                      
                                       Navigator.pop(dialogContext);
                                       
                                       if (wasRemovalDialogShowing && Navigator.canPop(context)) {
@@ -5786,13 +5895,10 @@ Future<void> rebootSystem() async {
         log.log(AppLocalizations.of(context)?.translate('customer_info_updated_from_barcode') ?? 'Customer info updated from barcode: $customer', level: LogLevel.debug);
       } else {
         _playAudio('customer_not_found_audio');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Invalid loyalty code',
-            ),
-          ),
-        );
+        _showMessage(
+             AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Invalid loyalty code', isError: false,
+            );
+        
       }
     });
     return;
@@ -5866,27 +5972,19 @@ Future<void> rebootSystem() async {
           }else {
         // Unknown code type
         log.log(AppLocalizations.of(context)?.translate('unknown_manager_code') ?? 'Unknown manager code: $managerCode', level: LogLevel.warning);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.translate('unknown_manager_type') ?? 'Unknown manager barcode type',
-            ),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        _showMessage(
+            AppLocalizations.of(context)?.translate('unknown_manager_type') ?? 'Unknown manager barcode type', isError: false,
+            );
+        
         _focusBarcodeField();
       }
     } else {
       // Manager barcode not found in database or wrong store
       log.log(AppLocalizations.of(context)?.translate('invalid_manager_barcode_log') ?? 'Invalid manager barcode or wrong store: $cleanedBarcode', level: LogLevel.warning);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.translate('invalid_manager_barcode') ?? 'Invalid manager barcode',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showMessage(
+            AppLocalizations.of(context)?.translate('invalid_manager_barcode') ?? 'Invalid manager barcode', isError: false,
+            );
+      
       _focusBarcodeField();
     }
     return;
@@ -6011,14 +6109,11 @@ Future<void> rebootSystem() async {
         _applyCoupon(coupon);
         _updateTotal();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.translate('coupon_ignored_customer_exists') ??
-                  'Coupon barcodes are ignored when customer is logged in.',
-            ),
-          ),
-        );
+        _showMessage(
+            AppLocalizations.of(context)?.translate('coupon_ignored_customer_exists') ??
+                  'Coupon barcodes are ignored when customer is logged in.', isError: false,
+            );
+        
       }
       _focusBarcodeField();
     } else {
@@ -6253,60 +6348,7 @@ Future<void> rebootSystem() async {
     }
   }
 }
-Future<void> _addScannedProductToBasket(Map<String, dynamic> product) async {
-  if (_isDisposed || !mounted) return;
-  
-  try {
-    final isPLU = product['isPlu'] ?? false;
-    final isPerEach = product['isPerEach'] ?? false;
-    final barcode = product['barcode'];
 
-    // Check if product already exists in cart
-    int existingIndex = _products.indexWhere((p) => p['barcode'] == barcode);
-
-    if (existingIndex != -1) {
-      // Product exists, update quantity
-      setState(() {
-        if (isPLU && !isPerEach) {
-          // Weight-based PLU: add weight
-          double currentWeight = _products[existingIndex]['weight']?.toDouble() ?? 0.0;
-          double newWeight = product['weight']?.toDouble() ?? 0.0;
-          _products[existingIndex]['weight'] = currentWeight + newWeight;
-          _products[existingIndex]['total'] = _products[existingIndex]['weight'] * _products[existingIndex]['finalPrice'];
-        } else {
-          // Quantity-based: increment quantity
-          int currentQty = (isPLU && isPerEach) 
-              ? (_products[existingIndex]['quantityplu']?.toInt() ?? 1)
-              : (_products[existingIndex]['quantity']?.toInt() ?? 1);
-          
-          if (isPLU && isPerEach) {
-            _products[existingIndex]['quantityplu'] = currentQty + 1;
-          } else {
-            _products[existingIndex]['quantity'] = currentQty + 1;
-          }
-          
-          _products[existingIndex]['total'] = _products[existingIndex]['finalPrice'] * (currentQty + 1);
-        }
-      });
-      
-      log.log('Updated existing product in basket: ${product['name']}', level: LogLevel.info);
-    } else {
-      // New product, add to cart
-      setState(() {
-        _products.add(product);
-      });
-      
-      log.log('Added new product to basket: ${product['name']}', level: LogLevel.info);
-    }
-
-    _calculateTotalWeight();
-    _updateTotal();
-    _playAudio('product_scanned_audio');
-    
-  } catch (e) {
-    log.log('Error adding product to basket: $e', level: LogLevel.error);
-  }
-}    
 void _focusBarcodeField() {
   if (_isDisposed || !mounted) return;
    _barcodeFocusNode.requestFocus();
@@ -6958,8 +7000,62 @@ void _handleCheckout() async {
     }
   }
 }
+ double subtotal = 0;
+ double taxFromDatabase=0.0;
+void _calculateTotal(Map<String, dynamic> product_basket) async{
+  if (_isDisposed || !mounted) return;
 
-void _calculateTotal() async{
+  //subtotal = 0;
+  //_discountAmount = 0;
+ // _taxAmount = 0;
+ // _originalPrice=0;
+  final cartSerialNumber = await dbHelper.getRaspberryPiSerial();
+  Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!) ?? {};
+   taxFromDatabase=storeDetails['tax'];
+  //for (var product in _products) {
+    final price = product_basket['price'] ?? 0.0;
+    final totalPricePluBeforeDiscount = product_basket['totalPricePluBeforeDiscount'];
+    final quantity = product_basket['quantity'] ?? 1;
+    final quantityplu = product_basket['quantityplu'] ?? 1;
+    final taxDatabase = product_basket['tax'] ?? 0;
+    final isPlu = product_basket['isPlu'] ?? false;
+    final isPerEach = product_basket['isPerEach'] ?? false;
+    final total = product_basket['total'] ?? 0;
+    final weight = product_basket['weight'] ?? 0;
+    final couponPrice=product_basket['couponPrice'] ?? 0.0;
+    final loyaltyPrice=product_basket['loyaltyPrice'] ?? 0.0;
+    final discountPrice=product_basket['discountPrice'] ?? 0.0;
+    double productTotal=0.0;
+    if(isPlu)
+    { 
+      if(isPerEach)
+      {
+        _discountAmount += quantityplu * (discountPrice+couponPrice+loyaltyPrice);
+      }else
+      {
+        productTotal=total;
+        _discountAmount += weight * (discountPrice+couponPrice+loyaltyPrice);
+      }
+    }else
+    {
+      productTotal = quantity * (price-discountPrice-couponPrice-loyaltyPrice);
+      _discountAmount += quantity * (discountPrice+couponPrice+loyaltyPrice);
+    }
+    subtotal += productTotal;
+    
+    
+
+    if (taxDatabase == 1) {
+      _taxAmount += productTotal * (taxFromDatabase / 100);
+    }
+    _originalPrice +=totalPricePluBeforeDiscount;
+  //}
+
+  setState(() {
+    _total = subtotal + _taxAmount;
+  });
+}
+void _calculateTotal_for_profile() async{
   if (_isDisposed || !mounted) return;
 
   double subtotal = 0;
@@ -7012,7 +7108,6 @@ void _calculateTotal() async{
     _total = subtotal + _taxAmount;
   });
 }
-
 Future<void> _cleanupExistingCameraProcesses() async {
   try {
     final result = await Process.run('killall', ['libcamera-vid']);
@@ -8353,12 +8448,10 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
   
   if (product['productX'] == null || product['productY'] == null) {
     print(AppLocalizations.of(context)?.translate('error_invalid_product_coordinates') ?? 'Error: Invalid product coordinates');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)?.translate('cannot_show_map_location_not_available') ?? 'Cannot show map: Product location not available'),
-        backgroundColor: Colors.red,
-      ),
-    );
+     _showMessage(
+           AppLocalizations.of(context)?.translate('cannot_show_map_location_not_available') ?? 'Cannot show map: Product location not available', isError: false,
+       );
+    
     return;
   }
 
@@ -8454,13 +8547,11 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
 
         // Show success message
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(AppLocalizations.of(context)?.translate('route_calculated_distance') ?? 'Route calculated: ${_routeDistance.toStringAsFixed(1)}m'),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 2),
-            ),
-          );
+
+           _showMessage(
+           AppLocalizations.of(context)?.translate('route_calculated_distance') ?? 'Route calculated: ${_routeDistance.toStringAsFixed(1)}m', isError: false,
+       );
+          
         }
 
         return true;
@@ -8479,13 +8570,10 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
     });
     
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)?.translate('navigation_error_message') ?? 'Navigation error: ${e.toString()}'),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 3),
-        ),
-      );
+       _showMessage(
+           AppLocalizations.of(context)?.translate('navigation_error_message') ?? 'Navigation error: ${e.toString()}', isError: false,
+       );
+      
     }
     return false;
   }
@@ -12274,13 +12362,10 @@ Future<void> _loadAndShowShoppingList() async {
   try {
     final loyaltyCode = globals.customerInfo?['loyaltyCode']?.toString() ?? '';
     if (loyaltyCode.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.translate('no_loyalty_code') ?? 'No loyalty code found',
-          ),
-        ),
-      );
+      _showMessage(
+           AppLocalizations.of(context)?.translate('no_loyalty_code') ?? 'No loyalty code found', isError: false,
+       );
+      
       return;
     }
     
@@ -12344,23 +12429,17 @@ Future<void> _loadAndShowShoppingList() async {
       log.log('Shopping list loaded with ${_shoppingListProducts.length} items', level: LogLevel.info);
     } else {
       // Show message that shopping list is empty
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.translate('shopping_list_empty') ?? 'Your shopping list is empty',
-          ),
-        ),
-      );
+      _showMessage(
+           AppLocalizations.of(context)?.translate('shopping_list_empty') ?? 'Your shopping list is empty', isError: false,
+       );
+      
     }
   } catch (e) {
     log.log('Error loading shopping list: $e', level: LogLevel.error);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppLocalizations.of(context)?.translate('error_loading_shopping_list') ?? 'Error loading shopping list',
-        ),
-      ),
-    );
+    _showMessage(
+            AppLocalizations.of(context)?.translate('error_loading_shopping_list') ?? 'Error loading shopping list', isError: false,
+       );
+    
   }
 }
 // Update the shopping list status checking method to be more efficient:
@@ -12377,7 +12456,45 @@ void _updateShoppingListStatus() {
     });
   }
 }
-
+void _handleGoHome() {
+  // Reset inactivity timer first
+  widget.resetInactivityTimer?.call();
+  log.log('Home button pressed', level: LogLevel.debug);
+  
+  // Stop weight polling BEFORE navigating to prevent race conditions
+  _stopWeightPolling();
+  
+  // Check all conditions before popping
+  if (!mounted) {
+    log.log('Widget not mounted, cannot navigate', level: LogLevel.warning);
+    return;
+  }
+  
+  if (_products.isNotEmpty) {
+    log.log('Products not empty, cannot go home', level: LogLevel.warning);
+    // Restart weight polling since we're not navigating
+    _startWeightPolling();
+    return;
+  }
+  
+  // Check if we can actually pop
+  if (!Navigator.of(context).canPop()) {
+    log.log('Cannot pop - no route to pop to', level: LogLevel.warning);
+    _startWeightPolling();
+    return;
+  }
+  
+  try {
+    Navigator.of(context).pop();
+    log.log('Successfully navigated to home', level: LogLevel.info);
+  } catch (e) {
+    log.log('Error navigating to home: $e', level: LogLevel.error);
+    // Restart weight polling if navigation fails
+    if (mounted) {
+      _startWeightPolling();
+    }
+  }
+}
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
@@ -12477,14 +12594,7 @@ Widget build(BuildContext context) {
                             _buildTaskbarStaticButton(
                               icon: Icons.arrow_back,
                               label: AppLocalizations.of(context)?.translate('home') ?? 'Home',
-                              onPressed: () {
-                                widget.resetInactivityTimer?.call();
-                                log.log('Help button pressed', level: LogLevel.debug);
-                                
-                                if (_products.isEmpty && mounted) {
-                                  Navigator.of(context).pop();
-                                }
-                              },
+                              onPressed: () => _handleGoHome(),
                             ),
                         ],
                       ),
@@ -12986,16 +13096,20 @@ Widget build(BuildContext context) {
                                                     Expanded(
                                                       child: ElevatedButton(
                                                         style: ElevatedButton.styleFrom(
-                                                          backgroundColor: _totalWeight >= 40.0 ? Colors.red : Colors.blue,
+                                                          backgroundColor: (_totalWeight >= 40.0 || _products.isEmpty) 
+                                                              ? Colors.grey  // Disabled state
+                                                              : Colors.blue, // Enabled state
                                                           padding: const EdgeInsets.symmetric(vertical: 15),
                                                           shape: RoundedRectangleBorder(
                                                             borderRadius: BorderRadius.circular(8),
                                                           ),
                                                         ),
-                                                        onPressed: _totalWeight >= 40.0 ? null : _handleCheckout,
+                                                        onPressed: (_totalWeight >= 40.0 || _products.isEmpty) 
+                                                            ? null 
+                                                            : _handleCheckout,
                                                         child: Text(
                                                           AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
-                                                          style: TextStyle(fontSize: 30, color: Colors.white),
+                                                          style: const TextStyle(fontSize: 30, color: Colors.white),
                                                         ),
                                                       ),
                                                     ),
@@ -13120,7 +13234,7 @@ Widget _buildProfileButton() {
             setState(() {
               globals.customerInfo = customer;
               _recalculateProductPrices();
-              _calculateTotal();
+              _calculateTotal_for_profile();
               _updateTotal();
             });
             _showCustomerInfoDialog();
@@ -13470,14 +13584,6 @@ Widget _buildDailyOffersView() {
 }
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Helper method to calculate total savings
-double _calculateTotalSavings() {
-  double totalSavings = 0.0;
-  for (var product in _products) {
-    
-    totalSavings +=(product['discountPrice'] + product['loyaltyPrice'] + product['couponPrice']);
-  }
-  return totalSavings;
-}
 
 // Taskbar Static Button Builder Method - Exactly like your _buildStaticButton but smaller
 Widget _buildTaskbarStaticButton({
@@ -13711,14 +13817,10 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                                 final trimmedBarcode = barcodeController.text.trim();
                                 if (trimmedBarcode.isEmpty) {
                                   // Show validation message
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        AppLocalizations.of(context)?.translate('barcode_cannot_be_empty') ?? 'Barcode cannot be empty',
-                                      ),
-                                      backgroundColor: Colors.red,
-                                    ),
+                                  _showMessage(
+                                  AppLocalizations.of(context)?.translate('barcode_cannot_be_empty') ?? 'Barcode cannot be empty', isError: false,
                                   );
+                                  
                                   return;
                                 }
                                 Navigator.pop(dialogContext, trimmedBarcode);
@@ -13776,14 +13878,10 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
       
       // Show error message to user
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)?.translate('invalid_coupon_barcode') ?? 'Invalid coupon barcode for this product',
-            ),
-            backgroundColor: Colors.red,
-          ),
-        );
+         _showMessage(
+                AppLocalizations.of(context)?.translate('invalid_coupon_barcode') ?? 'Invalid coupon barcode for this product', isError: false,
+                );
+        
       }
     }
   }
@@ -13923,14 +14021,12 @@ void _applyCoupon(Map<String, dynamic> coupon) {
       }
     }
     if (!applied) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)?.translate('coupon_product_not_in_cart') ??
-                'Coupon product not in cart.',
-          ),
-        ),
-      );
+       _showMessage(
+                AppLocalizations.of(context)?.translate('coupon_product_not_in_cart') ??
+                'Coupon product not in cart.', isError: false,
+                );
+      
+      
     }
   });
 }

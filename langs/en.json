@@ -2617,6 +2617,11 @@
   "error_title": "Error",
   "return_items_message":"Please return all items you removed from the shopping cart before shopping.",
   "please_wait":"Please wait...",
-  "coupon_instructions":"Use the keypad on the left to enter coupon codes or scan barcodes directly"
+  "coupon_instructions":"Use the keypad on the left to enter coupon codes or scan barcodes directly",
+  "help_tutorial_message":"Touch here if you would like to watch a short tutorial of how to use the cart!",
+  "attention_new_users":"Attention New Users!",
+  "before_you_continue": "Before You Continue",
+  "place_items_message": "If you wish to use your own shopping bag or have any personal item, please place it in the cart now.",
+  "continue": "Continue"
 }
 
