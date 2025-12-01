@@ -2262,6 +2262,8 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     }
   }
   void _navigateToInvoiceList() async {
+  bool isLoadingDialogShowing = false;
+  
   try {
     // Quick check before proceeding
     bool hasConnection = await widget.connectivityService.quickCheck();
@@ -2281,9 +2283,15 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     _showLoadingDialog(
       AppLocalizations.of(context)?.translate('resetting_cart') ?? 'Resetting cart...'
     );
+    isLoadingDialogShowing = true;
     
     await _tareLoadCell1();
-    Navigator.of(context).pop(); // Close loading dialog
+    
+    // Close loading dialog safely
+    if (isLoadingDialogShowing && mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+      isLoadingDialogShowing = false;
+    }
     
     await setBluetooth_Advertising_Data();
     
@@ -2306,6 +2314,13 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
   } catch (e) {
     log.log('Error in navigation: $e', level: LogLevel.error);
     _showErrorDialog('Failed to proceed: $e');
+  } finally {
+    // Ensure dialog is closed even if error occurs
+    if (isLoadingDialogShowing && mounted) {
+      try {
+        Navigator.of(context, rootNavigator: true).pop();
+      } catch (_) {}
+    }
   }
 }
 Future<bool?> _showPlaceItemsDialog() {
@@ -2764,53 +2779,62 @@ void _showErrorDialog(String message) {
           ),
           
           const Spacer(),
+          
           // Help Section
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: FractionallySizedBox(
               widthFactor: 0.8,
-              child: Column(
-                children: [
-                  
-                  // Help Button
-                  _buildLargeHelpButton(
-                    icon: Icons.play_circle_outline,
-                    label: AppLocalizations.of(context)?.translate('help_tutorial_message') ?? 
-                    'Touch here if you would like to watch a short tutorial of how to use the cart!',
-                    onPressed: () => _resetInactivityTimer(),
-                  ),
-                ],
+              child: _buildLargeHelpButton(
+                icon: Icons.play_circle_outline,
+                label: AppLocalizations.of(context)?.translate('help_tutorial_message') ?? 
+                'Touch here if you would like to watch a short tutorial of how to use the cart!',
+                onPressed: () => {_resetInactivityTimer(), _focusInputField()}
               ),
             ),
           ),
 
           const SizedBox(height: 30),
           
-          // Language and Volume - Small buttons with EQUAL width, aligned left
+          // Bottom Row: Icon buttons on left, Terms on right
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: FractionallySizedBox(
               widthFactor: 0.8,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  // Fixed width container for Language button
-                  SizedBox(
-                    width: 180, // Fixed width for both buttons
-                    child: _buildSmallButton(
-                      icon: Icons.language,
-                      label: AppLocalizations.of(context)?.translate('language') ?? 'Language',
-                      onPressed: () => {_showLanguageMenu(context),_focusInputField()}
-                    ),
+                  // Left side - Icon buttons in a column
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildIconButton(
+                        icon: Icons.language,
+                        onPressed: () => {_showLanguageMenu(context), _focusInputField()},
+                      ),
+                      const SizedBox(height: 15),
+                      _buildIconButton(
+                        icon: _isMuted ? Icons.volume_off : Icons.volume_up,
+                        onPressed: () => {_showVolumeSlider(context), _focusInputField()},
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 15),
-                  // Fixed width container for Volume button
-                  SizedBox(
-                    width: 180, // Same fixed width
-                    child: _buildSmallButton(
-                      icon: _isMuted ? Icons.volume_off : Icons.volume_up,
-                      label: AppLocalizations.of(context)?.translate('volume') ?? 'Volume',
-                      onPressed: () => {_showVolumeSlider(context), _focusInputField()}
+                  
+                  // Right side - Terms and Conditions
+                  GestureDetector(
+                    onTap: () {
+                      _showVersionDialog();
+                      _resetInactivityTimer();
+                    },
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('terms_and_conditions') ?? 'Terms and Conditions',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 25,
+                        decoration: TextDecoration.underline,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -2819,45 +2843,23 @@ void _showErrorDialog(String message) {
           ),
           
           const SizedBox(height: 40),
-          
-          // Terms and Conditions
-          Container(
-            padding: const EdgeInsets.all(40),
-            child: GestureDetector(
-              onTap: () {
-                _showVersionDialog();
-                _resetInactivityTimer();
-              },
-              child: Text(
-                AppLocalizations.of(context)?.translate('terms_and_conditions') ?? 'Terms and Conditions',
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 20,
-                  decoration: TextDecoration.underline,
-                  fontWeight: FontWeight.w500,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
         ],
       ),
     ),
   );
 }
 
-// Updated Small Button - removed MainAxisSize.min to fill container
-Widget _buildSmallButton({
+// New Icon-only Button - larger icon without label
+Widget _buildIconButton({
   required IconData icon,
-  required String label,
   required VoidCallback onPressed,
 }) {
   return GestureDetector(
     onTap: onPressed,
     child: Container(
-      height: 80,
-      width: double.infinity, // Takes full width of parent SizedBox
-      decoration: BoxDecoration(
+      height: 60,
+      width: 60,
+      /*decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(15),
         gradient: LinearGradient(
           colors: [
@@ -2878,25 +2880,13 @@ Widget _buildSmallButton({
           color: Colors.white.withOpacity(0.2),
           width: 1,
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: Colors.white,
-            size: 36,
-          ),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
+      ),*/
+      child: Center(
+        child: Icon(
+          icon,
+          color: Colors.white,
+          size: 70,
+        ),
       ),
     ),
   );

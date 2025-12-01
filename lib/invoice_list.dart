@@ -665,12 +665,31 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
-  int stabilityHistorySize = 3;  
+  int stabilityHistorySize = 4;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
   
   // Update your _startWeightValidation method to integrate with the server validation
 bool _isRestartingPolling = false;
+
+// At the top of your class, replace fixed tolerance:
+static const double _minAbsoluteTolerance = 0.015; // 15g minimum
+static const double _percentageTolerance = 0.03;   // 3% of expected weight
+static const double _stabilityThreshold = 0.003;   // 3g for stability (increased)
+static const int _minStabilityReadings = 5;        // More readings for confidence
+double _calculateAllowedTolerance(double expectedWeight) {
+  // Use the LARGER of percentage-based or minimum absolute tolerance
+  final percentageBased = expectedWeight * _percentageTolerance;
+  final tolerance = max(_minAbsoluteTolerance, percentageBased);
+  
+  log.log(
+    '📏 Tolerance for ${expectedWeight.toStringAsFixed(3)}kg: ±${tolerance.toStringAsFixed(3)}kg',
+    level: LogLevel.debug
+  );
+  
+  return tolerance;
+}
+
 void _startWeightValidation(Map<String, dynamic> product) {
   if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
     log.log('Validation skipped', level: LogLevel.warning);
@@ -680,10 +699,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
     return;
   }
 
-  // ✅ Stop any existing validation
   _stopWeightValidation();
-  
-  // ✅ Increment generation to invalidate old callbacks
   _weightValidationGeneration++;
   final currentGeneration = _weightValidationGeneration;
 
@@ -692,31 +708,29 @@ void _startWeightValidation(Map<String, dynamic> product) {
     _isRestartingPolling = false;
   });
 
-  // ✅ Capture initial weight from current state
-  double initialWeight = _currentWeight ?? 0.0;
-  double lastCheckedWeight = initialWeight;
+  final double initialWeight = _currentWeight ?? 0.0;
+  final double? meanWeight = product['weight']?.toDouble();
+  final bool hasLearnedWeight = meanWeight != null && meanWeight > 0;
   
-  List<double> measurementHistory = [initialWeight];
+  // 🆕 Use improved stability analyzer
+  final stabilityAnalyzer = WeightStabilityAnalyzer(
+    requiredReadings: hasLearnedWeight ? 5 : 6, // More readings for learning mode
+    stabilityThreshold: hasLearnedWeight ? 0.003 : 0.005,
+  );
   
-  final int validationStabilitySize = 4;
-  final double validationStabilityThreshold = 0.005;
+  stabilityAnalyzer.addReading(initialWeight);
   
   bool productAdded = false;
   bool serverRequestInProgress = false;
- 
-  final meanWeight = product['weight']?.toDouble();
-  
-  // ✅ NEW: Check if we have local mean_weight
-  final bool hasLearnedWeight = meanWeight != null && meanWeight > 0;
-  
+
   log.log(
     hasLearnedWeight 
-      ? '🎯 Product has learned weight: ${meanWeight!.toStringAsFixed(4)}kg - using local validation'
+      ? '🎯 Product has learned weight: ${meanWeight!.toStringAsFixed(4)}kg'
       : '📚 Product needs learning - will validate with server',
     level: LogLevel.info
   );
 
-  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) async {
+  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
     
     if (currentGeneration != _weightValidationGeneration) {
       timer.cancel();
@@ -726,198 +740,177 @@ void _startWeightValidation(Map<String, dynamic> product) {
     if (productAdded || _isDisposed || !mounted) {
       timer.cancel();
       _weightValidationTimer = null;
-      setState(() {
-        _isValidating = false;
-      });
+      setState(() => _isValidating = false);
       return;
     }
 
-    if (serverRequestInProgress) {
-      return;
-    }
+    if (serverRequestInProgress) return;
 
     try {
       final currentWeight = _currentWeight ?? 0.0;
+      stabilityAnalyzer.addReading(currentWeight);
       
-      if ((currentWeight - lastCheckedWeight).abs() > 0.001) {
-        measurementHistory.add(currentWeight);
+      // ✅ Check if weight is stable
+      if (stabilityAnalyzer.isStable && !productAdded && !serverRequestInProgress) {
         
-        if (measurementHistory.length > validationStabilitySize) {
-          measurementHistory.removeAt(0);
+        final measuredWeight = stabilityAnalyzer.stableWeight;
+        final actualWeightIncrease = double.parse(
+          (measuredWeight - initialWeight).toStringAsFixed(3)
+        );
+        
+        productWeightReal = actualWeightIncrease;
+        
+        print('⚖️ Weight stabilized at: $measuredWeight kg (Δ${actualWeightIncrease}kg)');
+        
+        // ========================================
+        // Handle Incorrect Product Removal
+        // ========================================
+        if (_isIncorrectProductDialogShowing) {
+          final removalThreshold = 0.008 + (diffrenceWeightTolerance.abs());
+          
+          if (actualWeightIncrease <= removalThreshold) {
+            log.log('✅ Incorrect product removed', level: LogLevel.info);
+            _closeIncorrectProductDialog();
+            productAdded = true;
+            timer.cancel();
+            _weightValidationTimer = null;
+            setState(() => _isValidating = false);
+            _barcodeFocusNode.requestFocus();
+            return;
+          }
+          return;
         }
         
-        if (measurementHistory.length >= validationStabilitySize) {
-          double maxDiff = 0.0;
-          for (int i = 1; i < measurementHistory.length; i++) {
-            double diff = (measurementHistory[i] - measurementHistory[i-1]).abs();
-            maxDiff = max(maxDiff, diff);
+        // ========================================
+        // Validate Weight Increase
+        // ========================================
+        if (actualWeightIncrease > 0.008) { // Increased from 0.005 for better stability
+          
+          // 🆕 LOCAL VALIDATION PATH (WITH SMART TOLERANCE)
+          if (hasLearnedWeight) {
+            final weightDifference = (actualWeightIncrease - meanWeight!).abs();
+            final allowedTolerance = _calculateAllowedTolerance(meanWeight);
+            
+            if (weightDifference > allowedTolerance) {
+              log.log(
+                '❌ Weight validation failed:\n'
+                '   Expected: ${meanWeight.toStringAsFixed(4)}kg\n'
+                '   Measured: ${actualWeightIncrease.toStringAsFixed(4)}kg\n'
+                '   Difference: ${weightDifference.toStringAsFixed(4)}kg\n'
+                '   Tolerance: ±${allowedTolerance.toStringAsFixed(4)}kg',
+                level: LogLevel.warning
+              );
+              
+              if (!_isIncorrectProductDialogShowing) {
+                _showIncorrectProductDialog(product);
+              }
+              return;
+            }
+            
+            // ✅ Validation PASSED
+            log.log(
+              '✅ Weight validated: ${actualWeightIncrease.toStringAsFixed(4)}kg '
+              '≈ ${meanWeight.toStringAsFixed(4)}kg '
+              '(Δ${weightDifference.toStringAsFixed(4)}kg within ±${allowedTolerance.toStringAsFixed(4)}kg)',
+              level: LogLevel.info
+            );
+            
+            productAdded = true;
+            _handleProductAccepted(product);
+            
+            timer.cancel();
+            _weightValidationTimer = null;
+            setState(() => _isValidating = false);
+            
+            // Send to server in background
+            _sendWeightToServerInBackground(
+              barcode: product['barcode'],
+              measuredWeight: actualWeightIncrease,
+              productId: product['id'],
+              product: product,
+            );
+            
+            return;
           }
           
-          bool isStable = maxDiff < validationStabilityThreshold;
-          
-          if (isStable && !productAdded && !serverRequestInProgress) {
-            double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
-            measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
+          // ========================================
+          // SERVER VALIDATION PATH (LEARNING MODE)
+          // ========================================
+          else {
+            serverRequestInProgress = true;
             
-            if (currentGeneration != _weightValidationGeneration) {
+            log.log(
+              '📊 Learning mode: Sending ${actualWeightIncrease.toStringAsFixed(4)}kg to server',
+              level: LogLevel.info
+            );
+            
+            final serverResponse = await _sendWeightToServer(
+              barcode: product['barcode'],
+              measuredWeight: actualWeightIncrease,
+              productId: product['id']
+            );
+            
+            if (currentGeneration != _weightValidationGeneration) return;
+            
+            serverRequestInProgress = false;
+            
+            if (productAdded || _isDisposed || !mounted) {
+              timer.cancel();
+              _weightValidationTimer = null;
+              setState(() => _isValidating = false);
               return;
             }
             
-            print('Weight stabilized at: $measuredWeight kg');
-            final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
-            productWeightReal = actualWeightIncrease;
-            
-            // ✅ Handle incorrect product removal
-            if (_isIncorrectProductDialogShowing) {
-              if (actualWeightIncrease <= 0.005 +(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
-                log.log('✅ Incorrect product removed', level: LogLevel.info);
-                _closeIncorrectProductDialog();
-                productAdded = true;
-                lastCheckedWeight = currentWeight;
-                _barcodeFocusNode.requestFocus();
-                timer.cancel();
-                _weightValidationTimer = null;
-                setState(() {
-                  _isValidating = false;
-                });
-                return;
+            // Handle server rejection
+            if (serverResponse != null && 
+                serverResponse['success'] == false && 
+                serverResponse['error'] == 'incorrect_product') {
+              
+              log.log('❌ Server rejected: Inconsistent weight', level: LogLevel.warning);
+              
+              if (!_isIncorrectProductDialogShowing) {
+                _showIncorrectProductDialog(product);
               }
               return;
             }
             
-            // ✅ Validate weight increase
-            if (actualWeightIncrease > 0.005) {
+            // Handle success
+            if (serverResponse != null && serverResponse['success'] == true) {
+              final totalRecordings = serverResponse['total_recordings'] ?? 0;
+              final newMeanWeight = serverResponse['mean_weight'];
+              final meanWeightUpdated = serverResponse['mean_weight_updated'] ?? false;
               
-              // ========================================
-              // ✅ NEW: LOCAL VALIDATION PATH (FAST)
-              // ========================================
-              if (hasLearnedWeight) {
-                final weightDifference = (actualWeightIncrease - meanWeight!).abs();
-                final maxAllowedDifference = 0.01;// 10 grams tolerance
+              log.log(
+                '✅ Weight recorded: $totalRecordings/11 recordings',
+                level: LogLevel.info
+              );
+              
+              if (meanWeightUpdated && newMeanWeight != null) {
+                product['mean_weight'] = newMeanWeight;
+                product['weight'] = newMeanWeight;
                 
-                // Local consistency check
-                if (weightDifference > maxAllowedDifference) {
-                  log.log(
-                    '❌ Local weight validation failed: '
-                    'Expected ~${meanWeight.toStringAsFixed(4)}kg, '
-                    'Got ${actualWeightIncrease.toStringAsFixed(4)}kg, '
-                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
-                    level: LogLevel.warning
-                  );
-                  
-                  if (!_isIncorrectProductDialogShowing) {
-                    _showIncorrectProductDialog(product);
-                  }
-                  return;
-                }
+                await dbHelper.updateProductWeight(product['id'], newMeanWeight);
                 
-                // ✅ Local validation PASSED - Add product immediately
                 log.log(
-                  '✅ Local weight validation passed: ${actualWeightIncrease.toStringAsFixed(4)}kg ≈ ${meanWeight.toStringAsFixed(4)}kg',
+                  '📝 Updated product weight: ${newMeanWeight.toStringAsFixed(4)}kg',
                   level: LogLevel.info
                 );
-                
-                productAdded = true;
-                _handleProductAccepted(product);
-                
-                timer.cancel();
-                _weightValidationTimer = null;
-                setState(() {
-                  _isValidating = false;
-                });
-                
-                // ✅ Send to server in BACKGROUND (non-blocking)
-                _sendWeightToServerInBackground(
-                  barcode: product['barcode'],
-                  measuredWeight: actualWeightIncrease,
-                  productId: product['id'],
-                  product: product,
-                );
-                
-                return;
               }
               
-              // ========================================
-              // ✅ OLD: SERVER VALIDATION PATH (LEARNING)
-              // ========================================
-              else {
-                serverRequestInProgress = true;
-                
-                log.log('📊 Sending weight to server for learning: ${actualWeightIncrease.toStringAsFixed(4)}kg', level: LogLevel.info);
-                
-                final serverResponse = await _sendWeightToServer(
-                  barcode: product['barcode'],
-                  measuredWeight: actualWeightIncrease,
-                  productId: product['id']
-                );
-                
-                if (currentGeneration != _weightValidationGeneration) {
-                  return;
-                }
-                
-                serverRequestInProgress = false;
-                
-                if (productAdded || _isDisposed || !mounted) {
-                  timer.cancel();
-                  _weightValidationTimer = null;
-                  setState(() {
-                    _isValidating = false;
-                  });
-                  return;
-                }
-                
-                // ✅ Handle server rejection
-                if (serverResponse != null && 
-                    serverResponse['success'] == false && 
-                    serverResponse['error'] == 'incorrect_product') {
-                  
-                  log.log('❌ Server rejected: Weight inconsistency detected', level: LogLevel.warning);
-                  
-                  if (!_isIncorrectProductDialogShowing) {
-                    _showIncorrectProductDialog(product);
-                  }
-                  
-                  return;
-                }
-                
-                // ✅ Handle successful validation
-                if (serverResponse != null && serverResponse['success'] == true) {
-                  final totalRecordings = serverResponse['total_recordings'] ?? 0;
-                  final newMeanWeight = serverResponse['mean_weight'];
-                  final meanWeightUpdated = serverResponse['mean_weight_updated'] ?? false;
-                  
-                  log.log('✅ Weight recorded: Slot w${serverResponse['slot_index']}, Count: $totalRecordings/11, Stage: ${serverResponse['learning_stage']}', level: LogLevel.info);
-                  
-                  if (meanWeightUpdated && newMeanWeight != null) {
-                    product['mean_weight'] = newMeanWeight;
-                    product['weight'] = newMeanWeight;
-                    
-                    await dbHelper.updateProductWeight(product['id'], newMeanWeight);
-                    
-                    log.log('📝 Updated local product weight to ${newMeanWeight.toStringAsFixed(4)}kg ($totalRecordings recordings)', level: LogLevel.info);
-                  }
-                  
-                  productAdded = true;
-                  _handleProductAccepted(product);
-                  
-                  timer.cancel();
-                  _weightValidationTimer = null;
-                  setState(() {
-                    _isValidating = false;
-                  });
-                  return;
-                }
-              }
+              productAdded = true;
+              _handleProductAccepted(product);
+              
+              timer.cancel();
+              _weightValidationTimer = null;
+              setState(() => _isValidating = false);
+              return;
             }
           }
         }
       }
     } catch (e) {
       serverRequestInProgress = false;
-      
-      if (currentGeneration != _weightValidationGeneration) {
-        return;
-      }
+      if (currentGeneration != _weightValidationGeneration) return;
       
       log.log('Exception in weight validation: $e', level: LogLevel.error);
     }
@@ -1146,7 +1139,7 @@ static const Duration _minStateUpdateInterval = Duration(milliseconds: 200); // 
 
 
 static const double _significantChangeThreshold = 0.01; // 🔥 NEW: 10g minimum change
-static const double _stabilityThreshold = 0.002; // 🔥 2g variance for stability
+//static const double _stabilityThreshold = 0.002; // 🔥 2g variance for stability
 
 
 void _startWeightPolling() {
@@ -1366,21 +1359,15 @@ void _cleanupWeightPolling() {
 
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
-  //_barcodeFocusNode.requestFocus();
   
-  print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
   final currentWeight = _currentWeight ?? 0.0;
-   print ('currentWeight = $currentWeight');
-   print ('totalWeight = $_totalWeight');
+  final baseTolerance = 0.008; // Increased from 0.005
+  final adjustedTolerance = baseTolerance + diffrenceWeightTolerance.abs();
+  
   // 1. Negative weight detection
   if (!_isNegativeWeightDialogShowing &&
-      !_isUnscannedProductDialogShowing &&
-      !_isIncorrectProductDialogShowing &&
-      !_isProductRemovalDialogShowing &&
-      !_isRemovalDialogShowing &&
-      !_showProductPopup && 
-      currentWeight < -0.005) {
-    
+      !_anyDialogShowing() &&
+      currentWeight < -adjustedTolerance) {
     _showNegativeWeightDialog();
     if (mounted) {
       setState(() {
@@ -1391,35 +1378,29 @@ void _handleWeightConditions() {
     return;
   }
   
-  // 2. Items returned (negative weight resolved)
-  if (_isNegativeWeightDialogShowing && 
-      currentWeight >= -0.005 
-      ) {
-    
+  // 2. Negative weight resolved
+  if (_isNegativeWeightDialogShowing && currentWeight >= -adjustedTolerance) {
     _dismissNegativeWeightDialog();
     return;
   }
   
   // 3. Unscanned product removed
   if (_isUnscannedProductDialogShowing && 
-      (currentWeight - _expectedWeight).abs() <= 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
-    
+      (currentWeight - _expectedWeight).abs() <= adjustedTolerance) {
     _dismissUnscannedProductDialog();
     return;
   }
 
   // 4. Unscanned product detected
   if (!_anyDialogShowing() && 
-      currentWeight > _totalWeight + 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
-    
+      currentWeight > _totalWeight + adjustedTolerance) {
     _showUnscannedProductDialog();
     return;
   }
 
   // 5. Incorrect product removed
   if (_isIncorrectProductDialogShowing && 
-      (currentWeight - _totalWeight).abs() <= 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
-    
+      (currentWeight - _totalWeight).abs() <= adjustedTolerance) {
     _dismissIncorrectProductDialog();
     return;
   }
@@ -1427,20 +1408,19 @@ void _handleWeightConditions() {
   // 6. Product removal detection
   if (!_anyDialogShowing() &&
       _totalWeight > 0 &&
-      currentWeight < (_totalWeight - 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance))) {
-    
+      currentWeight < (_totalWeight - adjustedTolerance)) {
     _handleProductRemoval();
     return;
   }
 
-  // 7. Product returned (removal canceled)
+  // 7. Product returned
   if (_isProductRemovalDialogShowing && 
-      currentWeight >= (_totalWeight - 0.005 +(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance))) {
-    
+      currentWeight >= (_totalWeight - adjustedTolerance)) {
     _dismissProductRemovalDialog();
     return;
   }
 }
+
 void _showUnscannedProductDialog() {
   if (!mounted) return;
   
@@ -3175,7 +3155,17 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           _total = subtotal + _taxAmount;
           _products.removeAt(index);
          //_updateTotal();
-          
+        
+        if (_products.isEmpty) {
+          _total = 0.0;
+          _originalPrice = 0.0;
+          subtotal = 0.0;
+          _taxAmount = 0.0;
+          _discountAmount = 0.0;
+          _totalWeight = 0.0;
+          return; // Exit early
+        }
+      
         });
         log.log('Removed product completely: ${productToRemove['name']}');
       } else {
@@ -4940,10 +4930,44 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                               'removeQuantity': quantity,
                                                                               'effectiveWeight': (product['weight']?.toDouble() ?? 0.0) * quantity,
                                                                             });
+                                                                            //_totalWeight -= _products[index]['weight'] * _products[index]['quantity'];
+                                                                              setState(() {
+                                                                            double productTotal=0.0;
                                                                             _totalWeight -= _products[index]['weight'] * _products[index]['quantity'];
+                                                                            if(_products[index]['isPlu'])
+                                                                            { 
+                                                                              if(_products[index]['isPerEach'])
+                                                                              {
+                                                                                productTotal=_products[index]['total'];
+                                                                                _discountAmount -= _products[index]['quantityplu'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
+                                                                              }else
+                                                                              {
+                                                                                productTotal=_products[index]['total'];
+                                                                                _discountAmount -= _products[index]['weight'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
+                                                                              }
+                                                                            }else
+                                                                            {
+                                                                              productTotal = _products[index]['quantity'] * (_products[index]['price']-_products[index]['discountPrice']-_products[index]['couponPrice']-_products[index]['loyaltyPrice']);
+                                                                              _discountAmount -= _products[index]['quantity'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
+                                                                            }
+                                                                            subtotal -= productTotal;
+                                                                            if (_products[index]['tax'] == 1) {
+                                                                              _taxAmount -= productTotal * (taxFromDatabase / 100);
+                                                                            }
+                                                                            _originalPrice -=_products[index]['totalPricePluBeforeDiscount'];
+                                                                            _total = subtotal + _taxAmount;
                                                                             _products.removeAt(index);
-                                                                            
-                                                                            _updateTotal();
+                                                                             if (_products.isEmpty) {
+                                                                                  _total = 0.0;
+                                                                                  _originalPrice = 0.0;
+                                                                                  subtotal = 0.0;
+                                                                                  _taxAmount = 0.0;
+                                                                                  _discountAmount = 0.0;
+                                                                                  _totalWeight = 0.0;
+                                                                                  return; // Exit early
+                                                                                }
+                                                                              });
+                                                                            //_updateTotal();
                                                                             log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                           });
                                                                         });
@@ -12016,32 +12040,53 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
   }
 
   void _onDialogInputSubmitted(String input, StateSetter setDialogState) async {
-    if (input.trim().isEmpty) {
-      _playAudio('please_enter_cell_number_audio');
-      setDialogState(() {
-        statusMessage = AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 'Please enter cell number';
-      });
-      return;
-    }
-
+  if (input.trim().isEmpty) {
+    _playAudio('please_enter_cell_number_audio');
     setDialogState(() {
-      statusMessage = AppLocalizations.of(context)?.translate('searching') ?? 'Searching...';
+      statusMessage = AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 'Please enter cell number';
     });
-
-    final customer = await widget.apiService.fetchCustomer(cellNo: input.trim());
-    if (customer != null) {
-      setState(() {
-        _isLoyaltyScanMode = false;
-      });
-      globals.customerInfo = customer; // Update global customerInfo
-      Navigator.pop(context, customer);
-    } else {
-      _playAudio('customer_not_found_audio');
-      setDialogState(() {
-        statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found';
-      });
-    }
+    return;
   }
+
+  setDialogState(() {
+    statusMessage = AppLocalizations.of(context)?.translate('searching') ?? 'Searching...';
+  });
+
+  // Determine if input is a phone number or loyalty code
+  final cleanInput = input.trim().replaceAll(RegExp(r'[^0-9]'), '');
+  
+  // Phone numbers are typically 10 digits, loyalty codes are usually longer or different format
+  final bool isPhoneNumber = cleanInput.length == 10;
+  
+  final customer = await widget.apiService.fetchCustomer(
+    cellNo: isPhoneNumber ? cleanInput : null,
+    loyaltyCode: !isPhoneNumber ? cleanInput : null,
+  );
+  
+  if (customer != null) {
+    setState(() {
+      _isLoyaltyScanMode = false;
+    });
+    globals.customerInfo = customer;
+    
+    // Clear the input field before closing
+    cellNoController.clear();
+    
+    Navigator.pop(context, customer);
+  } else {
+    _playAudio('customer_not_found_audio');
+    
+    // Clear the input field so user can try again
+    cellNoController.clear();
+    
+    setDialogState(() {
+      statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found';
+    });
+    
+    // Re-focus the input field for next scan/input
+    _focusDialogInputField();
+  }
+}
 
   // Trigger barcode scanning
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -13390,8 +13435,8 @@ Widget _buildShoppingListView() {
               // Image
               image != null && image.isNotEmpty && File(image).existsSync()
                   ? Container(
-                      width: 80,
-                      height: 80,
+                      width: 100,
+                      height: 100,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
                         image: DecorationImage(
@@ -13401,8 +13446,8 @@ Widget _buildShoppingListView() {
                       ),
                     )
                   : Container(
-                      width: 80,
-                      height: 80,
+                      width: 100,
+                      height: 100,
                       decoration: BoxDecoration(
                         color: Colors.grey.shade200,
                         borderRadius: BorderRadius.circular(8),
@@ -13427,7 +13472,7 @@ Widget _buildShoppingListView() {
                     Text(
                       item['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product'),
                       style: TextStyle(
-                        fontSize: 24, 
+                        fontSize: 30, 
                         fontWeight: FontWeight.w500,
                         color: isInCart ? Colors.green.shade700 : Colors.black,
                         decoration: isInCart ? TextDecoration.lineThrough : null,
@@ -13439,42 +13484,75 @@ Widget _buildShoppingListView() {
                     Text(
                       '\$${(item['price'] ?? 0.0).toStringAsFixed(2)}',
                       style: TextStyle(
-                        fontSize: 20, 
+                        fontSize: 25, 
                         color: isInCart ? Colors.green.shade600 : Colors.green, 
                         fontWeight: FontWeight.bold,
                         decoration: isInCart ? TextDecoration.lineThrough : null,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    // Aisle and Shelve information
+                    Text(
+                      '${AppLocalizations.of(context)?.translate('aisle') ?? 'Aisle'}: ${item['aisle'] ?? 'N/A'} | ${AppLocalizations.of(context)?.translate('shelve') ?? 'Shelve'}: ${item['shelve'] ?? 'N/A'}',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: isInCart ? Colors.grey.shade600 : Colors.grey.shade700,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
                     if (isInCart)
-                      Text(
-                        AppLocalizations.of(context)?.translate('added_to_cart') ?? 'Added to Cart',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.green.shade600,
-                          fontWeight: FontWeight.w500,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('added_to_cart') ?? 'Added to Cart',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.green.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                   ],
                 ),
               ),
               
-              // Check mark indicator (no button, just visual indicator)
-              Container(
-                width: 60,
-                height: 60,
-                child: Center(
-                  child: isInCart
-                      ? Icon(
-                          Icons.check_circle,
-                          color: Colors.green,
-                          size: 40,
-                        )
-                      : Icon(
-                          Icons.radio_button_unchecked,
-                          color: Colors.grey.shade400,
-                          size: 40,
-                        ),
-                ),
+              // Check mark indicator and Map button
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Check mark indicator (visual only)
+                  Container(
+                    width: 40,
+                    height: 40,
+                    child: Center(
+                      child: isInCart
+                          ? Icon(
+                              Icons.check_circle,
+                              color: Colors.green,
+                              size: 40,
+                            )
+                          : Icon(
+                              Icons.radio_button_unchecked,
+                              color: Colors.grey.shade400,
+                              size: 40,
+                            ),
+                    ),
+                  ),
+                  
+                  const SizedBox(width: 8),
+                  
+                  // Map button
+                  IconButton(
+                    icon: const Icon(Icons.location_on, size: 50),
+                    color: isInCart ? Colors.green.shade700 : Colors.blue,
+                    onPressed: () {
+                      widget.resetInactivityTimer?.call();
+                      if (_isDisposed || !mounted) return;
+                      print('${AppLocalizations.of(context)?.translate('map_icon_clicked_for_product') ?? 'Map icon clicked for product'}: ${item['name']}');
+                      _showMapPopupDialog(item);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
@@ -13483,7 +13561,6 @@ Widget _buildShoppingListView() {
     },
   );
 }
-
 Widget _buildDailyOffersView() {
   if (_offerProducts.isEmpty) {
     return Center(
@@ -13558,6 +13635,16 @@ Widget _buildDailyOffersView() {
                         fontSize: 25, 
                         color: Colors.green, 
                         fontWeight: FontWeight.bold
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // Aisle and Shelve information
+                    Text(
+                      '${AppLocalizations.of(context)?.translate('aisle') ?? 'Aisle'}: ${product['aisle'] ?? 'N/A'} | ${AppLocalizations.of(context)?.translate('shelve') ?? 'Shelve'}: ${product['shelve'] ?? 'N/A'}',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.grey.shade700,
+                        fontStyle: FontStyle.italic,
                       ),
                     ),
                   ],
@@ -16395,4 +16482,64 @@ class BasketWithWeight extends StatelessWidget {
       ],
     );
   }
+}
+class WeightStabilityAnalyzer {
+  final List<double> _readings = [];
+  final int _requiredReadings;
+  final double _stabilityThreshold;
+  
+  WeightStabilityAnalyzer({
+    int requiredReadings = 5,
+    double stabilityThreshold = 0.003,
+  })  : _requiredReadings = requiredReadings,
+        _stabilityThreshold = stabilityThreshold;
+  
+  void addReading(double weight) {
+    _readings.add(weight);
+    if (_readings.length > _requiredReadings + 2) {
+      _readings.removeAt(0); // Keep 2 extra for outlier detection
+    }
+  }
+  
+  bool get isStable {
+    if (_readings.length < _requiredReadings) return false;
+    
+    // Remove outliers using IQR method
+    final sorted = List<double>.from(_readings)..sort();
+    final q1 = sorted[(sorted.length * 0.25).floor()];
+    final q3 = sorted[(sorted.length * 0.75).floor()];
+    final iqr = q3 - q1;
+    final lowerBound = q1 - (1.5 * iqr);
+    final upperBound = q3 + (1.5 * iqr);
+    
+    final filtered = _readings
+        .where((w) => w >= lowerBound && w <= upperBound)
+        .toList();
+    
+    if (filtered.length < _requiredReadings) return false;
+    
+    // Check variance of filtered readings
+    final mean = filtered.reduce((a, b) => a + b) / filtered.length;
+    final maxDeviation = filtered
+        .map((w) => (w - mean).abs())
+        .reduce((a, b) => max(a, b));
+    
+    return maxDeviation <= _stabilityThreshold;
+  }
+  
+  double get stableWeight {
+    if (!isStable) return 0.0;
+    
+    // Return median of recent readings (more robust than mean)
+    final recent = _readings.sublist(max(0, _readings.length - _requiredReadings));
+    final sorted = List<double>.from(recent)..sort();
+    
+    if (sorted.length % 2 == 0) {
+      return (sorted[sorted.length ~/ 2 - 1] + sorted[sorted.length ~/ 2]) / 2;
+    } else {
+      return sorted[sorted.length ~/ 2];
+    }
+  }
+  
+  void clear() => _readings.clear();
 }

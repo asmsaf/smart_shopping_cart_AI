@@ -552601,3 +552601,427 @@ c
 2025-11-30 19:45:05.109323 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
 2025-11-30 19:45:05.745932 - LogLevel.info: Periodic sync completed successfully
  info
+2025-12-02 02:36:10.689791 - LogLevel.info: Database FFI initialized successfully
+2025-12-02 02:36:10.824250 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-02 02:36:11.646787 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-02 02:36:12.541020 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-02 02:36:13.214884 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-02 02:36:13.221557 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-02 02:36:13.229853 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-02 02:36:14.129504 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-02 02:36:14.862725 - LogLevel.info: Setting locale to: en from server
+2025-12-02 02:36:14.864898 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-02 02:36:14.872781 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-02 02:36:15.556543 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-02 02:36:16.247082 - LogLevel.info: Setting locale to: en
+2025-12-02 02:36:16.445198 - LogLevel.info: Network available, syncing data...
+2025-12-02 02:36:17.348900 - LogLevel.debug: Context updated
+rnet connection...
+2025-12-02 02:36:17.460091 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-02 02:36:17.466920 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-02 02:36:17.552387 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-02 02:36:17.677147 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-02 02:36:17.716862 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-02 02:36:17.829385 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-02 02:36:17.991460 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-02 02:36:18.344666 - LogLevel.info: Background sync with server successful
+2025-12-02 02:36:18.346885 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-02 02:36:18.834527 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-02 02:36:19.509694 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-02 02:36:19.684664 - LogLevel.debug: Input field focused
+2025-12-02 02:36:19.890440 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:36:19.890085 from MainAppScreen
+2025-12-02 02:36:20.321468 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-12-02 02:36:20.466211 - LogLevel.debug: Context updated
+2025-12-02 02:36:20.608036 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-02 02:36:20.900390 - LogLevel.debug: Context updated
+2025-12-02 02:36:21.917268 - LogLevel.debug: Context updated
+2025-12-02 02:36:22.900345 - LogLevel.debug: Context updated
+2025-12-02 02:36:23.917369 - LogLevel.debug: Context updated
+2025-12-02 02:36:24.900499 - LogLevel.debug: Context updated
+2025-12-02 02:36:25.900286 - LogLevel.debug: Context updated
+2025-12-02 02:36:26.900351 - LogLevel.debug: Context updated
+2025-12-02 02:36:27.884748 - LogLevel.debug: Context updated
+2025-12-02 02:36:28.900400 - LogLevel.debug: Context updated
+2025-12-02 02:36:29.901667 - LogLevel.debug: Context updated
+2025-12-02 02:36:30.885201 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:36:30.884616 from MainAppScreen
+2025-12-02 02:36:31.003537 - LogLevel.debug: Context updated
+2025-12-02 02:36:31.883563 - LogLevel.debug: Context updated
+2025-12-02 02:36:32.901592 - LogLevel.debug: Context updated
+2025-12-02 02:36:33.892383 - LogLevel.debug: Context updated
+2025-12-02 02:36:34.883799 - LogLevel.debug: Context updated
+2025-12-02 02:36:35.883593 - LogLevel.debug: Context updated
+2025-12-02 02:36:36.900661 - LogLevel.debug: Context updated
+2025-12-02 02:36:37.900684 - LogLevel.debug: Context updated
+2025-12-02 02:36:38.900304 - LogLevel.debug: Context updated
+2025-12-02 02:36:40.883834 - LogLevel.debug: Context updated
+2025-12-02 02:36:41.950731 - LogLevel.debug: Context updated
+2025-12-02 02:36:42.900611 - LogLevel.debug: Context updated
+2025-12-02 02:36:43.883802 - LogLevel.debug: Context updated
+2025-12-02 02:36:44.884401 - LogLevel.debug: Context updated
+2025-12-02 02:36:45.883960 - LogLevel.debug: Context updated
+2025-12-02 02:36:46.900479 - LogLevel.debug: Context updated
+2025-12-02 02:36:47.917185 - LogLevel.debug: Context updated
+2025-12-02 02:36:48.900846 - LogLevel.debug: Context updated
+2025-12-02 02:36:49.900316 - LogLevel.debug: Context updated
+2025-12-02 02:36:50.950608 - LogLevel.debug: Context updated
+2025-12-02 02:36:51.883851 - LogLevel.debug: Context updated
+2025-12-02 02:36:52.937890 - LogLevel.debug: Context updated
+2025-12-02 02:36:53.900601 - LogLevel.debug: Context updated
+2025-12-02 02:36:54.883692 - LogLevel.debug: Context updated
+2025-12-02 02:36:55.917140 - LogLevel.debug: Context updated
+2025-12-02 02:36:56.883516 - LogLevel.debug: Context updated
+2025-12-02 02:36:57.900618 - LogLevel.debug: Context updated
+2025-12-02 02:36:58.900965 - LogLevel.debug: Context updated
+2025-12-02 02:36:59.900602 - LogLevel.debug: Context updated
+2025-12-02 02:37:00.900383 - LogLevel.debug: Context updated
+2025-12-02 02:37:01.917145 - LogLevel.debug: Context updated
+2025-12-02 02:37:02.883442 - LogLevel.debug: Context updated
+2025-12-02 02:37:03.883675 - LogLevel.debug: Context updated
+2025-12-02 02:37:04.967273 - LogLevel.debug: Context updated
+2025-12-02 02:37:06.000561 - LogLevel.debug: Context updated
+2025-12-02 02:37:06.900564 - LogLevel.debug: Context updated
+2025-12-02 02:37:07.933670 - LogLevel.debug: Context updated
+2025-12-02 02:37:08.474667 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:37:08.474306 from MainAppScreen
+2025-12-02 02:37:08.900948 - LogLevel.debug: Context updated
+2025-12-02 02:37:09.885667 - LogLevel.debug: Context updated
+2025-12-02 02:37:13.558614 - LogLevel.debug: Context updated
+2025-12-02 02:37:13.917764 - LogLevel.debug: Context updated
+2025-12-02 02:37:14.900579 - LogLevel.debug: Context updated
+2025-12-02 02:37:15.884362 - LogLevel.debug: Context updated
+2025-12-02 02:37:16.884976 - LogLevel.debug: Context updated
+2025-12-02 02:37:17.837974 - LogLevel.info: Starting periodic sync...
+2025-12-02 02:37:17.900434 - LogLevel.debug: Context updated
+2025-12-02 02:37:18.900399 - LogLevel.debug: Context updated
+2025-12-02 02:37:19.459596 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6260222600547.png
+2025-12-02 02:37:19.900580 - LogLevel.debug: Context updated
+2025-12-02 02:37:20.900510 - LogLevel.debug: Context updated
+2025-12-02 02:37:21.883532 - LogLevel.debug: Context updated
+2025-12-02 02:37:22.265710 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:37:22.263569 from MainAppScreen
+2025-12-02 02:37:22.900573 - LogLevel.debug: Context updated
+2025-12-02 02:37:23.264104 - LogLevel.info: Successfully downloaded image for barcode: 6260222600547
+_shopping_cart/drovver/images/products/6260222600547.png
+2025-12-02 02:37:23.265155 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/076808533583.png
+2025-12-02 02:37:23.919199 - LogLevel.debug: Context updated
+2025-12-02 02:37:24.834433 - LogLevel.info: Successfully downloaded image for barcode: 076808533583
+t_shopping_cart/drovver/images/products/076808533583.png
+2025-12-02 02:37:24.835403 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/041387530100.png
+2025-12-02 02:37:24.950635 - LogLevel.debug: Context updated
+2025-12-02 02:37:25.900710 - LogLevel.debug: Context updated
+2025-12-02 02:37:26.950432 - LogLevel.debug: Context updated
+2025-12-02 02:37:27.148779 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/041387530100.png
+2025-12-02 02:37:27.150991 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/070074649368.png
+2025-12-02 02:37:27.884517 - LogLevel.debug: Context updated
+2025-12-02 02:37:28.651408 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/070074649368.png
+2025-12-02 02:37:28.653056 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/096619507320.png
+2025-12-02 02:37:28.952502 - LogLevel.debug: Context updated
+2025-12-02 02:37:29.919125 - LogLevel.debug: Context updated
+2025-12-02 02:37:30.556357 - LogLevel.info: Product image downloaded successfully: /home/asmsaf/smart_shopping_cart/drovver/images/products/096619507320.png
+2025-12-02 02:37:30.558685 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/020200070306.png
+2025-12-02 02:37:30.884163 - LogLevel.debug: Context updated
+2025-12-02 02:37:31.917264 - LogLevel.debug: Context updated
+2025-12-02 02:37:32.917243 - LogLevel.debug: Context updated
+2025-12-02 02:37:33.260571 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/020200070306.png
+2025-12-02 02:37:33.264967 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-02 02:37:33.901378 - LogLevel.debug: Context updated
+2025-12-02 02:37:33.989800 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-02 02:37:34.883698 - LogLevel.debug: Context updated
+2025-12-02 02:37:36.000732 - LogLevel.debug: Context updated
+2025-12-02 02:37:36.917670 - LogLevel.debug: Context updated
+2025-12-02 02:37:37.883762 - LogLevel.debug: Context updated
+2025-12-02 02:37:38.900328 - LogLevel.debug: Context updated
+2025-12-02 02:37:39.916895 - LogLevel.debug: Context updated
+2025-12-02 02:37:40.906263 - LogLevel.debug: Context updated
+2025-12-02 02:37:41.917055 - LogLevel.debug: Context updated
+2025-12-02 02:37:42.918388 - LogLevel.debug: Context updated
+2025-12-02 02:37:43.917117 - LogLevel.debug: Context updated
+2025-12-02 02:37:44.933970 - LogLevel.debug: Context updated
+2025-12-02 02:37:45.883668 - LogLevel.debug: Context updated
+2025-12-02 02:37:47.017527 - LogLevel.debug: Context updated
+2025-12-02 02:37:47.917181 - LogLevel.debug: Context updated
+2025-12-02 02:37:48.900270 - LogLevel.debug: Context updated
+2025-12-02 02:37:49.917132 - LogLevel.debug: Context updated
+2025-12-02 02:37:50.883716 - LogLevel.debug: Context updated
+2025-12-02 02:37:51.950283 - LogLevel.debug: Context updated
+2025-12-02 02:37:52.883807 - LogLevel.debug: Context updated
+2025-12-02 02:37:53.950376 - LogLevel.debug: Context updated
+2025-12-02 02:37:54.934685 - LogLevel.debug: Context updated
+2025-12-02 02:37:58.894057 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:37:58.893166 from MainAppScreen
+2025-12-02 02:37:59.119481 - LogLevel.debug: Context updated
+2025-12-02 02:37:59.883675 - LogLevel.debug: Context updated
+2025-12-02 02:38:00.917320 - LogLevel.debug: Context updated
+2025-12-02 02:38:01.883630 - LogLevel.debug: Context updated
+2025-12-02 02:38:02.900409 - LogLevel.debug: Context updated
+2025-12-02 02:38:03.900689 - LogLevel.debug: Context updated
+2025-12-02 02:38:04.883594 - LogLevel.debug: Context updated
+2025-12-02 02:38:05.900286 - LogLevel.debug: Context updated
+2025-12-02 02:38:06.883638 - LogLevel.debug: Context updated
+2025-12-02 02:38:07.900574 - LogLevel.debug: Context updated
+2025-12-02 02:38:08.271454 - LogLevel.info: Inactivity timer reset at 2025-12-02 02:38:08.271202 from MainAppScreen
+2025-12-02 02:38:08.285602 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:08.285076 from MainAppScreen
+2025-12-02 02:38:08.374082 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:08.368447 from MainAppScreen
+2025-12-02 02:38:08.446362 - LogLevel.info: Inactivity timer reset at 2025-12-02 02:38:08.446163 from MainAppScreen
+2025-12-02 02:38:08.506724 - LogLevel.debug: Input field focused
+2025-12-02 02:38:08.581454 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:08.581187 from MainAppScreen
+2025-12-02 02:38:08.838358 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:08.838033 from MainAppScreen
+2025-12-02 02:38:08.951009 - LogLevel.debug: Context updated
+2025-12-02 02:38:09.883771 - LogLevel.debug: Context updated
+2025-12-02 02:38:09.988068 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:09.987539 from MainAppScreen
+2025-12-02 02:38:10.106186 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:10.105707 from MainAppScreen
+2025-12-02 02:38:10.644055 - LogLevel.info: Inactivity timer reset at 2025-12-02 02:38:10.643772 from MainAppScreen
+2025-12-02 02:38:10.652007 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:10.651528 from MainAppScreen
+2025-12-02 02:38:10.884767 - LogLevel.debug: Input field focused
+t at 2025-12-02 02:38:10.770521 from MainAppScreen
+2025-12-02 02:38:10.903632 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:10.903057 from MainAppScreen
+2025-12-02 02:38:11.588095 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:11.587686 from MainAppScreen
+2025-12-02 02:38:11.883706 - LogLevel.debug: Context updated
+2025-12-02 02:38:12.884920 - LogLevel.debug: Context updated
+2025-12-02 02:38:13.883600 - LogLevel.debug: Context updated
+2025-12-02 02:38:14.900278 - LogLevel.debug: Context updated
+2025-12-02 02:38:15.883550 - LogLevel.debug: Context updated
+2025-12-02 02:38:16.900413 - LogLevel.debug: Context updated
+2025-12-02 02:38:17.756313 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:17.755769 from MainAppScreen
+2025-12-02 02:38:17.855340 - LogLevel.info: Starting periodic sync...
+2025-12-02 02:38:17.966999 - LogLevel.debug: Context updated
+2025-12-02 02:38:18.900544 - LogLevel.debug: Context updated
+2025-12-02 02:38:19.263637 - LogLevel.info: No updated categories to sync
+2025-12-02 02:38:19.267009 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-02 02:38:19.883885 - LogLevel.debug: Context updated
+2025-12-02 02:38:19.957905 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-02 02:38:20.935766 - LogLevel.debug: Context updated
+2025-12-02 02:38:21.900687 - LogLevel.debug: Context updated
+2025-12-02 02:38:22.919033 - LogLevel.debug: Context updated
+2025-12-02 02:38:23.885262 - LogLevel.debug: Context updated
+2025-12-02 02:38:24.883520 - LogLevel.debug: Context updated
+2025-12-02 02:38:25.883820 - LogLevel.debug: Context updated
+2025-12-02 02:38:26.883775 - LogLevel.debug: Context updated
+2025-12-02 02:38:27.916979 - LogLevel.debug: Context updated
+2025-12-02 02:38:28.180359 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:28.179791 from MainAppScreen
+2025-12-02 02:38:28.900337 - LogLevel.debug: Context updated
+2025-12-02 02:38:29.900505 - LogLevel.debug: Context updated
+2025-12-02 02:38:30.900304 - LogLevel.debug: Context updated
+2025-12-02 02:38:31.900701 - LogLevel.debug: Context updated
+2025-12-02 02:38:32.900350 - LogLevel.debug: Context updated
+2025-12-02 02:38:33.883581 - LogLevel.debug: Context updated
+2025-12-02 02:38:34.792908 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:38:34.792274 from MainAppScreen
+2025-12-02 02:38:34.917566 - LogLevel.debug: Context updated
+2025-12-02 02:38:35.933738 - LogLevel.debug: Context updated
+2025-12-02 02:38:36.900350 - LogLevel.debug: Context updated
+2025-12-02 02:38:37.883690 - LogLevel.debug: Context updated
+2025-12-02 02:38:38.902069 - LogLevel.debug: Context updated
+2025-12-02 02:38:39.922354 - LogLevel.debug: Context updated
+2025-12-02 02:38:40.920489 - LogLevel.debug: Context updated
+2025-12-02 02:38:41.967582 - LogLevel.debug: Context updated
+2025-12-02 02:38:42.933790 - LogLevel.debug: Context updated
+2025-12-02 02:38:43.883556 - LogLevel.debug: Context updated
+2025-12-02 02:38:44.933793 - LogLevel.debug: Context updated
+2025-12-02 02:38:45.883810 - LogLevel.debug: Context updated
+2025-12-02 02:38:46.883580 - LogLevel.debug: Context updated
+2025-12-02 02:38:47.917191 - LogLevel.debug: Context updated
+2025-12-02 02:38:48.933771 - LogLevel.debug: Context updated
+2025-12-02 02:38:49.884181 - LogLevel.debug: Context updated
+2025-12-02 02:38:50.935666 - LogLevel.debug: Context updated
+2025-12-02 02:38:51.883894 - LogLevel.debug: Context updated
+2025-12-02 02:38:52.967231 - LogLevel.debug: Context updated
+2025-12-02 02:38:53.883911 - LogLevel.debug: Context updated
+2025-12-02 02:38:54.950448 - LogLevel.debug: Context updated
+2025-12-02 02:38:55.967444 - LogLevel.debug: Context updated
+2025-12-02 02:38:56.883677 - LogLevel.debug: Context updated
+2025-12-02 02:38:57.983912 - LogLevel.debug: Context updated
+2025-12-02 02:38:59.000696 - LogLevel.debug: Context updated
+2025-12-02 02:38:59.919570 - LogLevel.debug: Context updated
+2025-12-02 02:39:00.904767 - LogLevel.debug: Context updated
+2025-12-02 02:39:01.983704 - LogLevel.debug: Context updated
+2025-12-02 02:39:02.952417 - LogLevel.debug: Context updated
+2025-12-02 02:39:03.883802 - LogLevel.debug: Context updated
+2025-12-02 02:39:04.933917 - LogLevel.debug: Context updated
+2025-12-02 02:39:05.903518 - LogLevel.debug: Context updated
+2025-12-02 02:39:06.901577 - LogLevel.debug: Context updated
+2025-12-02 02:39:08.186081 - LogLevel.debug: Context updated
+2025-12-02 02:39:08.966981 - LogLevel.debug: Context updated
+2025-12-02 02:39:09.983730 - LogLevel.debug: Context updated
+2025-12-02 02:39:10.883916 - LogLevel.debug: Context updated
+2025-12-02 02:39:11.900540 - LogLevel.debug: Context updated
+2025-12-02 02:39:12.917149 - LogLevel.debug: Context updated
+2025-12-02 02:39:13.933643 - LogLevel.debug: Context updated
+2025-12-02 02:39:14.917018 - LogLevel.debug: Context updated
+2025-12-02 02:39:15.966984 - LogLevel.debug: Context updated
+2025-12-02 02:39:16.917470 - LogLevel.debug: Context updated
+2025-12-02 02:39:17.837626 - LogLevel.info: Starting periodic sync...
+2025-12-02 02:39:17.951679 - LogLevel.debug: Context updated
+2025-12-02 02:39:21.421191 - LogLevel.info: No updated categories to sync
+-12-02 02:39:21.256184 from MainAppScreen
+2025-12-02 02:39:21.483604 - LogLevel.debug: Context updated
+tes: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-02 02:39:21.917088 - LogLevel.debug: Context updated
+2025-12-02 02:39:22.232117 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-02 02:39:22.883733 - LogLevel.debug: Context updated
+2025-12-02 02:39:23.884292 - LogLevel.debug: Context updated
+2025-12-02 02:39:24.900409 - LogLevel.debug: Context updated
+2025-12-02 02:39:25.917279 - LogLevel.debug: Context updated
+2025-12-02 02:39:26.900737 - LogLevel.debug: Context updated
+2025-12-02 02:39:27.884236 - LogLevel.debug: Context updated
+2025-12-02 02:39:28.884187 - LogLevel.debug: Context updated
+2025-12-02 02:39:29.901319 - LogLevel.debug: Context updated
+2025-12-02 02:39:30.900447 - LogLevel.debug: Context updated
+2025-12-02 02:39:31.737110 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:39:31.736576 from MainAppScreen
+2025-12-02 02:39:31.917406 - LogLevel.debug: Context updated
+2025-12-02 02:39:32.920910 - LogLevel.debug: Context updated
+2025-12-02 02:39:33.900635 - LogLevel.debug: Context updated
+2025-12-02 02:39:34.967324 - LogLevel.debug: Context updated
+2025-12-02 02:39:35.933800 - LogLevel.debug: Context updated
+2025-12-02 02:39:36.934116 - LogLevel.debug: Context updated
+2025-12-02 02:39:37.933941 - LogLevel.debug: Context updated
+2025-12-02 02:39:38.902147 - LogLevel.debug: Context updated
+2025-12-02 02:39:39.883806 - LogLevel.debug: Context updated
+2025-12-02 02:39:40.900447 - LogLevel.debug: Context updated
+2025-12-02 02:39:41.986016 - LogLevel.debug: Context updated
+2025-12-02 02:39:43.167593 - LogLevel.debug: Context updated
+2025-12-02 02:39:43.883735 - LogLevel.debug: Context updated
+2025-12-02 02:39:44.917474 - LogLevel.debug: Context updated
+2025-12-02 02:39:45.950539 - LogLevel.debug: Context updated
+2025-12-02 02:39:46.883921 - LogLevel.debug: Context updated
+2025-12-02 02:39:47.984213 - LogLevel.debug: Context updated
+2025-12-02 02:39:48.917488 - LogLevel.debug: Context updated
+2025-12-02 02:39:49.883837 - LogLevel.debug: Context updated
+2025-12-02 02:39:50.900620 - LogLevel.debug: Context updated
+2025-12-02 02:39:51.900571 - LogLevel.debug: Context updated
+2025-12-02 02:39:52.933774 - LogLevel.debug: Context updated
+2025-12-02 02:39:53.883884 - LogLevel.debug: Context updated
+2025-12-02 02:39:54.934140 - LogLevel.debug: Context updated
+2025-12-02 02:39:55.950395 - LogLevel.debug: Context updated
+2025-12-02 02:39:56.900593 - LogLevel.debug: Context updated
+2025-12-02 02:39:57.917195 - LogLevel.debug: Context updated
+2025-12-02 02:39:58.969183 - LogLevel.debug: Context updated
+2025-12-02 02:40:01.579698 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:01.578817 from MainAppScreen
+2025-12-02 02:40:01.817242 - LogLevel.debug: Context updated
+2025-12-02 02:40:01.970005 - LogLevel.debug: Context updated
+2025-12-02 02:40:02.883951 - LogLevel.debug: Context updated
+2025-12-02 02:40:03.883929 - LogLevel.debug: Context updated
+2025-12-02 02:40:04.884371 - LogLevel.debug: Context updated
+2025-12-02 02:40:05.904477 - LogLevel.debug: Context updated
+2025-12-02 02:40:06.900481 - LogLevel.debug: Context updated
+2025-12-02 02:40:07.900309 - LogLevel.debug: Context updated
+2025-12-02 02:40:08.901078 - LogLevel.debug: Context updated
+2025-12-02 02:40:09.884129 - LogLevel.debug: Context updated
+2025-12-02 02:40:10.900623 - LogLevel.debug: Context updated
+2025-12-02 02:40:11.883825 - LogLevel.debug: Context updated
+2025-12-02 02:40:12.883872 - LogLevel.debug: Context updated
+2025-12-02 02:40:13.900983 - LogLevel.debug: Context updated
+2025-12-02 02:40:14.917013 - LogLevel.debug: Context updated
+2025-12-02 02:40:15.908227 - LogLevel.info: Inactivity timer reset at 2025-12-02 02:40:15.907779 from MainAppScreen
+2025-12-02 02:40:16.934513 - LogLevel.debug: Context updated
+2025-12-02 02:40:17.838315 - LogLevel.info: Starting periodic sync...
+2025-12-02 02:40:17.933757 - LogLevel.debug: Context updated
+2025-12-02 02:40:18.900496 - LogLevel.debug: Context updated
+2025-12-02 02:40:19.127405 - LogLevel.info: No updated categories to sync
+2025-12-02 02:40:19.130376 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-02 02:40:19.792777 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-02 02:40:19.883604 - LogLevel.debug: Context updated
+2025-12-02 02:40:20.917385 - LogLevel.debug: Context updated
+2025-12-02 02:40:21.884733 - LogLevel.debug: Context updated
+2025-12-02 02:40:22.968068 - LogLevel.debug: Context updated
+2025-12-02 02:40:23.933894 - LogLevel.debug: Context updated
+2025-12-02 02:40:24.917189 - LogLevel.debug: Context updated
+2025-12-02 02:40:25.934559 - LogLevel.debug: Context updated
+2025-12-02 02:40:28.504417 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:28.503256 from MainAppScreen
+2025-12-02 02:40:28.738062 - LogLevel.debug: Context updated
+2025-12-02 02:40:28.900362 - LogLevel.debug: Context updated
+2025-12-02 02:40:29.883732 - LogLevel.debug: Context updated
+2025-12-02 02:40:30.919397 - LogLevel.debug: Context updated
+2025-12-02 02:40:31.883666 - LogLevel.debug: Context updated
+2025-12-02 02:40:32.883683 - LogLevel.debug: Context updated
+2025-12-02 02:40:33.883768 - LogLevel.debug: Context updated
+2025-12-02 02:40:34.157039 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:34.155536 from MainAppScreen
+2025-12-02 02:40:34.883569 - LogLevel.debug: Context updated
+2025-12-02 02:40:35.919558 - LogLevel.debug: Context updated
+2025-12-02 02:40:36.934003 - LogLevel.debug: Context updated
+2025-12-02 02:40:37.883585 - LogLevel.debug: Context updated
+2025-12-02 02:40:38.901470 - LogLevel.debug: Context updated
+2025-12-02 02:40:39.950532 - LogLevel.debug: Context updated
+2025-12-02 02:40:42.939270 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:42.938407 from MainAppScreen
+2025-12-02 02:40:43.157610 - LogLevel.debug: Context updated
+2025-12-02 02:40:43.883686 - LogLevel.debug: Context updated
+2025-12-02 02:40:44.900445 - LogLevel.debug: Context updated
+2025-12-02 02:40:45.901867 - LogLevel.debug: Context updated
+2025-12-02 02:40:46.900684 - LogLevel.debug: Context updated
+2025-12-02 02:40:47.909679 - LogLevel.debug: Context updated
+2025-12-02 02:40:48.883602 - LogLevel.debug: Context updated
+2025-12-02 02:40:49.543129 - LogLevel.info: Inactivity timer reset at 2025-12-02 02:40:49.542971 from MainAppScreen
+2025-12-02 02:40:49.552525 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:49.551538 from MainAppScreen
+2025-12-02 02:40:49.695972 - LogLevel.info: Inactivity timer reset at 2025-12-02 02:40:49.695829 from MainAppScreen
+2025-12-02 02:40:49.705382 - LogLevel.debug: Context updated
+2025-12-02 02:40:49.942701 - LogLevel.debug: Context updated
+2025-12-02 02:40:50.022759 - LogLevel.info: Connectivity check: true
+2025-12-02 02:40:50.128758 - LogLevel.info: Connectivity check: true
+2025-12-02 02:40:50.237094 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:50.236677 from MainAppScreen
+2025-12-02 02:40:50.900421 - LogLevel.debug: Context updated
+2025-12-02 02:40:51.640485 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:51.640043 from MainAppScreen
+2025-12-02 02:40:51.742167 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:51.741385 from MainAppScreen
+2025-12-02 02:40:51.917256 - LogLevel.debug: Context updated
+2025-12-02 02:40:52.900424 - LogLevel.debug: Context updated
+2025-12-02 02:40:53.780386 - LogLevel.debug: Context updated
+reset at 2025-12-02 02:40:53.779831 from MainAppScreen
+2025-12-02 02:40:54.140856 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+133196 from MainAppScreen
+2025-12-02 02:40:54.487999 - LogLevel.info: Found lingering libcamera-vid process, killing it
+2025-12-02 02:40:54.594970 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-02 02:40:54.865642 - LogLevel.info: Found %s media files: %s
+2025-12-02 02:40:55.221719 - LogLevel.debug: Context updated
+nvoice with code: %s
+2025-12-02 02:40:55.513989 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-02 02:40:55.886615 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-02 02:40:55.967749 - LogLevel.debug: Context updated
+2025-12-02 02:40:56.060183 - LogLevel.info: Successfully initialized video: %s
+2025-12-02 02:40:56.479751 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-02 02:40:56.556602 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-02 02:40:56.630939 - LogLevel.info: Successfully initialized video: %s
+2025-12-02 02:40:56.934878 - LogLevel.debug: Context updated
+2025-12-02 02:40:57.933805 - LogLevel.debug: Context updated
+2025-12-02 02:40:58.933743 - LogLevel.debug: Context updated
+2025-12-02 02:41:00.129012 - LogLevel.debug: Context updated
+2025-12-02 02:41:00.950697 - LogLevel.debug: Context updated
