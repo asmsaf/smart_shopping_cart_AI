@@ -488,121 +488,809 @@ class _SplashScreenState extends State<SplashScreen> {
   Timer? _syncTimer; // Timer for periodic sync
   double _syncProgress = 0.0; // Progress value (0.0 to 1.0)
   String _syncStatus = 'Initializing...'; // Status message
-
+  // Manager barcode detection
+  final TextEditingController _inputController = TextEditingController();
+  final FocusNode _inputFocusNode = FocusNode();
+  bool _isProcessingInput = false;
+  bool _isManagerDialogShowing = false;
+  Timer? _focusTimer;
   @override
   void initState() {
     super.initState();
     
    _initializeApp();
    _zeroLoadCell();
-    //_startMinimumDelayTimer(); // Start the minimum delay timer
+  _startContinuousFocus();
   }
-  
-bool _isZeroing = false;
-int _zeroAttempt = 0;
-Future<void> _zeroLoadCell() async {
-  const int maxRetries = 25;
-  const Duration baseDelay = Duration(milliseconds: 500);
-  
-  setState(() {
-    _isZeroing = true;
-    _zeroAttempt = 0;
-  });
-  
-  try {
-    for (int attempt = 1; attempt <= maxRetries; attempt++) {
-      setState(() {
-        _zeroAttempt = attempt;
-      });
-      
-      try {
-        log.log('Zero attempt $attempt/$maxRetries', level: LogLevel.info);
-        
-        final response = await http.post(
-          Uri.parse('http://localhost:8003/zero'),
-          headers: {'Content-Type': 'application/json'},
-        ).timeout(Duration(seconds: 10)); // Add timeout
-        
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          
-          if (data['status'] == 'success') {
-            setState(() {
-              _isZeroing = false;
-              // Uncomment if needed: _zeroingWeight = data['weight'];
-              print(data['message']);
-            });
-            
-            log.log('✅ Zero successful on attempt $attempt', level: LogLevel.info);
-            return; // Successfully completed
-          } else {
-            log.log('❌ Zero failed: ${data['error'] ?? 'Unknown error'}', 
-                   level: LogLevel.warning);
-          }
-        } else {
-          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
-                 level: LogLevel.warning);
-        }
-        
-      } catch (e) {
-        log.log('Exception during zero: $e', level: LogLevel.error);
-      }
-      
-      if (attempt < maxRetries) {
-        final delay = Duration(
-          milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
-        );
-        
-        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
-               level: LogLevel.info);
-        await Future.delayed(delay);
-      }
-    }
+  @override
+  void dispose() {
+    _focusTimer?.cancel();
+    _inputController.dispose();
+    _inputFocusNode.dispose();
+    //_syncTimer?.cancel();
+    super.dispose();
+  }
+void _startContinuousFocus() {
+    _focusInputField();
     
-    // If we reach here, all attempts failed
-    log.log('🚫 Zero operation failed after $maxRetries attempts', level: LogLevel.error);
-    throw Exception('Zero operation failed after $maxRetries attempts');
-    
-  } catch (e) {
-    log.log('Zero operation error: $e', level: LogLevel.error);
-    rethrow; // Re-throw to handle in calling function
-  } finally {
-    setState(() {
-      _isZeroing = false;
-      _zeroAttempt = 0;
+    _focusTimer = Timer.periodic(Duration(milliseconds: 500), (timer) {
+      if (!mounted || _isManagerDialogShowing) {
+        return;
+      }
+      _focusInputField();
     });
   }
-}
-  Future<void> _initializeApp() async {
-  try {
-    // Check and wait for internet connection (only checks when called)
-    bool hasInternet = await widget.connectivityService.waitForConnection();
+
+  void _focusInputField() {
+    if (!mounted || _isManagerDialogShowing) return;
     
-    if (!hasInternet) {
-      log.log('Failed to establish internet connection', level: LogLevel.error);
+    try {
+      if (!_inputFocusNode.hasFocus) {
+        FocusScope.of(context).requestFocus(_inputFocusNode);
+        log.log('Input field focused in SplashScreen', level: LogLevel.debug);
+      }
+    } catch (e) {
+      log.log('Error focusing input field: $e', level: LogLevel.error);
+      Future.delayed(Duration(milliseconds: 100), () {
+        if (mounted && !_isManagerDialogShowing) {
+          try {
+            FocusScope.of(context).requestFocus(_inputFocusNode);
+          } catch (_) {}
+        }
+      });
+    }
+  }
+
+  void _onInputSubmitted(String input) async {
+    if (_isProcessingInput || input.trim().isEmpty) {
+      print('⏭️ Skipping input: processing=$_isProcessingInput, empty=${input.trim().isEmpty}');
       return;
     }
     
-    // Connection is available, proceed with initialization
-    log.log('Internet connection established, continuing initialization', level: LogLevel.info);
+    print('📥 Processing barcode in SplashScreen: $input');
     
-    await _fetchVersion();
-    await _loadLogo();
-    await _checkCartStatus();
-    // await _checkForUpdates();
-    await _initializeDatabase();
-    await Future.delayed(Duration(seconds: 1));
+    _isProcessingInput = true;
+    _inputController.clear();
     
-    if (mounted) {
-      setState(() {
-        _isLoadingData = false;
+    log.log('Processing input in SplashScreen: $input', level: LogLevel.debug);
+
+    try {
+      final isManager = await dbHelper.isManagerBarcode(input.trim());
+      
+      if (isManager) {
+        print('👨‍💼 Manager barcode detected in SplashScreen!');
+        
+        final manager = await dbHelper.getManagerByBarcode(input.trim());
+        
+        if (manager != null) {
+          
+          
+          _focusTimer?.cancel();
+          
+          _isProcessingInput = false;
+          _showManagerSettingsDialog();
+          return;
+        } else {
+          log.log('Manager barcode not authorized for this store', 
+                 level: LogLevel.warning);
+        }
+      } else {
+        print('❌ Not a manager barcode: $input');
+      }
+    } catch (e) {
+      log.log('Error processing barcode in SplashScreen: $e', level: LogLevel.error);
+      print('❌ Error processing barcode: $e');
+    } finally {
+      _isProcessingInput = false;
+      Future.delayed(Duration(milliseconds: 100), () {
+        _focusInputField();
       });
-      _navigateToMainAppScreenIfReady();
+      print('✅ Input processing complete in SplashScreen');
     }
-  } catch (e) {
-    log.log('Error during app initialization: $e', level: LogLevel.error);
   }
-}
+
+  void _showManagerSettingsDialog() {
+    if (!mounted || _isManagerDialogShowing) return;
+
+    setState(() {
+      _isManagerDialogShowing = true;
+    });
+
+    log.log('Showing manager settings dialog in SplashScreen', level: LogLevel.info);
+    
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 500),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return ScaleTransition(
+          scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+            CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+          child: FadeTransition(
+            opacity: animation,
+            child: child,
+          ),
+        );
+      },
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            constraints: const BoxConstraints(
+              maxWidth: 650,
+              minWidth: 600,
+            ),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, bottom: 20),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.settings,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Text(
+                            AppLocalizations.of(context)?.translate('manager_settings') ?? 'Manager Settings',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          _buildSettingOption(
+                            icon: Icons.wifi,
+                            iconColor: Colors.blue.shade600,
+                            title: AppLocalizations.of(context)?.translate('wifi_settings') ?? 'WiFi Settings',
+                            subtitle: AppLocalizations.of(context)?.translate('configure_network_connection') ?? 
+                                    'Configure network connection',
+                            onTap: () {
+                              if (!mounted) return;
+                              setState(() {
+                                _isManagerDialogShowing = false;
+                              });
+                              Navigator.pop(context);
+                              _startContinuousFocus();
+                              log.log('WiFi settings selected from SplashScreen', level: LogLevel.info);
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          
+                          _buildSettingOption(
+                            icon: Icons.balance,
+                            iconColor: Colors.orange.shade600,
+                            title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
+                            subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 
+                                    'Calibrate weight scale',
+                            onTap: () {
+                              Navigator.pop(context);
+                              setState(() {
+                                _isManagerDialogShowing = false;
+                              });
+                              _startContinuousFocus();
+                              log.log('Calibration selected from SplashScreen', level: LogLevel.info);
+                            },
+                          ),
+                          
+                          const SizedBox(height: 12),
+                          
+                          _buildSettingOption(
+                            icon: Icons.restart_alt,
+                            iconColor: Colors.red.shade600,
+                            title: AppLocalizations.of(context)?.translate('reboot_system') ?? 'Reboot System',
+                            subtitle: AppLocalizations.of(context)?.translate('restart_the_application') ?? 
+                                     'Restart the application',
+                            onTap: () {
+                              _showRebootConfirmationDialog(context);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 10),
+                  ],
+                ),
+                
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        if (!mounted) return;
+                        setState(() {
+                          _isManagerDialogShowing = false;
+                        });
+                        Navigator.pop(context);
+                        _startContinuousFocus();
+                        log.log('Manager settings dialog closed', level: LogLevel.info);
+                      },
+                      borderRadius: BorderRadius.circular(30),
+                      child: Container(
+                        width: 55,
+                        height: 55,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.25),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.4),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 35,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSettingOption({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.grey.shade50,
+                Colors.grey.shade100,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.grey.shade200,
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      iconColor.withOpacity(0.15),
+                      iconColor.withOpacity(0.08),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: iconColor.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  color: iconColor,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: Colors.grey.shade600,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  Icons.arrow_forward_ios,
+                  color: Colors.grey.shade600,
+                  size: 18,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showRebootConfirmationDialog(BuildContext parentContext) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 300),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return ScaleTransition(
+          scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+            CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+          child: FadeTransition(
+            opacity: animation,
+            child: child,
+          ),
+        );
+      },
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            constraints: const BoxConstraints(
+              maxWidth: 500,
+              minWidth: 400,
+            ),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(24),
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 10),
+                    
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade400,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.orange.withOpacity(0.4),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.warning_rounded,
+                        color: Colors.white,
+                        size: 40,
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 20),
+                    
+                    Text(
+                      AppLocalizations.of(context)?.translate('confirm_reboot') ?? 'Confirm Reboot',
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    
+                    const SizedBox(height: 20),
+                    
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)?.translate('reboot_confirmation_message') ?? 
+                        'Are you sure you want to reboot the system? This will restart the application.',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 24),
+                    
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              Navigator.pop(parentContext);
+                              _performReboot();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.shade600,
+                              foregroundColor: Colors.white,
+                              elevation: 5,
+                              shadowColor: Colors.red.withOpacity(0.5),
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('reboot') ?? 'Reboot',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.pop(context);
+                        setState(() {
+                          _isManagerDialogShowing = false;
+                        });
+                        _startContinuousFocus();
+                      },
+                      borderRadius: BorderRadius.circular(25),
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.25),
+                          borderRadius: BorderRadius.circular(25),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.4),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _performReboot() async {
+    log.log('System rebooting from SplashScreen...', level: LogLevel.info);
+    
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: '',
+      barrierColor: Colors.black87,
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return WillPopScope(
+          onWillPop: () async => false,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.all(40),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 60,
+                    height: 60,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 5,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    AppLocalizations.of(context)?.translate('rebooting') ?? 'Rebooting...',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.white.withOpacity(0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    
+    await Future.delayed(const Duration(seconds: 2));
+    await _rebootSystem();
+  }
+
+  Future<void> _rebootSystem() async {
+    try {
+      Process process = await Process.start(
+        'sudo',
+        ['-S', '/sbin/reboot'],
+        environment: Platform.environment,
+      );
+
+      process.stdin.writeln('Asmsaf1657\$');
+      await process.stdin.flush();
+
+      final exitCode = await process.exitCode;
+      final stdout = await process.stdout.transform(utf8.decoder).join();
+      final stderr = await process.stderr.transform(utf8.decoder).join();
+
+      print('Exit Code: $exitCode');
+      print('Stdout: $stdout');
+      print('Stderr: $stderr');
+
+      if (exitCode != 0) {
+        print('Reboot failed with exit code $exitCode');
+      }
+    } catch (e) {
+      print('Error during reboot: $e');
+    }
+  }
+
+  bool _isZeroing = false;
+  int _zeroAttempt = 0;
+Future<void> _zeroLoadCell() async {
+    const int maxRetries = 25;
+    const Duration baseDelay = Duration(milliseconds: 500);
+    
+    setState(() {
+      _isZeroing = true;
+      _zeroAttempt = 0;
+    });
+    
+    try {
+      for (int attempt = 1; attempt <= maxRetries; attempt++) {
+        setState(() {
+          _zeroAttempt = attempt;
+        });
+        
+        try {
+          log.log('Zero attempt $attempt/$maxRetries', level: LogLevel.info);
+          
+          final response = await http.post(
+            Uri.parse('http://localhost:8003/zero'),
+            headers: {'Content-Type': 'application/json'},
+          ).timeout(Duration(seconds: 10));
+          
+          if (response.statusCode == 200) {
+            final data = json.decode(response.body);
+            
+            if (data['status'] == 'success') {
+              setState(() {
+                _isZeroing = false;
+                print(data['message']);
+              });
+              
+              log.log('✅ Zero successful on attempt $attempt', level: LogLevel.info);
+              return;
+            } else {
+              log.log('❌ Zero failed: ${data['error'] ?? 'Unknown error'}', 
+                     level: LogLevel.warning);
+            }
+          } else {
+            log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+                   level: LogLevel.warning);
+          }
+          
+        } catch (e) {
+          log.log('Exception during zero: $e', level: LogLevel.error);
+        }
+        
+        if (attempt < maxRetries) {
+          final delay = Duration(
+            milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
+          );
+          
+          log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+                 level: LogLevel.info);
+          await Future.delayed(delay);
+        }
+      }
+      
+      log.log('🚫 Zero operation failed after $maxRetries attempts', level: LogLevel.error);
+      throw Exception('Zero operation failed after $maxRetries attempts');
+      
+    } catch (e) {
+      log.log('Zero operation error: $e', level: LogLevel.error);
+      rethrow;
+    } finally {
+      setState(() {
+        _isZeroing = false;
+        _zeroAttempt = 0;
+      });
+    }
+  }
+  Future<void> _initializeApp() async {
+    try {
+      bool hasInternet = await widget.connectivityService.waitForConnection();
+      
+      if (!hasInternet) {
+        log.log('Failed to establish internet connection', level: LogLevel.error);
+        return;
+      }
+      
+      log.log('Internet connection established, continuing initialization', level: LogLevel.info);
+      
+      await _fetchVersion();
+      await _loadLogo();
+      await _checkCartStatus();
+      await _initializeDatabase();
+      await Future.delayed(Duration(seconds: 1));
+      
+      if (mounted) {
+        setState(() {
+          _isLoadingData = false;
+        });
+        _navigateToMainAppScreenIfReady();
+      }
+    } catch (e) {
+      log.log('Error during app initialization: $e', level: LogLevel.error);
+    }
+  }
   
   
   Future<void> _syncData() async {
@@ -1131,81 +1819,110 @@ void _navigateToMainAppScreenIfReady() {
 
  @override
 Widget build(BuildContext context) {
-  return Scaffold(
-    appBar: null,
-    body: Stack(
-      children: [
-        // Centered Logo
-        Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _logoFile != null
-                  ? Image.file(_logoFile!,width: 817,height: 252, fit: BoxFit.fill)
-                  : Image.asset('images/logo.png'),
-              SizedBox(height: 20),
-
-              // Show loading progress for data sync
-              if (_isLoadingData)
-                Column(
-                  children: [
-                    CircularProgressIndicator(
-                      value: _syncProgress, // Show progress
-                      backgroundColor: Colors.grey[300],
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      '$_syncStatus (${(_syncProgress * 100).toStringAsFixed(1)}%)',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ],
+  return GestureDetector(
+    onTap: () {
+      _focusInputField();
+    },
+    child: Scaffold(
+      appBar: null,
+      body: Stack(
+        children: [
+          // HIDDEN INPUT FIELD FOR BARCODE SCANNER (positioned off-screen)
+          Positioned(
+            left: -1000,
+            top: -1000,
+            child: SizedBox(
+              width: 1,
+              height: 1,
+              child: TextField(
+                controller: _inputController,
+                focusNode: _inputFocusNode,
+                keyboardType: TextInputType.none,
+                onSubmitted: _onInputSubmitted,
+                style: TextStyle(color: Colors.transparent, fontSize: 1),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
                 ),
-
-           
-              // Show cart status if not downloading or syncing
-              if (_cartStatus.isNotEmpty && !_checkingForUpdates && !_isLoadingData )
-                Text(
-                  _cartStatus,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: _dbInitError || (!_isCartVerified) ? Colors.red : Colors.green,
-                  ),
-                ),
-
-              SizedBox(height: 10),
-              if (cartSerialNumber != null)
-                Text((AppLocalizations.of(context)?.translate('cart_id') ?? 'Cart ID: {cartSerialNumber}')
-                              .replaceAll('{cartSerialNumber}', cartSerialNumber.toString()),
-  
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey[700],
-                  ),
-                ),
-            ],
-          ),
-        ),
-
-        // Version Text at Bottom Center
-        Positioned(
-          bottom: 20,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Text(
-              _version,
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.black,
               ),
             ),
           ),
-        ),
-      ],
+          
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _logoFile != null
+                    ? Image.file(_logoFile!, width: 817, height: 252, fit: BoxFit.fill)
+                    : Image.asset('images/logo.png'),
+                SizedBox(height: 20),
+
+                if (_isLoadingData)
+                  Column(
+                    children: [
+                      CircularProgressIndicator(
+                        value: _syncProgress,
+                        backgroundColor: Colors.grey[300],
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        '$_syncStatus (${(_syncProgress * 100).toStringAsFixed(1)}%)',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                if (_cartStatus.isNotEmpty && !_checkingForUpdates && !_isLoadingData)
+                  Text(
+                    _cartStatus,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: _dbInitError || (!_isCartVerified) ? Colors.red : Colors.green,
+                    ),
+                  ),
+
+                SizedBox(height: 10),
+                if (cartSerialNumber != null)
+                  Text(
+                    (AppLocalizations.of(context)?.translate('cart_id') ?? 'Cart ID: {cartSerialNumber}')
+                        .replaceAll('{cartSerialNumber}', cartSerialNumber.toString()),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[700],
+                    ),
+                  ),
+                  
+                // OPTIONAL: Keep this debug info only during testing, remove in production
+                // SizedBox(height: 20),
+                // Text(
+                //   'Focus: ${_inputFocusNode.hasFocus ? "✅" : "❌"}',
+                //   style: TextStyle(fontSize: 14, color: Colors.blue),
+                // ),
+              ],
+            ),
+          ),
+
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Text(
+                _version,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

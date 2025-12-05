@@ -553025,3 +553025,1614 @@ nvoice with code: %s
 2025-12-02 02:40:58.933743 - LogLevel.debug: Context updated
 2025-12-02 02:41:00.129012 - LogLevel.debug: Context updated
 2025-12-02 02:41:00.950697 - LogLevel.debug: Context updated
+2025-12-02 20:58:48.079745 - LogLevel.info: Database FFI initialized successfully
+2025-12-02 20:58:48.207434 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-02 20:58:48.889692 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-02 20:58:49.609573 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-02 20:58:50.267897 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-02 20:58:50.274501 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-02 20:58:50.281679 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-02 20:58:50.898331 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-02 20:58:51.546121 - LogLevel.info: Setting locale to: en from server
+2025-12-02 20:58:51.549133 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-02 20:58:51.559044 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-02 20:58:52.216491 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-02 20:58:52.655422 - LogLevel.info: Setting locale to: en
+2025-12-02 20:58:52.839826 - LogLevel.info: Network available, syncing data...
+2025-12-02 20:58:53.696544 - LogLevel.debug: Context updated
+
+net connection...
+2025-12-02 20:58:53.797400 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-02 20:58:53.903424 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-02 20:58:53.924322 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-02 20:58:53.966304 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-02 20:58:54.014443 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-02 20:58:54.130283 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-02 20:58:54.323991 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-02 20:58:54.568538 - LogLevel.info: Background sync with server successful
+2025-12-02 20:58:54.570862 - LogLevel.info: Logo already exists at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-02 20:58:55.137833 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-02 20:58:55.734129 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-02 20:58:55.902485 - LogLevel.debug: Input field focused
+2025-12-02 20:58:56.168898 - LogLevel.info: Checking network connectivity to api.aptinet.com:3002
+rom MainAppScreen
+2025-12-02 20:58:56.194680 - LogLevel.debug: Context updated
+ged: ConnectivityResult.wifi
+2025-12-02 20:58:56.270871 - LogLevel.debug: Context updated
+2025-12-02 20:58:56.522866 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-02 20:58:57.202603 - LogLevel.debug: Context updated
+2025-12-02 20:58:58.185890 - LogLevel.debug: Context updated
+2025-12-02 20:58:59.185812 - LogLevel.debug: Context updated
+2025-12-02 20:59:00.185841 - LogLevel.debug: Context updated
+2025-12-02 20:59:01.202604 - LogLevel.debug: Context updated
+2025-12-02 20:59:02.185794 - LogLevel.debug: Context updated
+2025-12-02 20:59:03.202589 - LogLevel.debug: Context updated
+2025-12-02 20:59:04.185865 - LogLevel.debug: Context updated
+2025-12-02 20:59:05.185880 - LogLevel.debug: Context updated
+2025-12-02 20:59:06.185816 - LogLevel.debug: Context updated
+2025-12-02 20:59:07.202631 - LogLevel.debug: Context updated
+2025-12-02 20:59:08.185818 - LogLevel.debug: Context updated
+2025-12-02 20:59:09.185868 - LogLevel.debug: Context updated
+2025-12-02 20:59:10.185797 - LogLevel.debug: Context updated
+2025-12-02 20:59:11.202537 - LogLevel.debug: Context updated
+2025-12-02 20:59:12.202605 - LogLevel.debug: Context updated
+2025-12-02 20:59:14.202606 - LogLevel.debug: Context updated
+2025-12-02 20:59:15.202661 - LogLevel.debug: Context updated
+2025-12-02 20:59:16.202568 - LogLevel.debug: Context updated
+2025-12-02 20:59:16.385313 - LogLevel.debug: Context updated
+reset at 2025-12-02 20:59:16.384918 from MainAppScreen
+2025-12-02 20:59:16.467812 - LogLevel.debug: Context updated
+reset at 2025-12-02 20:59:16.461201 from MainAppScreen
+2025-12-02 20:59:17.202545 - LogLevel.debug: Context updated
+2025-12-02 20:59:18.188239 - LogLevel.debug: Context updated
+2025-12-02 20:59:18.246294 - LogLevel.info: Connectivity check: true
+2025-12-02 20:59:18.343714 - LogLevel.info: Connectivity check: true
+2025-12-02 20:59:18.513212 - LogLevel.debug: Context updated
+reset at 2025-12-02 20:59:18.512578 from MainAppScreen
+2025-12-02 20:59:19.202571 - LogLevel.debug: Context updated
+2025-12-02 20:59:19.776510 - LogLevel.debug: Context updated
+reset at 2025-12-02 20:59:19.776048 from MainAppScreen
+2025-12-02 20:59:19.853214 - LogLevel.debug: Context updated
+reset at 2025-12-02 20:59:19.852721 from MainAppScreen
+2025-12-02 20:59:20.185652 - LogLevel.debug: Context updated
+2025-12-02 20:59:21.185921 - LogLevel.debug: Context updated
+2025-12-02 20:59:21.897223 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-02 20:59:22.141253 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+135117 from MainAppScreen
+2025-12-02 20:59:22.410321 - LogLevel.info: No existing libcamera-vid processes found
+2025-12-02 20:59:22.568693 - LogLevel.debug: Context updated
+-vid for Camera %s
+2025-12-02 20:59:22.923957 - LogLevel.info: Found %s media files: %s
+2025-12-02 20:59:23.529619 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-02 20:59:23.952088 - LogLevel.error: libcamera-vid er2025-12-02 20:59:23.969562 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-02 20:59:24.232008 - LogLevel.debug: Context updated
+2025-12-02 20:59:24.588780 - LogLevel.info: Successfully initialized video: %s
+2025-12-02 20:59:25.132050 - LogLevel.info: Successfully initialized video: %s
+2025-12-02 20:59:25.254461 - LogLevel.debug: Context updated
+2025-12-02 20:59:26.186067 - LogLevel.debug: Context updated
+2025-12-02 20:59:27.235855 - LogLevel.debug: Context updated
+2025-12-02 20:59:28.189907 - LogLevel.debug: Context updated
+2025-12-02 20:59:29.236508 - LogLevel.debug: Context updated
+2025-12-02 20:59:30.186385 - LogLevel.debug: Context updated
+2025-12-02 20:59:31.219371 - LogLevel.debug: Context updated
+2025-12-02 20:59:32.187483 - LogLevel.debug: Context updated
+2025-12-02 20:59:33.202586 - LogLevel.debug: Context updated
+2025-12-02 20:59:34.202916 - LogLevel.debug: Context updated
+2025-12-02 20:59:35.205640 - LogLevel.debug: Context updated
+2025-12-02 20:59:36.202879 - LogLevel.debug: Context updated
+2025-12-02 20:59:37.203022 - LogLevel.debug: Context updated
+2025-12-02 20:59:37.394510 - LogLevel.debug: Context updated
+ reset due to screen pan
+:37.387362 from MainAppScreen
+2025-12-02 20:59:37.512191 - LogLevel.debug: Inactivity timer reset due to screen tap
+:37.511149 from MainAppScreen
+2025-12-02 20:59:37.522672 - LogLevel.debug: Context updated
+2025-12-02 20:59:38.191174 - LogLevel.debug: Context updated
+2025-12-02 20:59:39.219620 - LogLevel.debug: Context updated
+2025-12-02 20:59:40.219261 - LogLevel.debug: Context updated
+2025-12-02 20:59:41.202499 - LogLevel.debug: Context updated
+2025-12-02 20:59:42.203961 - LogLevel.debug: Context updated
+2025-12-02 20:59:43.202266 - LogLevel.debug: Context updated
+2025-12-02 20:59:44.319188 - LogLevel.debug: Context updated
+2025-12-02 20:59:45.252597 - LogLevel.debug: Context updated
+2025-12-02 20:59:46.269304 - LogLevel.debug: Context updated
+2025-12-02 20:59:47.353478 - LogLevel.debug: Context updated
+2025-12-02 20:59:48.286562 - LogLevel.debug: Context updated
+2025-12-02 20:59:49.236664 - LogLevel.debug: Context updated
+2025-12-02 20:59:50.185765 - LogLevel.debug: Context updated
+2025-12-02 20:59:51.302732 - LogLevel.debug: Context updated
+2025-12-02 20:59:52.269283 - LogLevel.debug: Context updated
+2025-12-02 20:59:53.203563 - LogLevel.debug: Context updated
+2025-12-02 20:59:54.202507 - LogLevel.debug: Context updated
+2025-12-02 20:59:55.269207 - LogLevel.debug: Context updated
+2025-12-02 20:59:56.202583 - LogLevel.debug: Context updated
+2025-12-02 20:59:57.219176 - LogLevel.debug: Context updated
+2025-12-02 20:59:58.202564 - LogLevel.debug: Context updated
+2025-12-02 20:59:59.252925 - LogLevel.debug: Context updated
+2025-12-02 21:00:00.286243 - LogLevel.debug: Context updated
+2025-12-02 21:00:01.286074 - LogLevel.debug: Context updated
+2025-12-02 21:00:02.302675 - LogLevel.debug: Context updated
+2025-12-02 21:00:03.253982 - LogLevel.debug: Context updated
+2025-12-02 21:00:04.269186 - LogLevel.debug: Context updated
+2025-12-02 21:00:05.269481 - LogLevel.debug: Context updated
+2025-12-02 21:00:06.221586 - LogLevel.debug: Context updated
+2025-12-02 21:00:07.252935 - LogLevel.debug: Context updated
+2025-12-02 21:00:08.185785 - LogLevel.debug: Context updated
+2025-12-02 21:00:09.303074 - LogLevel.debug: Context updated
+2025-12-02 21:00:10.203732 - LogLevel.debug: Context updated
+2025-12-02 21:00:11.219550 - LogLevel.debug: Context updated
+2025-12-02 21:00:12.286118 - LogLevel.debug: Context updated
+2025-12-02 21:00:13.252437 - LogLevel.debug: Context updated
+2025-12-02 21:00:14.186075 - LogLevel.debug: Context updated
+2025-12-02 21:00:15.302311 - LogLevel.debug: Context updated
+2025-12-02 21:00:16.269701 - LogLevel.debug: Context updated
+2025-12-02 21:00:17.219005 - LogLevel.debug: Context updated
+2025-12-02 21:00:18.252497 - LogLevel.debug: Context updated
+2025-12-02 21:00:19.202517 - LogLevel.debug: Context updated
+2025-12-02 21:00:20.235859 - LogLevel.debug: Context updated
+2025-12-02 21:00:21.253133 - LogLevel.debug: Context updated
+2025-12-02 21:00:23.815767 - LogLevel.debug: Context updated
+2025-12-02 21:01:50.554126 - LogLevel.info: Database FFI initialized successfully
+2025-12-02 21:01:50.696845 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-02 21:01:51.497203 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-02 21:01:52.473541 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-02 21:01:53.102715 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-02 21:01:53.108571 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-02 21:01:53.114580 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-02 21:01:53.762864 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-02 21:01:54.381633 - LogLevel.info: Setting locale to: en from server
+2025-12-02 21:01:54.384573 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-02 21:01:54.392159 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-02 21:01:54.991586 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-02 21:01:55.559381 - LogLevel.info: Setting locale to: en
+2025-12-02 21:01:55.757473 - LogLevel.info: Network available, syncing data...
+2025-12-02 21:01:56.896727 - LogLevel.debug: Context updated
+
+net connection...
+2025-12-02 21:01:56.996432 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-02 21:01:57.084714 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-02 21:01:57.091855 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-02 21:01:57.209859 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-02 21:01:57.276989 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-02 21:01:57.501471 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-02 21:01:57.569447 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-02 21:01:57.850286 - LogLevel.info: Background sync with server successful
+2025-12-02 21:01:57.859578 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-02 21:01:58.511073 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-02 21:01:59.253652 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-02 21:01:59.456765 - LogLevel.debug: Input field focused
+2025-12-02 21:01:59.765876 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+rom MainAppScreen
+2025-12-02 21:01:59.773256 - LogLevel.debug: Context updated
+2025-12-02 21:01:59.873348 - LogLevel.debug: Context updated
+2025-12-02 21:02:00.182777 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-02 21:02:00.570459 - LogLevel.debug: Context updated
+2025-12-02 21:02:01.602770 - LogLevel.debug: Context updated
+2025-12-02 21:02:02.620079 - LogLevel.debug: Context updated
+2025-12-02 21:02:03.569491 - LogLevel.debug: Context updated
+2025-12-02 21:02:04.569099 - LogLevel.debug: Context updated
+2025-12-02 21:02:05.586063 - LogLevel.debug: Context updated
+2025-12-02 21:02:06.585970 - LogLevel.debug: Context updated
+2025-12-02 21:02:07.569543 - LogLevel.debug: Context updated
+2025-12-02 21:02:08.569042 - LogLevel.debug: Context updated
+2025-12-02 21:02:09.569105 - LogLevel.debug: Context updated
+2025-12-02 21:02:10.585931 - LogLevel.debug: Context updated
+2025-12-02 21:02:11.569083 - LogLevel.debug: Context updated
+2025-12-02 21:02:12.569708 - LogLevel.debug: Context updated
+2025-12-02 21:02:13.585935 - LogLevel.debug: Context updated
+2025-12-02 21:02:14.569266 - LogLevel.debug: Context updated
+2025-12-02 21:02:15.585884 - LogLevel.debug: Context updated
+2025-12-02 21:02:16.569189 - LogLevel.debug: Context updated
+2025-12-02 21:02:17.586468 - LogLevel.debug: Context updated
+2025-12-02 21:02:18.569118 - LogLevel.debug: Context updated
+2025-12-02 21:02:19.569020 - LogLevel.debug: Context updated
+2025-12-02 21:02:19.951436 - LogLevel.debug: Context updated
+reset at 2025-12-02 21:02:19.951011 from MainAppScreen
+2025-12-02 21:02:20.074274 - LogLevel.debug: Context updated
+reset at 2025-12-02 21:02:20.067056 from MainAppScreen
+2025-12-02 21:02:20.258209 - LogLevel.info: Connectivity check: true
+2025-12-02 21:02:20.328145 - LogLevel.info: Connectivity check: true
+2025-12-02 21:02:20.440479 - LogLevel.debug: Context updated
+reset at 2025-12-02 21:02:20.439978 from MainAppScreen
+2025-12-02 21:02:20.586110 - LogLevel.debug: Context updated
+2025-12-02 21:02:21.569121 - LogLevel.debug: Context updated
+2025-12-02 21:02:21.802373 - LogLevel.debug: Context updated
+reset at 2025-12-02 21:02:21.801959 from MainAppScreen
+2025-12-02 21:02:21.877625 - LogLevel.debug: Context updated
+reset at 2025-12-02 21:02:21.877070 from MainAppScreen
+2025-12-02 21:02:22.586554 - LogLevel.debug: Context updated
+2025-12-02 21:02:23.569140 - LogLevel.debug: Context updated
+2025-12-02 21:02:23.897020 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-02 21:03:57.185013 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+175935 from MainAppScreen
+2025-12-02 21:03:57.379518 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-12-02 21:03:57.499953 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-02 21:03:57.643388 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-02 21:03:57.979923 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-03 02:35:56.042401 - LogLevel.info: Database FFI initialized successfully
+2025-12-03 02:35:56.208235 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-03 02:35:57.416239 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-03 02:36:03.649710 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-03 02:36:04.391773 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 02:36:04.397568 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 02:36:04.403205 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 02:36:05.069328 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-03 02:36:05.721082 - LogLevel.info: Setting locale to: en from server
+2025-12-03 02:36:05.723961 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-03 02:36:05.732173 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-03 02:36:06.358690 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-03 02:36:06.806213 - LogLevel.info: Setting locale to: en
+2025-12-03 02:36:07.012118 - LogLevel.info: Network available, syncing data...
+2025-12-03 02:36:08.355402 - LogLevel.debug: Context updated
+nput field: dependOnInheritedWidgetOfExactType<_FocusInheritedScope>() or dependOnInheritedElement() was called before _SplashScreenState.initState() completed.
+When an inherited widget changes, for example if the value of Theme.of() changes, its dependent widgets are rebuilt. If the dependent widget's reference to the inherited widget is in a constructor or an initState() method, then the rebuilt dependent widget will not reflect the changes in the inherited widget.
+Typically references to inherited widgets should occur in widget build() methods. Alternatively, initialization based on inherited widgets can be placed in the didChangeDependencies method, which is called after initState and whenever the dependencies change thereafter.
+2025-12-03 02:36:08.446076 - LogLevel.debug: Input field focused in SplashScreen
+2025-12-03 02:36:08.628356 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 02:36:08.649721 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 02:36:08.692271 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 02:36:09.056389 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-03 02:36:09.436515 - LogLevel.info: Background sync with server successful
+2025-12-03 02:36:09.438769 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-03 02:36:13.708646 - LogLevel.info: Starting connectivity monitoring
+g dialog and waiting...
+ter 0:00:05.000000: Future not completed
+2025-12-03 02:36:13.959479 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-03 02:36:14.090954 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-03 02:36:14.191753 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-03 02:36:15.195696 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-03 02:36:15.636060 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-03 02:36:15.876709 - LogLevel.debug: Input field focused
+2025-12-03 02:36:15.922139 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:36:15.921560 from MainAppScreen
+2025-12-03 02:36:16.132406 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-12-03 02:36:16.173988 - LogLevel.debug: Context updated
+2025-12-03 02:36:16.274312 - LogLevel.debug: Context updated
+2025-12-03 02:36:16.551186 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-03 02:36:16.988877 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:36:16.988538 from MainAppScreen
+2025-12-03 02:36:17.129194 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:36:17.122283 from MainAppScreen
+2025-12-03 02:36:17.247006 - LogLevel.debug: Context updated
+2025-12-03 02:36:17.360187 - LogLevel.info: Connectivity check: true
+2025-12-03 02:36:17.476675 - LogLevel.info: Connectivity check: true
+2025-12-03 02:36:17.559340 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:36:17.558919 from MainAppScreen
+2025-12-03 02:36:18.256986 - LogLevel.debug: Context updated
+2025-12-03 02:36:18.889071 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:36:18.888553 from MainAppScreen
+2025-12-03 02:36:18.999320 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:36:18.998485 from MainAppScreen
+2025-12-03 02:36:19.273892 - LogLevel.debug: Context updated
+2025-12-03 02:36:20.257147 - LogLevel.debug: Context updated
+2025-12-03 02:36:21.033600 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-03 02:38:46.063232 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+044360 from MainAppScreen
+2025-12-03 02:38:46.204682 - LogLevel.info: No existing libcamera-vid processes found
+2025-12-03 02:38:46.257207 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-03 02:38:46.293734 - LogLevel.info: Found %s media files: %s
+ Camera %s
+2025-12-03 02:38:46.510943 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-03 02:38:46.720935 - LogLevel.debug: Context updated
+2025-12-03 02:38:47.476589 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-03 02:38:47.575978 - LogLevel.debug: Inactivity timer reset due to screen pan
+:47.575676 from MainAppScreen
+2025-12-03 02:38:47.593736 - LogLevel.debug: Inactivity timer reset due to screen tap
+:47.593454 from MainAppScreen
+2025-12-03 02:38:47.644603 - LogLevel.debug: Context updated
+2025-12-03 02:38:47.977061 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 02:38:48.343825 - LogLevel.debug: Context updated
+2025-12-03 02:38:48.701149 - LogLevel.info: No updated categories to sync
+2025-12-03 02:38:48.708601 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 02:38:49.157157 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 02:38:49.348208 - LogLevel.debug: Context updated
+2025-12-03 02:38:49.446771 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 02:38:50.290658 - LogLevel.debug: Context updated
+2025-12-03 02:38:51.290451 - LogLevel.debug: Context updated
+2025-12-03 02:38:52.290727 - LogLevel.debug: Context updated
+2025-12-03 02:38:53.273885 - LogLevel.debug: Context updated
+2025-12-03 02:38:54.257151 - LogLevel.debug: Context updated
+2025-12-03 02:38:55.070486 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-03 02:38:55.057161 from MainAppScreen
+2025-12-03 02:38:55.221199 - LogLevel.info: 🎯 Product has learned weight: 0.0111kg - using local validation
+reen
+2025-12-03 02:38:55.245813 - LogLevel.debug: Context updated
+2025-12-03 02:38:56.290452 - LogLevel.debug: Context updated
+2025-12-03 02:38:57.273789 - LogLevel.debug: Context updated
+2025-12-03 02:38:58.257295 - LogLevel.debug: Context updated
+2025-12-03 02:38:59.316115 - LogLevel.debug: Context updated
+2025-12-03 02:39:00.276655 - LogLevel.debug: Context updated
+2025-12-03 02:39:01.240926 - LogLevel.debug: Context updated
+2025-12-03 02:39:34.078576 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0110kg
+=%s
+2025-12-03 02:39:34.216887 - LogLevel.info: Starting periodic sync...
+2025-12-03 02:39:34.314391 - LogLevel.debug: Context updated
+oduct for product: %s
+2025-12-03 02:39:34.843934 - LogLevel.info: Weight recorded successfully: Slot w4, Total recordings: 27, Mean weight: 0.01109090909090909, Learning stage: learned
+2025-12-03 02:39:34.851988 - LogLevel.info: ✅ Background weight recorded: Slot w4, Count: 27/11, Mean: 0.0111, Stage: learned
+2025-12-03 02:39:35.324426 - LogLevel.debug: Context updated
+2025-12-03 02:39:35.908603 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-03 02:39:36.259271 - LogLevel.debug: Context updated
+2025-12-03 02:39:36.689423 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-03 02:39:36.690915 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 02:39:37.241204 - LogLevel.debug: Context updated
+2025-12-03 02:39:37.422148 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 02:39:38.306988 - LogLevel.debug: Context updated
+2025-12-03 02:39:38.791350 - LogLevel.info: Inactivity timer reset at 2025-12-03 02:39:38.791216 from MainAppScreen
+2025-12-03 02:39:38.901204 - LogLevel.debug: Context updated
+ reset due to screen tap
+:38.892887 from MainAppScreen
+2025-12-03 02:39:39.257100 - LogLevel.debug: Context updated
+2025-12-03 02:39:40.257562 - LogLevel.debug: Context updated
+2025-12-03 02:39:41.241696 - LogLevel.debug: Context updated
+2025-12-03 02:39:42.273744 - LogLevel.debug: Context updated
+2025-12-03 02:39:43.259333 - LogLevel.debug: Context updated
+2025-12-03 02:39:43.469827 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-03 02:39:43.468218 from MainAppScreen
+2025-12-03 02:39:43.478090 - LogLevel.debug: Context updated
+2025-12-03 02:39:43.538766 - LogLevel.info: 🎯 Product has learned weight: 0.0111kg - using local validation
+reen
+2025-12-03 02:39:43.553539 - LogLevel.debug: Context updated
+2025-12-03 02:39:44.278213 - LogLevel.debug: Context updated
+2025-12-03 02:39:45.273738 - LogLevel.debug: Context updated
+2025-12-03 02:39:46.243025 - LogLevel.debug: Context updated
+2025-12-03 02:39:47.257689 - LogLevel.debug: Context updated
+2025-12-03 02:39:48.262146 - LogLevel.debug: Context updated
+2025-12-03 02:39:49.240471 - LogLevel.debug: Context updated
+2025-12-03 02:39:50.257052 - LogLevel.debug: Context updated
+2025-12-03 02:44:29.482733 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0120kg
+=%s
+2025-12-03 02:44:29.956128 - LogLevel.info: Starting periodic sync...
+2025-12-03 02:44:34.029905 - LogLevel.info: Database FFI initialized successfully
+2025-12-03 02:44:34.244153 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-03 02:44:35.114139 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-03 02:44:36.151033 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-03 02:44:36.851434 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 02:44:36.860175 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 02:44:36.869319 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 02:44:37.555843 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-03 02:44:38.187806 - LogLevel.info: Setting locale to: en from server
+2025-12-03 02:44:38.193541 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-03 02:44:38.204875 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+logo21.png
+2025-12-03 02:44:38.861099 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-03 02:44:39.450392 - LogLevel.info: Setting locale to: en
+2025-12-03 02:44:39.662907 - LogLevel.info: Network available, syncing data...
+2025-12-03 02:44:40.830250 - LogLevel.debug: Context updated
+nput field: dependOnInheritedWidgetOfExactType<_FocusInheritedScope>() or dependOnInheritedElement() was called before _SplashScreenState.initState() completed.
+When an inherited widget changes, for example if the value of Theme.of() changes, its dependent widgets are rebuilt. If the dependent widget's reference to the inherited widget is in a constructor or an initState() method, then the rebuilt dependent widget will not reflect the changes in the inherited widget.
+Typically references to inherited widgets should occur in widget build() methods. Alternatively, initialization based on inherited widgets can be placed in the didChangeDependencies method, which is called after initState and whenever the dependencies change thereafter.
+2025-12-03 02:44:40.903584 - LogLevel.debug: Input field focused in SplashScreen
+2025-12-03 02:44:41.203444 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 02:44:41.335341 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 02:44:41.355868 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 02:44:41.383745 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-03 02:44:41.487956 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-03 02:44:41.748485 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-03 02:44:41.770419 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-03 02:44:42.117372 - LogLevel.info: Background sync with server successful
+2025-12-03 02:44:42.121626 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-03 02:44:42.788958 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-03 02:44:43.539394 - LogLevel.warning: Product positions file not found, using defaults
+(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-03 02:44:43.792472 - LogLevel.debug: Input field focused
+2025-12-03 02:44:43.873907 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:44:43.873293 from MainAppScreen
+2025-12-03 02:44:44.196500 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-12-03 02:44:44.214439 - LogLevel.debug: Context updated
+2025-12-03 02:44:44.456775 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-03 02:44:44.940458 - LogLevel.debug: Context updated
+2025-12-03 02:44:45.924662 - LogLevel.debug: Context updated
+2025-12-03 02:44:46.873832 - LogLevel.debug: Context updated
+2025-12-03 02:44:47.907082 - LogLevel.debug: Context updated
+2025-12-03 02:44:48.925870 - LogLevel.debug: Context updated
+2025-12-03 02:44:49.890502 - LogLevel.debug: Context updated
+2025-12-03 02:44:50.940386 - LogLevel.debug: Context updated
+2025-12-03 02:44:51.940478 - LogLevel.debug: Context updated
+2025-12-03 02:44:52.906977 - LogLevel.debug: Context updated
+2025-12-03 02:44:53.873813 - LogLevel.debug: Context updated
+2025-12-03 02:44:54.924296 - LogLevel.debug: Context updated
+2025-12-03 02:44:55.907098 - LogLevel.debug: Context updated
+2025-12-03 02:44:56.908093 - LogLevel.debug: Context updated
+2025-12-03 02:44:57.873839 - LogLevel.debug: Context updated
+2025-12-03 02:44:58.979046 - LogLevel.debug: Context updated
+2025-12-03 02:44:59.103301 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:44:59.102911 from MainAppScreen
+2025-12-03 02:44:59.170959 - LogLevel.info: Inactivity timer reset at 2025-12-03 02:44:59.170754 from MainAppScreen
+2025-12-03 02:44:59.239735 - LogLevel.debug: Input field focused
+2025-12-03 02:44:59.261030 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:44:59.259715 from MainAppScreen
+2025-12-03 02:44:59.890872 - LogLevel.debug: Context updated
+2025-12-03 02:45:00.531967 - LogLevel.info: Inactivity timer reset at 2025-12-03 02:45:00.531817 from MainAppScreen
+2025-12-03 02:45:00.542055 - LogLevel.info: Inactivity timer reset at 2025-12-03 02:45:00.541822 from MainAppScreen
+2025-12-03 02:45:00.683578 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:45:00.677927 from MainAppScreen
+2025-12-03 02:45:00.822534 - LogLevel.info: Connectivity check: true
+2025-12-03 02:45:00.891130 - LogLevel.debug: Context updated
+2025-12-03 02:45:01.021342 - LogLevel.info: Connectivity check: true
+2025-12-03 02:45:01.111977 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:45:01.111392 from MainAppScreen
+2025-12-03 02:45:01.890309 - LogLevel.debug: Context updated
+2025-12-03 02:45:02.873643 - LogLevel.debug: Context updated
+2025-12-03 02:45:03.040705 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:45:03.040415 from MainAppScreen
+2025-12-03 02:45:03.126594 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:45:03.126078 from MainAppScreen
+2025-12-03 02:45:03.873670 - LogLevel.debug: Context updated
+2025-12-03 02:45:04.873738 - LogLevel.debug: Context updated
+2025-12-03 02:45:05.150785 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-03 02:45:05.459433 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+447996 from MainAppScreen
+2025-12-03 02:45:05.776991 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-12-03 02:45:05.886357 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-03 02:45:06.572480 - LogLevel.debug: Context updated
+les: %s
+2025-12-03 02:45:06.864506 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-03 02:45:06.893206 - LogLevel.debug: Context updated
+2025-12-03 02:45:07.237397 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 02:45:07.649817 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 02:45:07.874530 - LogLevel.debug: Context updated
+2025-12-03 02:45:08.907032 - LogLevel.debug: Context updated
+2025-12-03 02:45:09.890323 - LogLevel.debug: Context updated
+2025-12-03 02:45:10.907094 - LogLevel.debug: Context updated
+2025-12-03 02:45:11.950732 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-03 02:45:11.946804 from MainAppScreen
+2025-12-03 02:45:11.959522 - LogLevel.debug: Context updated
+2025-12-03 02:45:12.021428 - LogLevel.info: 🎯 Product has learned weight: 0.0111kg - using local validation
+reen
+2025-12-03 02:45:12.039594 - LogLevel.debug: Context updated
+2025-12-03 02:45:12.894387 - LogLevel.debug: Context updated
+2025-12-03 02:45:13.910723 - LogLevel.debug: Context updated
+2025-12-03 02:45:14.877578 - LogLevel.debug: Context updated
+2025-12-03 02:45:15.874781 - LogLevel.debug: Context updated
+2025-12-03 02:45:16.873449 - LogLevel.debug: Context updated
+2025-12-03 02:45:17.908318 - LogLevel.debug: Context updated
+2025-12-03 02:46:21.406897 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0120kg
+=%s
+2025-12-03 02:46:21.578168 - LogLevel.info: Starting periodic sync...
+2025-12-03 02:46:21.774255 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-03 02:46:21.907955 - LogLevel.debug: Context updated
+2025-12-03 02:46:22.958443 - LogLevel.debug: Context updated
+2025-12-03 02:46:23.468234 - LogLevel.info: ✅ Background weight recorded2025-12-03 02:46:23.473568 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 02:46:23.890791 - LogLevel.debug: Context updated
+2025-12-03 02:46:24.200544 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 02:46:24.942207 - LogLevel.debug: Context updated
+2025-12-03 02:46:25.923579 - LogLevel.debug: Context updated
+2025-12-03 02:46:26.338405 - LogLevel.debug: Context updated
+ reset due to screen pan
+:26.317330 from MainAppScreen
+2025-12-03 02:46:26.477441 - LogLevel.debug: Context updated
+ reset due to screen tap
+:26.474675 from MainAppScreen
+2025-12-03 02:46:26.923580 - LogLevel.debug: Context updated
+2025-12-03 02:46:27.891597 - LogLevel.debug: Context updated
+2025-12-03 02:46:28.013576 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-03 02:46:28.010879 from MainAppScreen
+2025-12-03 02:46:28.132198 - LogLevel.info: 🎯 Product has learned weight: 0.0111kg - using local validation
+reen
+2025-12-03 02:46:28.165019 - LogLevel.debug: Context updated
+2025-12-03 02:46:28.873696 - LogLevel.debug: Context updated
+2025-12-03 02:46:29.893019 - LogLevel.debug: Context updated
+2025-12-03 02:46:30.891313 - LogLevel.debug: Context updated
+2025-12-03 02:46:31.890310 - LogLevel.debug: Context updated
+2025-12-03 02:46:33.007803 - LogLevel.debug: Context updated
+2025-12-03 02:46:33.906708 - LogLevel.debug: Context updated
+2025-12-03 02:46:34.909752 - LogLevel.debug: Context updated
+2025-12-03 02:47:55.653063 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0120kg
+=%s
+2025-12-03 02:47:55.760037 - LogLevel.info: Starting periodic sync...
+2025-12-03 02:47:58.620945 - LogLevel.info: Database FFI initialized successfully
+2025-12-03 02:47:58.808135 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-03 02:47:59.546625 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-03 02:48:00.669490 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-03 02:48:01.353796 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 02:48:01.363031 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 02:48:01.373466 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 02:48:02.090526 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-03 02:48:02.737068 - LogLevel.info: Setting locale to: en from server
+2025-12-03 02:48:02.742631 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-03 02:48:02.761628 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-03 02:48:03.378730 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-03 02:48:04.072533 - LogLevel.info: Setting locale to: en
+2025-12-03 02:48:05.536211 - LogLevel.debug: Context updated
+nput field: dependOnInheritedWidgetOfExactType<_FocusInheritedScope>() or dependOnInheritedElement() was called before _SplashScreenState.initState() completed.
+When an inherited widget changes, for example if the value of Theme.of() changes, its dependent widgets are rebuilt. If the dependent widget's reference to the inherited widget is in a constructor or an initState() method, then the rebuilt dependent widget will not reflect the changes in the inherited widget.
+Typically references to inherited widgets should occur in widget build() methods. Alternatively, initialization based on inherited widgets can be placed in the didChangeDependencies method, which is called after initState and whenever the dependencies change thereafter.
+2025-12-03 02:48:05.554911 - LogLevel.debug: Input field focused in SplashScreen
+2025-12-03 02:48:06.019069 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-03 02:48:06.101437 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-03 02:48:06.332213 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-03 02:48:06.403888 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-03 02:48:06.415752 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 02:48:06.421614 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 02:48:06.487163 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 02:48:07.131889 - LogLevel.info: Background sync with server successful
+2025-12-03 02:48:07.136739 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-03 02:48:07.408827 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-03 02:48:08.193928 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-03 02:48:08.431188 - LogLevel.debug: Input field focused
+2025-12-03 02:48:08.482091 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:08.481565 from MainAppScreen
+2025-12-03 02:48:08.799614 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-12-03 02:48:08.825004 - LogLevel.debug: Context updated
+2025-12-03 02:48:09.065068 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-03 02:48:09.525117 - LogLevel.debug: Context updated
+2025-12-03 02:48:10.548116 - LogLevel.debug: Context updated
+2025-12-03 02:48:11.594579 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:11.594209 from MainAppScreen
+2025-12-03 02:48:11.752621 - LogLevel.debug: Input field focused
+t at 2025-12-03 02:48:11.676866 from MainAppScreen
+2025-12-03 02:48:11.776162 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:11.775534 from MainAppScreen
+2025-12-03 02:48:12.557051 - LogLevel.debug: Context updated
+2025-12-03 02:48:12.629157 - LogLevel.info: Inactivity timer reset at 2025-12-03 02:48:12.628980 from MainAppScreen
+2025-12-03 02:48:12.643815 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:12.643336 from MainAppScreen
+2025-12-03 02:48:12.769761 - LogLevel.info: Inactivity timer reset at 2025-12-03 02:48:12.769618 from MainAppScreen
+2025-12-03 02:48:12.781845 - LogLevel.debug: Context updated
+2025-12-03 02:48:13.026918 - LogLevel.info: Connectivity check: true
+2025-12-03 02:48:13.184118 - LogLevel.info: Connectivity check: true
+2025-12-03 02:48:13.264812 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:13.264296 from MainAppScreen
+2025-12-03 02:48:13.557125 - LogLevel.debug: Context updated
+2025-12-03 02:48:14.478814 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:14.477911 from MainAppScreen
+2025-12-03 02:48:14.586445 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:48:14.586064 from MainAppScreen
+2025-12-03 02:48:15.540893 - LogLevel.debug: Context updated
+2025-12-03 02:48:16.578623 - LogLevel.debug: Context updated
+2025-12-03 02:48:16.682337 - LogLevel.info: ⏳ Waiting 500ms before retry...
+ tare command
+2025-12-03 02:48:17.184004 - LogLevel.info: Tare attempt 2/25
+2025-12-03 02:48:17.224082 - LogLevel.debug: Context updated
+2025-12-03 02:48:17.557124 - LogLevel.debug: Context updated
+2025-12-03 02:48:18.523769 - LogLevel.debug: Context updated
+2025-12-03 02:48:19.232856 - LogLevel.info: ✅ Tare successful on attempt 2
+2025-12-03 02:48:19.507145 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+500101 from MainAppScreen
+2025-12-03 02:48:19.862595 - LogLevel.info: Killed existing libcamera-vid processes on page entry
+2025-12-03 02:48:19.984027 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-03 02:48:20.440887 - LogLevel.info: Found %s media files: %s
+2025-12-03 02:48:20.855756 - LogLevel.error: libcamera-vid error (Camera %s): %s
+
+2025-12-03 02:48:20.882781 - LogLevel.debug: Context updated
+2025-12-03 02:48:21.165731 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-03 02:48:21.299339 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 02:48:21.578837 - LogLevel.debug: Context updated
+2025-12-03 02:48:21.940864 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 02:48:22.552982 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-03 02:48:22.546006 from MainAppScreen
+2025-12-03 02:48:22.668094 - LogLevel.debug: Context updated
+2025-12-03 02:48:22.798704 - LogLevel.info: 🎯 Product has learned weight: 0.0111kg - using local validation
+reen
+2025-12-03 02:48:22.839141 - LogLevel.debug: Context updated
+2025-12-03 02:48:23.251385 - LogLevel.debug: Context updated
+validating=%s, cooldown=%s, barcode=%s
+m MainAppScreen
+2025-12-03 02:48:23.524294 - LogLevel.debug: Context updated
+2025-12-03 02:48:24.540433 - LogLevel.debug: Context updated
+2025-12-03 02:48:25.544772 - LogLevel.debug: Context updated
+2025-12-03 02:48:26.540725 - LogLevel.debug: Context updated
+2025-12-03 02:48:27.540471 - LogLevel.debug: Context updated
+2025-12-03 02:48:28.557426 - LogLevel.debug: Context updated
+2025-12-03 02:48:29.525947 - LogLevel.debug: Context updated
+2025-12-03 02:48:30.524101 - LogLevel.debug: Context updated
+2025-12-03 02:48:44.063960 - LogLevel.info: Recording weight for product 1201786 (barcode: 694225622952025-12-03 02:48:44.096725 - LogLevel.debug: Context updated
+2025-12-03 02:48:44.470662 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-03 02:48:44.574622 - LogLevel.debug: Context updated
+2025-12-03 02:48:45.061791 - LogLevel.info: ✅ Background weight recorded: Slot w6, Count: 29/11, Mean: 0.0112, Stage: learned
+8181818182, Learning stage: learned
+2025-12-03 02:48:45.557463 - LogLevel.debug: Context updated
+2025-12-03 02:48:46.523971 - LogLevel.debug: Context updated
+2025-12-03 02:48:46.884737 - LogLevel.debug: Context updated
+ reset due to screen pan
+:46.875941 from MainAppScreen
+2025-12-03 02:48:46.947132 - LogLevel.debug: Inactivity timer reset due to screen tap
+:46.946715 from MainAppScreen
+2025-12-03 02:48:46.959433 - LogLevel.debug: Context updated
+2025-12-03 02:48:47.524253 - LogLevel.debug: Context updated
+2025-12-03 02:48:48.524521 - LogLevel.debug: Context updated
+2025-12-03 02:48:49.071625 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-03 02:48:49.070939 from MainAppScreen
+2025-12-03 02:48:49.075957 - LogLevel.debug: Context updated
+2025-12-03 02:48:49.175921 - LogLevel.info: 🎯 Product has learned weight: 0.0111kg - using local validation
+reen
+2025-12-03 02:48:49.202398 - LogLevel.debug: Context updated
+2025-12-03 02:48:49.524294 - LogLevel.debug: Context updated
+2025-12-03 02:48:50.540343 - LogLevel.debug: Context updated
+2025-12-03 02:48:51.541805 - LogLevel.debug: Context updated
+2025-12-03 02:48:52.540308 - LogLevel.debug: Context updated
+2025-12-03 02:48:53.558370 - LogLevel.debug: Context updated
+2025-12-03 02:48:54.574654 - LogLevel.debug: Context updated
+2025-12-03 02:48:55.590413 - LogLevel.debug: Context updated
+2025-12-03 02:49:40.333741 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0110kg
+=%s
+2025-12-03 02:49:40.521314 - LogLevel.info: Starting periodic sync...
+2025-12-03 02:49:40.629460 - LogLevel.debug: Context updated
+oduct for product: %s
+2025-12-03 02:49:41.287100 - LogLevel.info: ✅ Background weight recorded: Slot w7, Count: 30/11, Mean: 0.0114, Stage: learned
+6363636364, Learning stage: learned
+2025-12-03 02:49:41.557737 - LogLevel.debug: Context updated
+2025-12-03 02:49:42.029524 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-03 02:49:42.557719 - LogLevel.debug: Context updated
+2025-12-03 02:49:42.710969 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-03 02:49:42.714059 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 02:49:43.346689 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 02:49:43.561318 - LogLevel.debug: Context updated
+2025-12-03 02:49:44.542268 - LogLevel.debug: Context updated
+2025-12-03 02:49:45.540264 - LogLevel.debug: Context updated
+2025-12-03 02:49:46.523441 - LogLevel.debug: Context updated
+2025-12-03 02:49:47.556947 - LogLevel.debug: Context updated
+2025-12-03 02:49:48.540355 - LogLevel.debug: Context updated
+2025-12-03 02:49:49.587303 - LogLevel.debug: Context updated
+s (including combinations)
+ %s
+2025-12-03 02:49:50.540178 - LogLevel.debug: Context updated
+2025-12-03 02:49:51.540241 - LogLevel.debug: Context updated
+2025-12-03 02:49:52.360489 - LogLevel.debug: Context updated
+successfully
+-12-03 02:49:52.345276 from MainAppScreen
+2025-12-03 02:49:52.590315 - LogLevel.debug: Context updated
+2025-12-03 02:49:53.272502 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:49:53.272281 from MainAppScreen
+2025-12-03 02:49:53.558890 - LogLevel.debug: Context updated
+2025-12-03 02:49:54.523954 - LogLevel.debug: Context updated
+2025-12-03 02:49:55.557870 - LogLevel.debug: Context updated
+2025-12-03 02:49:55.646109 - LogLevel.info: Products removed successfully
+st
+-03 02:49:55.637642 from MainAppScreen
+2025-12-03 02:49:55.668031 - LogLevel.debug: Context updated
+2025-12-03 02:49:56.058926 - LogLevel.debug: Context updated
+reset at 2025-12-03 02:49:56.058708 from MainAppScreen
+2025-12-03 02:49:56.523730 - LogLevel.debug: Context updated
+2025-12-03 02:49:57.540456 - LogLevel.debug: Context updated
+2025-12-03 02:49:58.557415 - LogLevel.debug: Context updated
+2025-12-03 02:49:59.523938 - LogLevel.debug: Context updated
+2025-12-03 02:50:00.526709 - LogLevel.debug: Context updated
+2025-12-03 02:50:01.556981 - LogLevel.debug: Context updated
+2025-12-03 02:50:02.525389 - LogLevel.debug: Context updated
+2025-12-03 03:07:55.370644 - LogLevel.info: Database FFI initialized successfully
+2025-12-03 03:07:55.571898 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-03 03:07:56.242077 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-03 03:07:56.959486 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-03 03:07:57.611612 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 03:07:57.616491 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 03:07:57.624682 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 03:07:58.262293 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-03 03:07:58.918068 - LogLevel.info: Setting locale to: en from server
+2025-12-03 03:07:58.921569 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-03 03:07:58.929007 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-03 03:07:59.559890 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-03 03:08:00.019276 - LogLevel.info: Setting locale to: en
+2025-12-03 03:08:00.176811 - LogLevel.info: Connectivity check: true
+g data...
+2025-12-03 03:08:01.162739 - LogLevel.debug: Context updated
+nput field: dependOnInheritedWidgetOfExactType<_FocusInheritedScope>() or dependOnInheritedElement() was called before _SplashScreenState.initState() completed.
+When an inherited widget changes, for example if the value of Theme.of() changes, its dependent widgets are rebuilt. If the dependent widget's reference to the inherited widget is in a constructor or an initState() method, then the rebuilt dependent widget will not reflect the changes in the inherited widget.
+Typically references to inherited widgets should occur in widget build() methods. Alternatively, initialization based on inherited widgets can be placed in the didChangeDependencies method, which is called after initState and whenever the dependencies change thereafter.
+2025-12-03 03:08:01.247058 - LogLevel.debug: Input field focused in SplashScreen
+2025-12-03 03:08:01.521820 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-03 03:08:01.569849 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-03 03:08:01.711018 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-03 03:08:01.717784 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-03 03:08:01.774550 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-03 03:08:01.780608 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-03 03:08:01.858199 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-03 03:08:02.449092 - LogLevel.info: Background sync with server successful
+2025-12-03 03:08:02.454629 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-03 03:08:02.716667 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-03 03:08:03.224345 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-03 03:08:03.366725 - LogLevel.debug: Input field focused
+2025-12-03 03:08:03.626697 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+459005 from MainAppScreen
+2025-12-03 03:08:03.710349 - LogLevel.debug: Context updated
+2025-12-03 03:08:03.877648 - LogLevel.debug: Context updated
+2025-12-03 03:08:04.053707 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-03 03:08:04.791730 - LogLevel.debug: Context updated
+2025-12-03 03:08:05.620733 - LogLevel.info: Inactivity timer reset at 2025-12-03 03:08:05.620386 from MainAppScreen
+2025-12-03 03:08:05.753985 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:08:05.748221 from MainAppScreen
+2025-12-03 03:08:05.813463 - LogLevel.debug: Context updated
+2025-12-03 03:08:05.973334 - LogLevel.info: Connectivity check: true
+2025-12-03 03:08:06.081826 - LogLevel.info: Connectivity check: true
+2025-12-03 03:08:06.184388 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:08:06.183920 from MainAppScreen
+2025-12-03 03:08:06.791604 - LogLevel.debug: Context updated
+2025-12-03 03:08:07.791590 - LogLevel.debug: Context updated
+2025-12-03 03:08:08.792135 - LogLevel.debug: Context updated
+2025-12-03 03:08:08.980054 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:08:08.979657 from MainAppScreen
+2025-12-03 03:08:09.106109 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:08:09.105473 from MainAppScreen
+2025-12-03 03:08:09.775584 - LogLevel.debug: Context updated
+2025-12-03 03:08:10.792292 - LogLevel.debug: Context updated
+2025-12-03 03:08:11.116569 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-03 03:08:11.391555 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+384169 from MainAppScreen
+2025-12-03 03:08:11.709772 - LogLevel.info: No existing libcamera-vid processes found
+2025-12-03 03:08:12.176742 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-03 03:08:12.295091 - LogLevel.debug: Context updated
+les: %s
+2025-12-03 03:08:12.627059 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-03 03:08:12.766398 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-03 03:08:12.964469 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-03 03:08:13.007883 - LogLevel.debug: Context updated
+2025-12-03 03:08:13.192538 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 03:08:13.704122 - LogLevel.info: Successfully initialized video: %s
+2025-12-03 03:08:13.849877 - LogLevel.debug: Context updated
+2025-12-03 03:08:14.791953 - LogLevel.debug: Context updated
+2025-12-03 03:08:15.825230 - LogLevel.debug: Context updated
+2025-12-03 03:08:16.805356 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-03 03:08:16.798418 from MainAppScreen
+2025-12-03 03:08:16.904608 - LogLevel.info: 🎯 Product has learned weight: 0.0114kg - using local validation
+reen
+2025-12-03 03:08:16.938796 - LogLevel.debug: Context updated
+2025-12-03 03:08:17.842129 - LogLevel.debug: Context updated
+2025-12-03 03:08:18.791945 - LogLevel.debug: Context updated
+2025-12-03 03:08:19.776033 - LogLevel.debug: Context updated
+2025-12-03 03:08:20.809253 - LogLevel.debug: Context updated
+2025-12-03 03:08:21.791891 - LogLevel.debug: Context updated
+2025-12-03 03:08:22.777908 - LogLevel.debug: Context updated
+2025-12-03 03:08:37.771884 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0120kg
+=%s
+2025-12-03 03:08:38.072910 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-03 03:08:38.106581 - LogLevel.debug: Context updated
+2025-12-03 03:08:38.677066 - LogLevel.info: ✅ Background weight recorded: Slot w3, Count: 37/11, Mean: 0.0115, Stage: learned
+5454545455, Learning stage: learned
+2025-12-03 03:08:38.875391 - LogLevel.debug: Context updated
+2025-12-03 03:08:39.792076 - LogLevel.debug: Context updated
+2025-12-03 03:08:40.811075 - LogLevel.debug: Context updated
+2025-12-03 03:08:41.808823 - LogLevel.debug: Context updated
+2025-12-03 03:08:42.791696 - LogLevel.debug: Context updated
+2025-12-03 03:08:43.791821 - LogLevel.debug: Context updated
+2025-12-03 03:08:43.966988 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-03 03:08:43.958231 from MainAppScreen
+2025-12-03 03:08:44.075514 - LogLevel.info: Showing product popup for: test
+ 0.0114kg - using local validation
+reen
+2025-12-03 03:08:44.098439 - LogLevel.debug: Context updated
+2025-12-03 03:08:44.781924 - LogLevel.debug: Context updated
+2025-12-03 03:08:45.774770 - LogLevel.debug: Context updated
+2025-12-03 03:08:46.808499 - LogLevel.debug: Context updated
+2025-12-03 03:08:47.809067 - LogLevel.debug: Context updated
+2025-12-03 03:08:48.791685 - LogLevel.debug: Context updated
+2025-12-03 03:08:49.792584 - LogLevel.debug: Context updated
+2025-12-03 03:09:19.811291 - LogLevel.info: 📤 Sending weight to server in background for continuous learning...
+
+=%s
+2025-12-03 03:09:19.945930 - LogLevel.info: Starting periodic sync...
+2025-12-03 03:09:20.037606 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-03 03:09:20.049043 - LogLevel.debug: Context updated
+2025-12-03 03:09:20.633234 - LogLevel.info: ✅ Background weight recorded: Slot w4, Count: 38/11, Mean: 0.0115, Stage: learned
+5454545455, Learning stage: learned
+2025-12-03 03:09:20.775340 - LogLevel.debug: Context updated
+2025-12-03 03:09:21.743014 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-03 03:09:21.808431 - LogLevel.debug: Context updated
+2025-12-03 03:09:22.487624 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-03 03:09:22.492823 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 03:09:22.791994 - LogLevel.debug: Context updated
+2025-12-03 03:09:23.204349 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 03:09:23.808376 - LogLevel.debug: Context updated
+2025-12-03 03:09:24.846524 - LogLevel.debug: Context updated
+2025-12-03 03:09:25.791595 - LogLevel.debug: Context updated
+2025-12-03 03:09:26.793022 - LogLevel.debug: Context updated
+2025-12-03 03:09:27.774742 - LogLevel.debug: Context updated
+2025-12-03 03:09:28.775148 - LogLevel.debug: Context updated
+2025-12-03 03:09:29.810261 - LogLevel.debug: Context updated
+2025-12-03 03:09:30.808687 - LogLevel.debug: Context updated
+2025-12-03 03:09:31.777546 - LogLevel.debug: Context updated
+2025-12-03 03:09:32.808463 - LogLevel.debug: Context updated
+2025-12-03 03:09:33.776251 - LogLevel.debug: Context updated
+2025-12-03 03:09:34.792276 - LogLevel.debug: Context updated
+2025-12-03 03:09:35.808419 - LogLevel.debug: Context updated
+2025-12-03 03:09:36.792607 - LogLevel.debug: Context updated
+2025-12-03 03:09:37.808198 - LogLevel.debug: Context updated
+2025-12-03 03:09:38.795246 - LogLevel.debug: Context updated
+2025-12-03 03:09:39.633515 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-03 03:09:39.808704 - LogLevel.debug: Context updated
+2025-12-03 03:09:40.775980 - LogLevel.debug: Context updated
+2025-12-03 03:09:41.774698 - LogLevel.debug: Context updated
+2025-12-03 03:09:42.777577 - LogLevel.info: Products removed successfully
+-12-03 03:09:42.768773 from MainAppScreen
+2025-12-03 03:09:42.805527 - LogLevel.debug: Context updated
+2025-12-03 03:09:43.791769 - LogLevel.debug: Context updated
+2025-12-03 03:09:43.928488 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:09:43.928057 from MainAppScreen
+2025-12-03 03:09:44.039058 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-03 03:09:44.792039 - LogLevel.debug: Context updated
+2025-12-03 03:09:45.779273 - LogLevel.debug: Context updated
+2025-12-03 03:09:46.841768 - LogLevel.debug: Context updated
+2025-12-03 03:09:47.792127 - LogLevel.debug: Context updated
+2025-12-03 03:09:48.808204 - LogLevel.debug: Context updated
+2025-12-03 03:10:40.808550 - LogLevel.info: Starting periodic sync...
+lly
+st
+-03 03:09:49.565775 from MainAppScreen
+2025-12-03 03:10:40.927296 - LogLevel.debug: Context updated
+2025-12-03 03:10:41.370147 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:10:41.369436 from MainAppScreen
+2025-12-03 03:10:41.979376 - LogLevel.debug: Context updated
+2025-12-03 03:10:42.789535 - LogLevel.debug: Context updated
+2025-12-03 03:10:42.968062 - LogLevel.info: No updated categories to sync
+2025-12-03 03:10:43.084645 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 03:10:43.906451 - LogLevel.debug: Context updated
+pleted successfully
+ info
+2025-12-03 03:10:44.864210 - LogLevel.debug: Context updated
+2025-12-03 03:10:45.793201 - LogLevel.debug: Context updated
+2025-12-03 03:10:46.808208 - LogLevel.debug: Context updated
+2025-12-03 03:10:47.808153 - LogLevel.debug: Context updated
+2025-12-03 03:10:48.825015 - LogLevel.debug: Context updated
+2025-12-03 03:10:49.791822 - LogLevel.debug: Context updated
+2025-12-03 03:10:50.841685 - LogLevel.debug: Context updated
+2025-12-03 03:10:51.825188 - LogLevel.debug: Context updated
+2025-12-03 03:10:52.858737 - LogLevel.debug: Context updated
+2025-12-03 03:10:53.810771 - LogLevel.debug: Context updated
+2025-12-03 03:10:54.844363 - LogLevel.debug: Context updated
+2025-12-03 03:10:55.792054 - LogLevel.debug: Context updated
+2025-12-03 03:10:56.908692 - LogLevel.debug: Context updated
+2025-12-03 03:10:57.891720 - LogLevel.debug: Context updated
+2025-12-03 03:10:58.809140 - LogLevel.debug: Context updated
+2025-12-03 03:11:01.973634 - LogLevel.info: Starting periodic sync...
+2025-12-03 03:11:01.992337 - LogLevel.debug: Context updated
+2025-12-03 03:11:02.811373 - LogLevel.debug: Context updated
+2025-12-03 03:11:03.791725 - LogLevel.debug: Context updated
+2025-12-03 03:11:03.942231 - LogLevel.info: No updated categories to sync
+2025-12-03 03:11:04.042240 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 03:11:04.775593 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 03:11:04.824912 - LogLevel.debug: Context updated
+2025-12-03 03:11:05.795016 - LogLevel.debug: Context updated
+2025-12-03 03:11:06.802069 - LogLevel.debug: Context updated
+2025-12-03 03:11:07.825966 - LogLevel.debug: Context updated
+2025-12-03 03:11:08.825923 - LogLevel.debug: Context updated
+2025-12-03 03:11:09.775510 - LogLevel.debug: Context updated
+2025-12-03 03:11:10.775168 - LogLevel.debug: Context updated
+2025-12-03 03:11:11.808596 - LogLevel.debug: Context updated
+2025-12-03 03:11:12.792621 - LogLevel.debug: Context updated
+2025-12-03 03:11:13.827581 - LogLevel.debug: Context updated
+2025-12-03 03:11:14.791719 - LogLevel.debug: Context updated
+2025-12-03 03:11:15.791905 - LogLevel.debug: Context updated
+2025-12-03 03:11:16.794957 - LogLevel.debug: Context updated
+2025-12-03 03:11:17.791967 - LogLevel.debug: Context updated
+2025-12-03 03:11:18.791772 - LogLevel.debug: Context updated
+2025-12-03 03:11:19.841784 - LogLevel.debug: Context updated
+2025-12-03 03:11:20.809481 - LogLevel.debug: Context updated
+2025-12-03 03:11:21.610629 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-03 03:11:21.601149 from MainAppScreen
+2025-12-03 03:11:21.712095 - LogLevel.info: 🎯 Product has learned weight: 0.0115kg - using local validation
+reen
+2025-12-03 03:11:21.729321 - LogLevel.debug: Context updated
+2025-12-03 03:11:21.825070 - LogLevel.debug: Context updated
+2025-12-03 03:11:22.775376 - LogLevel.debug: Context updated
+2025-12-03 03:11:23.794202 - LogLevel.debug: Context updated
+2025-12-03 03:11:24.774910 - LogLevel.debug: Context updated
+2025-12-03 03:11:25.874807 - LogLevel.debug: Context updated
+2025-12-03 03:11:26.824868 - LogLevel.debug: Context updated
+2025-12-03 03:11:43.061792 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0110kg
+=%s
+2025-12-03 03:11:43.279810 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-03 03:11:43.292278 - LogLevel.debug: Context updated
+2025-12-03 03:11:43.808550 - LogLevel.info: ✅ Background weight recorded: Slot w5, Count: 39/11, Mean: 0.0114, Stage: learned
+6363636364, Learning stage: learned
+2025-12-03 03:11:43.858810 - LogLevel.debug: Context updated
+2025-12-03 03:11:44.775078 - LogLevel.debug: Context updated
+2025-12-03 03:11:45.181467 - LogLevel.debug: Inactivity timer reset due to screen pan
+:45.181115 from MainAppScreen
+2025-12-03 03:11:45.316656 - LogLevel.debug: Context updated
+ reset due to screen tap
+:45.312914 from MainAppScreen
+2025-12-03 03:11:45.775201 - LogLevel.debug: Context updated
+2025-12-03 03:11:46.774663 - LogLevel.debug: Context updated
+2025-12-03 03:11:47.775499 - LogLevel.debug: Context updated
+2025-12-03 03:11:48.436819 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-03 03:11:48.429723 from MainAppScreen
+2025-12-03 03:11:48.534967 - LogLevel.info: 🎯 Product has learned weight: 0.0115kg - using local validation
+reen
+2025-12-03 03:11:48.547971 - LogLevel.debug: Context updated
+2025-12-03 03:11:48.808124 - LogLevel.debug: Context updated
+2025-12-03 03:11:49.808011 - LogLevel.debug: Context updated
+2025-12-03 03:11:50.774786 - LogLevel.debug: Context updated
+2025-12-03 03:11:51.791537 - LogLevel.debug: Context updated
+2025-12-03 03:11:52.808153 - LogLevel.debug: Context updated
+2025-12-03 03:11:53.775061 - LogLevel.debug: Context updated
+2025-12-03 03:11:54.794052 - LogLevel.debug: Context updated
+2025-12-03 03:11:55.791611 - LogLevel.debug: Context updated
+2025-12-03 03:12:03.462068 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0120kg
+=%s
+2025-12-03 03:12:03.519519 - LogLevel.info: Starting periodic sync...
+2025-12-03 03:12:03.614643 - LogLevel.debug: Context updated
+2025-12-03 03:12:03.676084 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-03 03:12:03.894164 - LogLevel.debug: Context updated
+2025-12-03 03:12:04.202930 - LogLevel.info: ✅ Background weight recorded: Slot w6, Count: 40/11, Mean: 0.0114, Stage: learned
+6363636364, Learning stage: learned
+2025-12-03 03:12:04.791182 - LogLevel.debug: Context updated
+2025-12-03 03:12:05.049440 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-03 03:12:05.711008 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-03 03:12:05.713302 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-03 03:12:05.842024 - LogLevel.debug: Context updated
+2025-12-03 03:12:06.346290 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-03 03:12:06.431735 - LogLevel.debug: Context updated
+ reset due to screen pan
+:06.429186 from MainAppScreen
+2025-12-03 03:12:06.505521 - LogLevel.debug: Inactivity timer reset due to screen tap
+:06.505192 from MainAppScreen
+2025-12-03 03:12:06.508865 - LogLevel.debug: Context updated
+2025-12-03 03:12:06.775032 - LogLevel.debug: Context updated
+2025-12-03 03:12:07.774726 - LogLevel.debug: Context updated
+2025-12-03 03:12:08.791353 - LogLevel.debug: Context updated
+2025-12-03 03:12:09.791504 - LogLevel.debug: Context updated
+2025-12-03 03:12:10.791600 - LogLevel.debug: Context updated
+2025-12-03 03:12:11.791369 - LogLevel.debug: Context updated
+2025-12-03 03:12:12.791767 - LogLevel.debug: Context updated
+2025-12-03 03:12:13.808399 - LogLevel.debug: Context updated
+2025-12-03 03:12:13.845970 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-03 03:12:14.792980 - LogLevel.debug: Context updated
+2025-12-03 03:12:15.794195 - LogLevel.debug: Context updated
+2025-12-03 03:12:16.774621 - LogLevel.debug: Context updated
+2025-12-03 03:12:17.808417 - LogLevel.debug: Context updated
+2025-12-03 03:12:18.774693 - LogLevel.debug: Context updated
+2025-12-03 03:12:19.371830 - LogLevel.debug: Context updated
+successfully
+-12-03 03:12:19.358371 from MainAppScreen
+2025-12-03 03:12:19.791230 - LogLevel.debug: Context updated
+2025-12-03 03:12:19.952241 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-03 03:12:20.048647 - LogLevel.debug: Context updated
+reset at 2025-12-03 03:12:20.048433 from MainAppScreen
+2025-12-03 03:12:20.808687 - LogLevel.debug: Context updated
+2025-12-03 03:12:21.901346 - LogLevel.debug: Context updated
+2025-12-03 03:12:22.841412 - LogLevel.debug: Context updated
+2025-12-03 03:12:23.779121 - LogLevel.debug: Context updated
+2025-12-03 03:12:24.791919 - LogLevel.debug: Context updated
+2025-12-03 03:12:25.774924 - LogLevel.debug: Context updated
+2025-12-03 03:12:26.842704 - LogLevel.debug: Context updated
+2025-12-03 03:12:27.858107 - LogLevel.debug: Context updated
+2025-12-03 03:12:28.841487 - LogLevel.debug: Context updated
+2025-12-03 03:12:29.858140 - LogLevel.debug: Context updated
+2025-12-03 03:12:30.808868 - LogLevel.debug: Context updated
+2025-12-03 03:12:31.791461 - LogLevel.debug: Context updated
+2025-12-03 03:12:32.810050 - LogLevel.debug: Context updated
+2025-12-03 03:12:33.774689 - LogLevel.debug: Context updated
+2025-12-03 03:12:34.874726 - LogLevel.debug: Context updated
+2025-12-03 03:12:35.858013 - LogLevel.debug: Context updated
+2025-12-03 03:12:36.891395 - LogLevel.debug: Context updated
+2025-12-03 03:12:37.775215 - LogLevel.debug: Context updated
+2025-12-03 03:12:38.776532 - LogLevel.debug: Context updated
+2025-12-03 03:12:39.774645 - LogLevel.debug: Context updated
+2025-12-03 03:12:40.774835 - LogLevel.debug: Context updated
+2025-12-03 03:12:41.791324 - LogLevel.debug: Context updated
+2025-12-03 03:12:42.824616 - LogLevel.debug: Context updated
+2025-12-03 03:12:43.824716 - LogLevel.debug: Context updated
+2025-12-03 03:12:44.857970 - LogLevel.debug: Context updated
+2025-12-03 03:12:45.841317 - LogLevel.debug: Context updated
+2025-12-03 03:12:46.857851 - LogLevel.debug: Context updated
+2025-12-05 23:07:30.278112 - LogLevel.info: Database FFI initialized successfully
+2025-12-05 23:07:30.400143 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-05 23:07:30.995315 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-05 23:07:31.863644 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-05 23:07:32.517406 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-05 23:07:32.523029 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-05 23:07:32.528923 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-05 23:07:33.212554 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-05 23:07:33.856385 - LogLevel.info: Setting locale to: en from server
+2025-12-05 23:07:33.859393 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-05 23:07:33.866696 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-05 23:07:34.484335 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-05 23:07:34.909546 - LogLevel.info: Setting locale to: en
+2025-12-05 23:07:35.086716 - LogLevel.info: Network available, syncing data...
+2025-12-05 23:07:36.068513 - LogLevel.debug: Context updated
+nput field: dependOnInheritedWidgetOfExactType<_FocusInheritedScope>() or dependOnInheritedElement() was called before _SplashScreenState.initState() completed.
+When an inherited widget changes, for example if the value of Theme.of() changes, its dependent widgets are rebuilt. If the dependent widget's reference to the inherited widget is in a constructor or an initState() method, then the rebuilt dependent widget will not reflect the changes in the inherited widget.
+Typically references to inherited widgets should occur in widget build() methods. Alternatively, initialization based on inherited widgets can be placed in the didChangeDependencies method, which is called after initState and whenever the dependencies change thereafter.
+2025-12-05 23:07:36.155775 - LogLevel.debug: Input field focused in SplashScreen
+2025-12-05 23:07:36.461 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-05 23:07:36.526882 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-05 23:07:36.641241 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-05 23:07:36.645103 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-05 23:07:36.697150 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-05 23:07:36.701686 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-05 23:07:36.777855 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-05 23:07:37.474764 - LogLevel.info: Background sync with server successful
+2025-12-05 23:07:37.477790 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-05 23:07:37.648050 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-05 23:07:38.160733 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-05 23:07:38.296007 - LogLevel.debug: Input field focused
+2025-12-05 23:07:38.338495 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:07:38.337121 from MainAppScreen
+2025-12-05 23:07:38.470475 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-12-05 23:07:38.639326 - LogLevel.debug: Context updated
+2025-12-05 23:07:38.797084 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-05 23:07:38.806995 - LogLevel.debug: Context updated
+2025-12-05 23:07:39.738034 - LogLevel.debug: Context updated
+2025-12-05 23:07:40.737984 - LogLevel.debug: Context updated
+2025-12-05 23:07:41.721254 - LogLevel.debug: Context updated
+2025-12-05 23:07:42.737914 - LogLevel.debug: Context updated
+2025-12-05 23:07:43.737858 - LogLevel.debug: Context updated
+2025-12-05 23:07:44.754850 - LogLevel.debug: Context updated
+2025-12-05 23:07:45.737864 - LogLevel.debug: Context updated
+2025-12-05 23:07:46.589743 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:07:46.589368 from MainAppScreen
+2025-12-05 23:07:46.764067 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:07:46.751481 from MainAppScreen
+2025-12-05 23:07:47.009460 - LogLevel.info: Connectivity check: true
+2025-12-05 23:07:47.086502 - LogLevel.info: Connectivity check: true
+2025-12-05 23:07:47.211209 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:07:47.210743 from MainAppScreen
+2025-12-05 23:07:47.721295 - LogLevel.debug: Context updated
+2025-12-05 23:07:48.703235 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:07:48.702799 from MainAppScreen
+2025-12-05 23:07:48.787266 - LogLevel.info: Inactivity timer reset at 2025-12-05 23:07:48.787062 from MainAppScreen
+2025-12-05 23:07:49.721825 - LogLevel.debug: Context updated
+2025-12-05 23:07:50.721248 - LogLevel.debug: Context updated
+2025-12-05 23:07:50.809567 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-05 23:07:51.096119 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+088884 from MainAppScreen
+2025-12-05 23:07:51.373184 - LogLevel.info: No existing libcamera-vid processes found
+2025-12-05 23:07:51.534528 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-05 23:07:52.112070 - LogLevel.debug: Context updated
+les: %s
+2025-12-05 23:07:52.423134 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-05 23:07:52.747530 - LogLevel.debug: Context updated
+2025-12-05 23:07:52.874595 - LogLevel.info: Successfully initialized video: %s
+2025-12-05 23:07:53.420347 - LogLevel.info: Successfully initialized video: %s
+2025-12-05 23:07:53.747713 - LogLevel.debug: Context updated
+2025-12-05 23:07:54.771435 - LogLevel.debug: Context updated
+2025-12-05 23:07:55.771957 - LogLevel.debug: Context updated
+2025-12-05 23:07:56.754818 - LogLevel.debug: Context updated
+2025-12-05 23:07:57.723486 - LogLevel.debug: Context updated
+2025-12-05 23:07:58.754478 - LogLevel.debug: Context updated
+2025-12-05 23:08:03.743614 - LogLevel.debug: Context updated
+2025-12-05 23:08:03.842117 - LogLevel.debug: Context updated
+2025-12-05 23:08:05.738651 - LogLevel.debug: Context updated
+2025-12-05 23:08:06.803086 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-05 23:08:06.794656 from MainAppScreen
+2025-12-05 23:08:06.845421 - LogLevel.debug: Context updated
+2025-12-05 23:08:07.000453 - LogLevel.info: No product found for barcode: 66942256229511
+2025-12-05 23:08:07.721185 - LogLevel.debug: Context updated
+2025-12-05 23:08:08.721931 - LogLevel.debug: Context updated
+2025-12-05 23:08:09.756827 - LogLevel.debug: Context updated
+2025-12-05 23:08:10.738462 - LogLevel.debug: Context updated
+2025-12-05 23:08:11.721824 - LogLevel.debug: Context updated
+2025-12-05 23:08:12.722120 - LogLevel.debug: Context updated
+2025-12-05 23:08:13.771067 - LogLevel.debug: Context updated
+2025-12-05 23:08:13.947673 - LogLevel.info: Inactivity timer reset at 2025-12-05 23:08:13.947508 from MainAppScreen
+2025-12-05 23:08:13.974849 - LogLevel.debug: Context updated
+2025-12-05 23:08:14.738049 - LogLevel.debug: Context updated
+2025-12-05 23:08:15.416694 - LogLevel.debug: Context updated
+de: %s
+ng: %s
+12-05 23:08:15.401492 from MainAppScreen
+2025-12-05 23:08:15.608417 - LogLevel.info: 🎯 Product has learned weight: 0.0114kg - using local validation
+reen
+2025-12-05 23:08:15.640967 - LogLevel.debug: Context updated
+2025-12-05 23:08:15.828847 - LogLevel.debug: Context updated
+2025-12-05 23:08:16.755164 - LogLevel.debug: Context updated
+2025-12-05 23:08:17.738331 - LogLevel.debug: Context updated
+2025-12-05 23:08:18.754586 - LogLevel.debug: Context updated
+2025-12-05 23:08:19.721324 - LogLevel.debug: Context updated
+2025-12-05 23:08:20.754639 - LogLevel.debug: Context updated
+2025-12-05 23:08:21.754592 - LogLevel.debug: Context updated
+2025-12-05 23:08:49.666226 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0110kg
+=%s
+2025-12-05 23:08:50.009629 - LogLevel.info: Starting periodic sync...
+2025-12-05 23:08:50.451696 - LogLevel.info: Added product %s 2025-12-05 23:08:50.452643 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-05 23:08:50.892613 - LogLevel.debug: Context updated
+ight recorded: Slot w9, Count: 43/11, Mean: 0.0115, Stage: learned
+5454545455, Learning stage: learned
+2025-12-05 23:08:51.757459 - LogLevel.debug: Context updated
+2025-12-05 23:08:52.519945 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-05 23:08:52.872690 - LogLevel.debug: Context updated
+2025-12-05 23:08:53.770015 - LogLevel.debug: Context updated
+2025-12-05 23:08:53.968080 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-05 23:08:53.982419 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-05 23:08:54.788635 - LogLevel.debug: Context updated
+2025-12-05 23:08:55.066030 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-05 23:08:55.822385 - LogLevel.debug: Context updated
+2025-12-05 23:08:56.739096 - LogLevel.debug: Context updated
+2025-12-05 23:08:57.834795 - LogLevel.debug: Inactivity timer reset due to screen pan
+:57.834357 from MainAppScreen
+2025-12-05 23:08:57.842857 - LogLevel.debug: Context updated
+2025-12-05 23:08:57.948228 - LogLevel.debug: Context updated
+ reset due to screen tap
+:57.930904 from MainAppScreen
+2025-12-05 23:08:58.755741 - LogLevel.debug: Context updated
+2025-12-05 23:08:59.755057 - LogLevel.debug: Context updated
+2025-12-05 23:09:00.483162 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-05 23:09:00.481150 from MainAppScreen
+2025-12-05 23:09:00.494844 - LogLevel.debug: Context updated
+2025-12-05 23:09:00.635149 - LogLevel.debug: Context updated
+learned weight: 0.0115kg - using local validation
+reen
+2025-12-05 23:09:00.738975 - LogLevel.debug: Context updated
+2025-12-05 23:09:01.739078 - LogLevel.debug: Context updated
+2025-12-05 23:09:02.738608 - LogLevel.debug: Context updated
+2025-12-05 23:09:03.738466 - LogLevel.debug: Context updated
+2025-12-05 23:09:04.756857 - LogLevel.debug: Context updated
+2025-12-05 23:09:05.737956 - LogLevel.debug: Context updated
+2025-12-05 23:09:21.140754 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0110kg
+=%s
+2025-12-05 23:09:21.322622 - LogLevel.debug: Context updated
+2025-12-05 23:09:21.397618 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-05 23:09:21.804949 - LogLevel.debug: Context updated
+2025-12-05 23:09:21.927605 - LogLevel.info: Weight recorded successfully: Slot w10, Total recordings: 44, Mean weight: 0.011454545454545455, Learning stage: learned
+2025-12-05 23:09:21.928766 - LogLevel.info: ✅ Background weight recorded: Slot w10, Count: 44/11, Mean: 0.0115, Stage: learned
+2025-12-05 23:09:22.771734 - LogLevel.debug: Context updated
+2025-12-05 23:09:23.775162 - LogLevel.debug: Context updated
+ reset due to screen pan
+:23.771697 from MainAppScreen
+2025-12-05 23:09:23.950056 - LogLevel.debug: Context updated
+ reset due to screen tap
+:23.944523 from MainAppScreen
+2025-12-05 23:09:24.723931 - LogLevel.debug: Context updated
+2025-12-05 23:09:25.721473 - LogLevel.debug: Context updated
+2025-12-05 23:09:26.771237 - LogLevel.debug: Context updated
+2025-12-05 23:09:27.788139 - LogLevel.debug: Context updated
+2025-12-05 23:09:28.771232 - LogLevel.debug: Context updated
+2025-12-05 23:09:29.821939 - LogLevel.debug: Context updated
+2025-12-05 23:09:30.721158 - LogLevel.debug: Context updated
+2025-12-05 23:09:31.754536 - LogLevel.debug: Context updated
+2025-12-05 23:09:32.737745 - LogLevel.debug: Context updated
+2025-12-05 23:09:33.821737 - LogLevel.debug: Context updated
+2025-12-05 23:09:34.805190 - LogLevel.debug: Context updated
+2025-12-05 23:09:35.771666 - LogLevel.debug: Context updated
+2025-12-05 23:09:36.650526 - LogLevel.info: Starting periodic sync...
+2025-12-05 23:09:36.790067 - LogLevel.debug: Context updated
+2025-12-05 23:09:37.722139 - LogLevel.debug: Context updated
+2025-12-05 23:09:38.053653 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-05 23:09:38.738020 - LogLevel.debug: Context updated
+2025-12-05 23:09:38.791719 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-05 23:09:39.000102 - LogLevel.info: No updated categories to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-05 23:09:39.001216 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-05 23:09:39.703938 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-05 23:09:39.721520 - LogLevel.debug: Context updated
+2025-12-05 23:09:40.771123 - LogLevel.debug: Context updated
+2025-12-05 23:09:41.773739 - LogLevel.debug: Context updated
+2025-12-05 23:09:42.738074 - LogLevel.debug: Context updated
+2025-12-05 23:09:43.755721 - LogLevel.debug: Context updated
+2025-12-05 23:09:44.721174 - LogLevel.debug: Context updated
+2025-12-05 23:09:45.754486 - LogLevel.debug: Context updated
+2025-12-05 23:09:46.804338 - LogLevel.debug: Context updated
+2025-12-05 23:09:47.721428 - LogLevel.debug: Context updated
+2025-12-05 23:09:48.760891 - LogLevel.debug: Context updated
+2025-12-05 23:09:49.437203 - LogLevel.info: Products removed successfully
+-12-05 23:09:49.435069 from MainAppScreen
+2025-12-05 23:09:49.453827 - LogLevel.debug: Context updated
+2025-12-05 23:09:49.745120 - LogLevel.debug: Context updated
+2025-12-05 23:09:50.218749 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-05 23:09:50.361959 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:09:50.361747 from MainAppScreen
+2025-12-05 23:09:50.738051 - LogLevel.debug: Context updated
+2025-12-05 23:09:51.721218 - LogLevel.debug: Context updated
+2025-12-05 23:09:52.805463 - LogLevel.debug: Context updated
+2025-12-05 23:09:53.737845 - LogLevel.debug: Context updated
+2025-12-05 23:09:54.754270 - LogLevel.debug: Context updated
+2025-12-05 23:09:55.721186 - LogLevel.debug: Context updated
+2025-12-05 23:09:56.771082 - LogLevel.debug: Context updated
+2025-12-05 23:09:57.720927 - LogLevel.debug: Context updated
+2025-12-05 23:09:58.737809 - LogLevel.debug: Context updated
+2025-12-05 23:09:59.739997 - LogLevel.debug: Context updated
+2025-12-05 23:10:00.738207 - LogLevel.debug: Context updated
+2025-12-05 23:10:01.690581 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:10:01.670166 from MainAppScreen
+2025-12-05 23:10:01.797595 - LogLevel.debug: Context updated
+2025-12-05 23:10:02.737699 - LogLevel.debug: Context updated
+2025-12-05 23:10:03.737800 - LogLevel.debug: Context updated
+2025-12-05 23:10:04.754349 - LogLevel.debug: Context updated
+2025-12-05 23:10:05.737673 - LogLevel.debug: Context updated
+2025-12-05 23:10:06.721448 - LogLevel.debug: Context updated
+2025-12-05 23:10:07.721067 - LogLevel.debug: Context updated
+2025-12-05 23:10:08.754749 - LogLevel.debug: Context updated
+2025-12-05 23:10:09.771024 - LogLevel.debug: Context updated
+2025-12-05 23:10:10.738563 - LogLevel.debug: Context updated
+2025-12-05 23:10:11.737947 - LogLevel.debug: Context updated
+2025-12-05 23:10:12.805514 - LogLevel.debug: Context updated
+2025-12-05 23:10:13.771125 - LogLevel.debug: Context updated
+2025-12-05 23:10:14.787827 - LogLevel.debug: Context updated
+2025-12-05 23:10:15.737663 - LogLevel.debug: Context updated
+2025-12-05 23:10:16.771004 - LogLevel.debug: Context updated
+2025-12-05 23:10:17.771018 - LogLevel.debug: Context updated
+2025-12-05 23:10:18.771070 - LogLevel.debug: Context updated
+2025-12-05 23:10:19.771023 - LogLevel.debug: Context updated
+2025-12-05 23:10:20.771021 - LogLevel.debug: Context updated
+2025-12-05 23:10:21.804636 - LogLevel.debug: Context updated
+2025-12-05 23:10:22.822200 - LogLevel.debug: Context updated
+2025-12-05 23:10:23.721776 - LogLevel.debug: Context updated
+2025-12-05 23:10:24.804552 - LogLevel.debug: Context updated
+2025-12-05 23:10:25.771009 - LogLevel.debug: Context updated
+2025-12-05 23:10:26.771004 - LogLevel.debug: Context updated
+2025-12-05 23:10:27.737710 - LogLevel.debug: Context updated
+2025-12-05 23:10:28.754287 - LogLevel.debug: Context updated
+2025-12-05 23:10:29.771056 - LogLevel.debug: Context updated
+2025-12-05 23:10:30.804221 - LogLevel.debug: Context updated
+2025-12-05 23:10:31.771020 - LogLevel.debug: Context updated
+2025-12-05 23:10:32.771068 - LogLevel.debug: Context updated
+2025-12-05 23:10:33.771125 - LogLevel.debug: Context updated
+2025-12-05 23:10:34.771434 - LogLevel.debug: Context updated
+2025-12-05 23:10:35.737907 - LogLevel.debug: Context updated
+2025-12-05 23:10:36.650545 - LogLevel.info: Starting periodic sync...
+2025-12-05 23:10:36.771236 - LogLevel.debug: Context updated
+2025-12-05 23:10:37.804333 - LogLevel.debug: Context updated
+2025-12-05 23:10:37.920122 - LogLevel.info: No updated categories to sync
+2025-12-05 23:10:37.921812 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-05 23:10:38.550378 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-05 23:10:38.721068 - LogLevel.debug: Context updated
+2025-12-05 23:10:39.771459 - LogLevel.debug: Context updated
+2025-12-05 23:10:40.720958 - LogLevel.debug: Context updated
+2025-12-05 23:10:41.721127 - LogLevel.debug: Context updated
+2025-12-05 23:10:42.805661 - LogLevel.debug: Context updated
+2025-12-05 23:10:43.804606 - LogLevel.debug: Context updated
+2025-12-05 23:10:44.737694 - LogLevel.debug: Context updated
+2025-12-05 23:10:45.804643 - LogLevel.debug: Context updated
+2025-12-05 23:10:46.754541 - LogLevel.debug: Context updated
+2025-12-05 23:10:47.737900 - LogLevel.debug: Context updated
+2025-12-05 23:10:48.738171 - LogLevel.debug: Context updated
+2025-12-05 23:10:49.737755 - LogLevel.debug: Context updated
+2025-12-05 23:10:50.754350 - LogLevel.debug: Context updated
+2025-12-05 23:10:51.737735 - LogLevel.debug: Context updated
+2025-12-05 23:10:52.754312 - LogLevel.debug: Context updated
+2025-12-05 23:10:53.737675 - LogLevel.debug: Context updated
+2025-12-05 23:10:54.770985 - LogLevel.debug: Context updated
+2025-12-05 23:10:55.754353 - LogLevel.debug: Context updated
+2025-12-05 23:10:56.754330 - LogLevel.debug: Context updated
+2025-12-05 23:10:57.771408 - LogLevel.debug: Context updated
+2025-12-05 23:10:58.737870 - LogLevel.debug: Context updated
+2025-12-05 23:10:59.771232 - LogLevel.debug: Context updated
+2025-12-05 23:11:00.737954 - LogLevel.debug: Context updated
+2025-12-05 23:11:01.737632 - LogLevel.debug: Context updated
+2025-12-05 23:11:02.837952 - LogLevel.debug: Context updated
+2025-12-05 23:11:03.804603 - LogLevel.debug: Context updated
+2025-12-05 23:11:04.737658 - LogLevel.debug: Context updated
+2025-12-05 23:11:05.737629 - LogLevel.debug: Context updated
+2025-12-05 23:11:06.771008 - LogLevel.debug: Context updated
+2025-12-05 23:11:07.770987 - LogLevel.debug: Context updated
+2025-12-05 23:11:08.754227 - LogLevel.debug: Context updated
+2025-12-05 23:11:09.754660 - LogLevel.debug: Context updated
+2025-12-05 23:11:10.771233 - LogLevel.debug: Context updated
+2025-12-05 23:11:11.721404 - LogLevel.debug: Context updated
+2025-12-05 23:48:40.290968 - LogLevel.info: Database FFI initialized successfully
+2025-12-05 23:48:40.472688 - LogLevel.info: Database Initialization - Path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db
+2025-12-05 23:48:41.251503 - LogLevel.info: Network is available, proceeding with server sync
+017ba1037980cbb, startDate: Sun, 08 Jun 2025 11:01:30 GMT, endDate: Mon, 08 Jun 2026 11:01:30 GMT}
+2025-12-05 23:48:42.099662 - LogLevel.error: Error syncing loyalty data: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)}) DatabaseException(SqliteException(1): while preparing statement, table tblLoyalty has no column named loyaltyCode, SQL logic error (code 1)
+  Causing statement: INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)) sql 'INSERT INTO tblLoyalty (loyaltyCode, name, lastName, cellNo) VALUES (?, ?, ?, ?)' args [5859471034775845, Ali, Faraji, 917-679-9818] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}
+2025-12-05 23:48:42.799823 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-05 23:48:42.806126 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-05 23:48:42.816125 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-05 23:48:43.463673 - LogLevel.info: Sync with server successful
+ode: 1
+2025-12-05 23:48:44.107241 - LogLevel.info: Setting locale to: en from server
+2025-12-05 23:48:44.111135 - LogLevel.info: Retrieved storeCode from server: 21
+2025-12-05 23:48:44.121250 - LogLevel.info: Verifying cart with server: http://api.aptinet.com:3002/api/verify_cart
+go21.png
+g
+2025-12-05 23:48:44.772342 - LogLevel.info: Database initialized: true
+l
+status: 200
+2025-12-05 23:48:45.386932 - LogLevel.info: Setting locale to: en
+2025-12-05 23:48:45.608049 - LogLevel.info: Network available, syncing data...
+2025-12-05 23:48:46.926252 - LogLevel.debug: Context updated
+nput field: dependOnInheritedWidgetOfExactType<_FocusInheritedScope>() or dependOnInheritedElement() was called before _SplashScreenState.initState() completed.
+When an inherited widget changes, for example if the value of Theme.of() changes, its dependent widgets are rebuilt. If the dependent widget's reference to the inherited widget is in a constructor or an initState() method, then the rebuilt dependent widget will not reflect the changes in the inherited widget.
+Typically references to inherited widgets should occur in widget build() methods. Alternatively, initialization based on inherited widgets can be placed in the didChangeDependencies method, which is called after initState and whenever the dependencies change thereafter.
+2025-12-05 23:48:47.059414 - LogLevel.debug: Input field focused in SplashScreen
+2025-12-05 23:48:47.154284 - LogLevel.info: Saved store info locally: storeCode=1, tax=7.0, weightUnitCode=1
+2025-12-05 23:48:47.344696 - LogLevel.info: Updated 1 row(s) for cart d017ba1037980cbb
+2025-12-05 23:48:47.417792 - LogLevel.info: Fetching managers for storeCode: 1 from: http://api.aptinet.com:3002/api/managers?storeCode=1
+2025-12-05 23:48:47.480373 - LogLevel.info: Internet connection established, continuing initialization
+2025-12-05 23:48:47.590161 - LogLevel.info: Found logo at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+2025-12-05 23:48:47.808276 - LogLevel.info: ✅ Zero successful on attempt 1
+2025-12-05 23:48:47.820288 - LogLevel.info: Local database already has data. Skipping initial sync.
+2025-12-05 23:48:48.160960 - LogLevel.info: Background sync with server successful
+2025-12-05 23:48:48.162875 - LogLevel.info: Logo is available at: /home/asmsaf/smart_shopping_cart/drovver/images/logo21.png
+g
+2025-12-05 23:48:48.824322 - LogLevel.info: Navigating to MainAppScreen
+s: initialSync=true, dbInit=true, license=true
+2025-12-05 23:48:49.641165 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-05 23:48:49.902208 - LogLevel.debug: Input field focused
+2025-12-05 23:48:49.965752 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:48:49.964940 from MainAppScreen
+2025-12-05 23:48:50.256859 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+om:3002
+2025-12-05 23:48:50.276784 - LogLevel.debug: Context updated
+2025-12-05 23:48:50.573080 - LogLevel.info: Network connected and internet available
+ 1
+2025-12-05 23:48:50.927266 - LogLevel.debug: Context updated
+2025-12-05 23:48:51.908759 - LogLevel.debug: Context updated
+2025-12-05 23:48:52.892127 - LogLevel.debug: Context updated
+2025-12-05 23:48:53.925477 - LogLevel.debug: Context updated
+2025-12-05 23:48:54.908792 - LogLevel.debug: Context updated
+2025-12-05 23:48:55.958814 - LogLevel.debug: Context updated
+2025-12-05 23:48:56.926193 - LogLevel.debug: Context updated
+2025-12-05 23:48:57.891984 - LogLevel.debug: Context updated
+2025-12-05 23:48:58.892012 - LogLevel.debug: Context updated
+2025-12-05 23:48:59.908827 - LogLevel.debug: Context updated
+2025-12-05 23:49:00.958759 - LogLevel.debug: Context updated
+2025-12-05 23:49:01.910269 - LogLevel.debug: Context updated
+2025-12-05 23:49:02.959138 - LogLevel.debug: Context updated
+2025-12-05 23:49:03.958770 - LogLevel.debug: Context updated
+2025-12-05 23:49:04.975421 - LogLevel.debug: Context updated
+2025-12-05 23:49:05.942120 - LogLevel.debug: Context updated
+2025-12-05 23:49:06.975449 - LogLevel.debug: Context updated
+2025-12-05 23:49:07.892055 - LogLevel.debug: Context updated
+2025-12-05 23:49:08.958756 - LogLevel.debug: Context updated
+2025-12-05 23:49:09.891938 - LogLevel.debug: Context updated
+2025-12-05 23:49:10.975435 - LogLevel.debug: Context updated
+2025-12-05 23:49:11.908936 - LogLevel.debug: Context updated
+2025-12-05 23:49:12.892065 - LogLevel.debug: Context updated
+2025-12-05 23:49:16.908877 - LogLevel.debug: Context updated
+2025-12-05 23:49:17.908869 - LogLevel.debug: Context updated
+2025-12-05 23:49:18.925459 - LogLevel.debug: Context updated
+2025-12-05 23:49:19.958747 - LogLevel.debug: Context updated
+2025-12-05 23:49:20.942792 - LogLevel.debug: Context updated
+2025-12-05 23:49:21.908734 - LogLevel.debug: Context updated
+2025-12-05 23:49:22.909582 - LogLevel.debug: Context updated
+2025-12-05 23:49:23.490564 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:49:23.490369 from MainAppScreen
+2025-12-05 23:49:23.575961 - LogLevel.debug: Input field focused
+t at 2025-12-05 23:49:23.536412 from MainAppScreen
+2025-12-05 23:49:23.594468 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:49:23.593896 from MainAppScreen
+2025-12-05 23:49:23.891896 - LogLevel.debug: Context updated
+2025-12-05 23:49:24.600657 - LogLevel.info: Inactivity timer reset at 2025-12-05 23:49:24.600348 from MainAppScreen
+2025-12-05 23:49:24.610915 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:49:24.610383 from MainAppScreen
+2025-12-05 23:49:24.800943 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:49:24.792904 from MainAppScreen
+2025-12-05 23:49:24.894333 - LogLevel.debug: Context updated
+2025-12-05 23:49:25.028103 - LogLevel.info: Connectivity check: true
+2025-12-05 23:49:25.119282 - LogLevel.info: Connectivity check: true
+2025-12-05 23:49:25.283852 - LogLevel.info: Inactivity timer reset at 2025-12-05 23:49:25.283640 from MainAppScreen
+2025-12-05 23:49:25.891988 - LogLevel.debug: Context updated
+2025-12-05 23:49:26.891997 - LogLevel.debug: Context updated
+2025-12-05 23:49:27.891966 - LogLevel.debug: Context updated
+2025-12-05 23:49:28.909308 - LogLevel.debug: Context updated
+2025-12-05 23:49:29.821650 - LogLevel.info: Tare attempt 1/25
+2025-12-05 23:49:29.880743 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:49:29.880294 from MainAppScreen
+2025-12-05 23:49:29.933080 - LogLevel.debug: Context updated
+reset at 2025-12-05 23:49:29.932659 from MainAppScreen
+2025-12-05 23:49:30.892061 - LogLevel.debug: Context updated
+2025-12-05 23:49:31.867754 - LogLevel.info: ✅ Tare successful on attempt 1
+2025-12-05 23:49:32.114610 - LogLevel.info: UDP socket for Camera 2 bound to 0.0.0.0:8081
+107198 from MainAppScreen
+2025-12-05 23:49:32.377565 - LogLevel.info: No existing libca2025-12-05 23:49:32.389262025-12-05 23:49:32.408596 - LogLevel.debug: Beacon API response: %s
+2025-12-05 23:49:32.740204 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-05 23:49:32.759299 - LogLevel.info: Found %s media files: %s
+2025-12-05 23:49:33.054976 - LogLevel.info: Initialized new invoice with code: %s
+2025-12-05 23:49:33.062296 - LogLevel.debug: Context updated
+2025-12-05 23:49:33.644826 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-05 23:49:33.831993 - LogLevel.info: Started libcamera-vid for Camera %s
+2025-12-05 23:49:33.901974 - LogLevel.info: Successfully initialized video: %s
+2025-12-05 23:49:33.934231 - LogLevel.debug: Context updated
+2025-12-05 23:49:34.322978 - LogLevel.info: Successfully initialized video: %s
+2025-12-05 23:49:34.450853 - LogLevel.error: libcamera-vid error (Camera %s): %s
+2025-12-05 23:49:34.934566 - LogLevel.debug: Context updated
+2025-12-05 23:49:35.942027 - LogLevel.debug: Context updated
+2025-12-05 23:49:36.448748 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-05 23:49:36.435353 from MainAppScreen
+2025-12-05 23:49:36.471123 - LogLevel.debug: Context updated
+2025-12-05 23:49:36.647417 - LogLevel.info: 🎯 Product has learned weight: 0.0115kg - using local validation
+reen
+2025-12-05 23:49:36.686038 - LogLevel.debug: Context updated
+2025-12-05 23:49:36.992126 - LogLevel.debug: Context updated
+2025-12-05 23:49:37.926483 - LogLevel.debug: Context updated
+2025-12-05 23:49:38.974293 - LogLevel.debug: Context updated
+2025-12-05 23:49:39.894382 - LogLevel.debug: Context updated
+2025-12-05 23:49:40.992133 - LogLevel.debug: Context updated
+2025-12-05 23:49:41.908775 - LogLevel.debug: Context updated
+2025-12-05 23:49:46.415342 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0120kg
+=%s
+2025-12-05 23:49:46.625976 - LogLevel.debug: Context updated
+2025-12-05 23:49:46.728622 - LogLevel.debug: Completed _addProduct for product: %s
+2025-12-05 23:49:46.948467 - LogLevel.debug: Context updated
+2025-12-05 23:49:47.256447 - LogLevel.info: ✅ Background weight recorded: Slot w10, Count: 55/11, Mean: 0.0115, Stage: learned
+4545454545, Learning stage: learned
+2025-12-05 23:49:47.879281 - LogLevel.info: Starting periodic sync...
+2025-12-05 23:49:47.908825 - LogLevel.debug: Context updated
+2025-12-05 23:49:48.959294 - LogLevel.debug: Context updated
+2025-12-05 23:49:49.457760 - LogLevel.info: Downloading product image: http://api.aptinet.com:3002/api/product_images/6942256229511.png
+2025-12-05 23:49:49.993575 - LogLevel.debug: Context updated
+2025-12-05 23:49:50.289555 - LogLevel.debug: Inactivity timer reset due to screen pan
+:50.289178 from MainAppScreen
+2025-12-05 23:49:50.324590 - LogLevel.debug: Context updated
+2025-12-05 23:49:50.500309 - LogLevel.debug: Inactivity timer reset due to screen tap
+:50.499853 from MainAppScreen
+2025-12-05 23:49:50.524914 - LogLevel.debug: Context updated
+ries to sync
+their images
+e/asmsaf/smart_shopping_cart/drovver/images/products/6942256229511.png
+2025-12-05 23:49:50.589546 - LogLevel.info: Checking for updates: http://api.aptinet.com:3002/api/check_for_updates
+2025-12-05 23:49:50.892663 - LogLevel.debug: Context updated
+2025-12-05 23:49:51.516156 - LogLevel.info: Periodic sync completed successfully
+ info
+2025-12-05 23:49:51.892075 - LogLevel.debug: Context updated
+2025-12-05 23:49:52.715633 - LogLevel.debug: Processing barcode: %s
+ng: %s
+12-05 23:49:52.713852 from MainAppScreen
+2025-12-05 23:49:54.909919 - LogLevel.debug: Context updated
+learned weight: 0.0115kg - using local validation
+reen
+2025-12-05 23:49:55.943597 - LogLevel.debug: Context updated
+2025-12-05 23:49:56.892189 - LogLevel.debug: Context updated
+2025-12-05 23:49:57.908407 - LogLevel.debug: Context updated
+2025-12-05 23:49:58.943179 - LogLevel.debug: Context updated
+2025-12-05 23:49:59.909041 - LogLevel.debug: Context updated
+2025-12-05 23:50:03.321168 - LogLevel.info: Recording weight for product 1201786 (barcode: 6942256229511): 0.0110kg
+=%s
+2025-12-05 23:50:03.378901 - LogLevel.debug: Context updated
+2025-12-05 23:50:03.517887 - LogLevel.info: Added product %s to invoice %s
+uct: %s
+2025-12-05 23:50:03.977025 - LogLevel.info: ✅ Background weight recorded: Slot w0, Count: 56/11, Mean: 0.0115, Stage: learned
+5454545455, Learning stage: learned
+2025-12-05 23:50:04.042362 - LogLevel.debug: Context updated
+2025-12-05 23:50:05.077522 - LogLevel.debug: Context updated
+ reset due to screen tap
+:05.075141 from MainAppScreen
+2025-12-05 23:50:05.894100 - LogLevel.debug: Context updated
+2025-12-05 23:50:07.025587 - LogLevel.debug: Context updated
+2025-12-05 23:50:07.908812 - LogLevel.debug: Context updated
+2025-12-05 23:50:08.926524 - LogLevel.debug: Context updated
+2025-12-05 23:50:09.892782 - LogLevel.debug: Context updated
+2025-12-05 23:50:10.892926 - LogLevel.debug: Context updated
+2025-12-05 23:50:11.909701 - LogLevel.debug: Context updated
+2025-12-05 23:50:12.909908 - LogLevel.debug: Context updated
+2025-12-05 23:50:13.909167 - LogLevel.debug: Context updated
+2025-12-05 23:50:14.899162 - LogLevel.info: Found 0 candidates (including combinations)
+ %s
+2025-12-05 23:50:15.028811 - LogLevel.debug: Context updated
+2025-12-05 23:50:15.892111 - LogLevel.debug: Context updated
+2025-12-05 23:50:16.926950 - LogLevel.debug: Context updated
+2025-12-05 23:50:17.925425 - LogLevel.debug: Context updated
+2025-12-05 23:50:18.908697 - LogLevel.debug: Context updated
+2025-12-05 23:50:19.925221 - LogLevel.debug: Context updated
+2025-12-05 23:50:20.891999 - LogLevel.debug: Context updated
+2025-12-05 23:50:21.992542 - LogLevel.debug: Context updated
+2025-12-05 23:50:22.909044 - LogLevel.debug: Context updated
+2025-12-05 23:50:23.892205 - LogLevel.debug: Context updated
+2025-12-05 23:50:24.925256 - LogLevel.debug: Context updated
+2025-12-05 23:50:25.892104 - LogLevel.debug: Context updated
+2025-12-05 23:50:26.942064 - LogLevel.debug: Context updated
+2025-12-05 23:50:27.942018 - LogLevel.debug: Context updated
+2025-12-05 23:50:29.008668 - LogLevel.debug: Context updated
+2025-12-05 23:50:29.975165 - LogLevel.debug: Context updated
+2025-12-05 23:50:30.891836 - LogLevel.debug: Context updated
+2025-12-05 23:50:31.910325 - LogLevel.debug: Context updated
+2025-12-05 23:50:32.892025 - LogLevel.debug: Context updated
+2025-12-05 23:50:34.008643 - LogLevel.debug: Context updated
+2025-12-05 23:50:34.941982 - LogLevel.debug: Context updated
+2025-12-05 23:50:35.975258 - LogLevel.debug: Context updated
+2025-12-05 23:50:36.925668 - LogLevel.debug: Context updated

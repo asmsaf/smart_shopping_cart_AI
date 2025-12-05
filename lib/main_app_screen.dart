@@ -391,10 +391,12 @@ Future<void> tare_process() async {
       final manager = await dbHelper.getManagerByBarcode(input.trim());
       
       if (manager != null) {
+        final int managerCode = manager['code'] ?? 0;
         log.log('Manager barcode detected for store: ${mainglobals.storeCode}', 
                level: LogLevel.info);
         _isProcessingScan = false;
-        _showManagerSettingsDialog();
+        if(managerCode == 1)
+          _showManagerSettingsDialog();
         return;
       } else {
         log.log('Manager barcode detected but not for this store', 
@@ -431,11 +433,13 @@ Future<void> tare_process() async {
     print('✅ Connection available, proceeding with customer lookup');
     
     // Proceed with customer lookup
-    final isPhone = _isPhoneNumber(input);
-    final customer = await widget.apiService.fetchCustomer(
-      cellNo: isPhone ? input.trim() : null,
-      loyaltyCode: !isPhone ? input.trim() : null,
-    );
+    final cleanInput = input.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    final bool isPhoneNumber = cleanInput.length == 10;
+    //final isPhone = _isPhoneNumber(input);
+   final customer = await widget.apiService.fetchCustomer(
+    cellNo: isPhoneNumber ? cleanInput : null,
+    loyaltyCode: !isPhoneNumber ? cleanInput : null,
+  );
     
     if (customer != null && mounted) {
       customerInfo = customer;
@@ -721,7 +725,12 @@ void _showManagerSettingsDialog() {
                             });
                             
                             Navigator.pop(context);
-                            
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => WifiSettingPage(),
+                              ),
+                              );
                             // Reinitialize after closing
                             Future.delayed(Duration(milliseconds: 300), () {
                               if (mounted && !_isDisposed) {
@@ -1003,7 +1012,7 @@ Widget _buildSettingOption({
               child: Icon(
                 icon,
                 color: iconColor,
-                size: 32,
+                size: 42,
               ),
             ),
             const SizedBox(width: 18),
@@ -1014,7 +1023,7 @@ Widget _buildSettingOption({
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 19,
+                      fontSize: 25,
                       fontWeight: FontWeight.bold,
                       color: Colors.black87,
                       letterSpacing: -0.3,
@@ -1024,7 +1033,7 @@ Widget _buildSettingOption({
                   Text(
                     subtitle,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 18,
                       color: Colors.grey.shade600,
                       height: 1.3,
                     ),
@@ -2796,24 +2805,24 @@ void _showErrorDialog(String message) {
 
           const SizedBox(height: 30),
           
-          // Bottom Row: Icon buttons on left, Terms on right
+          // Bottom Row: Icon buttons on left, Terms on right - ALL IN ONE ROW
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 30),
             child: FractionallySizedBox(
               widthFactor: 0.8,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Left side - Icon buttons in a column
-                  Column(
+                  // Left side - Icon buttons in a row (near together)
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildIconButton(
                         icon: Icons.language,
                         onPressed: () => {_showLanguageMenu(context), _focusInputField()},
                       ),
-                      const SizedBox(height: 15),
+                      const SizedBox(width: 15),
                       _buildIconButton(
                         icon: _isMuted ? Icons.volume_off : Icons.volume_up,
                         onPressed: () => {_showVolumeSlider(context), _focusInputField()},
@@ -2831,7 +2840,7 @@ void _showErrorDialog(String message) {
                       AppLocalizations.of(context)?.translate('terms_and_conditions') ?? 'Terms and Conditions',
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 25,
+                        fontSize: 20,
                         decoration: TextDecoration.underline,
                         fontWeight: FontWeight.w500,
                       ),
@@ -2848,6 +2857,8 @@ void _showErrorDialog(String message) {
     ),
   );
 }
+
+
 
 // New Icon-only Button - larger icon without label
 Widget _buildIconButton({
@@ -3301,7 +3312,7 @@ Widget _buildLargeHelpButton({
 void _loginWithPhone(String input) {
   _resetInactivityTimer();
   
-  final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
+  /*final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
   
   // Validate phone number (10 digits)
   if (digitsOnly.length != 10) {
@@ -3313,7 +3324,7 @@ void _loginWithPhone(String input) {
         );
    
     return;
-  }
+  }*/
   
   // Call your login API or handle login logic
   _onInputSubmitted(input);
