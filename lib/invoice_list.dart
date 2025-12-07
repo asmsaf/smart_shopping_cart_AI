@@ -1421,7 +1421,7 @@ void _handleWeightConditions() {
   
   // 3. Unscanned product removed
   if (_isUnscannedProductDialogShowing && 
-      (currentWeight - _expectedWeight).abs() <= 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
+      (currentWeight - _expectedWeight).abs() <= 0.005) {
     
     _dismissUnscannedProductDialog();
     return;
@@ -1429,7 +1429,7 @@ void _handleWeightConditions() {
 
   // 4. Unscanned product detected
   if (!_anyDialogShowing() && 
-      currentWeight > _totalWeight + 0.005+(diffrenceWeightTolerance<0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)) {
+      currentWeight > _totalWeight + 0.005) {
     
     _showUnscannedProductDialog();
     return;

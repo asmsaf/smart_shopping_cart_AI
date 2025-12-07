@@ -8,6 +8,7 @@ import 'custom_just_numeric_keyboard.dart';
 import 'logging_service.dart';
 import 'localization.dart';
 import 'them_manager.dart';
+import 'dart:math';  // Add this for Random
 
 
 class CheckoutPage extends StatefulWidget {
@@ -397,24 +398,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   void _processPayment() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => PaymentPanel(
-        totalAmount: _finalTotal,
-        cartItems: widget.products,
-        onClose: () {
-          Navigator.pop(context);
-          widget.resetInactivityTimer?.call();
-          log.log('Payment cancelled by user', level: LogLevel.info);
-        },
-        onPaymentComplete: () {
-          Navigator.pop(context);
-          _showPaymentSuccessDialog();
-        },
-      ),
-    );
-  }
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => PaymentPanel(
+      totalAmount: _finalTotal,
+      subtotal: widget.originalPrice - (_totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount),
+      taxAmount: widget.taxAmount,
+      originalPrice: widget.originalPrice,
+      discountAmount: _totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount,
+      cartItems: widget.products,
+      customerInfo: widget.customerInfo,
+      onClose: () {
+        Navigator.pop(context);
+        widget.resetInactivityTimer?.call();
+        log.log('Payment cancelled by user', level: LogLevel.info);
+      },
+      onPaymentComplete: () {
+        Navigator.pop(context);
+        _showPaymentSuccessDialog();
+      },
+    ),
+  );
+}
 
   void _showPaymentSuccessDialog() {
     showDialog(
@@ -1407,14 +1413,24 @@ class CustomNumericKeyboard_checkout extends StatelessWidget {
 // Payment Panel - Dialog Style
 class PaymentPanel extends StatefulWidget {
   final double totalAmount;
+  final double subtotal;           // ADD THIS
+  final double taxAmount;          // ADD THIS
+  final double originalPrice;      // ADD THIS
+  final double discountAmount;     // ADD THIS
   final List<Map<String, dynamic>> cartItems;
+  final Map<String, dynamic>? customerInfo;  // ADD THIS
   final VoidCallback onClose;
   final VoidCallback? onPaymentComplete;
 
   const PaymentPanel({
     super.key,
     required this.totalAmount,
+    required this.subtotal,        // ADD THIS
+    required this.taxAmount,       // ADD THIS
+    required this.originalPrice,   // ADD THIS
+    required this.discountAmount,  // ADD THIS
     required this.cartItems,
+    this.customerInfo,             // ADD THIS
     required this.onClose,
     this.onPaymentComplete,
   });
@@ -1711,22 +1727,39 @@ class _PaymentPanelState extends State<PaymentPanel>
     });
   }
 
-  void _navigateToEmailPage(Map<String, dynamic> cardData,
-      {required bool isCredit}) {
-    if (!mounted) return;
+  void _navigateToEmailPage(Map<String, dynamic> cardData, {required bool isCredit}) {
+  if (!mounted) return;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EmailReceiptPage(
-          totalAmount: widget.totalAmount,
-          cartItems: widget.cartItems,
-          cardData: cardData,
-          isCredit: isCredit,
-        ),
+  // Generate reference number at payment success
+  final referenceNumber = _generateReferenceNumber();
+  final paymentDateTime = DateTime.now();
+
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (context) => EmailReceiptPage(
+        totalAmount: widget.totalAmount,
+        subtotal: widget.subtotal,
+        taxAmount: widget.taxAmount,
+        originalPrice: widget.originalPrice,
+        discountAmount: widget.discountAmount,
+        cartItems: widget.cartItems,
+        cardData: cardData,
+        isCredit: isCredit,
+        customerInfo: widget.customerInfo,
+        referenceNumber: referenceNumber,
+        paymentDateTime: paymentDateTime,
       ),
-    );
-  }
+    ),
+  );
+}
+
+String _generateReferenceNumber() {
+  final random = Random();
+  final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+  final randomPart = random.nextInt(999999).toString().padLeft(6, '0');
+  return '${timestamp.substring(timestamp.length - 11)}${randomPart}C';
+}
 
   void _onPinDigitPressed(String digit) {
     if (_pinInput.length < 4) {
@@ -2551,19 +2584,34 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 }
 
-// Email Receipt Page - Dialog Style
+// ==================== EMAIL RECEIPT PAGE ====================
+
 class EmailReceiptPage extends StatefulWidget {
   final double totalAmount;
+  final double subtotal;
+  final double taxAmount;
+  final double originalPrice;
+  final double discountAmount;
   final List<Map<String, dynamic>> cartItems;
   final Map<String, dynamic> cardData;
   final bool isCredit;
+  final Map<String, dynamic>? customerInfo;
+  final String? referenceNumber;
+  final DateTime paymentDateTime;
 
   const EmailReceiptPage({
     Key? key,
     required this.totalAmount,
+    required this.subtotal,
+    required this.taxAmount,
+    required this.originalPrice,
+    required this.discountAmount,
     required this.cartItems,
     required this.cardData,
     required this.isCredit,
+    this.customerInfo,
+    this.referenceNumber,
+    required this.paymentDateTime,
   }) : super(key: key);
 
   @override
@@ -2579,12 +2627,194 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   final String _apiBaseUrl = 'http://localhost:8001';
   final LoggingService log = LoggingService();
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
+  }
+
+  String _maskCardNumber(String pan) {
+    if (pan.isEmpty) return '**** **** **** ****';
+    final cleanPan = pan.replaceAll(RegExp(r'[\s-]'), '');
+    if (cleanPan.length < 4) return '**** **** **** ****';
+    final lastFour = cleanPan.substring(cleanPan.length - 4);
+    return '**** **** **** $lastFour';
+  }
+
+  String _generateReferenceNumber() {
+    final random = Random();
+    final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+    final randomPart = random.nextInt(999999).toString().padLeft(6, '0');
+    return '${timestamp.substring(timestamp.length - 11)}${randomPart}C';
+  }
+
+  String _generateReceiptNumber() {
+    final now = DateTime.now();
+    final datePart = DateFormat('yyyyMMdd').format(now);
+    final timePart = DateFormat('HHmmss').format(now);
+    final random = Random().nextInt(9999).toString().padLeft(4, '0');
+    return '$datePart$timePart$random';
+  }
+
+  String _generateQRCodeData(List<Map<String, dynamic>> items) {
+    final qrContent = {
+      'store': 'Drovver of Passe',
+      'addr': '8188 Newark, NY',
+      'date': DateFormat('MM/dd/yyyy').format(widget.paymentDateTime),
+      'time': DateFormat('h:mm a').format(widget.paymentDateTime),
+      'rcpt': _generateReceiptNumber(),
+      'items': items.map((item) {
+        final nameStr = item['name'].toString();
+        final maxLen = nameStr.length < 15 ? nameStr.length : 15;
+        return {
+          'n': nameStr.substring(0, maxLen),
+          'q': item['quantity'],
+          'p': item['total_price'],
+        };
+      }).toList(),
+      'sub': widget.subtotal,
+      'tax': widget.taxAmount,
+      'tot': widget.totalAmount,
+      'pay': widget.isCredit ? 'CR' : 'DB',
+      'last4': _maskCardNumber(widget.cardData['pan'] ?? '').split(' ').last,
+    };
+    return json.encode(qrContent);
+  }
+
+  Map<String, dynamic> _buildReceiptData() {
+    final dateFormatter = DateFormat('MM/dd/yyyy');
+    final timeFormatter = DateFormat('h:mm:ss a');
+    final dateTimeFormatter = DateFormat('MM/dd/yyyy h:mm a');
+
+    // Build items list
+    final items = widget.cartItems.map((item) {
+      final quantity = item['quantity'] ?? 1;
+      final unitPrice = (item['price'] ?? 0.0).toDouble();
+      final discountPrice = (item['discountPrice'] ?? 0.0).toDouble();
+      final finalUnitPrice = unitPrice - discountPrice;
+      final totalPrice = item['total'] ?? (finalUnitPrice * quantity);
+      final hasTax = item['tax'] == 1;
+
+      return {
+        'quantity': quantity,
+        'name': item['name'] ?? 'Unknown Item',
+        'unit_price': finalUnitPrice,
+        'total_price': totalPrice,
+        'has_tax': hasTax,
+        'original_price': unitPrice,
+        'discount': discountPrice,
+        'barcode': item['barcode'] ?? '',
+      };
+    }).toList();
+
+    // Generate QR code data
+    final qrData = _generateQRCodeData(items);
+
+    // Generate reference number
+    final referenceNumber = widget.referenceNumber ?? _generateReferenceNumber();
+
+    return {
+      'email': _emailController.text.trim(),
+
+      // 1. Store info
+      'store': {
+        'name': 'Drovver of Passe',
+        'address': '8188 Newark, NewYork, FL 11111',
+        'phone': '(111) 111-1111',
+        'logo_url': null,
+      },
+
+      // 2. Transaction date/time
+      'transaction': {
+        'date': dateFormatter.format(widget.paymentDateTime),
+        'time': timeFormatter.format(widget.paymentDateTime),
+        'datetime': dateTimeFormatter.format(widget.paymentDateTime),
+        'timestamp': widget.paymentDateTime.toIso8601String(),
+      },
+
+      // 3. Customer info
+      'customer': {
+        'loyalty_code': widget.customerInfo?['loyaltyCode'] ??
+            widget.customerInfo?['loyalty_code'] ??
+            '',
+        'name': widget.customerInfo?['name'] ?? 'Guest',
+        'phone': widget.customerInfo?['phone'] ?? '',
+        'email': widget.customerInfo?['email'] ?? _emailController.text.trim(),
+      },
+
+      // 4. Items list
+      'items': items,
+      'items_count': widget.cartItems.length,
+      'total_quantity': widget.cartItems.fold<int>(
+          0, (sum, item) => sum + ((item['quantity'] ?? 1) as int)),
+
+      // 5. Totals
+      'totals': {
+        'original_price': widget.originalPrice,
+        'discount_amount': widget.discountAmount,
+        'subtotal': widget.subtotal,
+        'tax_amount': widget.taxAmount,
+        'total': widget.totalAmount,
+      },
+
+      // 6. Payment info
+      'payment': {
+        'card_number_masked': _maskCardNumber(widget.cardData['pan'] ?? ''),
+        'card_type': widget.isCredit ? 'Credit' : 'Debit',
+        'card_brand': widget.cardData['card_type'] ??
+            widget.cardData['application_label'] ??
+            'Unknown',
+        'card_entry': widget.cardData['entry_method'] ??
+            widget.cardData['card_entry'] ??
+            'Chip',
+        'datetime': dateTimeFormatter.format(widget.paymentDateTime),
+        'reference_number': referenceNumber,
+        'authorization_code': widget.cardData['auth_code'] ?? '',
+        'status': 'APPROVED',
+        'cardholder_name': widget.cardData['cardholder_name'] ?? '',
+      },
+
+      // 7. Thank you message
+      'message': {
+        'primary': 'THANK YOU',
+        'secondary': 'HAVE A NICE DAY',
+      },
+
+      // 8. QR code data
+      'qr_code': {
+        'data': qrData,
+        'format': 'json',
+      },
+
+      // Receipt metadata
+      'receipt_metadata': {
+        'receipt_number': _generateReceiptNumber(),
+        'terminal_id': 'TERM001',
+        'cashier_id': '',
+        'version': '1.0',
+      },
+    };
+  }
+
   Future<void> _sendEmail() async {
     if (_emailController.text.trim().isEmpty) {
       setState(() {
         _statusMessage =
             AppLocalizations.of(context)?.translate('enter_email_address') ??
                 'Please enter your email address';
+      });
+      return;
+    }
+
+    if (!_isValidEmail(_emailController.text.trim())) {
+      setState(() {
+        _statusMessage =
+            AppLocalizations.of(context)?.translate('invalid_email_format') ??
+                'Please enter a valid email address';
       });
       return;
     }
@@ -2597,40 +2827,27 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     });
 
     try {
+      final receiptData = _buildReceiptData();
+
       final response = await http.post(
         Uri.parse('$_apiBaseUrl/payment/send-email'),
-        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-        body: {
-          'email': _emailController.text.trim(),
-          'total_amount': widget.totalAmount.toString(),
-          'card_type': widget.cardData['card_type'] ?? 'Unknown',
-          'cardholder_name': widget.cardData['cardholder_name'] ?? 'Unknown',
-          'is_credit': widget.isCredit.toString(),
-        },
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(receiptData),
       );
 
-      if (response.statusCode == 200) {
-        final result = json.decode(response.body);
-        if (result['success']) {
-          setState(() {
-            _isSendingEmail = false;
-            _emailSent = true;
-            _statusMessage =
-                '${AppLocalizations.of(context)?.translate('receipt_sent_successfully') ?? 'Receipt sent to'} ${_emailController.text}';
-          });
-        } else {
-          setState(() {
-            _isSendingEmail = false;
-            _statusMessage =
-                '${AppLocalizations.of(context)?.translate('failed_to_send_email') ?? 'Failed'}: ${result['message']}';
-          });
-        }
+      final result = json.decode(response.body);
+
+      if (response.statusCode == 200 && result['success'] == true) {
+        setState(() {
+          _isSendingEmail = false;
+          _emailSent = true;
+          _statusMessage =
+              '${AppLocalizations.of(context)?.translate('receipt_sent_successfully') ?? 'Receipt sent to'} ${_emailController.text}';
+        });
       } else {
         setState(() {
           _isSendingEmail = false;
-          _statusMessage =
-              AppLocalizations.of(context)?.translate('email_send_error') ??
-                  'Error sending email';
+          _statusMessage = result['message'] ?? 'Failed to send email';
         });
       }
     } catch (e) {
@@ -2651,10 +2868,91 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   void _onEmailBackspace() {
     if (_emailController.text.isNotEmpty) {
       setState(() {
-        _emailController.text = _emailController.text
-            .substring(0, _emailController.text.length - 1);
+        _emailController.text =
+            _emailController.text.substring(0, _emailController.text.length - 1);
       });
     }
+  }
+
+  Widget _buildSummaryColumn(String label, String value, Color valueColor) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Colors.green.shade900,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: valueColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVerticalDivider(Color color) {
+    return Container(
+      height: 50,
+      width: 2,
+      color: color,
+    );
+  }
+
+  Widget _buildItemCard(Map<String, dynamic> item, NumberFormat currencyFormat) {
+    final price = item['price']?.toDouble() ?? 0.0;
+    final quantity = item['quantity']?.toInt() ?? 1;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item['name'] ?? 'Unknown',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'Qty: $quantity × ${currencyFormat.format(price)}',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              currencyFormat.format(price * quantity),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.green.shade700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -2858,8 +3156,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                                   : _emailController.text,
                                               style: TextStyle(
                                                 fontSize: 22,
-                                                color: _emailController
-                                                        .text.isEmpty
+                                                color: _emailController.text.isEmpty
                                                     ? Colors.grey.shade500
                                                     : Colors.black87,
                                               ),
@@ -3130,90 +3427,10 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
       ),
     );
   }
-
-  Widget _buildSummaryColumn(String label, String value, Color valueColor) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.green.shade900,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: valueColor,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVerticalDivider(Color color) {
-    return Container(
-      height: 50,
-      width: 2,
-      color: color,
-    );
-  }
-
-  Widget _buildItemCard(Map<String, dynamic> item, NumberFormat currencyFormat) {
-    final price = item['price']?.toDouble() ?? 0.0;
-    final quantity = item['quantity']?.toInt() ?? 1;
-
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item['name'] ?? 'Unknown',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'Qty: $quantity × ${currencyFormat.format(price)}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              currencyFormat.format(price * quantity),
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.green.shade700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
-// Email Keyboard Widget
+// ==================== EMAIL KEYBOARD WIDGET ====================
+
 class EmailKeyboard extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback? onTextChanged;
