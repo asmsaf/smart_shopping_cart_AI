@@ -481,19 +481,20 @@ int _isWeightUnique(double weight) {
   
   return matches.length ;
 }
+  // Function to calculate total weight
+  void _calculateTotalWeight() {
+    double calculatedWeight = 0.0;
+    for (var product in _products) {
+      final weight = product['weight']?.toDouble() ?? 0.0;
+      final quantity = product['quantity']?.toDouble() ?? 1.0;
+      calculatedWeight += weight * quantity;
+      //log.log('Product: ${product['name']}, weight=$weight, qty=$quantity, contribution=${weight * quantity}', level: LogLevel.debug);
+    }
 
-    // Function to calculate total weight
-  void _calculateTotalWeight(Map<String, dynamic> product_basket) {
-
-      final weight = product_basket['weight']?.toDouble() ?? 0.0;
-      final quantity = product_basket['quantity']?.toDouble() ?? 1.0;
-     
     setState(() {
-       _totalWeight += double.parse((weight).toStringAsFixed(3));
-      
-      // Calculate fill percentage (0.0 to 1.0)
+      _totalWeight = double.parse(calculatedWeight.toStringAsFixed(3));
       _basketFillPercentage = (_totalWeight / 40.0).clamp(0.0, 1.0);
-      
+      // Only sync expected weight with current weight if valid and no discrepancies
       if (_currentWeight != null && _currentWeight! >= 0 && (_currentWeight! - _totalWeight).abs() <= 0.005) {
         _expectedWeight = _currentWeight!;
       } else {
@@ -503,16 +504,16 @@ int _isWeightUnique(double weight) {
     });
 
     log.log(
-      AppLocalizations.of(context)?.translate('calculated_weights_debug') ?? 
-      'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
+      AppLocalizations.of(context)?.translate('calculated_weights_debug') ?? 'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
       level: LogLevel.debug,
     );
 
     if (_totalWeight >= 40.0) {
       _showWeightLimitPopup();
     }
-    //diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
+    
   }
+ 
   // Add this to your state variables
 
     void _showWeightLimitPopup() {
@@ -736,7 +737,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
     level: LogLevel.info
   );
 
-  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) async {
+  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) async {
     
     if (currentGeneration != _weightValidationGeneration) {
       timer.cancel();
@@ -1493,7 +1494,7 @@ void _handleProductRemoval() {
   print('⚠️ Product removal detected');
   
   _dialogDebounceTimer?.cancel();
-  _dialogDebounceTimer = Timer(const Duration(milliseconds: 50), () {
+  _dialogDebounceTimer = Timer(const Duration(milliseconds: 500), () {
     if (_isDisposed || !mounted) return;
     
     if (mounted) {
@@ -1994,7 +1995,7 @@ String getConnectionStatus() {
           weightMonitorTimer?.cancel();
           
           // ✅ Monitor weight changes every 500ms
-          weightMonitorTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+          weightMonitorTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
             if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
               timer.cancel();
               return;
@@ -3167,87 +3168,17 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       if (newQuantity <= 0) {
         // Remove product completely
         setState(() {
-          double productTotal=0.0;
-          print('_totalWeight before removing=$_totalWeight');
-          _totalWeight -= _products[index]['weight'] ;
-          print('_totalWeight after removing=$_totalWeight');
-          if(_products[index]['isPlu'])
-          { 
-            if(_products[index]['isPerEach'])
-            {
-              productTotal=_products[index]['total'];
-              _discountAmount -= _products[index]['quantityplu'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-            }else
-            {
-              productTotal=_products[index]['total'];
-              _discountAmount -= _products[index]['weight'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-            }
-          }else
-          {
-            productTotal =  (_products[index]['price']-_products[index]['discountPrice']-_products[index]['couponPrice']-_products[index]['loyaltyPrice']);
-            _discountAmount -= (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-          }
-          subtotal -= productTotal;
-          if (_products[index]['tax'] == 1) {
-            _taxAmount -= productTotal * (taxFromDatabase / 100);
-          }
-          _originalPrice -=_products[index]['totalPricePluBeforeDiscount'];
-          _total = subtotal + _taxAmount;
+          
           _products.removeAt(index);
          //_updateTotal();
-        
-        if (_products.isEmpty) {
-          _total = 0.0;
-          _originalPrice = 0.0;
-          subtotal = 0.0;
-          _taxAmount = 0.0;
-          _discountAmount = 0.0;
-          _totalWeight = 0.0;
-          return; // Exit early
-        }
-      
         });
         log.log('Removed product completely: ${productToRemove['name']}');
       } else {
         // Update quantity
         setState(() {
-          double productTotal=0.0;
+          setState(() {
           _products[index]['quantity'] = newQuantity;
-          _totalWeight -= _products[index]['weight'];
-          if(_products[index]['isPlu'])
-          { 
-            if(_products[index]['isPerEach'])
-            {
-              productTotal=_products[index]['total'];
-              _discountAmount -= _products[index]['quantityplu'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-            }else
-            {
-              productTotal=_products[index]['total'];
-              _discountAmount -= _products[index]['weight'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-            }
-            }else
-            {
-              productTotal =  (_products[index]['price']-_products[index]['discountPrice']-_products[index]['couponPrice']-_products[index]['loyaltyPrice']);
-              _discountAmount -= (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-            }
-            subtotal -= productTotal;
-            if (_products[index]['tax'] == 1) {
-              _taxAmount -= productTotal * (taxFromDatabase / 100);
-            }
-            _originalPrice -=_products[index]['totalPricePluBeforeDiscount'];
-            _total = subtotal + _taxAmount;
-            //_products.removeAt(index);
-          //_updateTotal();
-          
-          if (_products.isEmpty) {
-            _total = 0.0;
-            _originalPrice = 0.0;
-            subtotal = 0.0;
-            _taxAmount = 0.0;
-            _discountAmount = 0.0;
-            _totalWeight = 0.0;
-            return; // Exit early
-          }
+        });
 
         });
         log.log('Updated quantity for ${productToRemove['name']}: $newQuantity');
@@ -3256,7 +3187,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   }
   
   // Recalculate total
-  //_calculateTotalWeight();
+  _calculateTotalWeight();
   _updateTotal();
   
   log.log('Product removal completed', level: LogLevel.info);
@@ -3306,9 +3237,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   void _addProduct(Map<String, dynamic> product,[Map<String, dynamic>? productOrigin]) async {
     if (_isDisposed || !mounted) return;
 
-    // Pause weight polling during validation
-    //setState(() => _isWeightPollingPaused = true);
-
     log.log(AppLocalizations.of(context)?.translate('starting_add_product') ?? 'Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
 
     try {
@@ -3325,136 +3253,125 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       double totalPricePlu = 0.0;
       double totalPrice =product['total'] ?? 0.0;
       double quantityplu= product['quantityplu'] ?? 0.00;
+      
       if(isPlu){
-        if(isPerEach)
-        {
+        if(isPerEach) {
           totalPricePluBeforeDiscount=quantityplu *price;
-        }else
-        {
+        } else {
           totalPricePluBeforeDiscount=weight *product['price'];
         }
-      }else
-      {
+      } else {
         totalPricePluBeforeDiscount=1 * price;
       }
       
-
-      if(globals.customerInfo==null)
-      {
+      if(globals.customerInfo==null) {
         totalPricePlu= totalPrice;
-      }else
-      {
+      } else {
          totalPricePlu=totalPrice;
       }
      
+      bool found = false;
+      int updatedIndex = -1; // Track the index of updated/added product
+      Map<String, dynamic>? currentProduct; // Track the actual product
       
-      
-      
-        bool found = false;
-        
-        if(isPlu)
-        {
-          for (var i = 0; i < _products.length; i++) {
-            if (_products[i]['id'] == id) {
-              if(isPerEach)
-              {
-                _products[i]['quantityplu'] += product['quantityplu'];
-                _products[i]['total'] += totalPricePlu;
-                _products[i]['weight'] += weight;
-                quantityplu = _products[i]['quantityplu'];
-                weight =_products[i]['weight'];
-                totalPricePlu = _products[i]['total'];
-                totalPricePluBeforeDiscount=quantityplu*_products[i]['price'];
-                found = true;
-                break;
-                
-              }else
-              {
-                _products[i]['weight'] += weight;
-                weight= _products[i]['weight'];
-                _products[i]['total'] += totalPricePlu;
-                totalPricePlu=_products[i]['total'];
-                totalPricePluBeforeDiscount=weight*_products[i]['price'];
-                found = true;
-                break;
-              }
-              
+      if(isPlu) {
+        for (var i = 0; i < _products.length; i++) {
+          if (_products[i]['id'] == id) {
+            if(isPerEach) {
+              _products[i]['quantityplu'] += product['quantityplu'];
+              _products[i]['total'] += totalPricePlu;
+              _products[i]['weight'] += weight;
+              quantityplu = _products[i]['quantityplu'];
+              weight =_products[i]['weight'];
+              totalPricePlu = _products[i]['total'];
+              totalPricePluBeforeDiscount=quantityplu*_products[i]['price'];
+              found = true;
+              updatedIndex = i; // Save the index
+              break;
+            } else {
+              _products[i]['weight'] += weight;
+              weight= _products[i]['weight'];
+              _products[i]['total'] += totalPricePlu;
+              totalPricePlu=_products[i]['total'];
+              totalPricePluBeforeDiscount=weight*_products[i]['price'];
+              found = true;
+              updatedIndex = i; // Save the index
+              break;
             }
           }
-          }
-          else {
-            for (var i = 0; i < _products.length; i++) {
-              if (_products[i]['id'] == id) {
-                _products[i]['quantity'] += 1;
-                _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
-                totalPricePluBeforeDiscount=_products[i]['quantity'] *_products[i]['price'];
-                found = true;
-                break;
-              }
+        }
+      } else {
+        for (var i = 0; i < _products.length; i++) {
+          if (_products[i]['id'] == id) {
+            _products[i]['quantity'] += 1;
+            _products[i]['total'] = _products[i]['quantity'] * (_products[i]['finalPrice'] ?? 0.0);
+            totalPricePluBeforeDiscount=_products[i]['quantity'] *_products[i]['price'];
+            found = true;
+            updatedIndex = i; // Save the index
+            break;
           }
         }
-      
+      }
+    
+      if (!found) {
+        // Calculate the total based on conditions
+        double total;
+        if (isPlu) {
+          total = totalPricePlu;
+        } else {
+          total = finalPrice;
+        }
         
-        if (!found) {
-          // Calculate the total based on conditions
-          double total;
-          if (isPlu) {
-            // When isPlu=true (regardless of isPerEach)
-            total = totalPricePlu;
-          } else {
-            // When isPlu=false and isPerEach=false
-            total = finalPrice;
-          }
-          _products.add({
-            'id': id,
-            'name': product['name'],
-            'barcode': product['barcode'],
-            'price': price,
-            'finalPrice': finalPrice,
-            'tax': tax,
-            'quantity': 1,
-            'total': total,
-            'weight': productWeightReal,
-            'isPlu':isPlu,
-            'isPerEach':isPerEach,
-            'quantityplu':quantityplu,
-            'image': product['image'] ?? 'assets/default_product.png',
-            'description': product['description'] ?? '',
-            'discountPrice': product['discountPrice'],
-            'couponPrice': product['couponPrice'],
-            'loyaltyPrice': product['loyaltyPrice'],
-            'finalPricePlu': product['finalPrice'],
-            'couponPriceOrigin':  couponPriceOrigin ,
-            'barcodeCoupon':product['barcodeCoupon'],
-            'totalPricePluBeforeDiscount':totalPricePluBeforeDiscount,
-          });
-        }
+        _products.add({
+          'id': id,
+          'name': product['name'],
+          'barcode': product['barcode'],
+          'price': price,
+          'finalPrice': finalPrice,
+          'tax': tax,
+          'quantity': 1,
+          'total': total,
+          'weight': productWeightReal,
+          'isPlu':isPlu,
+          'isPerEach':isPerEach,
+          'quantityplu':quantityplu,
+          'image': product['image'] ?? 'assets/default_product.png',
+          'description': product['description'] ?? '',
+          'discountPrice': product['discountPrice'],
+          'couponPrice': product['couponPrice'],
+          'loyaltyPrice': product['loyaltyPrice'],
+          'finalPricePlu': product['finalPrice'],
+          'couponPriceOrigin':  couponPriceOrigin ,
+          'barcodeCoupon':product['barcodeCoupon'],
+          'totalPricePluBeforeDiscount':totalPricePluBeforeDiscount,
+        });
+        
+      }
 
-        _calculateTotalWeight(_products.last);
-         _updateTotal();
+      
+      _calculateTotalWeight();
         _expectedWeight = _totalWeight; // Update expected weight when adding products
-        //if (!isPlu)
-        diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
-        _calculateTotal(_products.last);
+        if (!isPlu)
+          diffrenceWeightTolerance =(_expectedWeight-_currentWeight!);
+        _calculateTotal();
         //_stopWeightPolling();
 
         //_startWeightPolling();
         _updateShoppingListStatus();
-      });
+    });
 
-      try {
-        await dbHelper.addToInvoice(_currentInvoiceCode, id);
-        log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
-      } catch (e) {
-        log.log(AppLocalizations.of(context)?.translate('error_adding_to_invoice') ?? 'Error adding to invoice: $e', level: LogLevel.error);
-      }
-    } finally {
-      // Resume weight polling after adding the product
-      couponPriceOrigin=0.0;
-      setState(() => _isWeightPollingPaused = false);
-      log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+    try {
+      await dbHelper.addToInvoice(_currentInvoiceCode, id);
+      log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
+    } catch (e) {
+      log.log(AppLocalizations.of(context)?.translate('error_adding_to_invoice') ?? 'Error adding to invoice: $e', level: LogLevel.error);
     }
+  } finally {
+    couponPriceOrigin=0.0;
+    setState(() => _isWeightPollingPaused = false);
+    log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
+}
 // Add these state variables to your class (at the top of _InvoiceListState)
 bool _isCalibrating = false;
 String _calibrationStatus = '';
@@ -4934,13 +4851,10 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                                       setDialogState(() {
                                                                                         if (isPLU && isWeightBased) {
                                                                                           product['quantityplu'] = quantity - 1;
-                                                                                           _totalWeight -= double.parse(product['weight'] );
                                                                                         } else {
                                                                                           product['quantity'] = quantity - 1;
-                                                                                           _totalWeight -= double.parse(product['weight'] );
                                                                                         }
-                                                                                       
-                                                                                        
+                                                                                        _calculateTotalWeight();
                                                                                         _updateTotal();
                                                                                         log.log(AppLocalizations.of(context)?.translate('decreased_quantity_for_product') ?? 'Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                                       });
@@ -4974,7 +4888,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                                     } else {
                                                                                       product['quantity'] = quantity + 1;
                                                                                     }
-                                                                                    _calculateTotalWeight(product);
+                                                                                    _calculateTotalWeight();
                                                                                     _updateTotal();
                                                                                     log.log(AppLocalizations.of(context)?.translate('increased_quantity_for_product') ?? 'Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                                   });
@@ -5007,44 +4921,9 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                               'removeQuantity': quantity,
                                                                               'effectiveWeight': (product['weight']?.toDouble() ?? 0.0) * quantity,
                                                                             });
-                                                                            //_totalWeight -= _products[index]['weight'] * _products[index]['quantity'];
-                                                                              setState(() {
-                                                                            double productTotal=0.0;
-                                                                            _totalWeight -= _products[index]['weight'] ;
-                                                                            if(_products[index]['isPlu'])
-                                                                            { 
-                                                                              if(_products[index]['isPerEach'])
-                                                                              {
-                                                                                productTotal=_products[index]['total'];
-                                                                                _discountAmount -= _products[index]['quantityplu'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-                                                                              }else
-                                                                              {
-                                                                                productTotal=_products[index]['total'];
-                                                                                _discountAmount -= _products[index]['weight'] * (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-                                                                              }
-                                                                            }else
-                                                                            {
-                                                                              productTotal = (_products[index]['price']-_products[index]['discountPrice']-_products[index]['couponPrice']-_products[index]['loyaltyPrice']);
-                                                                              _discountAmount -=  (_products[index]['discountPrice']+_products[index]['couponPrice']+_products[index]['loyaltyPrice']);
-                                                                            }
-                                                                            subtotal -= productTotal;
-                                                                            if (_products[index]['tax'] == 1) {
-                                                                              _taxAmount -= productTotal * (taxFromDatabase / 100);
-                                                                            }
-                                                                            _originalPrice -=_products[index]['totalPricePluBeforeDiscount'];
-                                                                            _total = subtotal + _taxAmount;
                                                                             _products.removeAt(index);
-                                                                             if (_products.isEmpty) {
-                                                                                  _total = 0.0;
-                                                                                  _originalPrice = 0.0;
-                                                                                  subtotal = 0.0;
-                                                                                  _taxAmount = 0.0;
-                                                                                  _discountAmount = 0.0;
-                                                                                  _totalWeight = 0.0;
-                                                                                  return; // Exit early
-                                                                                }
-                                                                              });
-                                                                            //_updateTotal();
+                                                                            _calculateTotalWeight();
+                                                                            _updateTotal();
                                                                             log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                           });
                                                                         });
@@ -7103,29 +6982,29 @@ void _handleCheckout() async {
 }
  double subtotal = 0;
  double taxFromDatabase=0.0;
-void _calculateTotal(Map<String, dynamic> product_basket) async{
+void _calculateTotal() async{
   if (_isDisposed || !mounted) return;
 
-  //subtotal = 0;
-  //_discountAmount = 0;
- // _taxAmount = 0;
- // _originalPrice=0;
+  double subtotal = 0;
+  _discountAmount = 0;
+  _taxAmount = 0;
+  _originalPrice=0;
   final cartSerialNumber = await dbHelper.getRaspberryPiSerial();
   Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!) ?? {};
-   taxFromDatabase=storeDetails['tax'];
-  //for (var product in _products) {
-    final price = product_basket['price'] ?? 0.0;
-    final totalPricePluBeforeDiscount = product_basket['totalPricePluBeforeDiscount'];
-    final quantity = product_basket['quantity'] ?? 1;
-    final quantityplu = product_basket['quantityplu'] ?? 1;
-    final taxDatabase = product_basket['tax'] ?? 0;
-    final isPlu = product_basket['isPlu'] ?? false;
-    final isPerEach = product_basket['isPerEach'] ?? false;
-    final total = product_basket['total'] ?? 0;
-    final weight = product_basket['weight'] ?? 0;
-    final couponPrice=product_basket['couponPrice'] ?? 0.0;
-    final loyaltyPrice=product_basket['loyaltyPrice'] ?? 0.0;
-    final discountPrice=product_basket['discountPrice'] ?? 0.0;
+  final  taxFromDatabase=storeDetails['tax'];
+  for (var product in _products) {
+    final price = product['price'] ?? 0.0;
+    final totalPricePluBeforeDiscount = product['totalPricePluBeforeDiscount'];
+    final quantity = product['quantity'] ?? 1;
+    final quantityplu = product['quantityplu'] ?? 1;
+    final taxDatabase = product['tax'] ?? 0;
+    final isPlu = product['isPlu'] ?? false;
+    final isPerEach = product['isPerEach'] ?? false;
+    final total = product['total'] ?? 0;
+    final weight = product['weight'] ?? 0;
+    final couponPrice=product['couponPrice'] ?? 0.0;
+    final loyaltyPrice=product['loyaltyPrice'] ?? 0.0;
+    final discountPrice=product['discountPrice'] ?? 0.0;
     double productTotal=0.0;
     if(isPlu)
     { 
@@ -7139,8 +7018,8 @@ void _calculateTotal(Map<String, dynamic> product_basket) async{
       }
     }else
     {
-      productTotal =  (price-discountPrice-couponPrice-loyaltyPrice);
-      _discountAmount +=  (discountPrice+couponPrice+loyaltyPrice);
+      productTotal = quantity * (price-discountPrice-couponPrice-loyaltyPrice);
+      _discountAmount += quantity * (discountPrice+couponPrice+loyaltyPrice);
     }
     subtotal += productTotal;
     
@@ -7150,7 +7029,7 @@ void _calculateTotal(Map<String, dynamic> product_basket) async{
       _taxAmount += productTotal * (taxFromDatabase / 100);
     }
     _originalPrice +=totalPricePluBeforeDiscount;
-  //}
+  }
 
   setState(() {
     _total = subtotal + _taxAmount;
