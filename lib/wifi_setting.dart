@@ -5,7 +5,7 @@ import 'localization.dart';
 import 'custom_numeric_keyboard.dart';
 
 class WifiSettingPage extends StatefulWidget {
-  const WifiSettingPage({super.key}); // No need to add locale here unless passed from parent
+  const WifiSettingPage({super.key});
 
   @override
   _WifiSettingPageState createState() => _WifiSettingPageState();
@@ -17,6 +17,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
   String? _selectedNetwork;
   final TextEditingController _passwordController = TextEditingController();
   bool isKeyboardVisible = false;
+  Timer? _refreshTimer;
 
   final FocusNode _passwordFocusNode = FocusNode();
 
@@ -26,7 +27,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
     _fetchCurrentSSID();
     _fetchAvailableNetworks();
 
-    Timer.periodic(const Duration(seconds: 10), (timer) {
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       if (mounted) {
         _fetchAvailableNetworks();
       }
@@ -43,23 +44,29 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     _passwordController.dispose();
     _passwordFocusNode.dispose();
     super.dispose();
   }
+
   void _fetchCurrentSSID() async {
     try {
       final result = await Process.run('nmcli', ['-t', '-f', 'active,ssid', 'dev', 'wifi']);
       final output = result.stdout.toString().trim();
       final currentSSID = output.split('\n').firstWhere((line) => line.startsWith('yes')).split(':')[1];
-      setState(() {
-        _currentSSID = currentSSID;
-      });
+      if (mounted) {
+        setState(() {
+          _currentSSID = currentSSID;
+        });
+      }
     } catch (e) {
       print("Error fetching current SSID: $e");
-      setState(() {
-        _currentSSID = AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
-      });
+      if (mounted) {
+        setState(() {
+          _currentSSID = AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
+        });
+      }
     }
   }
 
@@ -67,14 +74,18 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
     try {
       final result = await Process.run('nmcli', ['-t', '-f', 'ssid', 'dev', 'wifi']);
       final output = result.stdout.toString().trim();
-      setState(() {
-        _availableNetworks = output.split('\n');
-      });
+      if (mounted) {
+        setState(() {
+          _availableNetworks = output.split('\n').where((ssid) => ssid.isNotEmpty).toList();
+        });
+      }
     } catch (e) {
       print("Error fetching available networks: $e");
-      setState(() {
-        _availableNetworks = [];
-      });
+      if (mounted) {
+        setState(() {
+          _availableNetworks = [];
+        });
+      }
     }
   }
 
@@ -84,11 +95,18 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
       if (result.exitCode == 0) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)?.translate('connectedto') ?? 'Connected to $ssid')),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)?.translate('connectedto') ?? 'Connected to $ssid'),
+              backgroundColor: Colors.green.shade600,
+            ),
           );
           setState(() {
             _currentSSID = ssid;
+            _passwordController.clear();
+            _selectedNetwork = null;
+            isKeyboardVisible = false;
           });
+          FocusScope.of(context).unfocus();
         }
       } else {
         if (mounted) {
@@ -97,11 +115,9 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
               content: Text(
                 '${(AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}', ssid)} ${AppLocalizations.of(context)?.translate('incorrectpassword') ?? 'Incorrect password'}',
               ),
+              backgroundColor: Colors.red.shade600,
             ),
           );
-          setState(() {
-            _currentSSID = AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
-          });
         }
       }
     } catch (e) {
@@ -111,11 +127,9 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
             content: Text(
               '${(AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}', ssid)} $e',
             ),
+            backgroundColor: Colors.red.shade600,
           ),
         );
-        setState(() {
-          _currentSSID = AppLocalizations.of(context)?.translate('unknown') ?? 'Unknown';
-        });
       }
     }
   }
@@ -130,15 +144,10 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
         });
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            AppLocalizations.of(context)?.translate('wifi_setting') ?? 'WiFi Setting',
-          ),
-          backgroundColor: Colors.white54,
-        ),
         body: Stack(
           fit: StackFit.expand,
           children: [
+            // Background
             Container(
               decoration: const BoxDecoration(
                 image: DecorationImage(
@@ -148,158 +157,482 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
               ),
             ),
             Container(
-              color: Colors.black.withOpacity(0.2),
+              color: Colors.black.withOpacity(0.3),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 450,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+
+            // Main Content
+            Column(
+              children: [
+                // Header
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade700,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Row(
                       children: [
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(28),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.8),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 10,
-                                offset: const Offset(4, 4),
-                              ),
-                            ],
-                          ),
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 32),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.wifi,
+                          color: Colors.white,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
                           child: Text(
-                            (AppLocalizations.of(context)?.translate('currentwifi') ?? 'Current Wi-Fi: {ssid}').replaceAll('{ssid}', _currentSSID),
+                            AppLocalizations.of(context)?.translate('wifi_setting') ?? 'WiFi Settings',
                             style: const TextStyle(
-                              color: Colors.black,
+                              fontSize: 36,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                        // Refresh button
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            _fetchCurrentSSID();
+                            _fetchAvailableNetworks();
+                          },
+                          icon: const Icon(Icons.refresh, color: Colors.white, size: 24),
+                          label: Text(
+                            AppLocalizations.of(context)?.translate('refresh') ?? 'Refresh',
+                            style: const TextStyle(
                               fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue.shade800,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            elevation: 3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Current WiFi Info Panel
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  margin: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.shade200, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.wifi_tethering,
+                        size: 40,
+                        color: Colors.blue.shade700,
+                      ),
+                      const SizedBox(width: 15),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)?.translate('current_network') ?? 'Current Network',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.blue.shade900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _currentSSID,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              color: Colors.black87,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Main Content Area
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Left: Available Networks
                         Expanded(
+                          flex: 3,
                           child: Container(
-                            padding: const EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.8),
+                              color: Colors.white.withOpacity(0.95),
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade300, width: 2),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.5),
+                                  color: Colors.black.withOpacity(0.2),
                                   blurRadius: 10,
-                                  offset: const Offset(4, 4),
+                                  offset: const Offset(0, 4),
                                 ),
                               ],
                             ),
-                            child: ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              itemCount: _availableNetworks.length,
-                              itemBuilder: (context, index) {
-                                final network = _availableNetworks[index];
-                                return ListTile(
-                                  title: Text(
-                                    network,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 16,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.network_wifi,
+                                      size: 32,
+                                      color: Colors.blue.shade700,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      '${AppLocalizations.of(context)?.translate('available_networks') ?? 'Available Networks'} (${_availableNetworks.length})',
+                                      style: const TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 15),
+                                Expanded(
+                                  child: _availableNetworks.isEmpty
+                                      ? Center(
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                Icons.wifi_off,
+                                                size: 80,
+                                                color: Colors.grey.shade400,
+                                              ),
+                                              const SizedBox(height: 20),
+                                              Text(
+                                                AppLocalizations.of(context)?.translate('no_networks_found') ?? 'No networks found',
+                                                style: TextStyle(
+                                                  fontSize: 22,
+                                                  color: Colors.grey.shade600,
+                                                ),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      : ListView.builder(
+                                          physics: const AlwaysScrollableScrollPhysics(),
+                                          itemCount: _availableNetworks.length,
+                                          itemBuilder: (context, index) {
+                                            final network = _availableNetworks[index];
+                                            final isSelected = _selectedNetwork == network;
+                                            final isConnected = _currentSSID == network;
+
+                                            return Card(
+                                              margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                              elevation: isSelected ? 6.0 : 2.0,
+                                              color: isSelected 
+                                                  ? Colors.blue.shade50 
+                                                  : (isConnected ? Colors.green.shade50 : Colors.white),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(10),
+                                                side: BorderSide(
+                                                  color: isSelected 
+                                                      ? Colors.blue.shade400 
+                                                      : (isConnected ? Colors.green.shade400 : Colors.grey.shade200),
+                                                  width: isSelected || isConnected ? 2 : 1,
+                                                ),
+                                              ),
+                                              child: ListTile(
+                                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                                leading: Icon(
+                                                  isConnected ? Icons.wifi : Icons.wifi_outlined,
+                                                  color: isConnected 
+                                                      ? Colors.green.shade700 
+                                                      : (isSelected ? Colors.blue.shade700 : Colors.grey.shade600),
+                                                  size: 32,
+                                                ),
+                                                title: Text(
+                                                  network,
+                                                  style: TextStyle(
+                                                    color: Colors.black87,
+                                                    fontSize: 20,
+                                                    fontWeight: isSelected || isConnected ? FontWeight.bold : FontWeight.normal,
+                                                  ),
+                                                ),
+                                                trailing: isConnected
+                                                    ? Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.green.shade600,
+                                                          borderRadius: BorderRadius.circular(20),
+                                                        ),
+                                                        child: Text(
+                                                          AppLocalizations.of(context)?.translate('connected') ?? 'Connected',
+                                                          style: const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 14,
+                                                            fontWeight: FontWeight.bold,
+                                                          ),
+                                                        ),
+                                                      )
+                                                    : (isSelected 
+                                                        ? Icon(Icons.check_circle, color: Colors.blue.shade700, size: 28)
+                                                        : null),
+                                                onTap: () {
+                                                  setState(() {
+                                                    _selectedNetwork = network;
+                                                    isKeyboardVisible = true;
+                                                  });
+                                                  FocusScope.of(context).requestFocus(_passwordFocusNode);
+                                                },
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 20),
+
+                        // Right: Connection Panel
+                        Expanded(
+                          flex: 2,
+                          child: Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.95),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade300, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.lock,
+                                      size: 32,
+                                      color: Colors.blue.shade700,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        AppLocalizations.of(context)?.translate('connection_details') ?? 'Connection Details',
+                                        style: const TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 20),
+
+                                // Selected Network Display
+                                if (_selectedNetwork != null) ...[
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.blue.shade200),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          AppLocalizations.of(context)?.translate('selected_network') ?? 'Selected Network',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            color: Colors.blue.shade900,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          _selectedNetwork!,
+                                          style: const TextStyle(
+                                            fontSize: 24,
+                                            color: Colors.black87,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  onTap: () {
-                                    setState(() {
-                                      _selectedNetwork = network;
-                                      isKeyboardVisible = true;
-                                    });
-                                    FocusScope.of(context).requestFocus(_passwordFocusNode);
-                                  },
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.8),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.5),
-                                blurRadius: 10,
-                                offset: const Offset(4, 4),
-                              ),
-                            ],
-                          ),
-                          child: MouseRegion(
-                            cursor: SystemMouseCursors.text,
-                            child: TextField(
-                              controller: _passwordController,
-                              focusNode: _passwordFocusNode,
-                              obscureText: true,
-                              enableInteractiveSelection: true,
-                              enabled: true,
-                              showCursor: true,
-                              mouseCursor: WidgetStateMouseCursor.clickable,
-                              onTap: () {
-                                setState(() {
-                                  isKeyboardVisible = true;
-                                });
-                              },
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)?.translate('password') ?? 'Password',
-                                hintText: AppLocalizations.of(context)?.translate('enterwifipassword') ?? 'Enter Wi-Fi password',
-                                border: const OutlineInputBorder(),
-                                filled: true,
-                                fillColor: Colors.white,
-                                focusedBorder: OutlineInputBorder(
-                                  borderSide: BorderSide(
-                                    color: Theme.of(context).primaryColor,
-                                    width: 2.0,
+                                  const SizedBox(height: 20),
+                                ],
+
+                                // Password Input
+                                MouseRegion(
+                                  cursor: SystemMouseCursors.text,
+                                  child: TextField(
+                                    controller: _passwordController,
+                                    focusNode: _passwordFocusNode,
+                                    obscureText: true,
+                                    enableInteractiveSelection: true,
+                                    enabled: _selectedNetwork != null,
+                                    showCursor: true,
+                                    style: const TextStyle(fontSize: 20),
+                                    onTap: () {
+                                      setState(() {
+                                        isKeyboardVisible = true;
+                                      });
+                                    },
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)?.translate('password') ?? 'Password',
+                                      labelStyle: const TextStyle(fontSize: 18),
+                                      hintText: AppLocalizations.of(context)?.translate('enterwifipassword') ?? 'Enter Wi-Fi password',
+                                      hintStyle: TextStyle(fontSize: 16, color: Colors.grey.shade400),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: BorderSide(color: Colors.grey.shade300, width: 2),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: BorderSide(color: Colors.grey.shade300, width: 2),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                        borderSide: BorderSide(
+                                          color: Colors.blue.shade600,
+                                          width: 2.5,
+                                        ),
+                                      ),
+                                      filled: true,
+                                      fillColor: _selectedNetwork != null ? Colors.white : Colors.grey.shade100,
+                                      prefixIcon: Icon(
+                                        Icons.lock_outline,
+                                        color: _selectedNetwork != null ? Colors.blue.shade600 : Colors.grey.shade400,
+                                        size: 24,
+                                      ),
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                                    ),
                                   ),
                                 ),
-                              ),
+
+                                const SizedBox(height: 30),
+
+                                // Connect Button
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 60,
+                                  child: ElevatedButton.icon(
+                                    icon: const Icon(Icons.wifi_find, color: Colors.white, size: 28),
+                                    label: Text(
+                                      AppLocalizations.of(context)?.translate('connect') ?? 'Connect',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: (_selectedNetwork != null && _passwordController.text.isNotEmpty)
+                                          ? Colors.blue.shade700
+                                          : Colors.grey.shade400,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      elevation: 5,
+                                    ),
+                                    onPressed: (_selectedNetwork != null && _passwordController.text.isNotEmpty)
+                                        ? () {
+                                            final password = _passwordController.text;
+                                            if (password.isNotEmpty && _selectedNetwork != null) {
+                                              _connectToNetwork(_selectedNetwork!, password);
+                                            }
+                                          }
+                                        : null,
+                                  ),
+                                ),
+
+                                const Spacer(),
+
+                                // Help Text
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.amber.shade50,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: Colors.amber.shade200),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.info_outline, color: Colors.amber.shade700, size: 24),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          AppLocalizations.of(context)?.translate('wifi_help_text') ?? 
+                                              'Select a network and enter the password to connect',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.amber.shade900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: 200,
-                          child: SimpleButton(
-                            icon: Icons.wifi_find,
-                            text: AppLocalizations.of(context)?.translate('connect') ?? 'Connect',
-                            onPressed: () {
-                              final password = _passwordController.text;
-                              if (password.isNotEmpty && _selectedNetwork != null) {
-                                _connectToNetwork(_selectedNetwork!, password);
-                                setState(() {
-                                  isKeyboardVisible = false;
-                                });
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(AppLocalizations.of(context)?.translate('pleaseenterapassword') ?? 'Please enter a password')),
-                                );
-                              }
-                            },
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+
+                const SizedBox(height: 20),
+              ],
             ),
+
+            // Custom Keyboard
             if (isKeyboardVisible)
               Align(
                 alignment: Alignment.bottomCenter,
@@ -309,83 +642,11 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                     setState(() {
                       isKeyboardVisible = false;
                     });
+                    FocusScope.of(context).unfocus();
                   },
-                  locale: Localizations.localeOf(context),  // Pass the current locale
+                  locale: Localizations.localeOf(context),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// SimpleButton class remains unchanged
-class SimpleButton extends StatelessWidget {
-  final IconData? icon;
-  final String text;
-  final VoidCallback onPressed;
-
-  const SimpleButton({
-    super.key,
-    required this.text,
-    required this.onPressed,
-    this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.5),
-            blurRadius: 10,
-            offset: const Offset(4, 4),
-          ),
-        ],
-        gradient: LinearGradient(
-          colors: [
-            Colors.blue.shade800,
-            Colors.blue.shade700,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 25),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          minimumSize: const Size.fromHeight(40),
-          elevation: 0,
-          shadowColor: Colors.transparent,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: Colors.white, size: 24),
-              const SizedBox(width: 10),
-            ],
-            Flexible(
-              child: Text(
-                text,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
           ],
         ),
       ),

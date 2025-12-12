@@ -114,7 +114,7 @@ void initState() {
 }
 /// Called when internet connection is restored after being lost
 void _onConnectionRestored() {
-  log.log('🔄 Connection restored in MainAppScreen, refreshing UI state', level: LogLevel.info);
+ //log.log('🔄 Connection restored in MainAppScreen, refreshing UI state', level: LogLevel.info);
   
   if (!mounted || _isDisposed) return;
   
@@ -132,7 +132,7 @@ void _onConnectionRestored() {
   Future.delayed(Duration(milliseconds: 300), () {
     if (!mounted || _isDisposed) return;
     
-    log.log('🔄 First rebuild after connection restored', level: LogLevel.info);
+   //log.log('🔄 First rebuild after connection restored', level: LogLevel.info);
     
     setState(() {
       // Force complete rebuild
@@ -145,7 +145,7 @@ void _onConnectionRestored() {
   Future.delayed(Duration(milliseconds: 600), () {
     if (!mounted || _isDisposed) return;
     
-    log.log('🔄 Second rebuild and refocus attempt', level: LogLevel.info);
+   //log.log('🔄 Second rebuild and refocus attempt', level: LogLevel.info);
     
     setState(() {
       // Another rebuild to ensure keyboard is fresh
@@ -158,20 +158,20 @@ void _onConnectionRestored() {
   Future.delayed(Duration(milliseconds: 1000), () {
     if (!mounted || _isDisposed) return;
     
-    log.log('🔄 Final refocus attempt', level: LogLevel.info);
+   //log.log('🔄 Final refocus attempt', level: LogLevel.info);
     
     // Final refocus
     _focusInputField();
     _resetInactivityTimer?.call();
     
-    log.log('✅ Input field refocused and keyboard should be responsive', level: LogLevel.info);
+   //log.log('✅ Input field refocused and keyboard should be responsive', level: LogLevel.info);
   });
   
   // Extra attempt after 2 seconds
   Future.delayed(Duration(milliseconds: 2000), () {
     if (mounted && !_isDisposed) {
       _focusInputField();
-      log.log('✅ Final focus guarantee', level: LogLevel.info);
+     //log.log('✅ Final focus guarantee', level: LogLevel.info);
     }
   });
 }
@@ -198,8 +198,8 @@ void _onConnectionRestored() {
       });
       
       try {
-        log.log('🔄 Tare attempt $attempt/$maxRetries', level: LogLevel.info);
-        log.log('   URL: $serverUrl', level: LogLevel.debug);
+       //log.log('🔄 Tare attempt $attempt/$maxRetries', level: LogLevel.info);
+       //log.log('   URL: $serverUrl', level: LogLevel.debug);
         
         final response = await http.post(
           Uri.parse(serverUrl),
@@ -209,8 +209,8 @@ void _onConnectionRestored() {
           },
         ).timeout(timeout);
         
-        log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
-        log.log('   Response body: ${response.body}', level: LogLevel.debug);
+       //log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
+       //log.log('   Response body: ${response.body}', level: LogLevel.debug);
         
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
@@ -224,46 +224,43 @@ void _onConnectionRestored() {
             });
             
             taredWeight = data['tared_weight'] ?? data['new_weight'] ?? 0.0;
-            log.log('✅ Tare successful! Tared weight: $taredWeight kg', 
-                   level: LogLevel.info);
+           //log.log('✅ Tare successful! Tared weight: $taredWeight kg',                    level: LogLevel.info);
           
             
             return; // Success!
           } else {
             final error = data['error'] ?? 'Unknown error';
-            log.log('❌ Tare failed: $error', level: LogLevel.warning);
+           //log.log('❌ Tare failed: $error', level: LogLevel.warning);
           
           }
         } else {
-          log.log('❌ HTTP ${response.statusCode}: ${response.body}', 
-                 level: LogLevel.warning);
+         //log.log('❌ HTTP ${response.statusCode}: ${response.body}',                  level: LogLevel.warning);
         }
         
       } on TimeoutException catch (e) {
-        log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
+       //log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
       } on SocketException catch (e) {
-        log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
-        log.log('   Check if server is running and accessible', level: LogLevel.error);
+       //log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
+       //log.log('   Check if server is running and accessible', level: LogLevel.error);
       } catch (e) {
-        log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
+       //log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
       }
       
       // Wait before retry
       if (attempt < maxRetries) {
         final delay = Duration(milliseconds: 1000 * attempt);
-        log.log('⏳ Waiting ${delay.inSeconds}s before retry...', 
-               level: LogLevel.info);
+       //log.log('⏳ Waiting ${delay.inSeconds}s before retry...',                level: LogLevel.info);
         await Future.delayed(delay);
       }
     }
     
     // All attempts failed
-    log.log('🚫 Tare failed after $maxRetries attempts', level: LogLevel.error);
+   //log.log('🚫 Tare failed after $maxRetries attempts', level: LogLevel.error);
     
     throw Exception('Tare operation failed after $maxRetries attempts');
     
   } catch (e) {
-    log.log('💀 Fatal tare error: $e', level: LogLevel.error);
+   //log.log('💀 Fatal tare error: $e', level: LogLevel.error);
     rethrow;
   } finally {
     if (mounted) {
@@ -303,7 +300,7 @@ void _onConnectionRestored() {
         }
       }
     } catch (e) {
-      log.log('Error loading store logo: $e', level: LogLevel.error);
+     //log.log('Error loading store logo: $e', level: LogLevel.error);
     }
   }
 
@@ -336,10 +333,10 @@ void _onConnectionRestored() {
       try {
         if (!_inputFocusNode.hasFocus) {
           FocusScope.of(context).requestFocus(_inputFocusNode);
-          log.log('Input field focused', level: LogLevel.debug);
+         //log.log('Input field focused', level: LogLevel.debug);
         }
       } catch (e) {
-        log.log('Error focusing input field: $e', level: LogLevel.error);
+       //log.log('Error focusing input field: $e', level: LogLevel.error);
       }
     });
   }
@@ -392,7 +389,7 @@ void _onConnectionRestored() {
   _lastInput = input;
   _inputController.clear();
   
-  log.log('Processing input: $input', level: LogLevel.debug);
+ //log.log('Processing input: $input', level: LogLevel.debug);
 
   try {
     // Check if it's a manager barcode FIRST (local database - no internet needed)
@@ -406,15 +403,13 @@ void _onConnectionRestored() {
       
       if (manager != null) {
         final int managerCode = manager['code'] ?? 0;
-        log.log('Manager barcode detected for store: ${mainglobals.storeCode}', 
-               level: LogLevel.info);
+       //log.log('Manager barcode detected for store: ${mainglobals.storeCode}',               level: LogLevel.info);
         _isProcessingScan = false;
         if(managerCode == 1)
           _showManagerSettingsDialog();
         return;
       } else {
-        log.log('Manager barcode detected but not for this store', 
-               level: LogLevel.warning);
+       //log.log('Manager barcode detected but not for this store',               level: LogLevel.warning);
         _playAudio('error_audio');
         _showMessage(
           AppLocalizations.of(context)?.translate('unauthorized_manager') ?? 
@@ -459,7 +454,7 @@ void _onConnectionRestored() {
       customerInfo = customer;
       _isProcessingScan = false;
       _navigateToInvoiceList();
-      log.log('Customer found: $customer', level: LogLevel.info);
+     //log.log('Customer found: $customer', level: LogLevel.info);
     } else {
       _playAudio('customer_not_found_audio');
       _showMessage(
@@ -467,7 +462,7 @@ void _onConnectionRestored() {
         'Customer not found',
         isError: false,
       );
-      log.log('Customer not found for input: $input', level: LogLevel.warning);
+     //log.log('Customer not found for input: $input', level: LogLevel.warning);
     }
   } catch (e) {
     _playAudio('error_audio');
@@ -475,7 +470,7 @@ void _onConnectionRestored() {
       AppLocalizations.of(context)?.translate('error') ?? 'Error: $e',
       isError: true,
     );
-    log.log('Error fetching customer for input $input: $e', level: LogLevel.error);
+   //log.log('Error fetching customer for input $input: $e', level: LogLevel.error);
   } finally {
     _isProcessingScan = false;
     _focusInputField();
@@ -608,8 +603,8 @@ void _showMessage(String message, {bool isError = false}) {
 }
 void _showManagerSettingsDialog() {
   if (_isDisposed || !mounted) {
-    log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 
-            'Manager settings dialog not shown: widget disposed', level: LogLevel.info);
+    /*log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 
+            'Manager settings dialog not shown: widget disposed', level: LogLevel.info);*/
     return;
   }
 
@@ -617,8 +612,8 @@ void _showManagerSettingsDialog() {
     _isRemovalDialogShowing = true;
   });
 
-  log.log(AppLocalizations.of(context)?.translate('showing_manager_settings_dialog') ?? 
-          'Showing manager settings dialog', level: LogLevel.info);
+  /*log.log(AppLocalizations.of(context)?.translate('showing_manager_settings_dialog') ?? 
+          'Showing manager settings dialog', level: LogLevel.info);*/
   
   showGeneralDialog(
     context: context,
@@ -752,11 +747,11 @@ void _showManagerSettingsDialog() {
                               }
                             });
                             
-                            log.log(
+                            /*log.log(
                               AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 
                               'Manager settings dialog closed', 
                               level: LogLevel.info
-                            );
+                            );*/
                           },
                         ),
                         const SizedBox(height: 12),
@@ -818,8 +813,8 @@ void _showManagerSettingsDialog() {
                       });
                       _focusInputField();
                       Navigator.pop(context);
-                      log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 
-                             'Manager settings dialog closed', level: LogLevel.info);
+                      /*log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 
+                             'Manager settings dialog closed', level: LogLevel.info);*/
                     },
                     borderRadius: BorderRadius.circular(30),
                     child: Container(
@@ -1262,8 +1257,8 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
 }
 
 void _performReboot() async {
-  log.log(AppLocalizations.of(context)?.translate('system_rebooting') ?? 'System rebooting...', 
-         level: LogLevel.info);
+  /*log.log(AppLocalizations.of(context)?.translate('system_rebooting') ?? 'System rebooting...', 
+         level: LogLevel.info);*/
   
   showGeneralDialog(
     context: context,
@@ -1410,7 +1405,7 @@ final Map<int, Map<String, String>> _weightCommands = {
 
 void _showLoadcellCalibrationDialog() {
   if (_isDisposed || !mounted) {
-    log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
     return;
   }
 
@@ -1796,11 +1791,11 @@ void _showLoadcellCalibrationDialog() {
                                         Navigator.pop(ctx);
                                         Navigator.pop(dialogContext);
                                         //_barcodeFocusNode.requestFocus();
-                                        log.log(
+                                        /*log.log(
                                           AppLocalizations.of(context)?.translate('calibration_closed_incomplete') ?? 
                                             'Calibration closed with ${_calibratedWeights.length}/5 weights calibrated',
                                           level: LogLevel.warning,
-                                        );
+                                        );*/
                                       },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.orange.shade600,
@@ -1816,10 +1811,10 @@ void _showLoadcellCalibrationDialog() {
                             } else {
                               Navigator.pop(dialogContext);
                               //_barcodeFocusNode.requestFocus();
-                              log.log(
+                              /*log.log(
                                 AppLocalizations.of(context)?.translate('calibration_completed') ?? 'Calibration completed successfully with all weights',
                                 level: LogLevel.info,
-                              );
+                              );*/
                             }
                           },
                           child: Text(
@@ -2073,10 +2068,10 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
       _calibrationStatus = '✓ Initialization complete! Now calibrate with all weights (1kg, 2kg, 5kg, 10kg, 20kg).';
     });
 
-    log.log(
+    /*log.log(
       AppLocalizations.of(context)?.translate('initialization_complete') ?? 'Scale initialization completed successfully',
       level: LogLevel.info,
-    );
+    );*/
 
   } catch (e) {
     setDialogState(() {
@@ -2084,10 +2079,10 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
       _calibrationStatus = '✗ Initialization failed: ${e.toString()}';
     });
     
-    log.log(
+    /*log.log(
       AppLocalizations.of(context)?.translate('initialization_error') ?? 'Initialization error: $e',
       level: LogLevel.error,
-    );
+    );*/
   }
 }
 
@@ -2106,7 +2101,7 @@ Future<double> _getCurrentWeight() async {
       throw Exception('Failed to get weight: ${response.statusCode}');
     }
   } catch (e) {
-    log.log('Error getting current weight: $e', level: LogLevel.error);
+   //log.log('Error getting current weight: $e', level: LogLevel.error);
     rethrow;
   }
 }
@@ -2172,7 +2167,7 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
           attempts++;
         }
       } catch (e) {
-        log.log('Error reading weight: $e', level: LogLevel.warning);
+       //log.log('Error reading weight: $e', level: LogLevel.warning);
         await Future.delayed(Duration(seconds: 1));
         attempts++;
       }
@@ -2218,10 +2213,10 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
       
     }
     
-    log.log(
+    /*log.log(
       '${weight}kg weight calibrated successfully. Progress: ${_calibratedWeights.length}/5',
       level: LogLevel.info,
-    );
+    );*/
 
   } catch (e) {
     setDialogState(() {
@@ -2234,7 +2229,7 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
       
     }
     
-    log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
+   //log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
   }
 }
 
@@ -2253,18 +2248,18 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      log.log(
+      /*log.log(
         AppLocalizations.of(context)?.translate('calibration_step_success') ?? 'Calibration step completed: $stepKey',
         level: LogLevel.info,
-      );
+      );*/
     } else {
       throw Exception('Calibration failed: ${response.statusCode}');
     }
   } catch (e) {
-    log.log(
+    /*log.log(
       AppLocalizations.of(context)?.translate('calibration_error') ?? 'Error: $e',
       level: LogLevel.error,
-    );
+    );*/
     rethrow;
   }
 }
@@ -2277,11 +2272,11 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
       
       if (await pythonScript.exists()) {
         Process.run('python3', [pythonScript.path]);
-      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+      ////log.log('Started advertising for cart $cartId', level: LogLevel.info);
       }
       
     } catch (e) {
-      log.log('Error starting cart advertising: $e', level: LogLevel.error);
+     //log.log('Error starting cart advertising: $e', level: LogLevel.error);
     }
   }*/
   void _navigateToInvoiceList() async {
@@ -2335,7 +2330,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     await _reinitializeAfterNavigation();
     
   } catch (e) {
-    log.log('Error in navigation: $e', level: LogLevel.error);
+   //log.log('Error in navigation: $e', level: LogLevel.error);
     _showErrorDialog('Failed to proceed: $e');
   } finally {
     // Ensure dialog is closed even if error occurs
@@ -2487,8 +2482,9 @@ Future<bool?> _showPlaceItemsDialog() {
                           borderRadius: BorderRadius.circular(15),
                           gradient: LinearGradient(
                             colors: [
-                              Colors.green.shade400,
-                              Colors.green.shade600,
+                              
+                              Colors.grey.shade400,
+                              Colors.grey.shade600,
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -3070,23 +3066,66 @@ Widget _buildLargeHelpButton({
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Header Text
+            // Header Text - Styled like Help Button
             Container(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
-                'PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                  letterSpacing: 1.2,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.white.withOpacity(0.15),
+                    Colors.white.withOpacity(0.05),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                textAlign: TextAlign.center,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 20,
+                    offset: const Offset(5, 5),
+                  ),
+                  BoxShadow(
+                    color: Colors.white.withOpacity(0.1),
+                    blurRadius: 15,
+                    offset: const Offset(-5, -5),
+                  ),
+                ],
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.3),
+                  width: 2,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 25),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.qr_code_scanner,
+                      color: Colors.white,
+                      size: 70,
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Text(
+                        AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
+                        'PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          height: 1.4,
+                        ),
+                        textAlign: TextAlign.center,
+                        softWrap: true,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             
-            const SizedBox(height: 30),
+            const SizedBox(height: 20),
             
             // Input Display Area
             Container(
@@ -3400,10 +3439,10 @@ void _loginWithPhone(String input) {
         await _serverProcess!.exitCode;
         _serverProcess = null;
         setState(() => _isServerReady = false);
-        log.log('Flask server stopped', level: LogLevel.info);
+       //log.log('Flask server stopped', level: LogLevel.info);
       }
     } catch (e) {
-      log.log('Error stopping Flask server: $e', level: LogLevel.error);
+     //log.log('Error stopping Flask server: $e', level: LogLevel.error);
     }
   }
 
@@ -3433,7 +3472,7 @@ void _loginWithPhone(String input) {
         );
      
     } catch (e) {
-      log.log('Error syncing data when network became available: $e', level: LogLevel.info);
+     //log.log('Error syncing data when network became available: $e', level: LogLevel.info);
     }
   }
 
@@ -3487,7 +3526,7 @@ void _loginWithPhone(String input) {
 
       fullPath = '${audioDir.path}/$audioFileName';
       if (!await File(fullPath).exists()) {
-              log.log('Audio file not found: $fullPath', level: LogLevel.error);
+             //log.log('Audio file not found: $fullPath', level: LogLevel.error);
         return;
       }
 
@@ -3501,14 +3540,14 @@ void _loginWithPhone(String input) {
       Duration? duration;
       try {
         duration = await _audioPlayer.getDuration();
-        log.log('Audio duration: $duration', level: LogLevel.debug);
+       //log.log('Audio duration: $duration', level: LogLevel.debug);
       } catch (e) {
-        log.log('Could not get duration: $e', level: LogLevel.debug);
+       //log.log('Could not get duration: $e', level: LogLevel.debug);
         duration = const Duration(seconds: 3);
       }
       
       await _audioPlayer.resume();
-      log.log('Audio started, waiting for completion', level: LogLevel.info);
+     //log.log('Audio started, waiting for completion', level: LogLevel.info);
       
       if (duration != null) {
         await Future.delayed(duration + const Duration(milliseconds: 500));
@@ -3516,10 +3555,10 @@ void _loginWithPhone(String input) {
         await Future.delayed(const Duration(seconds: 3));
       }
       
-      log.log('Audio should be completed now', level: LogLevel.info);
+     //log.log('Audio should be completed now', level: LogLevel.info);
       
     } catch (e) {
-      log.log('Audio error: $e', level: LogLevel.error);
+     //log.log('Audio error: $e', level: LogLevel.error);
     } finally {
       _isPlayingAudio = false;
     }
@@ -3727,7 +3766,7 @@ void _loginWithPhone(String input) {
         },
       );
     } catch (e) {
-      log.log('Error showing language menu: $e', level: LogLevel.error);
+     //log.log('Error showing language menu: $e', level: LogLevel.error);
     }
   }
 
@@ -3779,10 +3818,10 @@ void _loginWithPhone(String input) {
 
   void _resetInactivityTimer() {
     if (!mounted) {
-      log.log('MainAppScreen is not mounted, cannot reset timer', level: LogLevel.info);
+     //log.log('MainAppScreen is not mounted, cannot reset timer', level: LogLevel.info);
       return;
     }
-    log.log('Inactivity timer reset at ${DateTime.now()} from ${widget.runtimeType}', level: LogLevel.info);
+   //log.log('Inactivity timer reset at ${DateTime.now()} from ${widget.runtimeType}', level: LogLevel.info);
     _inactivityTimer?.cancel();
     setState(() => _debugTimerActive = true);
     _startInactivityTimer();
@@ -3797,7 +3836,7 @@ void _loginWithPhone(String input) {
         int? timeDelay = await widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!);
         timeDelayAds = timeDelay ?? 5;
       } catch (e) {
-        log.log('Error getting timer delay, using default: $e', level: LogLevel.warning);
+       //log.log('Error getting timer delay, using default: $e', level: LogLevel.warning);
       }
     }
     
@@ -3876,7 +3915,7 @@ void _loginWithPhone(String input) {
       final locales = languages.map((lang) => Locale(lang['countryCodeDomain'] as String, '')).toList();
       return locales.isNotEmpty ? locales : [const Locale('es', '')];
     } catch (e) {
-      log.log('Error fetching supported locales: $e', level: LogLevel.error);
+     //log.log('Error fetching supported locales: $e', level: LogLevel.error);
       return [const Locale('es', '')];
     }
   }
@@ -3894,7 +3933,7 @@ void _loginWithPhone(String input) {
       if (appState != null) {
         appState.setLocale(locale);
       } else {
-        log.log("Could not find MyApp state to update locale", level: LogLevel.warning);
+       //log.log("Could not find MyApp state to update locale", level: LogLevel.warning);
         final supportedLocales = await _fetchSupportedLocales();
         if (mounted) {
           Navigator.of(context).pushAndRemoveUntil(
@@ -3920,7 +3959,7 @@ void _loginWithPhone(String input) {
         }
       }
     } catch (e) {
-      log.log('Error changing language: $e', level: LogLevel.error);
+     //log.log('Error changing language: $e', level: LogLevel.error);
     }
   }
 

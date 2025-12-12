@@ -78,7 +78,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
 
     try {
-      log.log('Processing final coupon barcode: $barcode', level: LogLevel.debug);
+     //log.log('Processing final coupon barcode: $barcode', level: LogLevel.debug);
 
       await Future.delayed(const Duration(milliseconds: 500));
 
@@ -95,7 +95,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         _showSuccessDialog(
           AppLocalizations.of(context)?.translate('coupon_applied') ?? 'Coupon applied: 10% off total'
         );
-        log.log('Final coupon applied: 10% discount, amount: $_finalCouponDiscount', level: LogLevel.info);
+       //log.log('Final coupon applied: 10% discount, amount: $_finalCouponDiscount', level: LogLevel.info);
         setState(() {
           _couponController.clear();
         });
@@ -107,7 +107,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         _showErrorDialog(
           AppLocalizations.of(context)?.translate('invalid_coupon') ?? 'Invalid coupon code'
         );
-        log.log('Invalid coupon barcode: $barcode', level: LogLevel.warning);
+       //log.log('Invalid coupon barcode: $barcode', level: LogLevel.warning);
         setState(() => _couponController.clear());
       } else {
         if (Navigator.canPop(context)) {
@@ -115,7 +115,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         }
       }
     } catch (e) {
-      log.log('Error applying final coupon: $e', level: LogLevel.error);
+     //log.log('Error applying final coupon: $e', level: LogLevel.error);
       
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
@@ -412,7 +412,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       onClose: () {
         Navigator.pop(context);
         widget.resetInactivityTimer?.call();
-        log.log('Payment cancelled by user', level: LogLevel.info);
+       //log.log('Payment cancelled by user', level: LogLevel.info);
       },
       onPaymentComplete: () {
         Navigator.pop(context);
@@ -1562,7 +1562,7 @@ class _PaymentPanelState extends State<PaymentPanel>
         headers: {'Content-Type': 'application/json'},
       );
     } catch (e) {
-      log.log('Error disconnecting card reader: $e', level: LogLevel.error);
+     //log.log('Error disconnecting card reader: $e', level: LogLevel.error);
     }
   }
 
@@ -1611,7 +1611,7 @@ class _PaymentPanelState extends State<PaymentPanel>
           }
         }
       } catch (e) {
-        log.log('Error reading card: $e', level: LogLevel.error);
+       //log.log('Error reading card: $e', level: LogLevel.error);
       }
     });
 
@@ -2855,7 +2855,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
         _isSendingEmail = false;
         _statusMessage = 'Error: $e';
       });
-      log.log('Error sending email: $e', level: LogLevel.error);
+     //log.log('Error sending email: $e', level: LogLevel.error);
     }
   }
 

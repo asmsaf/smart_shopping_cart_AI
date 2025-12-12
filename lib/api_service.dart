@@ -165,14 +165,14 @@ class ApiService {
   }
 
   void resetOfflineMode() {
-    log.log('Resetting offline mode to false', level: LogLevel.info);
+    //log.log('Resetting offline mode to false', level: LogLevel.info);
     print('Resetting offline mode to false');
     _offlineMode = false;
   }
 
   ApiService({required this.baseUrl,required this.baseUrlApi}) {
     if (baseUrl.isEmpty || baseUrlApi.isEmpty) {
-      log.log('Warning: Using offline mode, server URL not configured', level: LogLevel.info);
+      //log.log('Warning: Using offline mode, server URL not configured', level: LogLevel.info);
       print('Warning: Using offline mode, server URL not configured');
       _offlineMode = true;
     }
@@ -207,7 +207,7 @@ class ApiService {
 
   Future<bool> ensureNetworkConnectivity({int maxRetries = 12, int retryInterval = 5, bool forceCheck = false}) async {
     if (_offlineMode && !forceCheck) {
-      log.log('App already in offline mode, skipping network check', level: LogLevel.info);
+     //log.log('App already in offline mode, skipping network check', level: LogLevel.info);
       return false;
     }
 
@@ -224,7 +224,7 @@ class ApiService {
     final String host = baseUrl.replaceAll(RegExp(r'https?://'), '').split(':').first;
     final int port = 3002;
 
-    log.log('Checking network connectivity to $host:$port', level: LogLevel.info);
+   //log.log('Checking network connectivity to $host:$port', level: LogLevel.info);
     print('Checking network connectivity to $host:$port');
 
     for (int attempt = 0; attempt < maxRetries; attempt++) {
@@ -232,34 +232,34 @@ class ApiService {
         final socket = await Socket.connect(host, port, timeout: Duration(seconds: 10));
         await socket.close();
 
-        log.log('Network connection established on attempt ${attempt + 1}', level: LogLevel.info);
+       //log.log('Network connection established on attempt ${attempt + 1}', level: LogLevel.info);
         print('Network connection established on attempt ${attempt + 1}');
         return true;
       } catch (e) {
-        log.log('Network not available yet (attempt ${attempt + 1}/$maxRetries): $e', level: LogLevel.info);
+       //log.log('Network not available yet (attempt ${attempt + 1}/$maxRetries): $e', level: LogLevel.info);
         print('Network not available yet (attempt ${attempt + 1}/$maxRetries): $e');
 
         try {
           final result = await Process.run('ping', ['-c', '1', 'google.com']);
           if (result.exitCode == 0) {
-            log.log('Fallback network check: Device has internet access', level: LogLevel.info);
+           //log.log('Fallback network check: Device has internet access', level: LogLevel.info);
             print('Fallback network check: Device has internet access');
             return true;
           }
         } catch (e) {
-          log.log('Fallback network check failed: $e', level: LogLevel.info);
+         //log.log('Fallback network check failed: $e', level: LogLevel.info);
           print('Fallback network check failed: $e');
         }
 
         if (attempt < maxRetries - 1) {
-          log.log('Waiting $retryInterval seconds before retrying...', level: LogLevel.info);
+         //log.log('Waiting $retryInterval seconds before retrying...', level: LogLevel.info);
           print('Waiting $retryInterval seconds before retrying...');
           await Future.delayed(Duration(seconds: retryInterval));
         }
       }
     }
 
-    log.log('Failed to establish network connection after $maxRetries attempts, switching to offline mode', level: LogLevel.info);
+   //log.log('Failed to establish network connection after $maxRetries attempts, switching to offline mode', level: LogLevel.info);
     print('Failed to establish network connection after $maxRetries attempts, switching to offline mode');
     _offlineMode = true;
     return false;
@@ -267,7 +267,7 @@ class ApiService {
 
   void setOfflineMode(bool value) {
     offlineMode = value;
-    log.log('Offline mode set to: $value', level: LogLevel.info);
+   //log.log('Offline mode set to: $value', level: LogLevel.info);
   }
 
   Future<bool> syncCartInfo(String cartSerialNumber) async {
@@ -311,7 +311,7 @@ class ApiService {
           await dbHelper.insertStoreInfo(storeCode, tax, weightUnitCode, softwareVersion, languageCode,loyaltyCode,timeDelayAds,cameraSwitchTime,
                                          apiUrl,bannerCode, checkLogo,holdingCode,updateTime);
           await dbHelper.insertStoreCartRelation(cartSerialNumber, storeCode);
-          log.log('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode', level: LogLevel.info);
+         //log.log('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode', level: LogLevel.info);
           print('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode,languageCode=$languageCode,loyaltyCode=$loyaltyCode');
         }
 
@@ -325,12 +325,12 @@ class ApiService {
 
         return true;
       } else {
-        log.log('Failed to sync cart info: ${response.statusCode}', level: LogLevel.info);
+       //log.log('Failed to sync cart info: ${response.statusCode}', level: LogLevel.info);
         print('Failed to sync cart info: ${response.statusCode}');
         return false;
       }
     } catch (e) {
-      log.log('Error during server sync: $e', level: LogLevel.info);
+     //log.log('Error during server sync: $e', level: LogLevel.info);
       print('Error during server sync: $e');
       return false;
     }
@@ -342,7 +342,7 @@ class ApiService {
 
   Future<bool> verifyCartInfo(String codeCart) async {
     try {
-      log.log('Verifying cart with server: $baseUrl/api/verify_cart', level: LogLevel.info);
+      //log.log('Verifying cart with server: $baseUrl/api/verify_cart', level: LogLevel.info);
       print('Verifying cart with server: $baseUrl/api/verify_cart');
 
       final response = await http.post(
@@ -353,11 +353,11 @@ class ApiService {
         }),
       ).timeout(const Duration(seconds: 10));
 
-      log.log('Server verification response status: ${response.statusCode}', level: LogLevel.info);
+      //log.log('Server verification response status: ${response.statusCode}', level: LogLevel.info);
       print('Server verification response status: ${response.statusCode}');
 
       if (response.body.trim().startsWith('<')) {
-        log.log('Warning: Received HTML response instead of JSON', level: LogLevel.info);
+        //log.log('Warning: Received HTML response instead of JSON', level: LogLevel.info);
         print('Warning: Received HTML response instead of JSON');
         _offlineMode = true;
         return true;
@@ -368,23 +368,23 @@ class ApiService {
           Map<String, dynamic> result = jsonDecode(response.body);
           return result['verified'] == true;
         } catch (e) {
-          log.log('Error parsing JSON verification response: $e', level: LogLevel.info);
+          //log.log('Error parsing JSON verification response: $e', level: LogLevel.info);
           print('Error parsing JSON verification response: $e');
           _offlineMode = true;
           return true;
         }
       } else {
-        log.log('Server error during verification: ${response.statusCode}', level: LogLevel.info);
+        //log.log('Server error during verification: ${response.statusCode}', level: LogLevel.info);
         print('Server error during verification: ${response.statusCode}');
         if (response.body.length < 1000) {
-          log.log('Response body: ${response.body}', level: LogLevel.info);
+          //log.log('Response body: ${response.body}', level: LogLevel.info);
           print('Response body: ${response.body}');
         }
         _offlineMode = true;
         return true;
       }
     } catch (e) {
-      log.log('Error verifying cart info: $e', level: LogLevel.info);
+      //log.log('Error verifying cart info: $e', level: LogLevel.info);
       print('Error verifying cart info: $e');
       _offlineMode = true;
       return true;
@@ -402,31 +402,31 @@ class ApiService {
       final directory = Directory(logoDir);
       if (!await directory.exists()) {
         await directory.create(recursive: true);
-        log.log('Created logo directory: $logoDir', level: LogLevel.info);
+        //log.log('Created logo directory: $logoDir', level: LogLevel.info);
         print('Created logo directory: $logoDir');
       }
 
       final file = File(logoPath);
       if (await file.exists()) {
-        log.log('Logo already exists at: $logoPath', level: LogLevel.info);
+        //log.log('Logo already exists at: $logoPath', level: LogLevel.info);
         print('Logo already exists at: $logoPath');
         return logoPath;
       }
-      log.log('Logo does not exist locally. Downloading from server...', level: LogLevel.info);
+      //log.log('Logo does not exist locally. Downloading from server...', level: LogLevel.info);
       print('Logo does not exist locally. Downloading from server...');
       bool downloadResult = await downloadLogo(bannerCode.toString(),holdingCode.toString(), logoPath);
 
       if (downloadResult) {
-        log.log('Logo downloaded successfully to: $logoPath', level: LogLevel.info);
+        //log.log('Logo downloaded successfully to: $logoPath', level: LogLevel.info);
         print('Logo downloaded successfully to: $logoPath');
         return logoPath;
       } else {
-        log.log('Failed to download logo for store: $bannerCode$holdingCode', level: LogLevel.info);
+        //log.log('Failed to download logo for store: $bannerCode$holdingCode', level: LogLevel.info);
         print('Failed to download logo for store: $bannerCode$holdingCode');
         return null;
       }
     } catch (e) {
-      log.log('Error in checkAndDownloadLogo: $e', level: LogLevel.info);
+      //log.log('Error in checkAndDownloadLogo: $e', level: LogLevel.info);
       print('Error in checkAndDownloadLogo: $e');
       return null;
     }
@@ -434,7 +434,7 @@ class ApiService {
 
   Future<bool> downloadLogo(String bannerCode,String holdingCode,String savePath) async {
     try {
-      log.log('Downloading logo for store: $bannerCode$holdingCode to path: $savePath', level: LogLevel.info);
+     //log.log('Downloading logo for store: $bannerCode$holdingCode to path: $savePath', level: LogLevel.info);
       print('Downloading logo for store: $bannerCode$holdingCode to path: $savePath');
 
       final response = await http.get(
@@ -442,7 +442,7 @@ class ApiService {
         headers: {'Content-Type': 'application/json'},
       ).timeout(const Duration(seconds: 30));
 
-      log.log('Server response status: ${response.statusCode}', level: LogLevel.info);
+     //log.log('Server response status: ${response.statusCode}', level: LogLevel.info);
       print('Server response status: ${response.statusCode}');
 
       if (response.statusCode == 200) {
@@ -453,16 +453,16 @@ class ApiService {
 
         final file = File(savePath);
         await file.writeAsBytes(response.bodyBytes);
-        log.log('Logo downloaded and saved to: $savePath', level: LogLevel.info);
+       //log.log('Logo downloaded and saved to: $savePath', level: LogLevel.info);
         print('Logo downloaded and saved to: $savePath');
         return true;
       } else {
-        log.log('Failed to download logo: ${response.statusCode}', level: LogLevel.info);
+        //log.log('Failed to download logo: ${response.statusCode}', level: LogLevel.info);
         print('Failed to download logo: ${response.statusCode}');
         return false;
       }
     } catch (e) {
-      log.log('Error downloading logo: $e', level: LogLevel.info);
+      //log.log('Error downloading logo: $e', level: LogLevel.info);
       print('Error downloading logo: $e');
       return false;
     }
@@ -474,7 +474,7 @@ class ApiService {
         print('Offline mode: Skipping update check');
         return null;
       }
-      log.log('Checking for updates: $baseUrl/api/check_for_updates', level: LogLevel.info);
+      //log.log('Checking for updates: $baseUrl/api/check_for_updates', level: LogLevel.info);
       print('Checking for updates: $baseUrl/api/check_for_updates');
 
       final response = await http.post(
@@ -492,23 +492,23 @@ class ApiService {
           if (result.containsKey('new_version_available') && result['new_version_available'] == true) {
             return result;
           } else {
-            log.log('No new version available', level: LogLevel.info);
+           //log.log('No new version available', level: LogLevel.info);
             print('No new version available');
             return null;
           }
         } catch (e) {
-          log.log('Error parsing JSON response: $e', level: LogLevel.info);
+         //log.log('Error parsing JSON response: $e', level: LogLevel.info);
           print('Error parsing JSON response: $e');
           return null;
         }
       } else {
-        log.log('Server error during update check: ${response.statusCode}', level: LogLevel.error);
+       //log.log('Server error during update check: ${response.statusCode}', level: LogLevel.error);
         print('Server error during update check: ${response.statusCode}');
         print('Response body: ${response.body}'); // ✅ ADD THIS for debugging
         return null;
       }
     } catch (e) {
-      log.log('Error checking for updates: $e', level: LogLevel.info);
+     //log.log('Error checking for updates: $e', level: LogLevel.info);
       print('Error checking for updates: $e');
       return null;
     }
@@ -529,27 +529,27 @@ class ApiService {
     final file = File(destPath);
     if (await file.exists()) {
       final fileSize = await file.length();
-      log.log('Update file already exists at $destPath (${_formatBytes(fileSize)})', level: LogLevel.info);
+     //log.log('Update file already exists at $destPath (${_formatBytes(fileSize)})', level: LogLevel.info);
       
       // Try to verify if it's a valid ZIP
       try {
         final testResult = await Process.run('unzip', ['-t', destPath]);
         if (testResult.exitCode == 0) {
-          log.log('Existing ZIP file is valid, skipping download', level: LogLevel.info);
+         //log.log('Existing ZIP file is valid, skipping download', level: LogLevel.info);
           if (onProgress != null) onProgress(1.0);
           return true;
         } else {
-          log.log('Existing ZIP file is corrupted, will re-download', level: LogLevel.warning);
+         //log.log('Existing ZIP file is corrupted, will re-download', level: LogLevel.warning);
           await file.delete();
         }
       } catch (e) {
-        log.log('Could not verify existing ZIP, will re-download: $e', level: LogLevel.warning);
+       //log.log('Could not verify existing ZIP, will re-download: $e', level: LogLevel.warning);
         await file.delete();
       }
     }
 
     final updateUrl = '$baseUrl/api/updates/$version.zip';
-    log.log('Downloading update from: $updateUrl', level: LogLevel.info);
+   //log.log('Downloading update from: $updateUrl', level: LogLevel.info);
     print('Downloading update from: $updateUrl');
 
     final tempFilePath = '$destPath.temp';
@@ -571,7 +571,7 @@ class ApiService {
     final response = await request.close();
 
     if (response.statusCode != 200) {
-      log.log('Server returned status code: ${response.statusCode}', level: LogLevel.error);
+     //log.log('Server returned status code: ${response.statusCode}', level: LogLevel.error);
       print('Server returned status code: ${response.statusCode}');
       return false;
     }
@@ -586,10 +586,10 @@ class ApiService {
     }
     
     if (totalBytes <= 0) {
-      log.log('Warning: Total download size unknown or zero', level: LogLevel.warning);
+     //log.log('Warning: Total download size unknown or zero', level: LogLevel.warning);
       print('Warning: Total download size unknown or zero');
     } else {
-      log.log('Total download size: ${_formatBytes(totalBytes)}', level: LogLevel.info);
+     //log.log('Total download size: ${_formatBytes(totalBytes)}', level: LogLevel.info);
       print('Total download size: ${_formatBytes(totalBytes)}');
     }
 
@@ -612,7 +612,7 @@ class ApiService {
           lastReportedProgress = progressValue;
           lastLogTime = currentTime;
           onProgress(progressValue);
-          log.log('Download progress: ${(progressValue * 100).toStringAsFixed(1)}% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})', level: LogLevel.info);
+         //log.log('Download progress: ${(progressValue * 100).toStringAsFixed(1)}% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})', level: LogLevel.info);
           print('Download progress: ${(progressValue * 100).toStringAsFixed(1)}%');
         }
       }
@@ -627,37 +627,37 @@ class ApiService {
 
     // Verify the downloaded file exists and has content
     if (!await tempFile.exists()) {
-      log.log('Downloaded temp file does not exist!', level: LogLevel.error);
+     //log.log('Downloaded temp file does not exist!', level: LogLevel.error);
       print('Downloaded temp file does not exist!');
       return false;
     }
 
     final downloadedSize = await tempFile.length();
-    log.log('Download complete: ${_formatBytes(downloadedSize)} downloaded', level: LogLevel.info);
+   //log.log('Download complete: ${_formatBytes(downloadedSize)} downloaded', level: LogLevel.info);
     print('Download complete: ${_formatBytes(downloadedSize)} downloaded');
 
     // Check if size matches expected (if we had content-length)
     if (totalBytes > 0 && downloadedSize != totalBytes) {
-      log.log('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)', level: LogLevel.warning);
+     //log.log('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)', level: LogLevel.warning);
       print('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)');
     }
 
     // Verify it's a valid ZIP file before renaming
-    log.log('Verifying ZIP integrity...', level: LogLevel.info);
+   //log.log('Verifying ZIP integrity...', level: LogLevel.info);
     print('Verifying ZIP integrity...');
     
     try {
       final testResult = await Process.run('unzip', ['-t', tempFilePath]);
       if (testResult.exitCode != 0) {
-        log.log('Downloaded ZIP file is corrupted: ${testResult.stderr}', level: LogLevel.error);
+       //log.log('Downloaded ZIP file is corrupted: ${testResult.stderr}', level: LogLevel.error);
         print('Downloaded ZIP file is corrupted: ${testResult.stderr}');
         await tempFile.delete();
         return false;
       }
-      log.log('ZIP integrity verified successfully', level: LogLevel.info);
+     //log.log('ZIP integrity verified successfully', level: LogLevel.info);
       print('ZIP integrity verified successfully');
     } catch (e) {
-      log.log('Could not verify ZIP integrity: $e', level: LogLevel.warning);
+     //log.log('Could not verify ZIP integrity: $e', level: LogLevel.warning);
       print('Could not verify ZIP integrity: $e');
       // Continue anyway if unzip command is not available
     }
@@ -665,7 +665,7 @@ class ApiService {
     // Rename temp file to final destination
     if (!downloadCancelled) {
       await tempFile.rename(destPath);
-      log.log('Successfully downloaded and verified update to $destPath', level: LogLevel.info);
+     //log.log('Successfully downloaded and verified update to $destPath', level: LogLevel.info);
       print('Successfully downloaded and verified update to $destPath');
       
       if (onProgress != null) {
@@ -675,7 +675,7 @@ class ApiService {
 
     return !downloadCancelled;
   } catch (e) {
-    log.log('Error downloading update: $e', level: LogLevel.error);
+   //log.log('Error downloading update: $e', level: LogLevel.error);
     print('Error downloading update: $e');
 
     // Clean up temp file on error
@@ -692,7 +692,7 @@ class ApiService {
         await sink.close();
       }
     } catch (e) {
-      log.log('Error closing sink: $e', level: LogLevel.info);
+     //log.log('Error closing sink: $e', level: LogLevel.info);
       print('Error closing sink: $e');
     }
 
@@ -811,20 +811,20 @@ class ApiService {
 
       final file = File(imagePath);
       /*if (await file.exists()) {
-        log.log('Category image already exists: $imagePath', level: LogLevel.info);
+       //log.log('Category image already exists: $imagePath', level: LogLevel.info);
         return imagePath;
       }*/
 
       bool downloadResult = await downloadCategoryImage(categoryCode, imagePath);
       if (downloadResult) {
-        log.log('Category image downloaded successfully: $imagePath', level: LogLevel.info);
+       //log.log('Category image downloaded successfully: $imagePath', level: LogLevel.info);
         return imagePath;
       } else {
-        log.log('Failed to download category image: $categoryCode', level: LogLevel.warning);
+       //log.log('Failed to download category image: $categoryCode', level: LogLevel.warning);
         return null;
       }
     } catch (e) {
-      log.log('Error checking/downloading category image: $e', level: LogLevel.error);
+     //log.log('Error checking/downloading category image: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -840,11 +840,11 @@ class ApiService {
         await file.writeAsBytes(response.bodyBytes);
         return true;
       } else {
-        log.log('Failed to download category image: ${response.statusCode}', level: LogLevel.warning);
+       //log.log('Failed to download category image: ${response.statusCode}', level: LogLevel.warning);
         return false;
       }
     } catch (e) {
-      log.log('Error downloading category image: $e', level: LogLevel.error);
+     //log.log('Error downloading category image: $e', level: LogLevel.error);
       return false;
     }
   }
@@ -860,20 +860,20 @@ class ApiService {
 
       final file = File(imagePath);
       /*if (await file.exists()) {
-        log.log('Product image already exists: $imagePath', level: LogLevel.info);
+       //log.log('Product image already exists: $imagePath', level: LogLevel.info);
         return imagePath;
       }*/
 
       bool downloadResult = await downloadProductImage(barcode, imagePath);
       if (downloadResult) {
-        log.log('Product image downloaded successfully: $imagePath', level: LogLevel.info);
+       //log.log('Product image downloaded successfully: $imagePath', level: LogLevel.info);
         return imagePath;
       } else {
-        log.log('Failed to download product image: $barcode', level: LogLevel.warning);
+       //log.log('Failed to download product image: $barcode', level: LogLevel.warning);
         return null;
       }
     } catch (e) {
-      log.log('Error checking/downloading product image: $e', level: LogLevel.error);
+     //log.log('Error checking/downloading product image: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -881,7 +881,7 @@ class ApiService {
   Future<bool> downloadProductImage(String barcode, String savePath) async {
   try {
     final imageUrl = '$baseUrl/api/product_images/$barcode.png';
-    log.log('Downloading product image: $imageUrl', level: LogLevel.info);
+   //log.log('Downloading product image: $imageUrl', level: LogLevel.info);
     
     final response = await http.get(Uri.parse(imageUrl)).timeout(
       const Duration(seconds: 10),
@@ -890,18 +890,17 @@ class ApiService {
     if (response.statusCode == 200) {
       final file = File(savePath);
       await file.writeAsBytes(response.bodyBytes);
-      log.log('Successfully downloaded image for barcode: $barcode', level: LogLevel.info);
+     //log.log('Successfully downloaded image for barcode: $barcode', level: LogLevel.info);
       return true;
     } else if (response.statusCode == 404) {
-      log.log('Image not found for barcode: $barcode (404)', level: LogLevel.warning);
+     //log.log('Image not found for barcode: $barcode (404)', level: LogLevel.warning);
       return false;
     } else {
-      log.log('Failed to download image for barcode: $barcode - Status: ${response.statusCode}', 
-              level: LogLevel.error);
+     //log.log('Failed to download image for barcode: $barcode - Status: ${response.statusCode}',             level: LogLevel.error);
       return false;
     }
   } catch (e) {
-    log.log('Error downloading product image for barcode $barcode: $e', level: LogLevel.error);
+   //log.log('Error downloading product image for barcode $barcode: $e', level: LogLevel.error);
     return false;
   }
 }
@@ -937,14 +936,14 @@ class ApiService {
         }
       }
 
-      log.log('Product images ZIP downloaded and extracted successfully to: $saveDir', level: LogLevel.info);
+     //log.log('Product images ZIP downloaded and extracted successfully to: $saveDir', level: LogLevel.info);
       return true;
     } else {
-      log.log('Failed to download product images ZIP: ${response.statusCode}', level: LogLevel.warning);
+     //log.log('Failed to download product images ZIP: ${response.statusCode}', level: LogLevel.warning);
       return false;
     }
   } catch (e) {
-    log.log('Error downloading or extracting product images ZIP: $e', level: LogLevel.error);
+   //log.log('Error downloading or extracting product images ZIP: $e', level: LogLevel.error);
     return false;
   }
 }
@@ -969,14 +968,14 @@ Future<void> syncLanguages(String cartSerialNumber) async {
         });
       }
     } catch (e) {
-      log.log('Error syncing languages: $e', level: LogLevel.error);
+     //log.log('Error syncing languages: $e', level: LogLevel.error);
     }
   }
 
   Future<int?> getStoreLanguageCode(String? cartSerialNumber) async {  // Add parameter here
     try {
       if (cartSerialNumber == null) {
-        log.log('Cannot get store language: cartSerialNumber is null', level: LogLevel.error);
+       //log.log('Cannot get store language: cartSerialNumber is null', level: LogLevel.error);
         return null;
       }
       
@@ -993,7 +992,7 @@ Future<void> syncLanguages(String cartSerialNumber) async {
       }
       return null;
     } catch (e) {
-      log.log('Error getting store language: $e', level: LogLevel.error);
+     //log.log('Error getting store language: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -1018,7 +1017,7 @@ Future<void> syncLoyaltyData(String codeCart) async {
       });
     }
   } catch (e) {
-    log.log('Error syncing loyalty data: $e', level: LogLevel.error);
+   //log.log('Error syncing loyalty data: $e', level: LogLevel.error);
   }
 }
 
@@ -1037,7 +1036,7 @@ Future<int?> getStoreLoyaltyCode(String codeCart) async {
     }
     return null;
   } catch (e) {
-    log.log('Error getting store loyalty code: $e', level: LogLevel.error);
+   //log.log('Error getting store loyalty code: $e', level: LogLevel.error);
     return null;
   }
 }
@@ -1058,7 +1057,7 @@ Future<int?> getStoreLoyaltyCode(String codeCart) async {
       }
       return null;
     } catch (e) {
-      log.log('Error getting store loyalty code: $e', level: LogLevel.error);
+     //log.log('Error getting store loyalty code: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -1079,7 +1078,7 @@ Future<int?> getStoreLoyaltyCode(String codeCart) async {
       }
       return null;
     } catch (e) {
-      log.log('Error getting store loyalty code: $e', level: LogLevel.error);
+     //log.log('Error getting store loyalty code: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -1099,7 +1098,7 @@ Future<int?> getStoreLoyaltyCode(String codeCart) async {
       }
       return null;
     } catch (e) {
-      log.log('Error getting store loyalty code: $e', level: LogLevel.error);
+     //log.log('Error getting store loyalty code: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -1176,7 +1175,7 @@ Future<bool> sendWeightMeasurement({
 
         return response.statusCode == 200;
       } catch (e) {
-        log.log('Error sending weight measurement: $e', level: LogLevel.error);
+       //log.log('Error sending weight measurement: $e', level: LogLevel.error);
         return false;
       }
     }
@@ -1188,7 +1187,7 @@ Future<bool> sendWeightMeasurement({
       } else if (loyaltyCode != null && loyaltyCode.isNotEmpty) {
         body['loyaltyCode'] = loyaltyCode;
       } else {
-        log.log('No cellNo or loyaltyCode provided', level: LogLevel.error);
+       //log.log('No cellNo or loyaltyCode provided', level: LogLevel.error);
         return null;
       }
 
@@ -1201,16 +1200,16 @@ Future<bool> sendWeightMeasurement({
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == false) {
-          log.log('Customer not found: ${data['error']}', level: LogLevel.error);
+         //log.log('Customer not found: ${data['error']}', level: LogLevel.error);
           return null;
         }
         return data;
       } else {
-        log.log('Failed to fetch customer: ${response.statusCode}', level: LogLevel.error);
+       //log.log('Failed to fetch customer: ${response.statusCode}', level: LogLevel.error);
         return null;
       }
     } catch (e) {
-      log.log('Error fetching customer: $e', level: LogLevel.error);
+     //log.log('Error fetching customer: $e', level: LogLevel.error);
       return null;
     }
   }
@@ -1218,7 +1217,7 @@ Future<bool> sendWeightMeasurement({
     try {
       // Skip syncing if in offline mode
       if (_offlineMode) {
-        log.log('Offline mode: Skipping manager data sync', level: LogLevel.info);
+       //log.log('Offline mode: Skipping manager data sync', level: LogLevel.info);
         print('Offline mode: Skipping manager data sync');
         return;
       }
@@ -1230,7 +1229,7 @@ Future<bool> sendWeightMeasurement({
       ''', [cartSerialNumber]);
       
       if (result.isEmpty) {
-        log.log('No store found for cart: $cartSerialNumber', level: LogLevel.error);
+       //log.log('No store found for cart: $cartSerialNumber', level: LogLevel.error);
         print('No store found for cart: $cartSerialNumber');
         return;
       }
@@ -1238,7 +1237,7 @@ Future<bool> sendWeightMeasurement({
       final storeCode = result.first['storeCode'].toString();
 
       // Fetch manager data from the server
-      log.log('Fetching managers for storeCode: $storeCode from: $baseUrl/api/managers?storeCode=$storeCode', level: LogLevel.info);
+      //log.log('Fetching managers for storeCode: $storeCode from: $baseUrl/api/managers?storeCode=$storeCode', level: LogLevel.info);
       print('Fetching managers for storeCode: $storeCode from: $baseUrl/api/managers?storeCode=$storeCode');
 
       final response = await http.get(
@@ -1264,14 +1263,14 @@ Future<bool> sendWeightMeasurement({
           }
         });
 
-        log.log('Synced ${managers.length} managers for storeCode: $storeCode', level: LogLevel.info);
+        //log.log('Synced ${managers.length} managers for storeCode: $storeCode', level: LogLevel.info);
         print('Synced ${managers.length} managers for storeCode: $storeCode');
       } else {
-        log.log('Failed to sync managers: ${response.statusCode}', level: LogLevel.error);
+        //log.log('Failed to sync managers: ${response.statusCode}', level: LogLevel.error);
         print('Failed to sync managers: ${response.statusCode}');
       }
     } catch (e) {
-      log.log('Error syncing managers: $e', level: LogLevel.error);
+      //log.log('Error syncing managers: $e', level: LogLevel.error);
       print('Error syncing managers: $e');
     }
   }
@@ -1280,7 +1279,7 @@ Future<bool> sendWeightMeasurement({
   Future<List<Map<String, dynamic>>> fetchShoppingList(String loyaltyCode) async {
     try {
       if (_offlineMode) {
-        log.log('Offline mode: Cannot fetch shopping list', level: LogLevel.info);
+       //log.log('Offline mode: Cannot fetch shopping list', level: LogLevel.info);
         return [];
       }
 
@@ -1295,15 +1294,15 @@ Future<bool> sendWeightMeasurement({
         if (data['success'] == true && data['shoppingList'] != null) {
           return List<Map<String, dynamic>>.from(data['shoppingList']);
         } else {
-          log.log('Shopping list fetch failed: ${data['error'] ?? 'Unknown error'}', level: LogLevel.error);
+         //log.log('Shopping list fetch failed: ${data['error'] ?? 'Unknown error'}', level: LogLevel.error);
           return [];
         }
       } else {
-        log.log('Failed to fetch shopping list: ${response.statusCode}', level: LogLevel.error);
+       //log.log('Failed to fetch shopping list: ${response.statusCode}', level: LogLevel.error);
         return [];
       }
     } catch (e) {
-      log.log('Error fetching shopping list: $e', level: LogLevel.error);
+     //log.log('Error fetching shopping list: $e', level: LogLevel.error);
       return [];
     }
   }
@@ -1327,13 +1326,12 @@ Future<Map<String, dynamic>?> recordProductWeight({
 }) async {
   try {
     if (_offlineMode) {
-      log.log('Offline mode: Cannot record weight to server', level: LogLevel.info);
+     //log.log('Offline mode: Cannot record weight to server', level: LogLevel.info);
       print('Offline mode: Cannot record weight to server');
       return null;
     }
 
-    log.log('Recording weight for product $productId (barcode: $barcode): ${weight.toStringAsFixed(4)}kg', 
-      level: LogLevel.info);
+   //log.log('Recording weight for product $productId (barcode: $barcode): ${weight.toStringAsFixed(4)}kg',    level: LogLevel.info);
     print('Recording weight for product $productId (barcode: $barcode): ${weight.toStringAsFixed(4)}kg');
 
     final response = await http.post(
@@ -1350,13 +1348,13 @@ Future<Map<String, dynamic>?> recordProductWeight({
       final data = jsonDecode(response.body);
       
       if (data['status'] == 'success') {
-        log.log(
+       /*log.log(
           'Weight recorded successfully: Slot w${data['slot_index']}, '
           'Total recordings: ${data['total_recordings']}, '
           'Mean weight: ${data['mean_weight']}, '
           'Learning stage: ${data['learning_stage']}',
           level: LogLevel.info
-        );
+        );*/
         print(
           '✅ Weight recorded: Slot w${data['slot_index']}, '
           'Count: ${data['total_recordings']}, '
@@ -1375,7 +1373,7 @@ Future<Map<String, dynamic>?> recordProductWeight({
           'message': data['message'],
         };
       } else {
-        log.log('Server error recording weight: ${data['error']}', level: LogLevel.error);
+       //log.log('Server error recording weight: ${data['error']}', level: LogLevel.error);
         print('❌ Server error: ${data['error']}');
         
         // Return error details for inconsistency errors
@@ -1389,7 +1387,7 @@ Future<Map<String, dynamic>?> recordProductWeight({
     } else if (response.statusCode == 400) {
       // Bad request - likely a consistency error
       final data = jsonDecode(response.body);
-      log.log('Weight validation failed: ${data['message']}', level: LogLevel.warning);
+     //log.log('Weight validation failed: ${data['message']}', level: LogLevel.warning);
       print('⚠️ Weight validation failed: ${data['message']}');
       
       return {
@@ -1399,7 +1397,7 @@ Future<Map<String, dynamic>?> recordProductWeight({
         'details': data['details'],
       };
     } else {
-      log.log('Failed to record weight: HTTP ${response.statusCode}', level: LogLevel.error);
+     //log.log('Failed to record weight: HTTP ${response.statusCode}', level: LogLevel.error);
       print('❌ HTTP error: ${response.statusCode}');
       return {
         'success': false,
@@ -1407,7 +1405,7 @@ Future<Map<String, dynamic>?> recordProductWeight({
       };
     }
   } catch (e) {
-    log.log('Error recording weight: $e', level: LogLevel.error);
+   //log.log('Error recording weight: $e', level: LogLevel.error);
     print('❌ Error recording weight: $e');
     return {
       'success': false,
@@ -1420,7 +1418,7 @@ Future<Map<String, dynamic>?> recordProductWeight({
 Future<Map<String, dynamic>?> getProductWeightData(int productId) async {
   try {
     if (_offlineMode) {
-      log.log('Offline mode: Cannot fetch weight data from server', level: LogLevel.info);
+     //log.log('Offline mode: Cannot fetch weight data from server', level: LogLevel.info);
       return null;
     }
 
@@ -1435,15 +1433,15 @@ Future<Map<String, dynamic>?> getProductWeightData(int productId) async {
       if (data['status'] == 'success') {
         return data;
       } else {
-        log.log('Error fetching weight data: ${data['error']}', level: LogLevel.error);
+       //log.log('Error fetching weight data: ${data['error']}', level: LogLevel.error);
         return null;
       }
     } else {
-      log.log('Failed to fetch weight data: HTTP ${response.statusCode}', level: LogLevel.error);
+     //log.log('Failed to fetch weight data: HTTP ${response.statusCode}', level: LogLevel.error);
       return null;
     }
   } catch (e) {
-    log.log('Error fetching weight data: $e', level: LogLevel.error);
+   //log.log('Error fetching weight data: $e', level: LogLevel.error);
     return null;
   }
 }
@@ -1452,7 +1450,7 @@ Future<Map<String, dynamic>?> getProductWeightData(int productId) async {
 Future<Map<String, dynamic>?> getWeightStatistics() async {
   try {
     if (_offlineMode) {
-      log.log('Offline mode: Cannot fetch weight statistics', level: LogLevel.info);
+     //log.log('Offline mode: Cannot fetch weight statistics', level: LogLevel.info);
       return null;
     }
 
@@ -1467,15 +1465,15 @@ Future<Map<String, dynamic>?> getWeightStatistics() async {
       if (data['status'] == 'success') {
         return data;
       } else {
-        log.log('Error fetching statistics: ${data['error']}', level: LogLevel.error);
+       //log.log('Error fetching statistics: ${data['error']}', level: LogLevel.error);
         return null;
       }
     } else {
-      log.log('Failed to fetch statistics: HTTP ${response.statusCode}', level: LogLevel.error);
+     //log.log('Failed to fetch statistics: HTTP ${response.statusCode}', level: LogLevel.error);
       return null;
     }
   } catch (e) {
-    log.log('Error fetching statistics: $e', level: LogLevel.error);
+   //log.log('Error fetching statistics: $e', level: LogLevel.error);
     return null;
   }
 }
@@ -1484,7 +1482,7 @@ Future<Map<String, dynamic>?> getWeightStatistics() async {
 Future<Map<String, dynamic>?> getLearningDashboard() async {
   try {
     if (_offlineMode) {
-      log.log('Offline mode: Cannot fetch learning dashboard', level: LogLevel.info);
+     //log.log('Offline mode: Cannot fetch learning dashboard', level: LogLevel.info);
       return null;
     }
 
@@ -1499,15 +1497,15 @@ Future<Map<String, dynamic>?> getLearningDashboard() async {
       if (data['status'] == 'success') {
         return data;
       } else {
-        log.log('Error fetching dashboard: ${data['error']}', level: LogLevel.error);
+       //log.log('Error fetching dashboard: ${data['error']}', level: LogLevel.error);
         return null;
       }
     } else {
-      log.log('Failed to fetch dashboard: HTTP ${response.statusCode}', level: LogLevel.error);
+     //log.log('Failed to fetch dashboard: HTTP ${response.statusCode}', level: LogLevel.error);
       return null;
     }
   } catch (e) {
-    log.log('Error fetching dashboard: $e', level: LogLevel.error);
+   //log.log('Error fetching dashboard: $e', level: LogLevel.error);
     return null;
   }
 }
@@ -1516,7 +1514,7 @@ Future<Map<String, dynamic>?> getLearningDashboard() async {
 Future<bool> resetProductWeight(int productId) async {
   try {
     if (_offlineMode) {
-      log.log('Offline mode: Cannot reset weight data', level: LogLevel.info);
+     //log.log('Offline mode: Cannot reset weight data', level: LogLevel.info);
       return false;
     }
 
@@ -1529,18 +1527,18 @@ Future<bool> resetProductWeight(int productId) async {
       final data = jsonDecode(response.body);
       
       if (data['status'] == 'success') {
-        log.log('Weight data reset successfully for product $productId', level: LogLevel.info);
+       //log.log('Weight data reset successfully for product $productId', level: LogLevel.info);
         return true;
       } else {
-        log.log('Error resetting weight: ${data['error']}', level: LogLevel.error);
+       //log.log('Error resetting weight: ${data['error']}', level: LogLevel.error);
         return false;
       }
     } else {
-      log.log('Failed to reset weight: HTTP ${response.statusCode}', level: LogLevel.error);
+     //log.log('Failed to reset weight: HTTP ${response.statusCode}', level: LogLevel.error);
       return false;
     }
   } catch (e) {
-    log.log('Error resetting weight: $e', level: LogLevel.error);
+   //log.log('Error resetting weight: $e', level: LogLevel.error);
     return false;
   }
 }

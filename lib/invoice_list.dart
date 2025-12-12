@@ -196,7 +196,8 @@ double productWeightReal=0.0;
   bool _showpluweighting=false;
   bool _isNonPluPopupOpen = false;
    double _basketFillPercentage = 0.0;
-   //double calculatedWeight = 0.0;
+  double? _expectedProductWeight; // Store expected weight for validation
+  Map<String, dynamic>? _productBeingValidated; // Store product being validated
   int counter=0;
   @override
   void initState() {
@@ -214,7 +215,7 @@ double productWeightReal=0.0;
     try {
       MediaKit.ensureInitialized();
     } catch (e, stackTrace) {
-      log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
+     //log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
     }
 
     _popupAnimationController = AnimationController(
@@ -248,7 +249,7 @@ double productWeightReal=0.0;
 
     _cleanupExistingCameraProcesses();
     if (globals.customerInfo != null) {
-      log.log('Customer: ${globals.customerInfo?["name"]}', level: LogLevel.info);
+     //log.log('Customer: ${globals.customerInfo?["name"]}', level: LogLevel.info);
     }
     //#_getInfoNeeded();
     _startUdpStream();
@@ -457,14 +458,14 @@ int _isWeightUnique(double weight) {
     if (isPLU) {
       if ((productWeight - weight).abs() <= tolerance) {
         matches.add({...product, 'matchType': 'PLU'});
-        log.log(AppLocalizations.of(context)?.translate('found_plu_weight_match') ?? 'Found PLU weight match: ${product['name']}, Weight: $productWeight', level: LogLevel.debug);
+       //log.log(AppLocalizations.of(context)?.translate('found_plu_weight_match') ?? 'Found PLU weight match: ${product['name']}, Weight: $productWeight', level: LogLevel.debug);
       }
     } else {
       for (int i = 1; i <= quantity; i++) {
         double totalWeight = double.parse((productWeight * i).toStringAsFixed(3));
         if ((totalWeight - weight).abs() <= tolerance) {
           matches.add({...product, 'matchType': 'nonPLU', 'quantity': i});
-          log.log(AppLocalizations.of(context)?.translate('found_non_plu_weight_match') ?? 'Found non-PLU weight match: ${product['name']} x$i, Weight: $totalWeight', level: LogLevel.debug);
+         //log.log(AppLocalizations.of(context)?.translate('found_non_plu_weight_match') ?? 'Found non-PLU weight match: ${product['name']} x$i, Weight: $totalWeight', level: LogLevel.debug);
         }
       }
     }
@@ -473,9 +474,9 @@ int _isWeightUnique(double weight) {
   // Log all matches for debugging
   if (matches.length > 1) {
     
-    log.log(AppLocalizations.of(context)?.translate('multiple_matches_found_weight') ?? 'Multiple matches found for weight $weight:', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('multiple_matches_found_weight') ?? 'Multiple matches found for weight $weight:', level: LogLevel.debug);
     for (var match in matches) {
-      log.log(AppLocalizations.of(context)?.translate('match_details') ?? 'Match: ${match['name']}, Type: ${match['matchType']}, Weight: ${match['weight']}', level: LogLevel.debug);
+     //log.log(AppLocalizations.of(context)?.translate('match_details') ?? 'Match: ${match['name']}, Type: ${match['matchType']}, Weight: ${match['weight']}', level: LogLevel.debug);
     }
   }
   
@@ -503,10 +504,10 @@ int _isWeightUnique(double weight) {
       _previousWeight = _currentWeight ?? _totalWeight;
     });
 
-    log.log(
+   /*log.log(
       AppLocalizations.of(context)?.translate('calculated_weights_debug') ?? 'Calculated weights: _totalWeight=$_totalWeight, _expectedWeight=$_expectedWeight, _currentWeight=$_currentWeight',
       level: LogLevel.debug,
-    );
+    );*/
 
     if (_totalWeight >= 40.0) {
       _showWeightLimitPopup();
@@ -645,7 +646,7 @@ int _isWeightUnique(double weight) {
   void _showProductInfoPopup(Map<String, dynamic> product) {
 
     widget.resetInactivityTimer?.call();
-    log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
+   //log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
     if (_isDisposed || !mounted || _isValidating) return;
     setState(() {
       _showProductPopup = true;
@@ -684,10 +685,10 @@ double _calculateAllowedTolerance(double expectedWeight) {
   final percentageBased = expectedWeight * _percentageTolerance;
   final tolerance = max(_minAbsoluteTolerance, percentageBased);
   
-  log.log(
+ /*log.log(
     '📏 Tolerance for ${expectedWeight.toStringAsFixed(3)}kg: ±${tolerance.toStringAsFixed(3)}kg',
     level: LogLevel.debug
-  );
+  );*/
   
   return tolerance;
 }
@@ -695,27 +696,28 @@ Timer? _incorrectProductTimer;
 static const Duration _incorrectProductDelay = Duration(milliseconds: 1200); // NEW
 void _startWeightValidation(Map<String, dynamic> product) {
   if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
-    log.log('Validation skipped', level: LogLevel.warning);
+   //log.log('Validation skipped', level: LogLevel.warning);
     if (_isProductAddCooldown) {
       _showCooldownMessage();
     }
     return;
   }
 
-  // ✅ Stop any existing validation
   _stopWeightValidation();
-  _cancelIncorrectProductTimer(); // NEW: Cancel any pending incorrect product detection
+  _cancelIncorrectProductTimer();
   
-  // ✅ Increment generation to invalidate old callbacks
   _weightValidationGeneration++;
   final currentGeneration = _weightValidationGeneration;
+
+  // ✅ Store product and expected weight for validation
+  _productBeingValidated = product;
+  _expectedProductWeight = product['weight']?.toDouble();
 
   setState(() {
     _isValidating = true;
     _isRestartingPolling = false;
   });
 
-  // ✅ Capture initial weight from current state
   double initialWeight = _currentWeight ?? 0.0;
   double lastCheckedWeight = initialWeight;
   
@@ -728,27 +730,25 @@ void _startWeightValidation(Map<String, dynamic> product) {
   bool serverRequestInProgress = false;
  
   final meanWeight = product['weight']?.toDouble();
-  
-  // ✅ NEW: Check if we have local mean_weight
   final bool hasLearnedWeight = meanWeight != null && meanWeight > 0;
   
-  log.log(
+  /*log.log(
     hasLearnedWeight 
       ? '🎯 Product has learned weight: ${meanWeight!.toStringAsFixed(4)}kg - using local validation'
       : '📚 Product needs learning - will validate with server',
     level: LogLevel.info
-  );
+  );*/
 
   _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) async {
     
     if (currentGeneration != _weightValidationGeneration) {
-      _cancelIncorrectProductTimer(); // NEW
+      _cancelIncorrectProductTimer();
       timer.cancel();
       return;
     }
     
     if (productAdded || _isDisposed || !mounted) {
-      _cancelIncorrectProductTimer(); // NEW
+      _cancelIncorrectProductTimer();
       timer.cancel();
       _weightValidationTimer = null;
       setState(() {
@@ -763,13 +763,13 @@ void _startWeightValidation(Map<String, dynamic> product) {
     
     try {
       final currentWeight = _currentWeight ?? 0.0;
-      if(!hasLearnedWeight) 
-      {
-        validationStabilitySize=5;
-      }else
-      {
-        validationStabilitySize=1;
+      
+      if(!hasLearnedWeight) {
+        validationStabilitySize = 5;
+      } else {
+        validationStabilitySize = 1;
       }
+      
       if ((currentWeight - lastCheckedWeight).abs() > 0.001) {
         measurementHistory.add(currentWeight);
         
@@ -786,6 +786,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
           
           bool isStable = maxDiff < validationStabilityThreshold;
           counter++;
+          
           if (isStable && !productAdded && !serverRequestInProgress) {
             double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
             measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
@@ -798,22 +799,71 @@ void _startWeightValidation(Map<String, dynamic> product) {
             final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
             productWeightReal = actualWeightIncrease;
             
-            // ✅ Handle incorrect product removal
+            // ✅ ENHANCED: Handle incorrect product removal OR weight correction
             if (_isIncorrectProductDialogShowing) {
-              if (actualWeightIncrease <= 0.005 /*+ (diffrenceWeightTolerance < 0 ? diffrenceWeightTolerance : -diffrenceWeightTolerance)*/) {
-                log.log('✅ Incorrect product removed', level: LogLevel.info);
-                _cancelIncorrectProductTimer(); // NEW
+              // Check if product was removed
+              if (actualWeightIncrease <= 0.005) {
+               //log.log('✅ Incorrect product removed', level: LogLevel.info);
+                _cancelIncorrectProductTimer();
                 _closeIncorrectProductDialog();
-                //productAdded = true;
                 lastCheckedWeight = currentWeight;
                 _barcodeFocusNode.requestFocus();
-               // timer.cancel();
-               // _weightValidationTimer = null;
                 setState(() {
                   _isValidating = false;
                 });
                 return;
               }
+              
+              // ✅ NEW: Check if weight NOW matches expected weight
+              if (hasLearnedWeight && meanWeight != null) {
+                final weightDifference = (actualWeightIncrease - meanWeight).abs();
+                final maxAllowedDifference = 0.01; // 10 grams tolerance
+                
+                if (weightDifference <= maxAllowedDifference) {
+                  /*log.log(
+                    '✅ Weight corrected! Initial mismatch resolved. '
+                    'Expected: ${meanWeight.toStringAsFixed(4)}kg, '
+                    'Got: ${actualWeightIncrease.toStringAsFixed(4)}kg, '
+                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
+                    level: LogLevel.info
+                  );*/
+                  
+                  // ✅ Dismiss incorrect product dialog
+                  _cancelIncorrectProductTimer();
+                  _closeIncorrectProductDialog();
+                  
+                  // ✅ Add product
+                  productAdded = true;
+                  print('counter=$counter');
+                  _handleProductAccepted(product);
+                  
+                  timer.cancel();
+                  _weightValidationTimer = null;
+                  setState(() {
+                    _isValidating = false;
+                  });
+                  
+                  // Send to server in background
+                  _sendWeightToServerInBackground(
+                    barcode: product['barcode'],
+                    measuredWeight: actualWeightIncrease,
+                    productId: product['id'],
+                    product: product,
+                  );
+                  
+                  return;
+                } else {
+                  /*log.log(
+                    '⚠️ Weight still mismatched: '
+                    'Expected: ${meanWeight.toStringAsFixed(4)}kg, '
+                    'Got: ${actualWeightIncrease.toStringAsFixed(4)}kg, '
+                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
+                    level: LogLevel.warning
+                  );*/
+                }
+              }
+              
+              // Weight hasn't stabilized at correct value yet, keep waiting
               return;
             }
             
@@ -829,26 +879,24 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 
                 // Local consistency check
                 if (weightDifference > maxAllowedDifference) {
-                  log.log(
+                  /*log.log(
                     '⚠️ Weight mismatch detected: '
                     'Expected ~${meanWeight.toStringAsFixed(4)}kg, '
                     'Got ${actualWeightIncrease.toStringAsFixed(4)}kg, '
                     'Difference: ${weightDifference.toStringAsFixed(4)}kg',
                     level: LogLevel.warning
-                  );
+                  );*/
                   
-                  // ✅ NEW: DEBOUNCE INCORRECT PRODUCT DETECTION
+                  // ✅ DEBOUNCE INCORRECT PRODUCT DETECTION
                   if (!_isIncorrectProductDialogShowing && 
                       (_incorrectProductTimer == null || !_incorrectProductTimer!.isActive)) {
                     
-                    // Store the product and weight for later verification
                     final capturedProduct = product;
                     final capturedActualWeight = actualWeightIncrease;
                     final capturedMeanWeight = meanWeight;
                     final capturedGeneration = currentGeneration;
                     
                     _incorrectProductTimer = Timer(_incorrectProductDelay, () {
-                      // Verify generation is still valid
                       if (capturedGeneration != _weightValidationGeneration) {
                         return;
                       }
@@ -858,22 +906,21 @@ void _startWeightValidation(Map<String, dynamic> product) {
                       final currentIncrease = currentActualWeight - initialWeight;
                       final currentDifference = (currentIncrease - capturedMeanWeight).abs();
                       
-                      // Only show dialog if mismatch persists
                       if (currentDifference > maxAllowedDifference && 
                           !_isIncorrectProductDialogShowing &&
                           !productAdded) {
                         
-                        log.log(
+                        /*log.log(
                           '❌ Weight mismatch confirmed after delay - showing dialog',
                           level: LogLevel.error
-                        );
+                        );*/
                         
                         _showIncorrectProductDialog(capturedProduct);
                       } else {
-                        log.log(
+                        /*log.log(
                           '✅ Weight mismatch resolved - likely temporary fluctuation',
                           level: LogLevel.info
-                        );
+                        );*/
                       }
                     });
                   }
@@ -884,11 +931,11 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 // ✅ Weight matches - cancel any pending incorrect product timer
                 _cancelIncorrectProductTimer();
                 
-                // ✅ Local validation PASSED - Add product immediately
-                log.log(
+                // ✅ Local validation PASSED
+                /*log.log(
                   '✅ Local weight validation passed: ${actualWeightIncrease.toStringAsFixed(4)}kg ≈ ${meanWeight.toStringAsFixed(4)}kg',
                   level: LogLevel.info
-                );
+                );*/
                 
                 productAdded = true;
                 print('counter=$counter');
@@ -900,7 +947,6 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   _isValidating = false;
                 });
                 
-                // ✅ Send to server in BACKGROUND (non-blocking)
                 _sendWeightToServerInBackground(
                   barcode: product['barcode'],
                   measuredWeight: actualWeightIncrease,
@@ -915,10 +961,9 @@ void _startWeightValidation(Map<String, dynamic> product) {
               // ✅ SERVER VALIDATION PATH (LEARNING)
               // ========================================
               else {
-                
                 serverRequestInProgress = true;
                 
-                log.log('📊 Sending weight to server for learning: ${actualWeightIncrease.toStringAsFixed(4)}kg', level: LogLevel.info);
+               //log.log('📊 Sending weight to server for learning: ${actualWeightIncrease.toStringAsFixed(4)}kg', level: LogLevel.info);
                 
                 final serverResponse = await _sendWeightToServer(
                   barcode: product['barcode'],
@@ -941,12 +986,11 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   return;
                 }
                 
-                // ✅ Handle server rejection (NO DEBOUNCE - server already has delay)
                 if (serverResponse != null && 
                     serverResponse['success'] == false && 
                     serverResponse['error'] == 'incorrect_product') {
                   
-                  log.log('❌ Server rejected: Weight inconsistency detected', level: LogLevel.warning);
+                 //log.log('❌ Server rejected: Weight inconsistency detected', level: LogLevel.warning);
                   
                   if (!_isIncorrectProductDialogShowing) {
                     _showIncorrectProductDialog(product);
@@ -955,13 +999,12 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   return;
                 }
                 
-                // ✅ Handle successful validation
                 if (serverResponse != null && serverResponse['success'] == true) {
                   final totalRecordings = serverResponse['total_recordings'] ?? 0;
                   final newMeanWeight = serverResponse['mean_weight'];
                   final meanWeightUpdated = serverResponse['mean_weight_updated'] ?? false;
                   
-                  log.log('✅ Weight recorded: Slot w${serverResponse['slot_index']}, Count: $totalRecordings/11, Stage: ${serverResponse['learning_stage']}', level: LogLevel.info);
+                 //log.log('✅ Weight recorded: Slot w${serverResponse['slot_index']}, Count: $totalRecordings/11, Stage: ${serverResponse['learning_stage']}', level: LogLevel.info);
                   
                   if (meanWeightUpdated && newMeanWeight != null) {
                     product['mean_weight'] = newMeanWeight;
@@ -969,7 +1012,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                     
                     await dbHelper.updateProductWeight(product['id'], newMeanWeight);
                     
-                    log.log('📝 Updated local product weight to ${newMeanWeight.toStringAsFixed(4)}kg ($totalRecordings recordings)', level: LogLevel.info);
+                   //log.log('📝 Updated local product weight to ${newMeanWeight.toStringAsFixed(4)}kg ($totalRecordings recordings)', level: LogLevel.info);
                   }
                   
                   productAdded = true;
@@ -984,11 +1027,12 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 }
               }
             } else {
-              // Weight increase too small - cancel incorrect product timer
               _cancelIncorrectProductTimer();
             }
           }
         }
+        
+        lastCheckedWeight = currentWeight; // ✅ IMPORTANT: Update last checked weight
       }
     } catch (e) {
       serverRequestInProgress = false;
@@ -997,7 +1041,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
         return;
       }
       
-      log.log('Exception in weight validation: $e', level: LogLevel.error);
+     //log.log('Exception in weight validation: $e', level: LogLevel.error);
     }
   });
 }
@@ -1015,7 +1059,7 @@ void _sendWeightToServerInBackground({
   required Map<String, dynamic> product,
 }) async {
   try {
-    log.log('📤 Sending weight to server in background for continuous learning...', level: LogLevel.info);
+   //log.log('📤 Sending weight to server in background for continuous learning...', level: LogLevel.info);
     
     final response = await widget.apiService.recordProductWeight(
       productId: productId,
@@ -1029,14 +1073,14 @@ void _sendWeightToServerInBackground({
       final meanWeightUpdated = response['mean_weight_updated'] ?? false;
       final slotIndex = response['slot_index'];
       
-      log.log(
+     /*log.log(
         '✅ Background weight recorded: '
         'Slot w$slotIndex, '
         'Count: $totalRecordings/11, '
         'Mean: ${newMeanWeight?.toStringAsFixed(4) ?? 'calculating...'}, '
         'Stage: ${response['learning_stage']}',
         level: LogLevel.info
-      );
+      );*/
       
       // Update local database if mean_weight was updated
       if (meanWeightUpdated && newMeanWeight != null) {
@@ -1054,19 +1098,19 @@ void _sendWeightToServerInBackground({
           }
         }
         
-        log.log(
+       /*log.log(
           '💾 Background update: mean_weight = ${newMeanWeight.toStringAsFixed(4)}kg',
           level: LogLevel.info
-        );
+        );*/
       }
     } else if (response != null && response['success'] == false) {
-      log.log(
+      /*log.log(
         '⚠️ Background weight recording failed: ${response['error']}',
         level: LogLevel.warning
-      );
+      );*/
     }
   } catch (e) {
-    log.log('⚠️ Error in background weight recording: $e', level: LogLevel.warning);
+   //log.log('⚠️ Error in background weight recording: $e', level: LogLevel.warning);
     // Don't show error to user - this is background operation
   }
 }
@@ -1091,13 +1135,13 @@ Future<Map<String, dynamic>?> _sendWeightToServer({
         final expectedWeight = details['expected_weight'];
         final newWeight = details['new_weight'];
         
-        log.log(
+        /*log.log(
           '❌ Weight inconsistency detected: '
           'Expected ~${expectedWeight.toStringAsFixed(4)}kg, '
           'Got ${newWeight.toStringAsFixed(4)}kg, '
           'Difference: ${difference.toStringAsFixed(4)}kg (max: 0.010kg)',
           level: LogLevel.warning
-        );
+        );*/
         
         // Return error to trigger incorrect product dialog
         return {
@@ -1115,14 +1159,14 @@ Future<Map<String, dynamic>?> _sendWeightToServer({
         final meanWeightUpdated = response['mean_weight_updated'] ?? false;
         final slotIndex = response['slot_index'];
         
-        log.log(
+        /*log.log(
           '✅ Weight recorded successfully: '
           'Slot w$slotIndex, '
           'Count: $totalRecordings/11, '
           'Mean: ${meanWeight?.toStringAsFixed(4) ?? 'calculating...'}, '
           'Stage: ${response['learning_stage']}',
           level: LogLevel.info
-        );
+        );*/
         
         // Update local database if mean_weight was updated
         if (meanWeightUpdated && meanWeight != null) {
@@ -1136,22 +1180,22 @@ Future<Map<String, dynamic>?> _sendWeightToServer({
             }
           });
           
-          log.log(
+          /*log.log(
             '💾 Updated database: mean_weight = ${meanWeight.toStringAsFixed(4)}kg',
             level: LogLevel.info
-          );
+          );*/
         }
         
         return response;
       }
     }
     
-    log.log('Failed to record weight: ${response?['error'] ?? 'Unknown error'}', 
-      level: LogLevel.error);
+    /*log.log('Failed to record weight: ${response?['error'] ?? 'Unknown error'}', 
+      level: LogLevel.error);*/
     return null;
     
   } catch (e) {
-    log.log('Error in _sendWeightToServer: $e', level: LogLevel.error);
+   //log.log('Error in _sendWeightToServer: $e', level: LogLevel.error);
     return null;
   }
 }
@@ -1207,7 +1251,7 @@ void _closeIncorrectProductDialog() {
   if (_incorrectOverlay != null) {
     _incorrectOverlay?.remove();
     _incorrectOverlay = null;
-    log.log('Closed incorrect product dialog', level: LogLevel.info);
+   //log.log('Closed incorrect product dialog', level: LogLevel.info);
   }
 }
 // Weight polling variables
@@ -1475,7 +1519,7 @@ void _handleWeightConditions() {
   // 1. BAG REMOVED DETECTION (Net weight becomes NEGATIVE)
   // ========================================
   // ✅ FIXED: Changed from -0.010 to -0.001 (1 gram tolerance)
-  final isBagRemoved = widget.taringWeight != 0.0 && netWeight < -0.001; 
+  final isBagRemoved = widget.taringWeight != 0.0 && (netWeight).abs()<= 0.005; 
   
   if (isBagRemoved &&
       !_isNegativeWeightDialogShowing &&
@@ -1500,7 +1544,7 @@ void _handleWeightConditions() {
       _negativeWeightTimer = Timer(_negativeWeightDelay, () {
         // Re-verify after delay
         final currentNetWeight = (_currentWeight ?? 0.0) + widget.taringWeight;
-        final stillNegative = widget.taringWeight != 0.0 && currentNetWeight < -0.001; // ✅ FIXED
+        final stillNegative = widget.taringWeight != 0.0 && (currentNetWeight).abs() <= 0.005; // ✅ FIXED
         
         if (stillNegative && 
             !_isNegativeWeightDialogShowing && 
@@ -1846,7 +1890,7 @@ String getConnectionStatus() {
   
   void _showSimplifiedRemovalDialog() {
   if (_isDisposed || !mounted || _isRemovalDialogShowing) {
-    log.log(AppLocalizations.of(context)?.translate('removal_dialog_already_showing') ?? 'Removal dialog already showing or widget disposed', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('removal_dialog_already_showing') ?? 'Removal dialog already showing or widget disposed', level: LogLevel.info);
     return;
   }
 
@@ -1966,7 +2010,7 @@ String getConnectionStatus() {
       for (var product in combinationProducts) {
         _productsPendingRemoval.add(product);
       }
-      log.log(AppLocalizations.of(context)?.translate('added_combination') ?? 'Added combination: ${selectedItem['name']}', level: LogLevel.debug);
+     //log.log(AppLocalizations.of(context)?.translate('added_combination') ?? 'Added combination: ${selectedItem['name']}', level: LogLevel.debug);
       // Check if all products in the combination are PLU
       if (_isAllPLU(combinationProducts)) {
         setDialogState(() {
@@ -1981,7 +2025,7 @@ String getConnectionStatus() {
     } else {
       // Add single product
       _productsPendingRemoval.add(selectedItem);
-      log.log(AppLocalizations.of(context)?.translate('added_single_product') ?? 'Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
+     //log.log(AppLocalizations.of(context)?.translate('added_single_product') ?? 'Added single product: ${selectedItem['name'] ?? 'Unknown'}', level: LogLevel.debug);
       // Check if the added product is PLU
       if (selectedItem['isPlu'] == true) {
         setDialogState(() {
@@ -2004,7 +2048,7 @@ String getConnectionStatus() {
 
     List<Map<String, dynamic>> allCandidates = [];
     
-    log.log(AppLocalizations.of(context)?.translate('finding_products_weight_difference') ?? 'Finding products for weight difference: $targetWeight', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('finding_products_weight_difference') ?? 'Finding products for weight difference: $targetWeight', level: LogLevel.debug);
 
     // First check for unique matches (both PLU and non-PLU)
     for (var product in _products) {
@@ -2143,7 +2187,7 @@ String getConnectionStatus() {
         for (var product in combinationProducts) {
           _productsPendingRemoval.add(product);
         }
-        log.log('Automatically added single combination: ${singleCombination['name']}');
+       //log.log('Automatically added single combination: ${singleCombination['name']}');
         return []; // Return empty list since products are already added to pending
       }
       // Add sorted combinations to allCandidates
@@ -2158,7 +2202,7 @@ String getConnectionStatus() {
     _candidates = findProductCombinations(weightDifference);
   });
   
-  log.log('Found ${_candidates.length} candidates (including combinations)');
+ //log.log('Found ${_candidates.length} candidates (including combinations)');
 
   barcodeController.clear();
 
@@ -2205,7 +2249,7 @@ String getConnectionStatus() {
               lastCheckedWeight = currentWeight;
               stableReadings = 0; // Reset stability counter
               
-              log.log('Weight changing: $currentWeight, difference: $updatedWeightDifference');
+             //log.log('Weight changing: $currentWeight, difference: $updatedWeightDifference');
 
               // ✅ Auto-close if product returned
               if (updatedWeightDifference <= 0.01) {
@@ -2222,14 +2266,14 @@ String getConnectionStatus() {
                 
                 if (Navigator.canPop(dialogContext)) {
                   Navigator.pop(dialogContext);
-                  log.log('Dismissed removal dialog - products returned');
+                 //log.log('Dismissed removal dialog - products returned');
                 }
                 return;
               }
 
               // ✅ **CLEAR detection if weight is still changing**
               if (_productsPendingRemoval.isNotEmpty) {
-                log.log('Weight still changing - clearing previous detection');
+               //log.log('Weight still changing - clearing previous detection');
                 
                 setDialogState(() {
                   _productsPendingRemoval.clear();
@@ -2254,11 +2298,11 @@ String getConnectionStatus() {
               if (stableReadings >= requiredStableReadings && updatedWeightDifference > 0.01) {
                 // Weight has been stable for required duration
                 if (_productsPendingRemoval.isEmpty && _candidates.isEmpty) {
-                  log.log('Weight stabilized at: $currentWeight, difference: $updatedWeightDifference - Running detection');
+                 //log.log('Weight stabilized at: $currentWeight, difference: $updatedWeightDifference - Running detection');
                   
                   setDialogState(() {
                     _candidates = findProductCombinations(updatedWeightDifference);
-                    log.log('Found ${_candidates.length} candidates after stabilization');
+                   //log.log('Found ${_candidates.length} candidates after stabilization');
                   });
                   
                   stableReadings = 0; // Reset counter after detection
@@ -2661,7 +2705,7 @@ String getConnectionStatus() {
                                                   widget.resetInactivityTimer?.call();
                                                 },
                                                 onSubmitted: (barcode) {
-                                                  log.log('TextField submitted barcode: $barcode');
+                                                 //log.log('TextField submitted barcode: $barcode');
                                                   if (barcode.isNotEmpty) {
                                                     setState(() {
                                                       _isWeightPollingPaused = true;
@@ -3000,7 +3044,7 @@ String getConnectionStatus() {
                                           //stabilizationOperation?.cancel();
                                           
                                           try {
-                                            log.log('Starting product removal...', level: LogLevel.info);
+                                           //log.log('Starting product removal...', level: LogLevel.info);
                                             
                                             // **Save the list before removal**
                                             _productsPendingRemovalLast = _productsPendingRemoval
@@ -3010,7 +3054,7 @@ String getConnectionStatus() {
                                             // **AWAIT the removal operation**
                                             await _removeScannedProducts();
                                             
-                                            log.log('Products removed successfully', level: LogLevel.info);
+                                           //log.log('Products removed successfully', level: LogLevel.info);
                                             
                                             // **Update weight baseline to current weight**
                                             setState(() {
@@ -3039,7 +3083,7 @@ String getConnectionStatus() {
                                             _barcodeFocusNode.requestFocus();
                                             
                                           } catch (e) {
-                                            log.log('Error during removal: $e', level: LogLevel.error);
+                                           //log.log('Error during removal: $e', level: LogLevel.error);
                                             
                                             // **Reset processing state on error**
                                             if (mounted && !_isDisposed) {
@@ -3156,16 +3200,16 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   // Process a barcode for product removal
   void _processBarcodeForRemoval(String barcode, Function(void Function()) setDialogState, FocusNode dialogFocusNode) async {
    
-    log.log(AppLocalizations.of(context)?.translate('processing_barcode') ?? 'Processing barcode: $barcode', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('processing_barcode') ?? 'Processing barcode: $barcode', level: LogLevel.debug);
     if (_isDisposed || !mounted || barcode.isEmpty) {
-      log.log(AppLocalizations.of(context)?.translate('invalid_state_debug') ?? 'Invalid state: disposed=$_isDisposed, mounted=$mounted, barcode=$barcode', level: LogLevel.warning);
+     //log.log(AppLocalizations.of(context)?.translate('invalid_state_debug') ?? 'Invalid state: disposed=$_isDisposed, mounted=$mounted, barcode=$barcode', level: LogLevel.warning);
       return;
     }
 
     String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
     bool isManagerBarcode = cleanedBarcode.startsWith('999');
     if (isManagerBarcode) {
-    log.log(AppLocalizations.of(context)?.translate('manager_barcode_detected') ?? 'Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('manager_barcode_detected') ?? 'Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
     _showManagerOverrideDialog();
     return;
   }
@@ -3271,11 +3315,11 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   }
 
     try {
-      log.log(AppLocalizations.of(context)?.translate('querying_database_barcode') ?? 'Querying database for barcode: $cleanedBarcode', level: LogLevel.debug);
+     //log.log(AppLocalizations.of(context)?.translate('querying_database_barcode') ?? 'Querying database for barcode: $cleanedBarcode', level: LogLevel.debug);
       final product = await dbHelper.getProductByBarcode(cleanedBarcode);
 
       if (_isDisposed || !mounted) {
-        log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
+       //log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
         return;
       }
 
@@ -3316,7 +3360,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               });
 
               final newWeightDifference = (_weightBeforeRemoval - stabilizedWeight).abs();
-              log.log(AppLocalizations.of(context)?.translate('updated_weight_difference') ?? 'Updated weight difference: $newWeightDifference', level: LogLevel.debug);
+             //log.log(AppLocalizations.of(context)?.translate('updated_weight_difference') ?? 'Updated weight difference: $newWeightDifference', level: LogLevel.debug);
 
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted && !_isDisposed && dialogFocusNode != null) {
@@ -3325,10 +3369,10 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               });
             }
           } catch (e) {
-            log.log(AppLocalizations.of(context)?.translate('error_fetching_weight') ?? 'Error fetching weight: $e', level: LogLevel.error);
+           //log.log(AppLocalizations.of(context)?.translate('error_fetching_weight') ?? 'Error fetching weight: $e', level: LogLevel.error);
           }
         } else {
-          log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
+         //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
@@ -3341,7 +3385,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           );
         }
       } else {
-                log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database', level: LogLevel.warning);
+               //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database', level: LogLevel.warning);
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
@@ -3355,7 +3399,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       }
     } catch (e) {
       if (!_isDisposed && mounted) {
-        log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+       //log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
@@ -3375,11 +3419,11 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 // Remove the scanned products
   Future<void> _removeScannedProducts() async {
   if (_productsPendingRemoval.isEmpty) {
-    log.log('No products to remove', level: LogLevel.warning);
+   //log.log('No products to remove', level: LogLevel.warning);
     return;
   }
 
-  log.log('Removing ${_productsPendingRemoval.length} products', level: LogLevel.info);
+ //log.log('Removing ${_productsPendingRemoval.length} products', level: LogLevel.info);
 
   for (var productToRemove in _productsPendingRemoval) {
     final removeQuantity = productToRemove['removeQuantity']?.toInt() ?? 1;
@@ -3401,7 +3445,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           _products.removeAt(index);
          //_updateTotal();
         });
-        log.log('Removed product completely: ${productToRemove['name']}');
+       //log.log('Removed product completely: ${productToRemove['name']}');
       } else {
         // Update quantity
         setState(() {
@@ -3411,7 +3455,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         });
 
         });
-        log.log('Updated quantity for ${productToRemove['name']}: $newQuantity');
+       //log.log('Updated quantity for ${productToRemove['name']}: $newQuantity');
       }
     }
   }
@@ -3420,20 +3464,23 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   _calculateTotalWeight();
   _updateTotal();
   
-  log.log('Product removal completed', level: LogLevel.info);
+ //log.log('Product removal completed', level: LogLevel.info);
 }
 
  void _stopWeightValidation() {
   _weightValidationTimer?.cancel();
   _weightValidationTimer = null;
-  _cancelIncorrectProductTimer(); // NEW
-  _cancelUnscannedTimer(); // NEW
-  if (_isDisposed || !mounted) return;
+  _cancelIncorrectProductTimer();
   
-  setState(() {
-    _isValidating = false;
-    // ❌ DON'T MODIFY POLLING: _isWeightPollingPaused = false;
-  });
+  // ✅ Clear validation state
+  _expectedProductWeight = null;
+  _productBeingValidated = null;
+  
+  if (mounted && !_isDisposed) {
+    setState(() {
+      _isValidating = false;
+    });
+  }
 }
   // Show a message that the system is still processing the previous scan
   void _showCooldownMessage() {
@@ -3462,13 +3509,13 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           //_startWeightPolling();
           _stopWeightValidation();
         });
-        log.log(AppLocalizations.of(context)?.translate('popup_hidden') ?? "Popup hidden", level: LogLevel.info);
+       //log.log(AppLocalizations.of(context)?.translate('popup_hidden') ?? "Popup hidden", level: LogLevel.info);
       }
   }
   void _addProduct(Map<String, dynamic> product,[Map<String, dynamic>? productOrigin]) async {
     if (_isDisposed || !mounted) return;
 
-    log.log(AppLocalizations.of(context)?.translate('starting_add_product') ?? 'Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('starting_add_product') ?? 'Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
 
     try {
       final id = product['id'];
@@ -3593,14 +3640,14 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
     try {
       await dbHelper.addToInvoice(_currentInvoiceCode, id);
-      log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
     } catch (e) {
-      log.log(AppLocalizations.of(context)?.translate('error_adding_to_invoice') ?? 'Error adding to invoice: $e', level: LogLevel.error);
+     //log.log(AppLocalizations.of(context)?.translate('error_adding_to_invoice') ?? 'Error adding to invoice: $e', level: LogLevel.error);
     }
   } finally {
     couponPriceOrigin=0.0;
     setState(() => _isWeightPollingPaused = false);
-    log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
 }
 // Add these state variables to your class (at the top of _InvoiceListState)
@@ -3640,7 +3687,7 @@ final Map<int, Map<String, String>> _weightCommands = {
 
 void _showLoadcellCalibrationDialog() {
   if (_isDisposed || !mounted) {
-    log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
     return;
   }
 
@@ -4031,11 +4078,11 @@ void _showLoadcellCalibrationDialog() {
                                         });
                                                           //_startWeightPolling();
                                         _barcodeFocusNode.requestFocus();
-                                        log.log(
+                                        /*log.log(
                                           AppLocalizations.of(context)?.translate('calibration_closed_incomplete') ?? 
                                             'Calibration closed with ${_calibratedWeights.length}/5 weights calibrated',
                                           level: LogLevel.warning,
-                                        );
+                                        );*/
                                       },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: Colors.orange.shade600,
@@ -4056,10 +4103,10 @@ void _showLoadcellCalibrationDialog() {
                                 _isRemovalDialogShowing = false;
                               });
                               _barcodeFocusNode.requestFocus();
-                              log.log(
+                              /*log.log(
                                 AppLocalizations.of(context)?.translate('calibration_completed') ?? 'Calibration completed successfully with all weights',
                                 level: LogLevel.info,
-                              );
+                              );*/
                             }
                           },
                           child: Text(
@@ -4313,10 +4360,10 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
       _calibrationStatus = '✓ Initialization complete! Now calibrate with all weights (1kg, 2kg, 5kg, 10kg, 20kg).';
     });
 
-    log.log(
+    /*log.log(
       AppLocalizations.of(context)?.translate('initialization_complete') ?? 'Scale initialization completed successfully',
       level: LogLevel.info,
-    );
+    );*/
 
   } catch (e) {
     setDialogState(() {
@@ -4324,10 +4371,10 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
       _calibrationStatus = '✗ Initialization failed: ${e.toString()}';
     });
     
-    log.log(
+    /*log.log(
       AppLocalizations.of(context)?.translate('initialization_error') ?? 'Initialization error: $e',
       level: LogLevel.error,
-    );
+    );*/
   }
 }
 
@@ -4346,7 +4393,7 @@ Future<double> _getCurrentWeight() async {
       throw Exception('Failed to get weight: ${response.statusCode}');
     }
   } catch (e) {
-    log.log('Error getting current weight: $e', level: LogLevel.error);
+   //log.log('Error getting current weight: $e', level: LogLevel.error);
     rethrow;
   }
 }
@@ -4412,7 +4459,7 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
           attempts++;
         }
       } catch (e) {
-        log.log('Error reading weight: $e', level: LogLevel.warning);
+       //log.log('Error reading weight: $e', level: LogLevel.warning);
         await Future.delayed(Duration(seconds: 1));
         attempts++;
       }
@@ -4460,10 +4507,10 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
      
     }
     
-    log.log(
+   /*log.log(
       '${weight}kg weight calibrated successfully. Progress: ${_calibratedWeights.length}/5',
       level: LogLevel.info,
-    );
+    );*/
 
   } catch (e) {
     setDialogState(() {
@@ -4478,7 +4525,7 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
       
     }
     
-    log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
+   //log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
   }
 }
 
@@ -4497,24 +4544,24 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      log.log(
+      /*log.log(
         AppLocalizations.of(context)?.translate('calibration_step_success') ?? 'Calibration step completed: $stepKey',
         level: LogLevel.info,
-      );
+      );*/
     } else {
       throw Exception('Calibration failed: ${response.statusCode}');
     }
   } catch (e) {
-    log.log(
+    /*log.log(
       AppLocalizations.of(context)?.translate('calibration_error') ?? 'Error: $e',
       level: LogLevel.error,
-    );
+    );*/
     rethrow;
   }
 }
 void _showManagerOverrideDialog() async {  // ← Make it async
   if (_isDisposed || !mounted) {
-    log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
     return;
   }
   
@@ -4542,7 +4589,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
       Navigator.of(context, rootNavigator: true).pop();
       await Future.delayed(const Duration(milliseconds: 100));
     }
-    log.log('Cleared negative weight dialog via manager override', level: LogLevel.info);
+   //log.log('Cleared negative weight dialog via manager override', level: LogLevel.info);
   }
   
   // ✅ DISMISS PRODUCT REMOVAL DIALOG using ROOT navigator
@@ -4552,7 +4599,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
       Navigator.of(context, rootNavigator: true).pop();
       await Future.delayed(const Duration(milliseconds: 100));
     }
-    log.log('Cleared removal dialog via manager override', level: LogLevel.info);
+   //log.log('Cleared removal dialog via manager override', level: LogLevel.info);
   }
   
   // Clear overlay-based dialogs
@@ -4561,7 +4608,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
     if (_unscannedOverlay != null) {
       _unscannedOverlay?.remove();
       _unscannedOverlay = null;
-      log.log(AppLocalizations.of(context)?.translate('cleared_unscanned_product_dialog_manager') ?? 'Cleared unscanned product dialog via manager override', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('cleared_unscanned_product_dialog_manager') ?? 'Cleared unscanned product dialog via manager override', level: LogLevel.info);
     }
   }
   
@@ -4570,7 +4617,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
     if (_incorrectOverlay != null) {
       _incorrectOverlay?.remove();
       _incorrectOverlay = null;
-      log.log(AppLocalizations.of(context)?.translate('cleared_incorrect_product_dialog_manager') ?? 'Cleared incorrect product dialog via manager override', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('cleared_incorrect_product_dialog_manager') ?? 'Cleared incorrect product dialog via manager override', level: LogLevel.info);
     }
   }
 
@@ -4580,7 +4627,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
     _isRemovalDialogShowing = true;
   });
 
-  log.log(AppLocalizations.of(context)?.translate('showing_manager_override_dialog') ?? 'Showing manager override dialog', level: LogLevel.info);
+ //log.log(AppLocalizations.of(context)?.translate('showing_manager_override_dialog') ?? 'Showing manager override dialog', level: LogLevel.info);
   
   // Now show manager dialog
   showDialog(
@@ -4612,7 +4659,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
             Future<void> refreshWeights() async {
               try {
                 widget.resetInactivityTimer?.call();
-                log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
+               //log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
                 
                 final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2'));
                 if (response.statusCode == 200) {
@@ -4628,18 +4675,18 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                         });
                       });
                       
-                      log.log(
+                      /*log.log(
                         AppLocalizations.of(context)?.translate('weights_refreshed_debug') ?? 
                         'Weights refreshed - Expected: ${newExpectedWeight.toStringAsFixed(2)} kg, Current: ${newCurrentWeight.toStringAsFixed(2)} kg, Difference: ${(newCurrentWeight - newExpectedWeight).toStringAsFixed(2)} kg',
                         level: LogLevel.info
-                      );
+                      );*/
                     }
                   }
                 } else {
-                  log.log(AppLocalizations.of(context)?.translate('failed_to_fetch_weight_status') ?? 'Failed to fetch weight: ${response.statusCode}', level: LogLevel.error);
+                 //log.log(AppLocalizations.of(context)?.translate('failed_to_fetch_weight_status') ?? 'Failed to fetch weight: ${response.statusCode}', level: LogLevel.error);
                 }
               } catch (e) {
-                log.log(AppLocalizations.of(context)?.translate('error_refreshing_weights') ?? 'Error refreshing weights: $e', level: LogLevel.error);
+               //log.log(AppLocalizations.of(context)?.translate('error_refreshing_weights') ?? 'Error refreshing weights: $e', level: LogLevel.error);
               }
             }
             
@@ -5087,7 +5134,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                                         }
                                                                                         _calculateTotalWeight();
                                                                                         _updateTotal();
-                                                                                        log.log(AppLocalizations.of(context)?.translate('decreased_quantity_for_product') ?? 'Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
+                                                                                       //log.log(AppLocalizations.of(context)?.translate('decreased_quantity_for_product') ?? 'Decreased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                                       });
                                                                                     });
                                                                                   },
@@ -5121,7 +5168,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                                     }
                                                                                     _calculateTotalWeight();
                                                                                     _updateTotal();
-                                                                                    log.log(AppLocalizations.of(context)?.translate('increased_quantity_for_product') ?? 'Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
+                                                                                   //log.log(AppLocalizations.of(context)?.translate('increased_quantity_for_product') ?? 'Increased quantity for ${product['name']} to ${product['quantity']}', level: LogLevel.debug);
                                                                                   });
                                                                                 });
                                                                               },
@@ -5155,7 +5202,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                             _products.removeAt(index);
                                                                             _calculateTotalWeight();
                                                                             _updateTotal();
-                                                                            log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
+                                                                           //log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                           });
                                                                         });
                                                                       },
@@ -5423,11 +5470,11 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       
                                       if (wasRemovalDialogShowing && Navigator.canPop(context)) {
                                         Navigator.pop(context);
-                                        log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
+                                       //log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
                                       } else {
-                                        log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_no_removal') ?? 'Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
+                                       //log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_no_removal') ?? 'Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
                                       }
-                                      log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_confirmed') ?? 'Manager override dialog confirmed', level: LogLevel.info);
+                                     //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_confirmed') ?? 'Manager override dialog confirmed', level: LogLevel.info);
                                     },
                                     child: const Text(
                                       'Confirm',
@@ -5457,7 +5504,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
 }
 void _showManagerSettingsDialog() {
   if (_isDisposed || !mounted) {
-    log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 'Manager settings dialog not shown: widget disposed', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 'Manager settings dialog not shown: widget disposed', level: LogLevel.info);
     return;
   }
   
@@ -5467,7 +5514,7 @@ void _showManagerSettingsDialog() {
     _isRemovalDialogShowing = true;
   });
 
-  log.log(AppLocalizations.of(context)?.translate('showing_manager_settings_dialog') ?? 'Showing manager settings dialog', level: LogLevel.info);
+ //log.log(AppLocalizations.of(context)?.translate('showing_manager_settings_dialog') ?? 'Showing manager settings dialog', level: LogLevel.info);
   
   showGeneralDialog(
     context: context,
@@ -5648,7 +5695,7 @@ void _showManagerSettingsDialog() {
                       _barcodeFocusNode.requestFocus();
                       _startWeightPolling();
                       Navigator.pop(context);
-                      log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 'Manager settings dialog closed', level: LogLevel.info);
+                     //log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 'Manager settings dialog closed', level: LogLevel.info);
                     },
                     borderRadius: BorderRadius.circular(30),
                     child: Container(
@@ -5978,7 +6025,7 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
 }
 
 void _performReboot() async {
-  log.log(AppLocalizations.of(context)?.translate('system_rebooting') ?? 'System rebooting...', level: LogLevel.info);
+ //log.log(AppLocalizations.of(context)?.translate('system_rebooting') ?? 'System rebooting...', level: LogLevel.info);
   
   // Show loading dialog
   showGeneralDialog(
@@ -6103,7 +6150,7 @@ Future<void> rebootSystem() async {
         _showCustomerInfoDialog();
         _recalculateProductPrices();
         _updateTotal();
-        log.log(AppLocalizations.of(context)?.translate('customer_info_updated_from_barcode') ?? 'Customer info updated from barcode: $customer', level: LogLevel.debug);
+       //log.log(AppLocalizations.of(context)?.translate('customer_info_updated_from_barcode') ?? 'Customer info updated from barcode: $customer', level: LogLevel.debug);
       } else {
         _playAudio('customer_not_found_audio');
         _showMessage(
@@ -6121,10 +6168,10 @@ Future<void> rebootSystem() async {
     bool isManagerBarcode = cleanedBarcode.startsWith('999');
     
     if (!isManagerBarcode) {
-      log.log(
+     /*log.log(
         AppLocalizations.of(context)?.translate('scan_ignored_validation_cooldown') ?? 'Scan ignored: validating=$_isValidating, cooldown=$_isProductAddCooldown, barcode=$barcode',
         level: LogLevel.warning,
-      );
+      );*/
       if (_isProductAddCooldown) {
         _showCooldownMessage();
       }
@@ -6138,7 +6185,7 @@ Future<void> rebootSystem() async {
   // Check if it's a manager barcode (starts with 999)
   bool isManagerBarcode = cleanedBarcode.startsWith('999');
   if (isManagerBarcode) {
-    log.log(AppLocalizations.of(context)?.translate('manager_barcode_detected') ?? 'Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('manager_barcode_detected') ?? 'Manager barcode detected: $cleanedBarcode', level: LogLevel.info);
     
     // Validate manager barcode from database and get the code
     final managerData = await dbHelper.getManagerByBarcode(cleanedBarcode);
@@ -6149,15 +6196,15 @@ Future<void> rebootSystem() async {
       // Determine which manager dialog to show based on code field
       if (managerCode == 1) {
         // Code 1 = Settings Dialog
-        log.log(AppLocalizations.of(context)?.translate('manager_settings_barcode') ?? 'Manager settings barcode (code=1): $cleanedBarcode', level: LogLevel.info);
+       //log.log(AppLocalizations.of(context)?.translate('manager_settings_barcode') ?? 'Manager settings barcode (code=1): $cleanedBarcode', level: LogLevel.info);
         _showManagerSettingsDialog();
       } else if (managerCode == 2) {
             // Code 2 = Override Dialog
-            log.log(AppLocalizations.of(context)?.translate('manager_override_barcode') ?? 'Manager override barcode (code=2): $cleanedBarcode', level: LogLevel.info);
+           //log.log(AppLocalizations.of(context)?.translate('manager_override_barcode') ?? 'Manager override barcode (code=2): $cleanedBarcode', level: LogLevel.info);
             
             // ✅ If product popup is showing, close it WITHOUT adding to basket
             if (_showProductPopup && _currentScannedProduct != null) {
-              log.log('Product popup is showing, closing it without adding to basket', level: LogLevel.info);
+             //log.log('Product popup is showing, closing it without adding to basket', level: LogLevel.info);
               
               // Stop weight validation
               _stopWeightPolling();
@@ -6182,7 +6229,7 @@ Future<void> rebootSystem() async {
             _showManagerOverrideDialog();
           }else {
         // Unknown code type
-        log.log(AppLocalizations.of(context)?.translate('unknown_manager_code') ?? 'Unknown manager code: $managerCode', level: LogLevel.warning);
+       //log.log(AppLocalizations.of(context)?.translate('unknown_manager_code') ?? 'Unknown manager code: $managerCode', level: LogLevel.warning);
         _showMessage(
             AppLocalizations.of(context)?.translate('unknown_manager_type') ?? 'Unknown manager barcode type', isError: false,
             );
@@ -6191,7 +6238,7 @@ Future<void> rebootSystem() async {
       }
     } else {
       // Manager barcode not found in database or wrong store
-      log.log(AppLocalizations.of(context)?.translate('invalid_manager_barcode_log') ?? 'Invalid manager barcode or wrong store: $cleanedBarcode', level: LogLevel.warning);
+     //log.log(AppLocalizations.of(context)?.translate('invalid_manager_barcode_log') ?? 'Invalid manager barcode or wrong store: $cleanedBarcode', level: LogLevel.warning);
       _showMessage(
             AppLocalizations.of(context)?.translate('invalid_manager_barcode') ?? 'Invalid manager barcode', isError: false,
             );
@@ -6306,12 +6353,12 @@ Future<void> rebootSystem() async {
   try {
     setState(() => _isScanning = true);
 
-    log.log(AppLocalizations.of(context)?.translate('processing_barcode') ?? 'Processing barcode: $cleanedBarcode', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('processing_barcode') ?? 'Processing barcode: $cleanedBarcode', level: LogLevel.debug);
 
     final coupon = await dbHelper.getCouponByBarcode(cleanedBarcode);
 
     if (_isDisposed || !mounted) {
-      log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
+     //log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
       return;
     }
 
@@ -6456,7 +6503,7 @@ Future<void> rebootSystem() async {
   } catch (e) {
     if (!mounted || _isDisposed) return;
 
-    log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
     await showDialog(
       context: context,
       barrierDismissible: false,
@@ -6570,7 +6617,7 @@ void _focusBarcodeField() {
         FocusScope.of(context).requestFocus(_barcodeFocusNode);
       }
     } catch (e) {
-      log.log(AppLocalizations.of(context)?.translate('error_focusing_barcode_field') ?? 'Error focusing barcode field: $e', level: LogLevel.error);
+     //log.log(AppLocalizations.of(context)?.translate('error_focusing_barcode_field') ?? 'Error focusing barcode field: $e', level: LogLevel.error);
     }
   });
 }
@@ -6592,30 +6639,30 @@ Widget _buildBarcodeField() {
       showCursor: false,
       onSubmitted: (barcode) {
         widget.resetInactivityTimer?.call();
-        log.log(AppLocalizations.of(context)?.translate('barcode_submitted') ?? 'Barcode submitted: ' + barcode, level: LogLevel.debug);
+       //log.log(AppLocalizations.of(context)?.translate('barcode_submitted') ?? 'Barcode submitted: ' + barcode, level: LogLevel.debug);
         
         // Check if non-PLU popup is open
         if (_isNonPluPopupOpen) {
-          log.log(AppLocalizations.of(context)?.translate('barcode_scanned_non_plu_popup_open') ?? 'Barcode scanned while non-PLU popup is open: $barcode', level: LogLevel.debug);
+         //log.log(AppLocalizations.of(context)?.translate('barcode_scanned_non_plu_popup_open') ?? 'Barcode scanned while non-PLU popup is open: $barcode', level: LogLevel.debug);
           _handleBarcodeInNonPluPopup(barcode);
         } else if (_isSearchDialogOpen) {
-          log.log(AppLocalizations.of(context)?.translate('barcode_scanned_search_dialog_open') ?? 'Barcode scanned while search dialog is open: $barcode', level: LogLevel.debug);
+         //log.log(AppLocalizations.of(context)?.translate('barcode_scanned_search_dialog_open') ?? 'Barcode scanned while search dialog is open: $barcode', level: LogLevel.debug);
           _closeAllDialogsAndProcessBarcode(barcode);
         } else {
-                    log.log(AppLocalizations.of(context)?.translate('normal_barcode_processing') ?? 'Normal barcode processing: $barcode', level: LogLevel.debug);
+                   //log.log(AppLocalizations.of(context)?.translate('normal_barcode_processing') ?? 'Normal barcode processing: $barcode', level: LogLevel.debug);
           _onBarcodeSubmitted(barcode);
         }
       },
       onTap: () {
         widget.resetInactivityTimer?.call();
-        log.log(AppLocalizations.of(context)?.translate('inactivity_timer_reset_barcode_tap') ?? 'Inactivity timer reset due to barcode field tap', level: LogLevel.debug);
+       //log.log(AppLocalizations.of(context)?.translate('inactivity_timer_reset_barcode_tap') ?? 'Inactivity timer reset due to barcode field tap', level: LogLevel.debug);
       },
     ),
   );
 }
 
 void _handleBarcodeInNonPluPopup(String barcode) {
-  log.log(AppLocalizations.of(context)?.translate('handling_barcode_non_plu_popup') ?? 'Handling barcode in non-PLU popup: $barcode', level: LogLevel.debug);
+ //log.log(AppLocalizations.of(context)?.translate('handling_barcode_non_plu_popup') ?? 'Handling barcode in non-PLU popup: $barcode', level: LogLevel.debug);
   
   // Close the non-PLU popup
   if (_isNonPluPopupOpen) {
@@ -6636,16 +6683,16 @@ void _handleBarcodeInNonPluPopup(String barcode) {
   
   // Process the barcode after dialogs are closed
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    log.log(AppLocalizations.of(context)?.translate('processing_barcode_after_closing_non_plu') ?? 'Processing barcode after closing non-PLU popup: $barcode', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('processing_barcode_after_closing_non_plu') ?? 'Processing barcode after closing non-PLU popup: $barcode', level: LogLevel.debug);
     _onBarcodeSubmitted(barcode);
   });
 }
 
 void _closeAllDialogsAndProcessBarcode(String barcode) {
-  log.log(AppLocalizations.of(context)?.translate('closing_all_dialogs_processing_barcode') ?? 'Closing all dialogs and processing barcode: $barcode', level: LogLevel.debug);
+ //log.log(AppLocalizations.of(context)?.translate('closing_all_dialogs_processing_barcode') ?? 'Closing all dialogs and processing barcode: $barcode', level: LogLevel.debug);
   
   if (_isNonPluPopupOpen) {
-    log.log(AppLocalizations.of(context)?.translate('closing_non_plu_popup') ?? 'Closing non-PLU popup', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('closing_non_plu_popup') ?? 'Closing non-PLU popup', level: LogLevel.debug);
     Navigator.of(context).pop();
     setState(() {
       _isNonPluPopupOpen = false;
@@ -6653,7 +6700,7 @@ void _closeAllDialogsAndProcessBarcode(String barcode) {
   }
   
   if (_isSearchDialogOpen) {
-    log.log(AppLocalizations.of(context)?.translate('closing_search_dialog') ?? 'Closing search dialog', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('closing_search_dialog') ?? 'Closing search dialog', level: LogLevel.debug);
     Navigator.of(context).pop();
     setState(() {
       _isSearchDialogOpen = false;
@@ -6662,7 +6709,7 @@ void _closeAllDialogsAndProcessBarcode(String barcode) {
   }
   
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    log.log(AppLocalizations.of(context)?.translate('processing_barcode_after_dialog_closure') ?? 'Processing barcode after dialog closure: $barcode', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('processing_barcode_after_dialog_closure') ?? 'Processing barcode after dialog closure: $barcode', level: LogLevel.debug);
     _onBarcodeSubmitted(barcode);
   });
 }
@@ -6922,7 +6969,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                         _stopWeightValidation();
                         //_startWeightPolling();
                       });
-                      log.log(AppLocalizations.of(context)?.translate('product_popup_dismissed_cancel') ?? "Product popup dismissed via Cancel button", level: LogLevel.info);
+                     //log.log(AppLocalizations.of(context)?.translate('product_popup_dismissed_cancel') ?? "Product popup dismissed via Cancel button", level: LogLevel.info);
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.grey.shade600,
@@ -7165,7 +7212,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
     _isWeightPollingPaused = true;
   });
   
-  log.log('Weight polling stopped', level: LogLevel.info);
+ //log.log('Weight polling stopped', level: LogLevel.info);
 }*/
 void _handleCheckout() async {
   // Stop weight polling before navigating
@@ -7174,7 +7221,7 @@ void _handleCheckout() async {
   // Reset inactivity timer
   widget.resetInactivityTimer?.call();
   
-  log.log('Navigating to checkout - weight polling stopped', level: LogLevel.info);
+ //log.log('Navigating to checkout - weight polling stopped', level: LogLevel.info);
 
   // Navigate to checkout and wait for result
   await Navigator.push(
@@ -7194,7 +7241,7 @@ void _handleCheckout() async {
 
   // When user returns from checkout, restart weight polling
   if (!_isDisposed && mounted) {
-    log.log('Returned from checkout - restarting weight polling', level: LogLevel.info);
+   //log.log('Returned from checkout - restarting weight polling', level: LogLevel.info);
     
     // Reset the paused flag if you have one
     setState(() {
@@ -7207,7 +7254,7 @@ void _handleCheckout() async {
     // Restart weight polling
     if (!_isDisposed && mounted) {
       _startWeightPolling();
-      log.log('Weight polling restarted successfully', level: LogLevel.info);
+     //log.log('Weight polling restarted successfully', level: LogLevel.info);
     }
   }
 }
@@ -7323,13 +7370,13 @@ Future<void> _cleanupExistingCameraProcesses() async {
   try {
     final result = await Process.run('killall', ['libcamera-vid']);
     if (result.exitCode == 0) {
-      log.log(AppLocalizations.of(context)?.translate('killed_existing_libcamera_processes') ?? 'Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('killed_existing_libcamera_processes') ?? 'Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
       await Future.delayed(const Duration(seconds: 2));
     } else {
-      log.log(AppLocalizations.of(context)?.translate('no_existing_libcamera_processes') ?? 'No existing libcamera-vid processes found', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('no_existing_libcamera_processes') ?? 'No existing libcamera-vid processes found', level: LogLevel.info);
     }
   } catch (e) {
-    log.log(AppLocalizations.of(context)?.translate('error_cleaning_up_processes') ?? 'Error when cleaning up existing processes: $e', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_cleaning_up_processes') ?? 'Error when cleaning up existing processes: $e', level: LogLevel.error);
   }
 }
 
@@ -7350,7 +7397,7 @@ Future<bool> _isCameraAvailable(int cameraIndex) async {
           output.contains('[$cameraIndex]') ||
           output.contains('Camera $cameraIndex');
   } catch (e) {
-    log.log(AppLocalizations.of(context)?.translate('error_checking_camera_availability') ?? 'Error checking camera availability: $e', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_checking_camera_availability') ?? 'Error checking camera availability: $e', level: LogLevel.error);
     return false;
   }
 }
@@ -7359,11 +7406,11 @@ Future<void> _startUdpStream() async {
   try {
     // Bind socket for Camera 1 (port 8080)
     _udpSocket1 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
-    log.log(AppLocalizations.of(context)?.translate('udp_socket_camera1_bound') ?? 'UDP socket for Camera 1 bound to 0.0.0.0:8080', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('udp_socket_camera1_bound') ?? 'UDP socket for Camera 1 bound to 0.0.0.0:8080', level: LogLevel.info);
 
     // Bind socket for Camera 2 (port 8081)
     _udpSocket2 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8081);
-    log.log(AppLocalizations.of(context)?.translate('udp_socket_camera2_bound') ?? 'UDP socket for Camera 2 bound to 0.0.0.0:8081', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('udp_socket_camera2_bound') ?? 'UDP socket for Camera 2 bound to 0.0.0.0:8081', level: LogLevel.info);
 
     // Start both cameras simultaneously like your original code
     await Future.wait([
@@ -7417,17 +7464,17 @@ Future<void> _startUdpStream() async {
               _currentFrame2 = frame;
             });
           } else {
-            log.log(AppLocalizations.of(context)?.translate('no_complete_jpeg_frame_camera2') ?? 'No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
+           //log.log(AppLocalizations.of(context)?.translate('no_complete_jpeg_frame_camera2') ?? 'No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
           }
         } else {
-          log.log(AppLocalizations.of(context)?.translate('received_null_datagram_camera2') ?? 'Received null datagram for Camera 2', level: LogLevel.warning);
+         //log.log(AppLocalizations.of(context)?.translate('received_null_datagram_camera2') ?? 'Received null datagram for Camera 2', level: LogLevel.warning);
         }
       }
     });
 
     setState(() => _isStreaming = true);
   } catch (e) {
-    log.log(AppLocalizations.of(context)?.translate('udp_streaming_error') ?? 'UDP streaming error: $e', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('udp_streaming_error') ?? 'UDP streaming error: $e', level: LogLevel.error);
     setState(() => _isStreaming = false);
   }
 }
@@ -7437,12 +7484,12 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     // Stop the existing process for the respective camera
     if (isCamera1 && _libcameraProcess1 != null) {
       _libcameraProcess1!.kill(ProcessSignal.sigkill);
-      log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera1_stopped') ?? 'Previous libcamera-vid for Camera 1 stopped', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera1_stopped') ?? 'Previous libcamera-vid for Camera 1 stopped', level: LogLevel.info);
       await Future.delayed(const Duration(seconds: 2));
       _libcameraProcess1 = null;
     } else if (!isCamera1 && _libcameraProcess2 != null) {
       _libcameraProcess2!.kill(ProcessSignal.sigkill);
-      log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera2_stopped') ?? 'Previous libcamera-vid for Camera 2 stopped', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera2_stopped') ?? 'Previous libcamera-vid for Camera 2 stopped', level: LogLevel.info);
       await Future.delayed(const Duration(seconds: 2));
       _libcameraProcess2 = null;
     }
@@ -7450,7 +7497,7 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     // Check for lingering processes
     final psResult = await Process.run('pgrep', ['-f', 'libcamera-vid']);
     if (psResult.exitCode == 0) {
-      log.log(AppLocalizations.of(context)?.translate('found_lingering_libcamera_process') ?? 'Found lingering libcamera-vid process, killing it', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('found_lingering_libcamera_process') ?? 'Found lingering libcamera-vid process, killing it', level: LogLevel.info);
       await Process.run('killall', ['libcamera-vid']);
       await Future.delayed(const Duration(seconds: 1));
     }
@@ -7479,16 +7526,16 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
 
     // Log process output
     process.stdout.transform(utf8.decoder).listen((data) {
-      log.log(AppLocalizations.of(context)?.translate('libcamera_output') ?? 'libcamera-vid output (Camera $cameraIndex): $data', level: LogLevel.debug);
+     //log.log(AppLocalizations.of(context)?.translate('libcamera_output') ?? 'libcamera-vid output (Camera $cameraIndex): $data', level: LogLevel.debug);
     });
 
     process.stderr.transform(utf8.decoder).listen((data) {
-      log.log(AppLocalizations.of(context)?.translate('libcamera_error') ?? 'libcamera-vid error (Camera $cameraIndex): $data', level: LogLevel.error);
+     //log.log(AppLocalizations.of(context)?.translate('libcamera_error') ?? 'libcamera-vid error (Camera $cameraIndex): $data', level: LogLevel.error);
     });
 
-    log.log(AppLocalizations.of(context)?.translate('started_libcamera_camera') ?? 'Started libcamera-vid for Camera $cameraIndex', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('started_libcamera_camera') ?? 'Started libcamera-vid for Camera $cameraIndex', level: LogLevel.info);
   } catch (e) {
-    log.log(AppLocalizations.of(context)?.translate('error_starting_libcamera_camera') ?? 'Error starting libcamera-vid for Camera $cameraIndex: $e', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_starting_libcamera_camera') ?? 'Error starting libcamera-vid for Camera $cameraIndex: $e', level: LogLevel.error);
   }
 }
 
@@ -7512,7 +7559,7 @@ Future<void> _loadSliderMedia() async {
     final directory = Directory('$appDir/drovver/images/specialOffers');
 
     if (!await directory.exists()) {
-      log.log(AppLocalizations.of(context)?.translate('directory_does_not_exist') ?? 'Directory does not exist: ${directory.path}', level: LogLevel.warning);
+     //log.log(AppLocalizations.of(context)?.translate('directory_does_not_exist') ?? 'Directory does not exist: ${directory.path}', level: LogLevel.warning);
       if (mounted) {
         setState(() {
           _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
@@ -7538,7 +7585,7 @@ Future<void> _loadSliderMedia() async {
             })
         .toList();
 
-    log.log(AppLocalizations.of(context)?.translate('found_media_files') ?? 'Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('found_media_files') ?? 'Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
 
     if (media.isEmpty) {
       media = List.generate(7, (_) => {'path': '', 'isVideo': false});
@@ -7563,7 +7610,7 @@ Future<void> _loadSliderMedia() async {
       try {
         await player?.dispose();
       } catch (e) {
-        log.log(AppLocalizations.of(context)?.translate('error_disposing_player') ?? 'Error disposing player: $e', level: LogLevel.error);
+       //log.log(AppLocalizations.of(context)?.translate('error_disposing_player') ?? 'Error disposing player: $e', level: LogLevel.error);
       }
     }
 
@@ -7589,7 +7636,7 @@ Future<void> _loadSliderMedia() async {
           final file = File(media[i]['path']);
           
           if (!await file.exists()) {
-            log.log(AppLocalizations.of(context)?.translate('video_file_does_not_exist') ?? 'Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
+           //log.log(AppLocalizations.of(context)?.translate('video_file_does_not_exist') ?? 'Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
             media[i] = {'path': '', 'isVideo': false};
             continue;
           }
@@ -7608,7 +7655,7 @@ Future<void> _loadSliderMedia() async {
             return;
           }
           
-          log.log(AppLocalizations.of(context)?.translate('successfully_initialized_video') ?? 'Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
+         //log.log(AppLocalizations.of(context)?.translate('successfully_initialized_video') ?? 'Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
           
           // Capture the current index to avoid closure issues
           final currentIndex = i;
@@ -7648,7 +7695,7 @@ Future<void> _loadSliderMedia() async {
           _videoControllers[i] = controller;
           
         } catch (e, stackTrace) {
-          log.log(AppLocalizations.of(context)?.translate('error_initializing_video') ?? 'Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+         //log.log(AppLocalizations.of(context)?.translate('error_initializing_video') ?? 'Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
           media[i] = {'path': '', 'isVideo': false};
         }
       }
@@ -7670,7 +7717,7 @@ Future<void> _loadSliderMedia() async {
     }
     
   } catch (e, stackTrace) {
-    log.log(AppLocalizations.of(context)?.translate('error_loading_slider_media') ?? 'Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_loading_slider_media') ?? 'Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
     if (mounted) {
       try {
         setState(() {
@@ -7759,7 +7806,7 @@ void _startSliderTimer() {
           player.pause();
         }
       } catch (e, stackTrace) {
-        log.log(AppLocalizations.of(context)?.translate('error_controlling_player') ?? 'Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
+       //log.log(AppLocalizations.of(context)?.translate('error_controlling_player') ?? 'Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
       }
     }
   }
@@ -7785,7 +7832,7 @@ void _advanceSlider() {
       _startSliderTimer();
     });
   } catch (e, stackTrace) {
-    log.log(AppLocalizations.of(context)?.translate('error_advancing_slider') ?? 'Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_advancing_slider') ?? 'Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
   }
 }
 
@@ -7795,13 +7842,13 @@ Future<void> _initializeInvoice() async {
     await dbHelper.clearUnpaidItems();
     _currentInvoiceCode = await dbHelper.generateInvoiceCode();
     _invoiceInitialized = true;
-    log.log(AppLocalizations.of(context)?.translate('initialized_new_invoice') ?? 'Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
+   //log.log(AppLocalizations.of(context)?.translate('initialized_new_invoice') ?? 'Initialized new invoice with code: $_currentInvoiceCode', level: LogLevel.info);
   }
 }
 
 void _checkAdvertisementProximity() {
   /*if (_isDisposed || !mounted || _showOfferPopup || _showMapPopup ) {
-    log.log('Skipping proximity check: disposed, not mounted, or another popup active', level: LogLevel.debug);
+   //log.log('Skipping proximity check: disposed, not mounted, or another popup active', level: LogLevel.debug);
     return;
   }*/
 
@@ -7838,10 +7885,10 @@ void _checkAdvertisementProximity() {
   }
 
   if (closestOffer != null) {
-    log.log(
+   /*log.log(
       AppLocalizations.of(context)?.translate('found_closest_offer') ?? 'Found closest offer: ${closestOffer['name']}, distance=$minDistance',
       level: LogLevel.info,
-    );
+    );*/
     _showAdvertisementPopup(closestOffer);
   } else {
     /*log.log(
@@ -7852,10 +7899,10 @@ void _checkAdvertisementProximity() {
 }
 
 void _showAdvertisementPopup(Map<String, dynamic> offer) {
-  log.log(AppLocalizations.of(context)?.translate('showing_advertisement_popup') ?? 'Showing advertisement popup for: ${offer['name']}', level: LogLevel.info);
+ //log.log(AppLocalizations.of(context)?.translate('showing_advertisement_popup') ?? 'Showing advertisement popup for: ${offer['name']}', level: LogLevel.info);
 
   if (_isDisposed || !mounted) {
-    log.log(AppLocalizations.of(context)?.translate('cannot_show_popup_disposed') ?? 'Cannot show popup: disposed or not mounted', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('cannot_show_popup_disposed') ?? 'Cannot show popup: disposed or not mounted', level: LogLevel.error);
     return;
   }
 
@@ -7866,12 +7913,12 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
   setState(() {
     _showOfferPopup = true;
     _currentOfferProduct = offer;
-    log.log(AppLocalizations.of(context)?.translate('set_show_offer_popup') ?? 'Set _showOfferPopup=true, _currentOfferProduct=${offer['name']}', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('set_show_offer_popup') ?? 'Set _showOfferPopup=true, _currentOfferProduct=${offer['name']}', level: LogLevel.debug);
   });
 
   // Start the animation
   _popupAnimationController.forward().then((_) {
-    log.log(AppLocalizations.of(context)?.translate('advertisement_popup_animation_completed') ?? 'Advertisement popup animation completed', level: LogLevel.debug);
+   //log.log(AppLocalizations.of(context)?.translate('advertisement_popup_animation_completed') ?? 'Advertisement popup animation completed', level: LogLevel.debug);
   });
 
   // Add to dismissed offers with 3-minute timeout
@@ -7881,7 +7928,7 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
     if (mounted && !_isDisposed) {
       setState(() {
         _dismissedOfferIds.remove(id);
-        log.log(AppLocalizations.of(context)?.translate('removed_offer_from_dismissed_list') ?? 'Removed offer $id from dismissed list', level: LogLevel.debug);
+       //log.log(AppLocalizations.of(context)?.translate('removed_offer_from_dismissed_list') ?? 'Removed offer $id from dismissed list', level: LogLevel.debug);
       });
     }
   });
@@ -7890,7 +7937,7 @@ void _showAdvertisementPopup(Map<String, dynamic> offer) {
 Widget _buildAdvertisementPopup() {
   // SAFETY CHECKS: Validate state before proceeding
   if (_currentOfferProduct == null) {
-    log.log(AppLocalizations.of(context)?.translate('error_current_offer_product_null') ?? 'Error: _currentOfferProduct is null', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_current_offer_product_null') ?? 'Error: _currentOfferProduct is null', level: LogLevel.error);
     return const SizedBox.shrink();
   }
 
@@ -7899,7 +7946,7 @@ Widget _buildAdvertisementPopup() {
 
   // SAFETY: Check barcode validity
   if (barcode == null || barcode.isEmpty) {
-    log.log(AppLocalizations.of(context)?.translate('error_barcode_null_empty') ?? 'Error: barcode is null or empty for product ${offer['name']}', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_barcode_null_empty') ?? 'Error: barcode is null or empty for product ${offer['name']}', level: LogLevel.error);
     _dismissPopupSafely();
     return const SizedBox.shrink();
   }
@@ -7908,7 +7955,7 @@ Widget _buildAdvertisementPopup() {
 
   // SAFETY: Check if sanitized barcode is valid
   if (sanitizedBarcode.isEmpty) {
-    log.log(AppLocalizations.of(context)?.translate('error_sanitized_barcode_empty') ?? 'Error: sanitized barcode is empty', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('error_sanitized_barcode_empty') ?? 'Error: sanitized barcode is empty', level: LogLevel.error);
     _dismissPopupSafely();
     return const SizedBox.shrink();
   }
@@ -7977,7 +8024,7 @@ Widget _buildSimpleImage(String pngUrl, String jpgUrl) {
       ),
     ),
     errorWidget: (context, url, error) {
-      log.log(AppLocalizations.of(context)?.translate('png_load_failed_trying_jpg') ?? 'PNG load failed, trying JPG: $error', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('png_load_failed_trying_jpg') ?? 'PNG load failed, trying JPG: $error', level: LogLevel.info);
       return CachedNetworkImage(
         imageUrl: jpgUrl,
         fit: BoxFit.fitWidth,
@@ -7988,7 +8035,7 @@ Widget _buildSimpleImage(String pngUrl, String jpgUrl) {
           ),
         ),
         errorWidget: (context, url, error) {
-          log.log(AppLocalizations.of(context)?.translate('both_png_jpg_failed') ?? 'Both PNG and JPG failed: $error', level: LogLevel.error);
+         //log.log(AppLocalizations.of(context)?.translate('both_png_jpg_failed') ?? 'Both PNG and JPG failed: $error', level: LogLevel.error);
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(20.0),
@@ -8015,10 +8062,10 @@ void _dismissPopupSafely() {
         _showOfferPopup = false;
         _currentOfferProduct = null;
       });
-      log.log(AppLocalizations.of(context)?.translate('advertisement_popup_dismissed') ?? 'Advertisement popup dismissed', level: LogLevel.info);
+     //log.log(AppLocalizations.of(context)?.translate('advertisement_popup_dismissed') ?? 'Advertisement popup dismissed', level: LogLevel.info);
     }
   }).catchError((e) {
-    log.log(AppLocalizations.of(context)?.translate('animation_error_during_dismissal') ?? 'Animation error during dismissal: $e', level: LogLevel.error);
+   //log.log(AppLocalizations.of(context)?.translate('animation_error_during_dismissal') ?? 'Animation error during dismissal: $e', level: LogLevel.error);
   });
 }
 
@@ -8035,7 +8082,7 @@ Future<void> _fetchBeaconData() async {
       final data = json.decode(response.body);
       
       // Debug: Log the full response
-      log.log(AppLocalizations.of(context)?.translate('beacon_api_response') ?? "Beacon API response: $data", level: LogLevel.debug);
+     //log.log(AppLocalizations.of(context)?.translate('beacon_api_response') ?? "Beacon API response: $data", level: LogLevel.debug);
       
       if (data.containsKey('error') && data['error'] != null && data['error'].toString().isNotEmpty) {
         print(AppLocalizations.of(context)?.translate('api_returned_error') ?? "API returned error: ${data['error']}");
@@ -9831,7 +9878,7 @@ void dispose() {
       try {
         player?.dispose();
       } catch (e) {
-        log.log('Error disposing player: $e', level: LogLevel.error);
+       //log.log('Error disposing player: $e', level: LogLevel.error);
       }
     }
     _videoPlayers.clear();
@@ -9850,7 +9897,7 @@ void dispose() {
     try {
       Process.runSync('killall', ['libcamera-vid']);
     } catch (e) {
-      log.log('Error during killall: $e', level: LogLevel.error);
+     //log.log('Error during killall: $e', level: LogLevel.error);
     }
 
     // Close sockets
@@ -9908,7 +9955,7 @@ void _onSearchChangedInDialog(StateSetter setDialogState) async {
       });
     }
   } catch (e) {
-    log.log('Error searching products: $e', level: LogLevel.error);
+   //log.log('Error searching products: $e', level: LogLevel.error);
   }
 }
 List<int> _selectedCategories = [];
@@ -9958,7 +10005,7 @@ void _onSearchChanged() async {
       });
     }
   } catch (e) {
-    log.log('Error searching products: $e', level: LogLevel.error);
+   //log.log('Error searching products: $e', level: LogLevel.error);
   }
 }
 
@@ -9995,7 +10042,7 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
     _cachedCategoriesPLU = filteredCategories;
     return _cachedCategoriesPLU!;
   } catch (e) {
-    log.log('Error loading categories: $e', level: LogLevel.error);
+   //log.log('Error loading categories: $e', level: LogLevel.error);
     return [];
   }
 }
@@ -10032,7 +10079,7 @@ Future<List<Map<String, dynamic>>> _loadCategories() async {
     _cachedCategories = filteredCategories;
     return _cachedCategories!;
   } catch (e) {
-    log.log('Error loading categories: $e', level: LogLevel.error);
+   //log.log('Error loading categories: $e', level: LogLevel.error);
     return [];
   }
 }
@@ -10086,7 +10133,7 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
       });
     }
   } catch (e) {
-    log.log('Error searching PLU products: $e', level: LogLevel.error);
+   //log.log('Error searching PLU products: $e', level: LogLevel.error);
   }
 }
 bool _hasTriggeredInitialPluSearch = false;
@@ -10159,13 +10206,13 @@ void _showLookUpDialog() {
           }
           void textChangeListener() {
             try {
-              log.log('Look Up text changed: "${_searchController.text}"', level: LogLevel.debug);
+             //log.log('Look Up text changed: "${_searchController.text}"', level: LogLevel.debug);
               _debounce?.cancel();
               _debounce = Timer(const Duration(milliseconds: 500), () {
                 _onLookUpSearchChanged(setDialogState); // New method for PLU search
               });
             } catch (e, stackTrace) {
-              log.log('Error in Look Up textChangeListener: $e\n$stackTrace', level: LogLevel.error);
+             //log.log('Error in Look Up textChangeListener: $e\n$stackTrace', level: LogLevel.error);
             }
           }
 
@@ -10240,13 +10287,13 @@ void _showLookUpDialog() {
                           onChanged: (value) {
                             try {
                               widget.resetInactivityTimer?.call();
-                              log.log('Look Up TextField onChanged: "$value"', level: LogLevel.debug);
+                             //log.log('Look Up TextField onChanged: "$value"', level: LogLevel.debug);
                               _searchController.text = value;
                               _searchController.selection = TextSelection.fromPosition(
                                 TextPosition(offset: value.length),
                               );
                             } catch (e, stackTrace) {
-                              log.log('Error in Look Up onChanged: $e\n$stackTrace', level: LogLevel.error);
+                             //log.log('Error in Look Up onChanged: $e\n$stackTrace', level: LogLevel.error);
                             }
                           },
                           onSubmitted: (value) {
@@ -10374,7 +10421,7 @@ void _showLookUpDialog() {
                                 child: GestureDetector(
                                   onTap: () {
                                     widget.resetInactivityTimer?.call();
-                                    log.log('PLU product list tapped', level: LogLevel.debug);
+                                   //log.log('PLU product list tapped', level: LogLevel.debug);
                                     focusNode.requestFocus();
                                   },
                                   child: _searchResults.isEmpty
@@ -10401,7 +10448,7 @@ void _showLookUpDialog() {
                                               return GestureDetector(
                                                 onTap: () {
                                                   widget.resetInactivityTimer?.call();
-                                                  log.log('PLU Product tapped: ${product['name']}', level: LogLevel.debug);
+                                                 //log.log('PLU Product tapped: ${product['name']}', level: LogLevel.debug);
                                                   _showPluProductPopup(context, product);
                                                 },
                                                 child: Card(
@@ -10442,7 +10489,7 @@ void _showLookUpDialog() {
                                                 ),
                                               );
                                             } catch (e, stackTrace) {
-                                              log.log('Error building PLU GridView item: $e\n$stackTrace', level: LogLevel.error);
+                                             //log.log('Error building PLU GridView item: $e\n$stackTrace', level: LogLevel.error);
                                               return const SizedBox.shrink();
                                             }
                                           },
@@ -10561,13 +10608,13 @@ void _showSearchDialog() {
         builder: (context, setDialogState) {
           void textChangeListener() {
             try {
-              log.log('Text changed: "${_searchController.text}"', level: LogLevel.debug);
+             //log.log('Text changed: "${_searchController.text}"', level: LogLevel.debug);
               _debounce?.cancel();
               _debounce = Timer(const Duration(milliseconds: 500), () {
                 _onSearchChangedInDialog(setDialogState); // Use the new method
               });
             } catch (e, stackTrace) {
-              log.log('Error in textChangeListener: $e\n$stackTrace', level: LogLevel.error);
+             //log.log('Error in textChangeListener: $e\n$stackTrace', level: LogLevel.error);
             }
           }
 
@@ -10817,13 +10864,13 @@ void _showSearchDialog() {
                                 onChanged: (value) {
                                   try {
                                     widget.resetInactivityTimer?.call();
-                                    log.log('TextField onChanged: "$value"', level: LogLevel.debug);
+                                   //log.log('TextField onChanged: "$value"', level: LogLevel.debug);
                                     _searchController.text = value;
                                     _searchController.selection = TextSelection.fromPosition(
                                       TextPosition(offset: value.length),
                                     );
                                   } catch (e, stackTrace) {
-                                    log.log('Error in onChanged: $e\n$stackTrace', level: LogLevel.error);
+                                   //log.log('Error in onChanged: $e\n$stackTrace', level: LogLevel.error);
                                   }
                                 },
                                 onSubmitted: (value) {
@@ -10840,7 +10887,7 @@ void _showSearchDialog() {
                           child: GestureDetector(
                             onTap: () {
                               widget.resetInactivityTimer?.call();
-                              log.log('Product list tapped', level: LogLevel.debug);
+                             //log.log('Product list tapped', level: LogLevel.debug);
                               focusNode.requestFocus();
                             },
                             child: _searchResults.isEmpty
@@ -10868,7 +10915,7 @@ void _showSearchDialog() {
                                         return GestureDetector(
                                           onTap: () {
                                             widget.resetInactivityTimer?.call();
-                                            log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
+                                           //log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
                                             if (product['plu'] == 1) {
                                               _showPluProductPopup(context, product);
                                             } else {
@@ -10988,7 +11035,7 @@ void _showSearchDialog() {
                                           ),
                                         );
                                       } catch (e, stackTrace) {
-                                        log.log('Error building GridView item: $e\n$stackTrace', level: LogLevel.error);
+                                       //log.log('Error building GridView item: $e\n$stackTrace', level: LogLevel.error);
                                         return const SizedBox.shrink();
                                       }
                                     },
@@ -11082,12 +11129,12 @@ Widget _buildProductImage(String? barcode, String? productName) {
       height: 200,
       fit: BoxFit.contain, // Use contain to avoid stretching
       errorBuilder: (context, error, stackTrace) {
-        log.log('Failed to load image at $imagePath: $error', level: LogLevel.error);
+       //log.log('Failed to load image at $imagePath: $error', level: LogLevel.error);
         return _buildPlaceholderImage(productName);
       },
     );
   } else {
-    log.log('Image file not found at $imagePath', level: LogLevel.warning);
+   //log.log('Image file not found at $imagePath', level: LogLevel.warning);
     return _buildPlaceholderImage(productName);
   }
 }
@@ -11113,7 +11160,7 @@ int _calculateCrossAxisCount(BuildContext context) {
   return 2; // Mobile
 }
 void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> product) {
-  log.log('Opening non-PLU product popup for: ${product['name']}', level: LogLevel.debug);
+ //log.log('Opening non-PLU product popup for: ${product['name']}', level: LogLevel.debug);
   
   setState(() {
     _isNonPluPopupOpen = true; // Set flag when dialog opens
@@ -11131,7 +11178,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
     builder: (BuildContext context) {
       return WillPopScope(
         onWillPop: () async {
-          log.log('Non-PLU popup closed via back button', level: LogLevel.debug);
+         //log.log('Non-PLU popup closed via back button', level: LogLevel.debug);
           setState(() {
             _isNonPluPopupOpen = false;
           });
@@ -11140,7 +11187,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
         child: GestureDetector(
           onTap: () {
             widget.resetInactivityTimer?.call();
-            log.log('Non-PLU popup closed via outside tap', level: LogLevel.debug);
+           //log.log('Non-PLU popup closed via outside tap', level: LogLevel.debug);
             setState(() {
               _isNonPluPopupOpen = false;
             });
@@ -11225,7 +11272,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
       );
     },
   ).whenComplete(() {
-    log.log('Non-PLU popup dialog completed', level: LogLevel.debug);
+   //log.log('Non-PLU popup dialog completed', level: LogLevel.debug);
     if (mounted) {
       setState(() {
         _isNonPluPopupOpen = false;
@@ -12290,7 +12337,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
         _isLoyaltyScanMode = true; // Set flag for loyalty scan
       });
       _focusBarcodeField(); // Trigger barcode scanning
-      log.log('Barcode scanner activated for loyalty code', level: LogLevel.debug);
+     //log.log('Barcode scanner activated for loyalty code', level: LogLevel.debug);
     }
   });
 
@@ -12322,7 +12369,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
           builder: (dialogContext, setDialogState) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               _focusDialogInputField();
-              log.log('Focus requested on cell number text field', level: LogLevel.debug);
+             //log.log('Focus requested on cell number text field', level: LogLevel.debug);
             });
 
             return Container(
@@ -12432,7 +12479,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                                 keyboardVisible = true;
                               });
                               widget.resetInactivityTimer?.call();
-                              log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
+                             //log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
                             },
                           ),
                         ),
@@ -12497,7 +12544,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                           _isLoyaltyScanMode = false;
                         });
                         widget.resetInactivityTimer?.call();
-                        log.log('Inactivity timer reset due to dialog close', level: LogLevel.debug);
+                       //log.log('Inactivity timer reset due to dialog close', level: LogLevel.debug);
                       },
                       child: Container(
                       width: 60,
@@ -12566,7 +12613,7 @@ Future<void> _playAudio(String audioKey) async {
         });
       }
     } catch (e) {
-      log.log('Error fetching offer products: $e', level: LogLevel.error);
+     //log.log('Error fetching offer products: $e', level: LogLevel.error);
     }
   }
 /////////////////////////////////////////////////////////////my Shopping List /////////////////////////////////////////
@@ -12666,7 +12713,7 @@ Future<void> _loadAndShowShoppingList() async {
         }
       });
       
-      log.log('Shopping list loaded with ${_shoppingListProducts.length} items', level: LogLevel.info);
+     //log.log('Shopping list loaded with ${_shoppingListProducts.length} items', level: LogLevel.info);
     } else {
       // Show message that shopping list is empty
       _showMessage(
@@ -12675,7 +12722,7 @@ Future<void> _loadAndShowShoppingList() async {
       
     }
   } catch (e) {
-    log.log('Error loading shopping list: $e', level: LogLevel.error);
+   //log.log('Error loading shopping list: $e', level: LogLevel.error);
     _showMessage(
             AppLocalizations.of(context)?.translate('error_loading_shopping_list') ?? 'Error loading shopping list', isError: false,
        );
@@ -12699,19 +12746,19 @@ void _updateShoppingListStatus() {
 void _handleGoHome() {
   // Reset inactivity timer first
   widget.resetInactivityTimer?.call();
-  log.log('Home button pressed', level: LogLevel.debug);
+ //log.log('Home button pressed', level: LogLevel.debug);
   
   // Stop weight polling BEFORE navigating to prevent race conditions
   _stopWeightPolling();
   
   // Check all conditions before popping
   if (!mounted) {
-    log.log('Widget not mounted, cannot navigate', level: LogLevel.warning);
+   //log.log('Widget not mounted, cannot navigate', level: LogLevel.warning);
     return;
   }
   
   if (_products.isNotEmpty) {
-    log.log('Products not empty, cannot go home', level: LogLevel.warning);
+   //log.log('Products not empty, cannot go home', level: LogLevel.warning);
     // Restart weight polling since we're not navigating
     _startWeightPolling();
     return;
@@ -12719,16 +12766,16 @@ void _handleGoHome() {
   
   // Check if we can actually pop
   if (!Navigator.of(context).canPop()) {
-    log.log('Cannot pop - no route to pop to', level: LogLevel.warning);
+   //log.log('Cannot pop - no route to pop to', level: LogLevel.warning);
     _startWeightPolling();
     return;
   }
   
   try {
     Navigator.of(context).pop();
-    log.log('Successfully navigated to home', level: LogLevel.info);
+   //log.log('Successfully navigated to home', level: LogLevel.info);
   } catch (e) {
-    log.log('Error navigating to home: $e', level: LogLevel.error);
+   //log.log('Error navigating to home: $e', level: LogLevel.error);
     // Restart weight polling if navigation fails
     if (mounted) {
       _startWeightPolling();
@@ -12750,7 +12797,7 @@ Widget build(BuildContext context) {
           if (!_isDisposed && mounted) {
             // Reset inactivity timer
             widget.resetInactivityTimer?.call();
-            log.log('Inactivity timer reset due to screen tap', level: LogLevel.debug);
+           //log.log('Inactivity timer reset due to screen tap', level: LogLevel.debug);
 
             // Existing focus logic
             if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
@@ -12765,7 +12812,7 @@ Widget build(BuildContext context) {
         onPanDown: (_) {
           if (!_isDisposed && mounted) {
             widget.resetInactivityTimer?.call();
-            log.log('Inactivity timer reset due to screen pan', level: LogLevel.debug);
+           //log.log('Inactivity timer reset due to screen pan', level: LogLevel.debug);
 
             if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
               if (!_dialogBarcodeFocusNode.hasFocus) {  
@@ -13130,7 +13177,7 @@ Widget build(BuildContext context) {
                                                             onTap: () {
                                                               if (!_isDisposed && mounted) {
                                                                 widget.resetInactivityTimer?.call();
-                                                                log.log('Coupon icon tapped for ${product['name']}', level: LogLevel.debug);
+                                                               //log.log('Coupon icon tapped for ${product['name']}', level: LogLevel.debug);
                                                                 _promptForCouponBarcode(context, product).then((couponPrice) {
                                                                   if (couponPrice != null && mounted) {
                                                                     setState(() {
@@ -14146,17 +14193,17 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
   if (barcode != null && barcode.isNotEmpty) {
     if (product['barcodeCoupon'] == barcode) {
       // Log successful coupon application
-      log.log(
+     /*log.log(
         '${AppLocalizations.of(context)?.translate('coupon_barcode_matched') ?? 'Coupon barcode matched'}: $barcode ${AppLocalizations.of(context)?.translate('for_product') ?? 'for product'} ${product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product')}',
         level: LogLevel.debug,
-      );
+      );*/
       return product['couponPriceOrigin']; // Return the original coupon price
     } else {
       // Log failed coupon application
-      log.log(
+      /*log.log(
         '${AppLocalizations.of(context)?.translate('coupon_barcode_mismatch') ?? 'Coupon barcode mismatch'}: $barcode ${AppLocalizations.of(context)?.translate('for_product') ?? 'for product'} ${product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product')}',
         level: LogLevel.warning,
-      );
+      );*/
       
       // Show error message to user
       if (context.mounted) {
@@ -14203,7 +14250,7 @@ Future<void> _recalculateProductPrices() async {
           //product['total']=(product['price']-(product['discountPrice']))*product['weight'];
         }
       } catch (e) {
-        log.log('Error fetching product ${product['id']}: $e', level: LogLevel.error);
+       //log.log('Error fetching product ${product['id']}: $e', level: LogLevel.error);
         coupon = 0.0;
         loyalty = 0.0;
       }
@@ -14234,11 +14281,11 @@ Future<void> _recalculateProductPrices() async {
       ) * quantity;
       }
 
-      log.log(
+     /*log.log(
         'Recalculated product ${product['name']}: finalPrice=${product['finalPrice']}, '
         'couponPrice=$coupon, loyaltyPrice=$loyalty, quantity=$quantity, total=${product['total']}',
         level: LogLevel.debug,
-      );
+      );*/
     });
   }
 
@@ -14298,7 +14345,7 @@ void _applyCoupon(Map<String, dynamic> coupon) {
         ) * quantity;
         }
         applied = true;
-        log.log('Coupon applied: $coupon for product $productId', level: LogLevel.debug);
+       //log.log('Coupon applied: $coupon for product $productId', level: LogLevel.debug);
         break;
       }
     }
@@ -14959,7 +15006,7 @@ class AStar {
       final errorMessage = context != null 
         ? (AppLocalizations.of(context!)?.translate('invalid_start_end_position') ?? 'Invalid start or end position')
         : 'Invalid start or end position';
-      log.log(errorMessage, level: LogLevel.error);
+     //log.log(errorMessage, level: LogLevel.error);
       return [];
     }
 
@@ -14968,7 +15015,7 @@ class AStar {
       final errorMessage = context != null 
         ? (AppLocalizations.of(context!)?.translate('start_end_position_obstacle') ?? 'Start or end position is an obstacle')
         : 'Start or end position is an obstacle';
-      log.log(errorMessage, level: LogLevel.error);
+     //log.log(errorMessage, level: LogLevel.error);
       return [];
     }
 
@@ -15032,7 +15079,7 @@ class AStar {
     final warningMessage = context != null 
       ? (AppLocalizations.of(context!)?.translate('no_path_found_cart_to_product') ?? 'No path found from cart to product')
       : 'No path found from cart to product';
-    log.log(warningMessage, level: LogLevel.warning);
+   //log.log(warningMessage, level: LogLevel.warning);
     return [];
   }
 
@@ -15391,19 +15438,19 @@ Future<List<List<int>>> loadObstaclesGrid() async {
         }
         
         if (grid.isNotEmpty && grid[0].isNotEmpty) {
-          log.log('Obstacles grid loaded successfully: ${grid.length}x${grid[0].length}', level: LogLevel.info);
+         //log.log('Obstacles grid loaded successfully: ${grid.length}x${grid[0].length}', level: LogLevel.info);
           return grid;
         }
       }
       
-      log.log('Invalid obstacles grid format, using default grid', level: LogLevel.error);
+     //log.log('Invalid obstacles grid format, using default grid', level: LogLevel.error);
     } else {
-      log.log('Obstacles file not found at $obstaclesPath, using default grid', level: LogLevel.warning);
+     //log.log('Obstacles file not found at $obstaclesPath, using default grid', level: LogLevel.warning);
     }
     
     return defaultGrid;
   } catch (e) {
-    log.log('Error loading obstacles grid: $e', level: LogLevel.error);
+   //log.log('Error loading obstacles grid: $e', level: LogLevel.error);
     
     // Return a default grid with no obstacles
     const int defaultGridWidth = 100;
@@ -16395,19 +16442,19 @@ Future<List<List<int>>> loadObstaclesGridWithLocalization(BuildContext context) 
         
         if (grid.isNotEmpty && grid[0].isNotEmpty) {
           final successMessage = '${AppLocalizations.of(context)?.translate('obstacles_grid_loaded_successfully') ?? 'Obstacles grid loaded successfully'}: ${grid.length}x${grid[0].length}';
-          log.log(successMessage, level: LogLevel.info);
+         //log.log(successMessage, level: LogLevel.info);
           return grid;
         }
       }
       
-      log.log(errorHandler.getObstacleGridError('invalid format'), level: LogLevel.error);
+     //log.log(errorHandler.getObstacleGridError('invalid format'), level: LogLevel.error);
     } else {
-      log.log(errorHandler.getObstacleGridError('file not found'), level: LogLevel.warning);
+     //log.log(errorHandler.getObstacleGridError('file not found'), level: LogLevel.warning);
     }
     
     return defaultGrid;
   } catch (e) {
-    log.log(errorHandler.getObstacleGridError(e.toString()), level: LogLevel.error);
+   //log.log(errorHandler.getObstacleGridError(e.toString()), level: LogLevel.error);
     
     // Return a default grid with no obstacles
     const int defaultGridWidth = 100;

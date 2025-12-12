@@ -56,7 +56,7 @@ class DatabaseHelper {
       );
 
       // Explicitly log to console (might be captured in system logs)
-      log.log('Database Initialization - Path: $path',level: LogLevel.info);
+      //log.log('Database Initialization - Path: $path',level: LogLevel.info);
       print('Database Initialization - Path: $path');
 
       return await openDatabase(
@@ -73,7 +73,7 @@ class DatabaseHelper {
           'Timestamp: ${DateTime.now()}\n',
     mode: FileMode.append
     );
-    log.log('Database Initialization Failed: $e',level: LogLevel.info);
+   //log.log('Database Initialization Failed: $e',level: LogLevel.info);
     print('Database Initialization Failed: $e');
     rethrow;
     }
@@ -357,7 +357,7 @@ Future<void> createProductTable() async {
           DateTime currentDate = DateTime.now();
           return currentDate.isBefore(endDate);
         } catch (e) {
-          log.log('Error parsing date: $e',level: LogLevel.info);
+         //log.log('Error parsing date: $e',level: LogLevel.info);
           print('Error parsing date: $e');
           return false; // If parsing fails, assume the license is invalid
         }
@@ -371,7 +371,7 @@ Future<void> createProductTable() async {
       'UPDATE tblCart SET endDate = ? WHERE cartCode = ?',
       [dateEnd, cartSerialNumber],
     );
-    log.log('Updated endDate for cart $cartSerialNumber to $dateEnd',level: LogLevel.info);
+   //log.log('Updated endDate for cart $cartSerialNumber to $dateEnd',level: LogLevel.info);
     print('Updated endDate for cart $cartSerialNumber to $dateEnd');
   }
   // Initialize cart info if not exists
@@ -451,10 +451,10 @@ Future<void> createProductTable() async {
 
           // Log the result
           if (rowsAffected > 0) {
-            log.log('Updated $rowsAffected row(s) for cart ${cartInfo['cartCode']}',level: LogLevel.info);
+           //log.log('Updated $rowsAffected row(s) for cart ${cartInfo['cartCode']}',level: LogLevel.info);
             print('Updated $rowsAffected row(s) for cart ${cartInfo['cartCode']}');
           } else {
-            log.log('No rows updated for cart ${cartInfo['cartCode']}',level: LogLevel.info);
+           //log.log('No rows updated for cart ${cartInfo['cartCode']}',level: LogLevel.info);
             print('No rows updated for cart ${cartInfo['cartCode']}');
           }
 
@@ -508,12 +508,12 @@ Future<void> createProductTable() async {
       if (results.isNotEmpty) {
         return results.first;
       } else {
-        log.log("No store details found for the given cartCode: $codeCart",level: LogLevel.info);
+       //log.log("No store details found for the given cartCode: $codeCart",level: LogLevel.info);
         print("No store details found for the given cartCode: $codeCart");
         return null;
       }
     } catch (e) {
-      log.log("Error fetching store details: $e",level: LogLevel.info);
+     //log.log("Error fetching store details: $e",level: LogLevel.info);
       print("Error fetching store details: $e");
       return null;
     }
@@ -615,11 +615,11 @@ Future<void> createProductTable() async {
           
         };
       } else {
-        log.log('No product found for barcode: $barcode', level: LogLevel.info);
+       //log.log('No product found for barcode: $barcode', level: LogLevel.info);
         return null;
       }
     } catch (e) {
-      log.log('Error fetching product by barcode: $e', level: LogLevel.error);
+     //log.log('Error fetching product by barcode: $e', level: LogLevel.error);
       print('Error fetching product by barcode: $e');
       return null;
     }
@@ -779,7 +779,7 @@ Future<List<Map<String, dynamic>>> getOfferProducts() async {
       };
     }).toList();
   } catch (e) {
-    log.log('Error fetching offer products: $e', level: LogLevel.error);
+   //log.log('Error fetching offer products: $e', level: LogLevel.error);
     print('Error fetching offer products: $e');
     return [];
   }
@@ -792,10 +792,10 @@ Stream<Map<String, dynamic>?> getProductStream(String barcode) {
         // Add a timestamp to force distinct emissions
         product['streamTimestamp'] = DateTime.now().millisecondsSinceEpoch;
       }
-      log.log('Stream emitted product for barcode $barcode: $product', level: LogLevel.debug);
+     //log.log('Stream emitted product for barcode $barcode: $product', level: LogLevel.debug);
       return product;
     } catch (e) {
-      log.log('Error fetching product for stream: $e', level: LogLevel.error);
+     //log.log('Error fetching product for stream: $e', level: LogLevel.error);
       return null;
     }
   }).asyncMap((event) => event).distinct((prev, next) {
@@ -879,7 +879,7 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
       final result = await db.query('tblProductCategory');
       return result;
     } catch (e) {
-      log.log('Error loading categories: $e', level: LogLevel.error);
+     //log.log('Error loading categories: $e', level: LogLevel.error);
       return [];
     }
   }
@@ -897,11 +897,10 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
         where: 'id = ?',
         whereArgs: [productId],
       );
-      log.log('Updated product $productId with mean_weight: $meanWeight', 
-        level: LogLevel.info);
+     //log.log('Updated product $productId with mean_weight: $meanWeight',         level: LogLevel.info);
       print('✅ Updated local database: product $productId, mean_weight: $meanWeight kg');
     } catch (e) {
-      log.log('Error updating product weight: $e', level: LogLevel.error);
+     //log.log('Error updating product weight: $e', level: LogLevel.error);
       print('❌ Error updating product weight: $e');
     }
   }
@@ -965,7 +964,7 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
       
       return null;
     } catch (e) {
-      log.log('Error getting product weight status: $e', level: LogLevel.error);
+     //log.log('Error getting product weight status: $e', level: LogLevel.error);
       return null;
     }
   }

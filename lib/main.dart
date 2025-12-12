@@ -57,10 +57,10 @@ void main() async {
   
   try {
     await dbHelper.initDatabaseFfi();
-    log.log('Database FFI initialized successfully',level: LogLevel.info);
+   //log.log('Database FFI initialized successfully',level: LogLevel.info);
 
   } catch (e) {
-    log.log('Database FFI initialized successfully',level: LogLevel.info);
+   //log.log('Database FFI initialized successfully',level: LogLevel.info);
   }
 
   // Get Raspberry Pi serial number
@@ -84,10 +84,10 @@ void main() async {
   );
   try {
     _isDatabaseInitialized = await initializeDatabase();
-    log.log('Database initialized: $_isDatabaseInitialized',level: LogLevel.info);
+    //log.log('Database initialized: $_isDatabaseInitialized',level: LogLevel.info);
     print('Database initialized: $_isDatabaseInitialized');
   } catch (e) {
-    log.log('Error during main database initialization: $e',level: LogLevel.info);
+    //log.log('Error during main database initialization: $e',level: LogLevel.info);
     print('Error during main database initialization: $e');
   }
 
@@ -101,7 +101,7 @@ Future<void> zero_process() async {
       
       if (await pythonScript3.exists()) {
         Process.run('python3', [pythonScript3.path]);
-      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
+      ////log.log('Started advertising for cart $cartId', level: LogLevel.info);
       }    
 
 }
@@ -113,20 +113,20 @@ Future<bool> initializeDatabase() async {
     await zero_process(); 
     await dbHelper.createProductTable();
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
-      log.log('Warning: Invalid serial number, using fallback', level: LogLevel.info);
+     //log.log('Warning: Invalid serial number, using fallback', level: LogLevel.info);
       print('Warning: Invalid serial number, using fallback');
       cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
     }
 
     // Initialize the cart info in local database using Raspberry Pi serial number
     Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(cartSerialNumber!);
-    log.log('Local cart info initialized: $cartInfo', level: LogLevel.info);
+    //log.log('Local cart info initialized: $cartInfo', level: LogLevel.info);
     print('Local cart info initialized: $cartInfo');
 
     // Check for any pending updates from previous runs (do this before network checks)
     bool updatesApplied = await versionManager.checkPendingUpdates();
     if (updatesApplied) {
-      log.log('Updates were applied on startup', level: LogLevel.info);
+     //log.log('Updates were applied on startup', level: LogLevel.info);
       print('Updates were applied on startup');
     }
 
@@ -135,12 +135,12 @@ Future<bool> initializeDatabase() async {
    // bool isNetworkAvailable = ConnectivityService().ensureConnectivity();
     //if (!ConnectivityService().ensureConnectivity()) {
    // if (isNetworkAvailable) {
-      log.log('Network is available, proceeding with server sync', level: LogLevel.info);
+     //log.log('Network is available, proceeding with server sync', level: LogLevel.info);
 
       // Try to sync with server
       try {
          // Sync loyalty data
-      await apiService.syncLoyaltyData(cartSerialNumber!);
+      //await apiService.syncLoyaltyData(cartSerialNumber!);
       
       
         // Sync languages from server
@@ -149,11 +149,11 @@ Future<bool> initializeDatabase() async {
         // Sync managers
         await apiService.syncManagers(cartSerialNumber!);
 
-        log.log('Sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
+       //log.log('Sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
         if (cartSerialNumber != null) {
           await apiService.syncLanguages(cartSerialNumber!);  // Use ! after null check
         } else {
-          log.log('Cannot sync languages: cartSerialNumber is null', level: LogLevel.warning);
+          //log.log('Cannot sync languages: cartSerialNumber is null', level: LogLevel.warning);
           print('Cannot sync languages: cartSerialNumber is null');
         }
 
@@ -171,7 +171,7 @@ Future<bool> initializeDatabase() async {
             final langDesc = language.first['countryCodeDomain'] as String;
           
             // Map the language description to the correct language code
-            log.log('Setting locale to: $langDesc from server', level: LogLevel.info);
+           //log.log('Setting locale to: $langDesc from server', level: LogLevel.info);
             final locale = Locale(langDesc);
             MyApp._instance?._state?.setLocale(locale);
           }
@@ -195,10 +195,10 @@ Future<bool> initializeDatabase() async {
                 print('Logo file $logoPath deleted successfully');
                 bool updateSuccess = await apiService.updateCheckLogo(cartSerialNumber!);
                 if (updateSuccess) {
-                  log.log('Successfully updated checkLogo to 1 on server for cart $cartSerialNumber', level: LogLevel.info);
+                  //log.log('Successfully updated checkLogo to 1 on server for cart $cartSerialNumber', level: LogLevel.info);
                   print('Successfully updated checkLogo to 1 on server for cart $cartSerialNumber');
                 } else {
-                  log.log('Failed to update checkLogo on server for cart $cartSerialNumber', level: LogLevel.error);
+                  //log.log('Failed to update checkLogo on server for cart $cartSerialNumber', level: LogLevel.error);
                   print('Failed to update checkLogo on server for cart $cartSerialNumber');
                 }
               } else {
@@ -208,12 +208,12 @@ Future<bool> initializeDatabase() async {
         }
 
         if (holdingCode != null && bannerCode != null ) {
-          log.log('Retrieved storeCode from server: $bannerCode$holdingCode', level: LogLevel.info);
+          //log.log('Retrieved storeCode from server: $bannerCode$holdingCode', level: LogLevel.info);
           print('Retrieved storeCode from server: $bannerCode$holdingCode');
           if (bannerCode! > 0 && holdingCode! > 0) {
             logoPath = await apiService.checkAndDownloadLogo(bannerCode!,holdingCode!);
             if (logoPath != null) {
-              log.log('Logo is available at: $logoPath', level: LogLevel.info);
+              //log.log('Logo is available at: $logoPath', level: LogLevel.info);
               print('Logo is available at: $logoPath');
             }
           }
@@ -221,20 +221,20 @@ Future<bool> initializeDatabase() async {
 
         // Verify cart with server
         bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
-        log.log('Cart verification ${verifyResult ? 'successful' : 'failed'}', level: LogLevel.info);
+       //log.log('Cart verification ${verifyResult ? 'successful' : 'failed'}', level: LogLevel.info);
       } catch (e) {
-        log.log('Error during server sync: $e', level: LogLevel.info);
+        //log.log('Error during server sync: $e', level: LogLevel.info);
         print('Error during server sync: $e');
       }
     /*} else {
-      log.log('Network not available at startup, proceeding in offline mode', level: LogLevel.info);
+     //log.log('Network not available at startup, proceeding in offline mode', level: LogLevel.info);
       print('Network not available at startup, proceeding in offline mode');
 
     }*/
 
     return true;
   } catch (e) {
-    log.log('Error during database initialization: $e', level: LogLevel.info);
+    //log.log('Error during database initialization: $e', level: LogLevel.info);
     print('Error during database initialization: $e');
     return false;
   }
@@ -308,7 +308,7 @@ void initState() {
       
       if (language.isNotEmpty) {
         final langDesc = language.first['countryCodeDomain'] as String;
-        log.log('Setting locale to: $langDesc', level: LogLevel.info);
+       //log.log('Setting locale to: $langDesc', level: LogLevel.info);
         
         if (mounted) {
           setState(() {
@@ -317,7 +317,7 @@ void initState() {
           });
         }
       } else {
-        log.log('No language found for code: $langCode', level: LogLevel.warning);
+       //log.log('No language found for code: $langCode', level: LogLevel.warning);
         if (mounted) {
           setState(() {
             _isLocaleLoaded = true;
@@ -325,7 +325,7 @@ void initState() {
         }
       }
     } else {
-      log.log('No languageCode found for store', level: LogLevel.warning);
+     //log.log('No languageCode found for store', level: LogLevel.warning);
       if (mounted) {
         setState(() {
           _isLocaleLoaded = true;
@@ -333,7 +333,7 @@ void initState() {
       }
     }
   } catch (e) {
-    log.log('Error loading initial locale: $e', level: LogLevel.error);
+   //log.log('Error loading initial locale: $e', level: LogLevel.error);
     if (mounted) {
       setState(() {
         _isLocaleLoaded = true;
@@ -352,7 +352,7 @@ Future<List<Locale>> _getSupportedLocales() async {
       return Locale(countryCode, '');
     }).toList();
   } catch (e) {
-    log.log('Error fetching supported locales: $e', level: LogLevel.error);
+   //log.log('Error fetching supported locales: $e', level: LogLevel.error);
     // Fallback to default locales if there's an error
     return [const Locale('en', ''), const Locale('es', '')];
   }
@@ -398,17 +398,17 @@ Future<List<Locale>> _getSupportedLocales() async {
   
   if (isConnected) {
     try {
-      log.log('Network available, syncing data...', level: LogLevel.info);
+     //log.log('Network available, syncing data...', level: LogLevel.info);
       
       bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
       await apiService.syncManagers(cartSerialNumber!);
-      log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
+     //log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
       
       // If we have a store code, try to download the logo
       if ((bannerCode != null && holdingCode != null) && (bannerCode! > 0 && holdingCode! > 0)) {
         logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
         if (logoPath != null) {
-          log.log('Logo is available at: $logoPath', level: LogLevel.info);
+         //log.log('Logo is available at: $logoPath', level: LogLevel.info);
         }
       }
       
@@ -419,7 +419,7 @@ Future<List<Locale>> _getSupportedLocales() async {
         });
       }
     } catch (e) {
-      log.log('Error during network sync: $e', level: LogLevel.error);
+     //log.log('Error during network sync: $e', level: LogLevel.error);
       if (mounted) {
         setState(() {
           _isNetworkAvailable = false;
@@ -427,7 +427,7 @@ Future<List<Locale>> _getSupportedLocales() async {
       }
     }
   } else {
-    log.log('No network connection, skipping sync', level: LogLevel.warning);
+   //log.log('No network connection, skipping sync', level: LogLevel.warning);
     if (mounted) {
       setState(() {
         _isNetworkAvailable = false;
@@ -495,13 +495,17 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _isManagerDialogShowing = false;
   Timer? _focusTimer;
   @override
-  void initState() {
-    super.initState();
-    
-   _initializeApp();
-   _zeroLoadCell();
+void initState() {
+  super.initState();
+  
+  _initializeApp();
   _startContinuousFocus();
-  }
+  
+  // ✅ Call after first frame is rendered
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    _zeroLoadCell();
+  });
+}
   @override
   void dispose() {
     _focusTimer?.cancel();
@@ -527,10 +531,10 @@ void _startContinuousFocus() {
     try {
       if (!_inputFocusNode.hasFocus) {
         FocusScope.of(context).requestFocus(_inputFocusNode);
-        log.log('Input field focused in SplashScreen', level: LogLevel.debug);
+       //log.log('Input field focused in SplashScreen', level: LogLevel.debug);
       }
     } catch (e) {
-      log.log('Error focusing input field: $e', level: LogLevel.error);
+     //log.log('Error focusing input field: $e', level: LogLevel.error);
       Future.delayed(Duration(milliseconds: 100), () {
         if (mounted && !_isManagerDialogShowing) {
           try {
@@ -552,7 +556,7 @@ void _startContinuousFocus() {
     _isProcessingInput = true;
     _inputController.clear();
     
-    log.log('Processing input in SplashScreen: $input', level: LogLevel.debug);
+   //log.log('Processing input in SplashScreen: $input', level: LogLevel.debug);
 
     try {
       final isManager = await dbHelper.isManagerBarcode(input.trim());
@@ -571,14 +575,13 @@ void _startContinuousFocus() {
           _showManagerSettingsDialog();
           return;
         } else {
-          log.log('Manager barcode not authorized for this store', 
-                 level: LogLevel.warning);
+         //log.log('Manager barcode not authorized for this store',                level: LogLevel.warning);
         }
       } else {
         print('❌ Not a manager barcode: $input');
       }
     } catch (e) {
-      log.log('Error processing barcode in SplashScreen: $e', level: LogLevel.error);
+     //log.log('Error processing barcode in SplashScreen: $e', level: LogLevel.error);
       print('❌ Error processing barcode: $e');
     } finally {
       _isProcessingInput = false;
@@ -596,7 +599,7 @@ void _startContinuousFocus() {
       _isManagerDialogShowing = true;
     });
 
-    log.log('Showing manager settings dialog in SplashScreen', level: LogLevel.info);
+   //log.log('Showing manager settings dialog in SplashScreen', level: LogLevel.info);
     
     showGeneralDialog(
       context: context,
@@ -712,7 +715,7 @@ void _startContinuousFocus() {
                               });
                               Navigator.pop(context);
                               _startContinuousFocus();
-                              log.log('WiFi settings selected from SplashScreen', level: LogLevel.info);
+                             //log.log('WiFi settings selected from SplashScreen', level: LogLevel.info);
                             },
                           ),
                           const SizedBox(height: 12),
@@ -729,7 +732,7 @@ void _startContinuousFocus() {
                                 _isManagerDialogShowing = false;
                               });
                               _startContinuousFocus();
-                              log.log('Calibration selected from SplashScreen', level: LogLevel.info);
+                             //log.log('Calibration selected from SplashScreen', level: LogLevel.info);
                             },
                           ),
                           
@@ -766,7 +769,7 @@ void _startContinuousFocus() {
                         });
                         Navigator.pop(context);
                         _startContinuousFocus();
-                        log.log('Manager settings dialog closed', level: LogLevel.info);
+                       //log.log('Manager settings dialog closed', level: LogLevel.info);
                       },
                       borderRadius: BorderRadius.circular(30),
                       child: Container(
@@ -1092,7 +1095,7 @@ void _startContinuousFocus() {
   }
 
   void _performReboot() async {
-    log.log('System rebooting from SplashScreen...', level: LogLevel.info);
+   //log.log('System rebooting from SplashScreen...', level: LogLevel.info);
     
     showGeneralDialog(
       context: context,
@@ -1197,24 +1200,26 @@ Future<void> _zeroLoadCell() async {
   const int maxRetries = 3;
   const Duration timeout = Duration(seconds: 5);
   
-  setState(() {
-    _isZeroing = true;
-    _zeroAttempt = 0;
-  });
+  if (mounted) {
+    setState(() {
+      _isZeroing = true;
+      _zeroAttempt = 0;
+    });
+  }
   
   try {
-    // Get server IP (replace with your server's actual IP)
     const serverUrl = 'http://localhost:8001/zero-calibration?address=2';
-    // For testing on same machine: http://127.0.0.1:8001/zero-calibration?address=2
     
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
-      setState(() {
-        _zeroAttempt = attempt;
-      });
+      if (mounted) {
+        setState(() {
+          _zeroAttempt = attempt;
+        });
+      }
       
       try {
-        log.log('🔄 Zero calibration attempt $attempt/$maxRetries', level: LogLevel.info);
-        log.log('   URL: $serverUrl', level: LogLevel.debug);
+       //log.log('🔄 Zero calibration attempt $attempt/$maxRetries', level: LogLevel.info);
+       //log.log('   URL: $serverUrl', level: LogLevel.debug);
         
         final response = await http.post(
           Uri.parse(serverUrl),
@@ -1224,24 +1229,24 @@ Future<void> _zeroLoadCell() async {
           },
         ).timeout(timeout);
         
-        log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
-        log.log('   Response body: ${response.body}', level: LogLevel.debug);
+       //log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
+       //log.log('   Response body: ${response.body}', level: LogLevel.debug);
         
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
           
-          // Check both 'success' (boolean) and 'status' (string)
           bool isSuccess = (data['success'] == true);
           
           if (isSuccess) {
-            setState(() {
-              _isZeroing = false;
-            });
+            if (mounted) {
+              setState(() {
+                _isZeroing = false;
+              });
+            }
             
             final message = data['message'] ?? 'Zero calibration successful';
-            log.log('✅ Zero calibration successful!', level: LogLevel.info);
+           //log.log('✅ Zero calibration successful!', level: LogLevel.info);
             
-            // Show success message
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -1252,10 +1257,10 @@ Future<void> _zeroLoadCell() async {
               );
             }
             
-            return; // Success!
+            return;
           } else {
             final error = data['error'] ?? 'Unknown error';
-            log.log('❌ Zero calibration failed: $error', level: LogLevel.warning);
+           //log.log('❌ Zero calibration failed: $error', level: LogLevel.warning);
             
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -1267,30 +1272,26 @@ Future<void> _zeroLoadCell() async {
             }
           }
         } else {
-          log.log('❌ HTTP ${response.statusCode}: ${response.body}', 
-                 level: LogLevel.warning);
+         //log.log('❌ HTTP ${response.statusCode}: ${response.body}',                level: LogLevel.warning);
         }
         
       } on TimeoutException catch (e) {
-        log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
+       //log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
       } on SocketException catch (e) {
-        log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
-        log.log('   Check if server is running and accessible', level: LogLevel.error);
+       //log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
+       //log.log('   Check if server is running and accessible', level: LogLevel.error);
       } catch (e) {
-        log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
+       //log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
       }
       
-      // Wait before retry
       if (attempt < maxRetries) {
         final delay = Duration(milliseconds: 1000 * attempt);
-        log.log('⏳ Waiting ${delay.inSeconds}s before retry...', 
-               level: LogLevel.info);
+       //log.log('⏳ Waiting ${delay.inSeconds}s before retry...',                level: LogLevel.info);
         await Future.delayed(delay);
       }
     }
     
-    // All attempts failed
-    log.log('🚫 Zero calibration failed after $maxRetries attempts', level: LogLevel.error);
+   //log.log('🚫 Zero calibration failed after $maxRetries attempts', level: LogLevel.error);
     
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1305,8 +1306,8 @@ Future<void> _zeroLoadCell() async {
     throw Exception('Zero calibration failed after $maxRetries attempts');
     
   } catch (e) {
-    log.log('💀 Fatal zero calibration error: $e', level: LogLevel.error);
-    rethrow;
+   //log.log('💀 Fatal zero calibration error: $e', level: LogLevel.error);
+    // Don't rethrow to prevent app crash
   } finally {
     if (mounted) {
       setState(() {
@@ -1321,11 +1322,11 @@ Future<void> _zeroLoadCell() async {
       bool hasInternet = await widget.connectivityService.waitForConnection();
       
       if (!hasInternet) {
-        log.log('Failed to establish internet connection', level: LogLevel.error);
+       //log.log('Failed to establish internet connection', level: LogLevel.error);
         return;
       }
       
-      log.log('Internet connection established, continuing initialization', level: LogLevel.info);
+     //log.log('Internet connection established, continuing initialization', level: LogLevel.info);
       
       await _fetchVersion();
       await _loadLogo();
@@ -1340,7 +1341,7 @@ Future<void> _zeroLoadCell() async {
         _navigateToMainAppScreenIfReady();
       }
     } catch (e) {
-      log.log('Error during app initialization: $e', level: LogLevel.error);
+     //log.log('Error during app initialization: $e', level: LogLevel.error);
     }
   }
   
@@ -1363,9 +1364,9 @@ Future<void> _zeroLoadCell() async {
         await apiService.checkAndDownloadProductImage(barcode);
       }
 
-      log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
+     //log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
     } else {
-      log.log('No updated products to sync', level: LogLevel.info);
+     //log.log('No updated products to sync', level: LogLevel.info);
     }
     if (updatedProductsCategories.isNotEmpty) {
       // Insert or update products in the local database
@@ -1377,15 +1378,15 @@ Future<void> _zeroLoadCell() async {
         await apiService.checkAndDownloadCategoryImage(categoryCode);
       }
 
-      log.log('Synced ${updatedProductsCategories.length} updated categories and their images', level: LogLevel.info);
+     //log.log('Synced ${updatedProductsCategories.length} updated categories and their images', level: LogLevel.info);
     } else {
-      log.log('No updated categories to sync', level: LogLevel.info);
+     //log.log('No updated categories to sync', level: LogLevel.info);
     }
     // Check and download new app version silently
     await _checkAndDownloadAppVersion();
 
   } catch (e) {
-    log.log('Error syncing data or images: $e', level: LogLevel.error);
+   //log.log('Error syncing data or images: $e', level: LogLevel.error);
   }
 
 }
@@ -1395,14 +1396,14 @@ void _startPeriodicSync() async{
   if(updateTimeDelay!=null){
   _syncTimer = Timer.periodic(Duration(minutes: updateTimeDelay), (timer) async {
     try {
-      log.log('Starting periodic sync...', level: LogLevel.info);
+     //log.log('Starting periodic sync...', level: LogLevel.info);
 
       // Perform the sync
       await _syncData();
 
-      log.log('Periodic sync completed successfully', level: LogLevel.info);
+     //log.log('Periodic sync completed successfully', level: LogLevel.info);
     } catch (e) {
-      log.log('Error during periodic sync: $e', level: LogLevel.error);
+     //log.log('Error during periodic sync: $e', level: LogLevel.error);
     }
   });
   }
@@ -1416,7 +1417,7 @@ Future<void> _checkAndDownloadAppVersion() async {
 
     // Check if staging directory already exists
     if (await Directory(stagingPath).exists()) {
-      log.log('Staging directory exists at $stagingPath, skipping download', level: LogLevel.info);
+     //log.log('Staging directory exists at $stagingPath, skipping download', level: LogLevel.info);
       return;
     }
 
@@ -1425,17 +1426,17 @@ Future<void> _checkAndDownloadAppVersion() async {
     Map? updateInfo = await apiService.checkForUpdates(cartSerialNumber!, currentVersion);
 
     if (updateInfo == null || !updateInfo.containsKey('new_version')) {
-      log.log('No update available or invalid update info', level: LogLevel.info);
+     //log.log('No update available or invalid update info', level: LogLevel.info);
       return;
     }
 
     String newVersion = updateInfo['new_version'];
     if (currentVersion == newVersion) {
-      log.log('Already on the latest version: $currentVersion', level: LogLevel.info);
+     //log.log('Already on the latest version: $currentVersion', level: LogLevel.info);
       return;
     }
 
-    log.log('New version available: $currentVersion -> $newVersion, downloading silently', level: LogLevel.info);
+   //log.log('New version available: $currentVersion -> $newVersion, downloading silently', level: LogLevel.info);
 
     // Download and prepare the update in the background
     bool updatePrepared = await versionManager.downloadAndPrepareUpdate(  // Changed from _downloadAndPrepareUpdate
@@ -1444,12 +1445,12 @@ Future<void> _checkAndDownloadAppVersion() async {
     );
 
     if (updatePrepared) {
-      log.log('Update downloaded and staged successfully, will apply on restart', level: LogLevel.info);
+     //log.log('Update downloaded and staged successfully, will apply on restart', level: LogLevel.info);
     } else {
-      log.log('Failed to prepare update', level: LogLevel.error);
+     //log.log('Failed to prepare update', level: LogLevel.error);
     }
   } catch (e) {
-    log.log('Error checking or downloading app version: $e', level: LogLevel.error);
+   //log.log('Error checking or downloading app version: $e', level: LogLevel.error);
   }
 } 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1539,7 +1540,7 @@ Future<void> _initializeDatabase() async {
         });
       }
     } else {
-      log.log('Local database already has data. Skipping initial sync.', level: LogLevel.info);
+      //log.log('Local database already has data. Skipping initial sync.', level: LogLevel.info);
       print('Local database already has data. Skipping initial sync.');
     }
 
@@ -1597,7 +1598,7 @@ Future<void> _initializeDatabase() async {
         });
       }
     } else {
-      log.log('Local database already has data. Skipping initial sync.', level: LogLevel.info);
+      //log.log('Local database already has data. Skipping initial sync.', level: LogLevel.info);
       print('Local database already has data. Skipping initial sync.');
     }
     if (mounted) {
@@ -1621,7 +1622,7 @@ Future<void> _initializeDatabase() async {
       });
     }
 
-    log.log('Error initializing database or fetching data: $e', level: LogLevel.error);
+    //log.log('Error initializing database or fetching data: $e', level: LogLevel.error);
 
     // Show a retry button
     if (mounted) {
@@ -1714,10 +1715,10 @@ void _navigateToMainAppScreenIfReady() {
     if (!widget.connectivityService.ensureConnectivity()) {
       return;
     }
-    log.log('Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid', level: LogLevel.info);
+    //log.log('Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid', level: LogLevel.info);
 
     if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
-      log.log('Navigating to MainAppScreen', level: LogLevel.info);
+      //log.log('Navigating to MainAppScreen', level: LogLevel.info);
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
@@ -1730,7 +1731,7 @@ void _navigateToMainAppScreenIfReady() {
         ),
       );
     } else {
-      log.log('Not ready to navigate yet', level: LogLevel.info);
+     //log.log('Not ready to navigate yet', level: LogLevel.info);
     }
   }
 
@@ -1743,7 +1744,7 @@ void _navigateToMainAppScreenIfReady() {
             .replaceAll('{ver}', packageInfo.version);
       });
     } catch (e) {
-      log.log('Error fetching package version: $e',level: LogLevel.info);
+      //log.log('Error fetching package version: $e',level: LogLevel.info);
       print('Error fetching package version: $e');
       setState(() {
         _version = AppLocalizations.of(context)?.translate('default_version') ?? 'Version 1.0.0'; // Default version
@@ -1839,7 +1840,7 @@ void _navigateToMainAppScreenIfReady() {
         if (await appFile.exists()) {
           setState(() {
             _logoFile = appFile;
-            log.log('Found logo at: $appLogoPath',level: LogLevel.info);
+            //log.log('Found logo at: $appLogoPath',level: LogLevel.info);
             print('Found logo at: $appLogoPath');
           });
           return;
@@ -1851,20 +1852,20 @@ void _navigateToMainAppScreenIfReady() {
           if (logoPath != null) {
             setState(() {
               _logoFile = File(logoPath!);
-              log.log('Using downloaded logo at: $logoPath',level: LogLevel.info);
+              //log.log('Using downloaded logo at: $logoPath',level: LogLevel.info);
               print('Using downloaded logo at: $logoPath');
             });
           } else {
-            log.log('Logo not found and could not be downloaded',level: LogLevel.info);
+            //log.log('Logo not found and could not be downloaded',level: LogLevel.info);
             print('Logo not found and could not be downloaded');
           }
         }
       } else {
-        log.log('No storeCode available, cannot load logo',level: LogLevel.info);
+        //log.log('No storeCode available, cannot load logo',level: LogLevel.info);
         print('No storeCode available, cannot load logo');
       }
     } catch (e) {
-      log.log('Error loading logo: $e',level: LogLevel.info);
+      //log.log('Error loading logo: $e',level: LogLevel.info);
       print('Error loading logo: $e');
     }
   }

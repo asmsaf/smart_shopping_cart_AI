@@ -289,7 +289,7 @@ class ConnectivityService {
     _connectionCompleter = Completer<bool>();
     return await _connectionCompleter!.future;
   }
-
+  
   // Quick connectivity check
   Future<bool> quickCheck() async {
     return await checkConnectivity();

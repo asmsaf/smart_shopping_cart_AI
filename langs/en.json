@@ -130,7 +130,7 @@
   "calibration_step_success": "Calibration step completed: {stepKey}",
   "calibration_error": "Error: {error}",
 
-  "resetting_cart": "Resetting cart...",
+  "resetting_cart": "PREPARING YOUR CART",
   "error_title": "Error",
   "ok": "OK",
 
@@ -141,9 +141,9 @@
   "smarter_shopping_experience": "A Smarter Shopping Experience",
   "store_logo": "Store Logo",
 
-  "scan_loyalty_or_enter_phone": "PLEASE SCAN YOUR LOYALTY CODE OR ENTER YOUR PHONE NUMBER",
-  "enter_phone_or_loyalty": "Enter phone number or scan loyalty code",
-  "start_shopping_as_guest": "START SHOPPING AS GUEST",
+  "scan_loyalty_or_enter_phone": "SCAN YOUR LOYALTY CARD OR ENTER YOUR PHONE NUMBER USING THE KEYPAD BELOW",
+  "enter_phone_or_loyalty": "",
+  "start_shopping_as_guest": "START SHOPPING AS A GUEST",
 
   "volume_control": "Volume Control",
   "select_language": "Select Language",
@@ -208,7 +208,7 @@
   "payment_complete": "Payment Complete",
   "payment_required": "Payment Required",
   "amount_to_pay": "Amount to Pay",
-  "cancel": "Cancel",
+  "cancel": "CANCEL",
 
   "tap_your_phone": "Tap Your Phone",
   "nfc_instruction": "Hold your phone close to the reader",
@@ -803,10 +803,10 @@
   "calibrating_cart": "Calibrating cart...",
   "preparing_cart": "Preparing cart...",
   "coupon_instructions":"Use the keypad on the left to enter coupon codes or scan barcodes directly",
-  "help_tutorial_message":"Touch here if you would like to watch a short tutorial of how to use the cart!",
+  "help_tutorial_message":"FIRST TIME? TAP HERE TO SEE HOW THE CART WORKS!",
   "attention_new_users":"Attention New Users!",
   "before_you_continue": "Before You Continue",
-  "place_items_message": "If you wish to use your own shopping bag or have any personal item, please place it in the cart now.",
-  "continue": "Continue"
+  "place_items_message": "DO YOU HAVE YOUR OWN SHOPPING BAGS OR PERSONAL ITEMS? PLEASE PLACE THEM IN THE CART NOW.",
+  "continue": "CONTINUE"
 }
 
