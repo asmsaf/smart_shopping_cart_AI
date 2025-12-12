@@ -1858,7 +1858,7 @@ String getConnectionStatus() {
   //log.log(AppLocalizations.of(context)?.translate('showing_removal_dialog') ?? 'Showing removal dialog', level: LogLevel.info);
   final TextEditingController barcodeController = TextEditingController();
   Timer? weightMonitorTimer; // ✅ Simple timer instead of HTTP operation
-  
+  Timer? weightStabilizationTimer;
   bool _showKeyboard = false;
   //CancelableOperation? stabilizationOperation;
   
@@ -2176,8 +2176,8 @@ String getConnectionStatus() {
       onWillPop: () async => false,
       child: StatefulBuilder(
         builder: (dialogContext, setDialogState) {
-          Timer? weightMonitorTimer;
-          Timer? weightStabilizationTimer; // NEW: Stabilization timer
+          //Timer? weightMonitorTimer;
+           // NEW: Stabilization timer
           double lastCheckedWeight = _currentWeight ?? 0.0;
           double lastStableWeight = _currentWeight ?? 0.0;
           int stableReadings = 0;
@@ -2185,12 +2185,14 @@ String getConnectionStatus() {
 
           // Cancel previous timer if exists
           weightMonitorTimer?.cancel();
+          // ignore: dead_code
           weightStabilizationTimer?.cancel();
 
           // ✅ Monitor weight changes every 500ms
           weightMonitorTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
             if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
               timer.cancel();
+              // ignore: dead_code
               weightStabilizationTimer?.cancel();
               return;
             }
@@ -2215,6 +2217,7 @@ String getConnectionStatus() {
                 });
                 
                 timer.cancel();
+                // ignore: dead_code
                 weightStabilizationTimer?.cancel();
                 
                 if (Navigator.canPop(dialogContext)) {
@@ -2237,6 +2240,7 @@ String getConnectionStatus() {
               }
 
               // ✅ Cancel previous stabilization timer
+              // ignore: dead_code
               weightStabilizationTimer?.cancel();
               
               // ✅ Start new stabilization timer
@@ -3108,7 +3112,9 @@ String getConnectionStatus() {
       );
     },
  ).whenComplete(() {
-  weightMonitorTimer?.cancel(); // ✅ Cancel timer when dialog closes
+  weightMonitorTimer?.cancel();
+  // ignore: dead_code
+  weightStabilizationTimer?.cancel();
   barcodeController.dispose();
   _dialogBarcodeFocusNode.dispose();
   setState(() {
