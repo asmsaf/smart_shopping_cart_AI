@@ -72,7 +72,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   String _storeLogoPath = '';
   bool _isTaring = false;
   int _tareAttempt = 0;
-  double _taringWeight=0.0;
+  double taredWeight=0.0;
   bool _isRemovalDialogShowing = false; // ADD THIS LINE
 
  @override
@@ -175,21 +175,12 @@ void _onConnectionRestored() {
     }
   });
 }
-Future<void> tare_process() async {
-    final appDir = Directory.current.path;
-      final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_taring.py'));
-      
-      if (await pythonScript3.exists()) {
-        Process.run('python3', [pythonScript3.path]);
-      // log.log('Started advertising for cart $cartId', level: LogLevel.info);
-      }    
 
-}
 
   
  Future<void> _tareLoadCell1() async {
-  const int maxRetries = 25;
-  const Duration baseDelay = Duration(milliseconds: 500);
+  const int maxRetries = 25;  // Reduced retries
+  const Duration timeout = Duration(seconds: 5);
   
   setState(() {
     _isTaring = true;
@@ -197,67 +188,90 @@ Future<void> tare_process() async {
   });
   
   try {
+    // Get server IP (replace with your server's actual IP)
+    const serverUrl = 'http://localhost:8001/tare?address=2';
+    // For testing on same machine, use: http://127.0.0.1:8001/tare?address=2
+    
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       setState(() {
         _tareAttempt = attempt;
       });
       
       try {
-        log.log('Tare attempt $attempt/$maxRetries', level: LogLevel.info);
+        log.log('🔄 Tare attempt $attempt/$maxRetries', level: LogLevel.info);
+        log.log('   URL: $serverUrl', level: LogLevel.debug);
         
         final response = await http.post(
-          Uri.parse('http://localhost:8003/tare1'),
-          headers: {'Content-Type': 'application/json'},
-        ).timeout(Duration(seconds: 10)); // Add timeout
+          Uri.parse(serverUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ).timeout(timeout);
+        
+        log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
+        log.log('   Response body: ${response.body}', level: LogLevel.debug);
         
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
           
-          if (data['status'] == 'success') {
+          // Check both 'success' (boolean) and 'status' (string)
+          bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
+          
+          if (isSuccess) {
             setState(() {
               _isTaring = false;
-              print(data['tared_weight']);
-              
             });
             
-            log.log('✅ Tare successful on attempt $attempt', level: LogLevel.info);
-            return; // Successfully completed
+            taredWeight = data['tared_weight'] ?? data['new_weight'] ?? 0.0;
+            log.log('✅ Tare successful! Tared weight: $taredWeight kg', 
+                   level: LogLevel.info);
+          
+            
+            return; // Success!
           } else {
-            log.log('❌ Tare failed: ${data['error'] ?? 'Unknown error'}', 
-                   level: LogLevel.warning);
+            final error = data['error'] ?? 'Unknown error';
+            log.log('❌ Tare failed: $error', level: LogLevel.warning);
+          
           }
         } else {
-          log.log('HTTP error: ${response.statusCode} - ${response.body}', 
+          log.log('❌ HTTP ${response.statusCode}: ${response.body}', 
                  level: LogLevel.warning);
         }
         
+      } on TimeoutException catch (e) {
+        log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
+      } on SocketException catch (e) {
+        log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
+        log.log('   Check if server is running and accessible', level: LogLevel.error);
       } catch (e) {
-        log.log('Exception during tare: $e', level: LogLevel.error);
+        log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
       }
       
+      // Wait before retry
       if (attempt < maxRetries) {
-        final delay = Duration(
-          milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
-        );
-        
-        log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
+        final delay = Duration(milliseconds: 1000 * attempt);
+        log.log('⏳ Waiting ${delay.inSeconds}s before retry...', 
                level: LogLevel.info);
         await Future.delayed(delay);
       }
     }
     
-    // If we reach here, all attempts failed
-    log.log('🚫 Tare operation failed after $maxRetries attempts', level: LogLevel.error);
+    // All attempts failed
+    log.log('🚫 Tare failed after $maxRetries attempts', level: LogLevel.error);
+    
     throw Exception('Tare operation failed after $maxRetries attempts');
     
   } catch (e) {
-    log.log('Tare operation error: $e', level: LogLevel.error);
-    rethrow; // Re-throw to handle in calling function
+    log.log('💀 Fatal tare error: $e', level: LogLevel.error);
+    rethrow;
   } finally {
-    setState(() {
-      _isTaring = false;
-      _tareAttempt = 0;
-    });
+    if (mounted) {
+      setState(() {
+        _isTaring = false;
+        _tareAttempt = 0;
+      });
+    }
   }
 }
   Future<void> _loadStoreLogo() async {
@@ -2254,7 +2268,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     rethrow;
   }
 }
-  Future<void> setBluetooth_Advertising_Data() async {
+  /*Future<void> setBluetooth_Advertising_Data() async {
   try {
     
       // Run a Python script on the Raspberry Pi to start advertising
@@ -2269,7 +2283,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     } catch (e) {
       log.log('Error starting cart advertising: $e', level: LogLevel.error);
     }
-  }
+  }*/
   void _navigateToInvoiceList() async {
   bool isLoadingDialogShowing = false;
   
@@ -2302,7 +2316,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
       isLoadingDialogShowing = false;
     }
     
-    await setBluetooth_Advertising_Data();
+    //await setBluetooth_Advertising_Data();
     
     final currentLocale = Localizations.localeOf(context);
     await Navigator.of(context).push(
@@ -2312,7 +2326,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
           resetInactivityTimer: _resetInactivityTimer,
           bluetoothService: _bluetoothService,
           currentlocal: currentLocale,
-          taringWeight: _taringWeight,
+          taringWeight: taredWeight,
         ),
       ),
     );

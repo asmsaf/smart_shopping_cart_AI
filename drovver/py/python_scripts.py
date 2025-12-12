@@ -14,15 +14,12 @@ import struct
 
 # Beacon configuration paths
 #!/usr/bin/env python3
-
-from typing import Dict, List, Optional, Tuple
 import subprocess
 import re
 
 import numpy as np
 from scipy.spatial import distance
 import heapq
-from fastapi import FastAPI, HTTPException, Form
 from pydantic import BaseModel
 import os
 import random
@@ -33,10 +30,12 @@ from bothcard import ImprovedCardReader
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-import os
 from datetime import datetime
-
-
+import qrcode
+import io
+import base64
+from typing import List, Dict, Any, Optional, Tuple
+from fastapi import FastAPI, HTTPException, Form, Query
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
@@ -58,8 +57,1183 @@ EMAIL_CONFIG = {
     "sender_password": "xkdh xgxx cwuw fgtu",   # Replace with your app password
     "sender_name": "Smart Shopping Cart"
 }
-# Add these endpoints to your FastAPI backend (server.py)
+# ==================== MODBUS RTU LOAD CELL CONFIGURATION ====================
 
+LOADCELL_CONFIG = {
+    "port": "/dev/ttyUSB0",
+    "baudrate": 115200,  # ← Changed from 9600
+    "timeout": 2.0,
+    "default_address": 0x02,  # ← Changed from 0x01
+    "software_version": 0x12,
+}
+
+# MODBUS RTU Register Addresses
+MODBUS_REGISTERS = {
+    "weighing_data": 0x0001,
+    "zero_data": 0x0001,
+    "tare_data": 0x0007,
+    "gravity": 0x0009,
+    "identification_rate": 0x000B,
+    "filter_param": 0x000D,
+    "address_setting": 0x000F,
+}
+# ==================== MODBUS RTU CRC16 CALCULATION ====================
+
+def calculate_crc16_modbus(data: bytes) -> bytes:
+    """
+    Calculate CRC16 for MODBUS RTU protocol
+    Polynomial: 0xA001 (reversed 0x8005)
+    
+    Returns CRC as 2 bytes in little-endian format (low byte first)
+    """
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            if crc & 0x0001:
+                crc = (crc >> 1) ^ 0xA001
+            else:
+                crc >>= 1
+    # Return as little-endian (low byte first, then high byte)
+    return struct.pack('<H', crc)
+
+
+def verify_crc16(data: bytes) -> bool:
+    """Verify CRC16 of received MODBUS RTU message"""
+    if len(data) < 3:
+        return False
+    received_crc = data[-2:]
+    calculated_crc = calculate_crc16_modbus(data[:-2])
+    return received_crc == calculated_crc
+
+
+# ==================== MODBUS RTU COMMAND BUILDERS ====================
+
+def build_read_weight_command(address: int = 0x01) -> bytes:
+    """
+    Build MODBUS RTU read weight command
+    
+    Command format: n 03 00 01 00 02 crc16
+    - n: device address (default 0x01, use 0xFF for broadcast)
+    - 03: read holding registers function code
+    - 00 01: register address (weighing data)
+    - 00 02: number of registers to read (2 registers = 4 bytes)
+    
+    Example: Address=01 → 01 03 00 01 00 02 95 CB
+    """
+    command = bytes([address, 0x03, 0x00, 0x01, 0x00, 0x02])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_tare_command(address: int = 0x01) -> bytes:
+    """
+    Build MODBUS RTU tare zero command (subtraction tare)
+    
+    Command format: n 10 00 07 00 02 04 00 00 00 01 crc16
+    - n: device address
+    - 10: write multiple registers function code
+    - 00 07: register address (tare data)
+    - 00 02: number of registers to write
+    - 04: byte count (4 bytes of data)
+    - 00 00 00 01: tare parameter (force zero)
+    
+    Note: This command forces zero regardless of weight or stability.
+          Zero point is NOT saved after restart.
+    
+    Example: Address=01 → 01 10 00 07 00 02 04 00 00 00 01 73 89
+    """
+    command = bytes([address, 0x10, 0x00, 0x07, 0x00, 0x02, 0x04, 0x00, 0x00, 0x00, 0x01])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_zero_calibration_command(address: int = 0x01) -> bytes:
+    """
+    Build MODBUS RTU zero calibration command
+    
+    Command format: n 10 00 01 00 02 04 00 00 00 01 crc16
+    - This is permanent zero calibration (saved after restart)
+    
+    Example: Address=01 → 01 10 00 01 00 02 04 00 00 00 01 F3 A3
+    """
+    command = bytes([address, 0x10, 0x00, 0x01, 0x00, 0x02, 0x04, 0x00, 0x00, 0x00, 0x01])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_gravity_command(address: int = 0x01, gravity: float = 9.8066) -> bytes:
+    """
+    Build MODBUS RTU gravity acceleration command
+    
+    Command format: n 10 00 09 00 02 04 xx xx xx xx crc16
+    - Gravity value: multiply by 10000, remove decimal, convert to 4 bytes (big-endian)
+    
+    Example: gravity=9.7946 → 97946 = 0x00017E9A
+             Command: 01 10 00 09 00 02 04 00 01 7E 9A C3 CE
+    """
+    gravity_int = int(gravity * 10000)
+    gravity_bytes = struct.pack('>I', gravity_int)  # Big-endian 4 bytes
+    
+    command = bytes([address, 0x10, 0x00, 0x09, 0x00, 0x02, 0x04]) + gravity_bytes
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_filter_param_command(address: int = 0x01, filter_level: int = 2) -> bytes:
+    """
+    Build MODBUS RTU filter parameter command
+    
+    Command format: n 10 00 0D 00 02 04 00 00 00 0F crc16
+    - F = 0-3 (filter parameter level)
+      0 = no filtering (fastest, most noise)
+      3 = maximum filtering (slowest, smoothest)
+    """
+    filter_level = max(0, min(3, filter_level))  # Clamp to 0-3
+    command = bytes([address, 0x10, 0x00, 0x0D, 0x00, 0x02, 0x04, 0x00, 0x00, 0x00, filter_level])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_identification_rate_command(address: int = 0x01, rate: int = 10) -> bytes:
+    """
+    Build MODBUS RTU identification rate command
+    
+    Command format: n 10 00 0B 00 02 04 00 00 00 xx crc16
+    - xx = 0-99 (identification rate as multiple of division value)
+    """
+    rate = max(0, min(99, rate))  # Clamp to 0-99
+    command = bytes([address, 0x10, 0x00, 0x0B, 0x00, 0x02, 0x04, 0x00, 0x00, 0x00, rate])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_address_setting_command(new_address: int) -> bytes:
+    """
+    Build MODBUS RTU address setting command
+    
+    Command format: FF 10 00 0F 00 02 04 00 00 00 nn crc16
+    - Uses broadcast address (0xFF) to communicate with any device
+    - nn = new address (1-247, cannot be 0)
+    
+    ⚠️ WARNING: Only use when ONE digital load cell is connected!
+    """
+    if new_address < 1 or new_address > 247:
+        raise ValueError("Address must be between 1 and 247")
+    
+    command = bytes([0xFF, 0x10, 0x00, 0x0F, 0x00, 0x02, 0x04, 0x00, 0x00, 0x00, new_address])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_read_identification_rate_command(address: int = 0x01) -> bytes:
+    """
+    Build MODBUS RTU read identification rate command
+    
+    Command format: n 03 00 0B 00 02 crc16
+    Response format: n 03 04 VV 00 00 xx crc16
+    - VV = software version number (0x12 = 18)
+    - xx = identification rate (0-99)
+    """
+    command = bytes([address, 0x03, 0x00, 0x0B, 0x00, 0x02])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+def build_read_filter_param_command(address: int = 0x01) -> bytes:
+    """
+    Build MODBUS RTU read filter parameter command
+    
+    Command format: n 03 00 0D 00 02 crc16
+    Response format: n 03 04 xx xx xx xx crc16
+    """
+    command = bytes([address, 0x03, 0x00, 0x0D, 0x00, 0x02])
+    crc = calculate_crc16_modbus(command)
+    return command + crc
+
+
+# ==================== MODBUS RTU RESPONSE PARSERS ====================
+
+def parse_weight_response(response: bytes) -> dict:
+    """
+    Parse MODBUS RTU weight response
+    
+    Response format: n 03 04 HG FE DC BA crc16 (9 bytes total)
+    
+    Data bytes breakdown (bytes 3-6, indices 3:7):
+    - Byte 3 (HG): 
+        H (high nibble) = sign (0=positive, 1=negative)
+        G (low nibble) = stability (0=unstable, 1=stable)
+    - Byte 4 (FE):
+        F (high nibble) = number of decimal places (0-9)
+        E (low nibble) = highest nibble of weight data (4 bits)
+    - Byte 5 (DC): middle byte of weight data (8 bits)
+    - Byte 6 (BA): lowest byte of weight data (8 bits)
+    
+    Weight calculation:
+    - Raw weight = (E << 16) | (DC << 8) | BA  (2.5 bytes = 20 bits max)
+    - Final weight = Raw weight / (10 ^ F)
+    - If H=1, apply negative sign
+    
+    Examples from documentation:
+    1. Response: 01 03 04 11 30 03 E8 FF BE
+       - HG=0x11: H=1 (negative), G=1 (stable)
+       - FE=0x30: F=3 (3 decimals), E=0
+       - DC=0x03, BA=0xE8
+       - Raw = (0<<16) | (3<<8) | 232 = 1000
+       - Weight = 1000 / 1000 = 1.000 → -1.000 kg
+    
+    2. Response: 01 03 04 01 31 D4 C0 F5 50
+       - HG=0x01: H=0 (positive), G=1 (stable)
+       - FE=0x31: F=3 (3 decimals), E=1
+       - DC=0xD4, BA=0xC0
+       - Raw = (1<<16) | (212<<8) | 192 = 120000
+       - Weight = 120000 / 1000 = 120.000 kg
+    """
+    if len(response) < 9:
+        return {
+            "success": False,
+            "error": f"Response too short: {len(response)} bytes (expected 9)",
+            "raw_response": response.hex() if response else "empty"
+        }
+    
+    # Take first 9 bytes
+    response = response[:9]
+    
+    # Verify CRC
+    crc_valid = verify_crc16(response)
+    if not crc_valid:
+        print(f"⚠️ CRC verification failed for response: {response.hex()}")
+        # Continue anyway for debugging, but flag it
+    
+    address = response[0]
+    function_code = response[1]
+    byte_count = response[2]
+    
+    # Check for MODBUS exception response (function code has bit 7 set)
+    if function_code & 0x80:
+        exception_code = response[2] if len(response) > 2 else 0
+        exception_messages = {
+            0x01: "Illegal Function",
+            0x02: "Illegal Data Address",
+            0x03: "Illegal Data Value",
+            0x04: "Slave Device Failure",
+            0x05: "Acknowledge",
+            0x06: "Slave Device Busy",
+        }
+        return {
+            "success": False,
+            "error": f"MODBUS Exception: {exception_messages.get(exception_code, f'Unknown ({exception_code})')}",
+            "raw_response": response.hex()
+        }
+    
+    if function_code != 0x03:
+        return {
+            "success": False,
+            "error": f"Unexpected function code: 0x{function_code:02X} (expected 0x03)",
+            "raw_response": response.hex()
+        }
+    
+    if byte_count != 0x04:
+        return {
+            "success": False,
+            "error": f"Unexpected byte count: {byte_count} (expected 4)",
+            "raw_response": response.hex()
+        }
+    
+    # Parse data bytes (indices 3, 4, 5, 6)
+    hg_byte = response[3]  # HG
+    fe_byte = response[4]  # FE
+    dc_byte = response[5]  # DC
+    ba_byte = response[6]  # BA
+    
+    # Extract sign and stability from HG byte
+    h = (hg_byte >> 4) & 0x0F  # High nibble - sign (0=positive, 1=negative)
+    g = hg_byte & 0x0F         # Low nibble - stability (0=unstable, 1=stable)
+    
+    is_negative = (h == 1)
+    is_stable = (g == 1)
+    
+    # Extract decimal places and high nibble of weight from FE byte
+    f = (fe_byte >> 4) & 0x0F  # High nibble - decimal places
+    e = fe_byte & 0x0F         # Low nibble - highest nibble of weight (4 bits)
+    
+    # Combine weight bytes: E (4 bits) + DC (8 bits) + BA (8 bits) = 20 bits
+    weight_raw = (e << 16) | (dc_byte << 8) | ba_byte
+    
+    # Apply decimal places
+    if f > 0:
+        decimal_divisor = 10 ** f
+        weight_value = weight_raw / decimal_divisor
+    else:
+        weight_value = float(weight_raw)
+    
+    # Apply sign
+    if is_negative:
+        weight_value = -weight_value
+    
+    print(f"📊 Weight parsed: HG=0x{hg_byte:02X}, FE=0x{fe_byte:02X}, DC=0x{dc_byte:02X}, BA=0x{ba_byte:02X}")
+    print(f"   → raw={weight_raw}, decimals={f}, negative={is_negative}, stable={is_stable}")
+    print(f"   → final weight: {weight_value:.{f}f} kg")
+    
+    return {
+        "success": True,
+        "weight": round(weight_value, f if f > 0 else 3),
+        "weight_kg": round(weight_value, f if f > 0 else 3),
+        "weight_g": round(weight_value * 1000, max(0, f - 3)),
+        "is_negative": is_negative,
+        "is_stable": is_stable,
+        "decimal_places": f,
+        "raw_value": weight_raw,
+        "address": address,
+        "crc_valid": crc_valid,
+        "raw_response": response.hex()
+    }
+
+
+def parse_write_response(response: bytes, expected_function: int = 0x10) -> dict:
+    """
+    Parse MODBUS RTU write response
+    
+    Response format: n 10 HH LL NN MM crc16 (8 bytes total)
+    - n: device address
+    - 10: function code (write multiple registers)
+    - HH LL: starting register address (2 bytes, big-endian)
+    - NN MM: number of registers written (2 bytes, big-endian)
+    - crc16: 2-byte CRC
+    
+    Example: 01 10 00 07 00 02 F0 09
+    """
+    if len(response) < 8:
+        return {
+            "success": False,
+            "error": f"Response too short: {len(response)} bytes (expected 8)",
+            "raw_response": response.hex() if response else "empty"
+        }
+    
+    response = response[:8]
+    
+    # Verify CRC
+    crc_valid = verify_crc16(response)
+    
+    address = response[0]
+    function_code = response[1]
+    
+    # Check for exception response
+    if function_code & 0x80:
+        exception_code = response[2] if len(response) > 2 else 0
+        exception_messages = {
+            0x01: "Illegal Function",
+            0x02: "Illegal Data Address",
+            0x03: "Illegal Data Value",
+            0x04: "Slave Device Failure",
+        }
+        return {
+            "success": False,
+            "error": f"MODBUS Exception: {exception_messages.get(exception_code, f'Unknown ({exception_code})')}",
+            "raw_response": response.hex()
+        }
+    
+    if function_code != expected_function:
+        return {
+            "success": False,
+            "error": f"Unexpected function code: 0x{function_code:02X} (expected 0x{expected_function:02X})",
+            "raw_response": response.hex()
+        }
+    
+    register_addr = (response[2] << 8) | response[3]
+    register_count = (response[4] << 8) | response[5]
+    
+    return {
+        "success": True,
+        "address": address,
+        "function_code": function_code,
+        "register_address": register_addr,
+        "register_count": register_count,
+        "crc_valid": crc_valid,
+        "raw_response": response.hex()
+    }
+
+
+# ==================== MODBUS RTU SERIAL COMMUNICATION ====================
+
+def send_modbus_command(command: bytes, port: str = None, 
+                        baudrate: int = None, timeout: float = None,
+                        expected_response_length: int = 9) -> bytes:
+    """
+    Send MODBUS RTU command and receive response
+    
+    Args:
+        command: Complete MODBUS RTU command with CRC
+        port: Serial port device (default: from config)
+        baudrate: Serial port baud rate (default: from config)
+        timeout: Read timeout in seconds (default: from config)
+        expected_response_length: Expected response length in bytes
+    
+    Returns:
+        Response bytes or empty bytes on error
+    """
+    port = port or LOADCELL_CONFIG["port"]
+    baudrate = baudrate or LOADCELL_CONFIG["baudrate"]
+    timeout = timeout or LOADCELL_CONFIG["timeout"]
+    
+    try:
+        with serial.Serial(port, baudrate, timeout=timeout, 
+                          bytesize=8, parity='N', stopbits=1) as ser:
+            # Clear buffers
+            ser.reset_input_buffer()
+            ser.reset_output_buffer()
+            
+            # Small delay for stability
+            time.sleep(0.05)
+            
+            # Send command
+            bytes_sent = ser.write(command)
+            ser.flush()
+            
+            print(f"📤 Sent {bytes_sent} bytes: {command.hex().upper()}")
+            
+            # Wait for response
+            time.sleep(0.1)
+            
+            # Read response with timeout
+            response_data = b''
+            start_time = time.time()
+            
+            while time.time() - start_time < timeout:
+                if ser.in_waiting > 0:
+                    chunk = ser.read(ser.in_waiting)
+                    response_data += chunk
+                    
+                    if len(response_data) >= expected_response_length:
+                        break
+                
+                time.sleep(0.01)
+            
+            if response_data:
+                print(f"📥 Received {len(response_data)} bytes: {response_data.hex().upper()}")
+            else:
+                print("⚠️ No response received")
+            
+            return response_data
+            
+    except serial.SerialException as e:
+        print(f"❌ Serial error: {e}")
+        return b''
+    except Exception as e:
+        print(f"❌ Unexpected error: {e}")
+        return b''
+
+
+# Add these endpoints to your FastAPI backend (server.py)
+# ==================== EMAIL RECEIPT DATA MODELS ====================
+
+class StoreInfo(BaseModel):
+    name: str = "Drovver of Passe"
+    address: str = "8188 Newark, NewYork, FL 11111"
+    phone: str = "(111) 111-1111"
+    logo_url: Optional[str] = None
+
+class TransactionInfo(BaseModel):
+    date: str
+    time: str
+    datetime: str
+    timestamp: Optional[str] = None
+
+class CustomerInfo(BaseModel):
+    loyalty_code: Optional[str] = ""
+    name: Optional[str] = "Guest"
+    phone: Optional[str] = ""
+    email: Optional[str] = ""
+
+class ItemInfo(BaseModel):
+    quantity: int
+    name: str
+    unit_price: float
+    total_price: float
+    has_tax: bool = False
+    original_price: Optional[float] = None
+    discount: Optional[float] = 0
+    barcode: Optional[str] = ""
+
+class TotalsInfo(BaseModel):
+    original_price: float
+    discount_amount: float
+    subtotal: float
+    tax_amount: float
+    total: float
+
+class PaymentInfo(BaseModel):
+    card_number_masked: str
+    card_type: str  # "Credit" or "Debit"
+    card_brand: Optional[str] = "Unknown"
+    card_entry: str = "Chip"
+    datetime: str
+    reference_number: str
+    authorization_code: Optional[str] = ""
+    status: str = "APPROVED"
+    cardholder_name: Optional[str] = ""
+
+class MessageInfo(BaseModel):
+    primary: str = "THANK YOU"
+    secondary: str = "HAVE A NICE DAY"
+
+class QRCodeInfo(BaseModel):
+    data: str
+    format: str = "json"
+
+class ReceiptMetadata(BaseModel):
+    receipt_number: str
+    terminal_id: Optional[str] = "TERM001"
+    cashier_id: Optional[str] = ""
+    version: Optional[str] = "1.0"
+
+class EmailReceiptData(BaseModel):
+    email: str
+    store: StoreInfo
+    transaction: TransactionInfo
+    customer: CustomerInfo
+    items: List[ItemInfo]
+    items_count: Optional[int] = 0
+    total_quantity: Optional[int] = 0
+    totals: TotalsInfo
+    payment: PaymentInfo
+    message: MessageInfo
+    qr_code: QRCodeInfo
+    receipt_metadata: ReceiptMetadata
+
+
+# ==================== QR CODE GENERATION ====================
+
+def generate_qr_code_base64(data: str) -> str:
+    """Generate QR code and return as base64 string"""
+    try:
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=8,
+            border=4,
+        )
+        qr.add_data(data)
+        qr.make(fit=True)
+        
+        img = qr.make_image(fill_color="black", back_color="white")
+        buffer = io.BytesIO()
+        img.save(buffer, format='PNG')
+        buffer.seek(0)
+        
+        return base64.b64encode(buffer.getvalue()).decode()
+    except Exception as e:
+        print(f"❌ Error generating QR code: {e}")
+        return ""
+
+
+# ==================== HTML EMAIL GENERATION ====================
+
+def generate_receipt_html(data: EmailReceiptData) -> str:
+    """
+    Generate HTML receipt email with the specified format:
+    1. Header with logo and store info
+    2. Date and Time
+    3. Customer info (loyalty code, name)
+    4. Items list (Qty, Item, Price, Tax indicator)
+    5. Totals (Subtotal, Tax, Total with 50% larger font)
+    6. Payment info (card details)
+    7. Thank you message
+    8. QR Code
+    """
+    
+    # Generate QR code
+    qr_base64 = generate_qr_code_base64(data.qr_code.data) if data.qr_code.data else ""
+    
+    # Build items HTML
+    items_html = ""
+    for item in data.items:
+        tax_indicator = "(A)" if item.has_tax else ""
+        items_html += f"""
+        <tr>
+            <td style="padding: 12px 8px; text-align: center; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace;">{item.quantity}</td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace;">{item.name}</td>
+            <td style="padding: 12px 8px; text-align: right; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace;">${item.total_price:.2f}</td>
+            <td style="padding: 12px 8px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #e67e22; font-size: 16px; font-weight: bold; font-family: 'Courier New', monospace;">{tax_indicator}</td>
+        </tr>
+        """
+    
+    # QR code HTML section
+    qr_code_html = ""
+    if qr_base64:
+        qr_code_html = f"""
+        <tr>
+            <td style="padding: 25px; text-align: center;">
+                <img src="data:image/png;base64,{qr_base64}" alt="Receipt QR Code" style="max-width: 150px; height: auto; border: 1px solid #e0e0e0; border-radius: 8px;">
+                <p style="font-size: 12px; color: #888; margin-top: 10px; font-family: Arial, sans-serif;">Scan for digital receipt</p>
+            </td>
+        </tr>
+        """
+    
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Receipt - {data.store.name}</title>
+    </head>
+    <body style="margin: 0; padding: 0; background-color: #f5f5f5; font-family: 'Courier New', Courier, monospace;">
+        <table role="presentation" style="width: 100%; border-collapse: collapse;">
+            <tr>
+                <td align="center" style="padding: 30px 20px;">
+                    <table role="presentation" style="width: 100%; max-width: 500px; background-color: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden;">
+                        
+                        <!-- ============================================ -->
+                        <!-- 1. HEADER - Logo and Store Info -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 30px 25px; text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                <!-- Logo placeholder -->
+                                <div style="margin-bottom: 15px;">
+                                    <div style="width: 80px; height: 80px; background-color: white; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+                                        <span style="font-size: 36px; color: #667eea; font-weight: bold;">🛒</span>
+                                    </div>
+                                </div>
+                                
+                                <div style="font-size: 28px; font-weight: bold; color: white; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">
+                                    {data.store.name}
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Store Address Info -->
+                        <tr>
+                            <td style="padding: 20px 25px; text-align: center; background-color: #fafafa; border-bottom: 2px solid #e0e0e0;">
+                                <div style="font-size: 16px; color: #333; line-height: 1.8; font-family: Arial, sans-serif;">
+                                    <strong>Thank You for Shopping at</strong><br>
+                                    <span style="color: #667eea; font-weight: bold;">{data.store.name}</span><br>
+                                    {data.store.address}<br>
+                                    Phone: {data.store.phone}
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Divider -->
+                        <tr>
+                            <td style="padding: 0 25px;">
+                                <div style="border-top: 2px dashed #ccc; margin: 0;"></div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 2. DATE AND TIME -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 20px 25px; text-align: center;">
+                                <div style="font-size: 20px; color: #333; font-weight: bold; font-family: 'Courier New', monospace;">
+                                    {data.transaction.date}, {data.transaction.time}
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Divider -->
+                        <tr>
+                            <td style="padding: 0 25px;">
+                                <div style="border-top: 2px dashed #ccc; margin: 0;"></div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 3. CUSTOMER INFO (Two Column) -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 20px 25px;">
+                                <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="padding: 10px 0; color: #666; font-size: 15px; font-family: Arial, sans-serif;">Customer Loyalty Code:</td>
+                                        <td style="padding: 10px 0; text-align: right; font-weight: bold; color: #333; font-size: 15px; font-family: 'Courier New', monospace;">{data.customer.loyalty_code or 'N/A'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px 0; color: #666; font-size: 15px; font-family: Arial, sans-serif;">Customer Name:</td>
+                                        <td style="padding: 10px 0; text-align: right; font-weight: bold; color: #333; font-size: 15px; font-family: 'Courier New', monospace;">{data.customer.name or 'Guest'}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        
+                        <!-- Divider -->
+                        <tr>
+                            <td style="padding: 0 25px;">
+                                <div style="border-top: 2px dashed #ccc; margin: 0;"></div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 4. ITEMS LIST (4 Columns: Qty, Item, Price, Tax) -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 20px 25px;">
+                                <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                                    <thead>
+                                        <tr style="background-color: #f8f9fa;">
+                                            <th style="padding: 14px 8px; text-align: center; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333; width: 60px;">Qty</th>
+                                            <th style="padding: 14px 8px; text-align: left; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333;">Item</th>
+                                            <th style="padding: 14px 8px; text-align: right; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333; width: 90px;">Price</th>
+                                            <th style="padding: 14px 8px; text-align: center; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333; width: 50px;">Tax</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {items_html}
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                        
+                        <!-- Divider -->
+                        <tr>
+                            <td style="padding: 0 25px;">
+                                <div style="border-top: 2px dashed #ccc; margin: 0;"></div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 5. TOTALS (Subtotal, Tax, Total with 50% larger) -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 20px 25px;">
+                                <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="padding: 10px 0; color: #666; font-size: 18px; font-family: Arial, sans-serif;">Subtotal:</td>
+                                        <td style="padding: 10px 0; text-align: right; font-size: 18px; font-family: 'Courier New', monospace; color: #333;">${data.totals.subtotal:.2f}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px 0; color: #666; font-size: 18px; font-family: Arial, sans-serif;">Tax:</td>
+                                        <td style="padding: 10px 0; text-align: right; font-size: 18px; font-family: 'Courier New', monospace; color: #333;">${data.totals.tax_amount:.2f}</td>
+                                    </tr>
+                                    <tr style="border-top: 3px double #333;">
+                                        <td style="padding: 20px 0 10px 0; font-size: 27px; font-weight: bold; color: #333; font-family: Arial, sans-serif;">TOTAL:</td>
+                                        <td style="padding: 20px 0 10px 0; text-align: right; font-size: 27px; font-weight: bold; color: #27ae60; font-family: 'Courier New', monospace;">${data.totals.total:.2f}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        
+                        <!-- Divider -->
+                        <tr>
+                            <td style="padding: 0 25px;">
+                                <div style="border-top: 2px dashed #ccc; margin: 0;"></div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 6. PAYMENT INFO (Two Columns) -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 20px 25px;">
+                                <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px;">
+                                    <div style="font-size: 16px; font-weight: bold; color: #333; margin-bottom: 15px; font-family: Arial, sans-serif;">
+                                        💳 Payment Details
+                                    </div>
+                                    <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                                        <tr>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Card Number</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.card_number_masked}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Card Type</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.card_type}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Card Entry</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.card_entry}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Date/Time</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.datetime}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Reference #</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 12px; font-family: 'Courier New', monospace; word-break: break-all;">{data.payment.reference_number}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Status</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #27ae60; font-size: 14px; font-family: 'Courier New', monospace;">✓ {data.payment.status}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Divider -->
+                        <tr>
+                            <td style="padding: 0 25px;">
+                                <div style="border-top: 2px dashed #ccc; margin: 0;"></div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 7. THANK YOU MESSAGE -->
+                        <!-- ============================================ -->
+                        <tr>
+                            <td style="padding: 35px 25px; text-align: center; background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);">
+                                <div style="font-size: 32px; font-weight: bold; color: #27ae60; margin-bottom: 10px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">
+                                    {data.message.primary}
+                                </div>
+                                <div style="font-size: 20px; font-weight: bold; color: #555;">
+                                    {data.message.secondary}
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- ============================================ -->
+                        <!-- 8. QR CODE -->
+                        <!-- ============================================ -->
+                        {qr_code_html}
+                        
+                        <!-- Footer -->
+                        <tr>
+                            <td style="padding: 20px 25px; text-align: center; background-color: #f8f9fa; border-top: 1px solid #e0e0e0;">
+                                <p style="font-size: 12px; color: #999; margin: 0 0 10px 0; font-family: Arial, sans-serif;">
+                                    Receipt #{data.receipt_metadata.receipt_number}
+                                </p>
+                                <p style="font-size: 11px; color: #bbb; margin: 0; font-family: Arial, sans-serif;">
+                                    This is your official receipt. Please keep it for your records.
+                                </p>
+                            </td>
+                        </tr>
+                        
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </body>
+    </html>
+    """
+    
+    return html
+
+
+def generate_plain_text_receipt(data: EmailReceiptData) -> str:
+    """Generate plain text version of the receipt"""
+    
+    lines = []
+    
+    # Header
+    lines.append("=" * 52)
+    lines.append(f"{data.store.name:^52}")
+    lines.append("")
+    lines.append(f"{'Thank You for Shopping at':^52}")
+    lines.append(f"{data.store.name:^52}")
+    lines.append(f"{data.store.address:^52}")
+    lines.append(f"{'Phone: ' + data.store.phone:^52}")
+    lines.append("-" * 52)
+    
+    # Date/Time
+    lines.append(f"{data.transaction.date}, {data.transaction.time:^52}")
+    lines.append("-" * 52)
+    
+    # Customer Info
+    loyalty = data.customer.loyalty_code or 'N/A'
+    name = data.customer.name or 'Guest'
+    lines.append(f"Customer Loyalty Code: {loyalty:>28}")
+    lines.append(f"Customer Name: {name:>36}")
+    lines.append("-" * 52)
+    
+    # Items Header
+    lines.append(f"{'Qty':^6} {'Item':<28} {'Price':>10} {'Tax':^5}")
+    lines.append("-" * 52)
+    
+    # Items
+    for item in data.items:
+        qty = str(item.quantity)
+        name = item.name[:28]
+        price = f"${item.total_price:.2f}"
+        tax = "(A)" if item.has_tax else ""
+        lines.append(f"{qty:^6} {name:<28} {price:>10} {tax:^5}")
+    
+    lines.append("-" * 52)
+    
+    # Totals
+    lines.append(f"{'Subtotal:':>38} ${data.totals.subtotal:>10.2f}")
+    lines.append(f"{'Tax:':>38} ${data.totals.tax_amount:>10.2f}")
+    lines.append("=" * 52)
+    lines.append(f"{'TOTAL:':>38} ${data.totals.total:>10.2f}")
+    lines.append("-" * 52)
+    
+    # Payment Info
+    lines.append("")
+    lines.append("PAYMENT DETAILS")
+    lines.append(f"Card Number: {data.payment.card_number_masked:>38}")
+    lines.append(f"Card Type: {data.payment.card_type:>40}")
+    lines.append(f"Card Entry: {data.payment.card_entry:>39}")
+    lines.append(f"Date/Time: {data.payment.datetime:>40}")
+    lines.append(f"Reference #: {data.payment.reference_number:>38}")
+    lines.append(f"Status: {data.payment.status:>43}")
+    lines.append("-" * 52)
+    
+    # Thank You
+    lines.append("")
+    lines.append(f"{data.message.primary:^52}")
+    lines.append(f"{data.message.secondary:^52}")
+    lines.append("")
+    lines.append("=" * 52)
+    lines.append(f"Receipt #{data.receipt_metadata.receipt_number:^40}")
+    lines.append("=" * 52)
+    
+    return "\n".join(lines)
+
+
+def send_receipt_email_smtp(to_email: str, data: EmailReceiptData) -> dict:
+    """Send receipt email using SMTP"""
+    try:
+        # Generate HTML and plain text versions
+        html_content = generate_receipt_html(data)
+        plain_text_content = generate_plain_text_receipt(data)
+        
+        # Create message
+        msg = MIMEMultipart('alternative')
+        msg['Subject'] = f"Receipt from {data.store.name} - {data.transaction.date} - ${data.totals.total:.2f}"
+        msg['From'] = f"{EMAIL_CONFIG['sender_name']} <{EMAIL_CONFIG['sender_email']}>"
+        msg['To'] = to_email
+        
+        # Attach plain text version
+        text_part = MIMEText(plain_text_content, 'plain', 'utf-8')
+        msg.attach(text_part)
+        
+        # Attach HTML version
+        html_part = MIMEText(html_content, 'html', 'utf-8')
+        msg.attach(html_part)
+        
+        # Send email
+        server = smtplib.SMTP(EMAIL_CONFIG['smtp_server'], EMAIL_CONFIG['smtp_port'])
+        server.starttls()
+        server.login(EMAIL_CONFIG['sender_email'], EMAIL_CONFIG['sender_password'])
+        server.sendmail(EMAIL_CONFIG['sender_email'], to_email, msg.as_string())
+        server.quit()
+        
+        print(f"✅ Receipt email sent successfully to {to_email}")
+        
+        return {
+            "success": True,
+            "message": f"Receipt sent to {to_email}"
+        }
+        
+    except smtplib.SMTPAuthenticationError:
+        print("❌ SMTP Authentication failed")
+        return {
+            "success": False,
+            "message": "Email authentication failed. Please check SMTP credentials."
+        }
+    except smtplib.SMTPRecipientsRefused:
+        print(f"❌ Recipient refused: {to_email}")
+        return {
+            "success": False,
+            "message": f"Invalid email address: {to_email}"
+        }
+    except smtplib.SMTPException as e:
+        print(f"❌ SMTP error: {e}")
+        return {
+            "success": False,
+            "message": f"SMTP error: {str(e)}"
+        }
+    except Exception as e:
+        print(f"❌ Email error: {e}")
+        return {
+            "success": False,
+            "message": str(e)
+        }
+
+
+# ==================== UPDATED EMAIL RECEIPT ENDPOINT ====================
+
+@app.post("/payment/send-email")
+async def send_payment_email_receipt(data: EmailReceiptData):
+    """
+    Send comprehensive payment receipt email
+    
+    Expected JSON body with all receipt sections:
+    1. Store info (name, address, phone, logo)
+    2. Transaction date/time
+    3. Customer info (loyalty code, name)
+    4. Items list (qty, name, price, tax indicator)
+    5. Totals (subtotal, tax, total)
+    6. Payment info (card details, reference, status)
+    7. Thank you message
+    8. QR code data
+    """
+    try:
+        print(f"📧 Processing receipt email for: {data.email}")
+        print(f"   Store: {data.store.name}")
+        print(f"   Customer: {data.customer.name}")
+        print(f"   Total: ${data.totals.total:.2f}")
+        print(f"   Items: {len(data.items)}")
+        
+        # Validate email
+        import re
+        if not re.match(r'^[\w\.-]+@[\w\.-]+\.\w+$', data.email):
+            return {
+                "success": False,
+                "message": "Invalid email format"
+            }
+        
+        # Send email
+        result = send_receipt_email_smtp(data.email, data)
+        
+        if result["success"]:
+            print(f"✅ Receipt email sent successfully to {data.email}")
+            return {
+                "success": True,
+                "message": result["message"],
+                "receipt_number": data.receipt_metadata.receipt_number
+            }
+        else:
+            print(f"❌ Failed to send receipt email: {result['message']}")
+            return {
+                "success": False,
+                "message": result["message"]
+            }
+            
+    except Exception as e:
+        print(f"❌ Error processing receipt email: {e}")
+        import traceback
+        traceback.print_exc()
+        return {
+            "success": False,
+            "message": f"Error: {str(e)}"
+        }
+
+
+@app.post("/payment/preview-receipt")
+async def preview_receipt(data: EmailReceiptData):
+    """
+    Preview receipt HTML without sending email
+    Useful for testing and debugging
+    """
+    try:
+        html_content = generate_receipt_html(data)
+        plain_text = generate_plain_text_receipt(data)
+        
+        return {
+            "success": True,
+            "html": html_content,
+            "plain_text": plain_text,
+            "receipt_number": data.receipt_metadata.receipt_number
+        }
+        
+    except Exception as e:
+        print(f"❌ Error previewing receipt: {e}")
+        return {
+            "success": False,
+            "message": str(e)
+        }
+
+
+@app.get("/payment/test-email")
+async def test_email_config():
+    """Test email configuration"""
+    try:
+        # Test SMTP connection
+        server = smtplib.SMTP(EMAIL_CONFIG['smtp_server'], EMAIL_CONFIG['smtp_port'])
+        server.starttls()
+        server.login(EMAIL_CONFIG['sender_email'], EMAIL_CONFIG['sender_password'])
+        server.quit()
+        
+        return {
+            "success": True,
+            "message": "Email configuration is valid",
+            "smtp_server": EMAIL_CONFIG['smtp_server'],
+            "sender_email": EMAIL_CONFIG['sender_email']
+        }
+        
+    except smtplib.SMTPAuthenticationError:
+        return {
+            "success": False,
+            "message": "SMTP authentication failed. Check your email and password."
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Email test failed: {str(e)}"
+        }
+
+
+# ==================== LEGACY ENDPOINT (Keep for backwards compatibility) ====================
+
+@app.post("/payment/send-email-legacy")
+async def send_payment_email_legacy(
+    email: str = Form(...),
+    total_amount: float = Form(...),
+    card_type: str = Form(...),
+    cardholder_name: str = Form(...),
+    is_credit: bool = Form(...)
+):
+    """Legacy endpoint for simple payment confirmation email"""
+    try:
+        subject = "Payment Confirmation - Smart Shopping Cart"
+        
+        html_body = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
+                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
+                .header {{ background-color: #4CAF50; color: white; padding: 20px; text-align: center; }}
+                .content {{ padding: 20px; background-color: #f9f9f9; }}
+                .details {{ background-color: white; padding: 15px; margin: 10px 0; border-radius: 5px; }}
+                .footer {{ text-align: center; padding: 20px; color: #666; }}
+                .success {{ color: #4CAF50; font-weight: bold; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>Payment Confirmation</h1>
+                </div>
+                <div class="content">
+                    <p>Dear {cardholder_name},</p>
+                    
+                    <p class="success">✅ Your payment has been processed successfully!</p>
+                    
+                    <div class="details">
+                        <h3>Payment Details:</h3>
+                        <p><strong>Amount:</strong> ${total_amount:.2f}</p>
+                        <p><strong>Card Type:</strong> {card_type}</p>
+                        <p><strong>Payment Method:</strong> {'Credit Card' if is_credit else 'Debit Card'}</p>
+                        <p><strong>Transaction Date:</strong> {time.strftime('%Y-%m-%d %H:%M:%S')}</p>
+                        <p><strong>Transaction ID:</strong> TXN{int(time.time())}</p>
+                    </div>
+                    
+                    <p>Thank you for shopping with us!</p>
+                </div>
+                <div class="footer">
+                    <p>Best regards,<br>Smart Shopping Cart Team</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        
+        success = send_email_smtp(
+            to_email=email,
+            subject=subject,
+            html_body=html_body
+        )
+        
+        if success:
+            return {
+                "success": True,
+                "message": "Payment confirmation email sent successfully",
+                "email_sent_to": email
+            }
+        else:
+            return {
+                "success": False,
+                "message": "Failed to send email"
+            }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Failed to send email: {str(e)}"
+        }
 
 class CalibrationCommand(BaseModel):
     command: str
@@ -656,91 +1830,6 @@ async def test_card_reader():
         }
 
 # Email sending functionality for payment completion
-@app.post("/payment/send-email")
-async def send_payment_email(
-    email: str = Form(...),
-    total_amount: float = Form(...),
-    card_type: str = Form(...),
-    cardholder_name: str = Form(...),
-    is_credit: bool = Form(...)
-):
-    """Send payment confirmation email"""
-    try:
-        # Create email content
-        subject = "Payment Confirmation - Smart Shopping Cart"
-        
-        # Create HTML email body
-        html_body = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
-                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                .header {{ background-color: #4CAF50; color: white; padding: 20px; text-align: center; }}
-                .content {{ padding: 20px; background-color: #f9f9f9; }}
-                .details {{ background-color: white; padding: 15px; margin: 10px 0; border-radius: 5px; }}
-                .footer {{ text-align: center; padding: 20px; color: #666; }}
-                .success {{ color: #4CAF50; font-weight: bold; }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h1>Payment Confirmation</h1>
-                </div>
-                <div class="content">
-                    <p>Dear {cardholder_name},</p>
-                    
-                    <p class="success">✅ Your payment has been processed successfully!</p>
-                    
-                    <div class="details">
-                        <h3>Payment Details:</h3>
-                        <p><strong>Amount:</strong> ${total_amount:.2f}</p>
-                        <p><strong>Card Type:</strong> {card_type}</p>
-                        <p><strong>Payment Method:</strong> {'Credit Card' if is_credit else 'Debit Card'}</p>
-                        <p><strong>Transaction Date:</strong> {time.strftime('%Y-%m-%d %H:%M:%S')}</p>
-                        <p><strong>Transaction ID:</strong> TXN{int(time.time())}</p>
-                    </div>
-                    
-                    <p>Thank you for shopping with us!</p>
-                </div>
-                <div class="footer">
-                    <p>Best regards,<br>Smart Shopping Cart Team</p>
-                    <p><small>This is an automated message. Please do not reply to this email.</small></p>
-                </div>
-            </div>
-        </body>
-        </html>
-        """
-        
-        # Send the email
-        success = send_email_smtp(
-            to_email=email,
-            subject=subject,
-            html_body=html_body
-        )
-        
-        if success:
-            print(f"📧 Email successfully sent to {email}")
-            return {
-                "success": True,
-                "message": "Payment confirmation email sent successfully",
-                "email_sent_to": email
-            }
-        else:
-            print(f"❌ Failed to send email to {email}")
-            return {
-                "success": False,
-                "message": "Failed to send email. Please check your email address."
-            }
-        
-    except Exception as e:
-        print(f"❌ Email sending error: {str(e)}")
-        return {
-            "success": False,
-            "message": f"Failed to send email: {str(e)}"
-        }
 
 def send_email_smtp(to_email: str, subject: str, html_body: str) -> bool:
     """Send email using SMTP"""
@@ -831,202 +1920,848 @@ def hex_to_float(hex_string):
 
 
 @app.get("/weight")
-async def get_weight():
-    """Robust weight reading with better error handling"""
-    command_hex = "05a9000000ae"
-    command = bytes.fromhex(command_hex)
+async def get_weight(address: int = Query(default=1, ge=1, le=255, description="Load cell address (1-255)")):
+    """
+    Read weight from load cell using MODBUS RTU protocol
     
+    Protocol Details:
+    - Function code: 03 (Read Holding Registers)
+    - Register address: 0x0001 (Weighing data)
+    - Response: 9 bytes including CRC
+    
+    Response Fields:
+    - weight: Weight value in kg (with proper decimal places)
+    - weight_kg: Same as weight
+    - weight_g: Weight in grams
+    - is_stable: True if reading is stable (G=1)
+    - is_negative: True if weight is negative (H=1)
+    - decimal_places: Number of decimal places (F value)
+    
+    Examples:
+    - GET /weight → Read from default address (1)
+    - GET /weight?address=2 → Read from address 2
+    """
     try:
-        with serial.Serial('/dev/ttyUSB0', 9600, timeout=2) as ser:
-            # Configure serial port for better reliability
-            ser.reset_input_buffer()
-            ser.reset_output_buffer()
+        # Build read weight command
+        command = build_read_weight_command(address)
+        print(f"🔄 Reading weight from address {address}")
+        
+        # Send command and get response
+        response = send_modbus_command(
+            command, 
+            expected_response_length=9
+        )
+        
+        if not response:
+            return {
+                "success": False,
+                "error": "No response from load cell",
+                "address": address,
+                "hint": "Check if load cell is connected and powered on"
+            }
+        
+        # Parse response
+        result = parse_weight_response(response)
+        
+        if result["success"]:
+            return {
+                "success": True,
+                "weight": result["weight"],
+                "weight_kg": result["weight_kg"],
+                "weight_g": result["weight_g"],
+                "is_stable": result["is_stable"],
+                "is_negative": result["is_negative"],
+                "decimal_places": result["decimal_places"],
+                "raw_value": result["raw_value"],
+                "raw_response": result["raw_response"],
+                "address": address
+            }
+        else:
+            return result
             
-            # Wait longer for scale to stabilize
-            time.sleep(0.2)
-            
-            # Send command
-            bytes_sent = ser.write(command)
-            ser.flush()
-            
-            # Wait for complete response
-            time.sleep(0.1)
-            
-            # Read with timeout
-            start_time = time.time()
-            response_data = b''
-            
-            while time.time() - start_time < 1.0:  # 1 second timeout
-                if ser.in_waiting > 0:
-                    chunk = ser.read(ser.in_waiting)
-                    response_data += chunk
-                    
-                    # Check if we have a complete response (7 bytes expected)
-                    if len(response_data) >= 7:
-                        break
-                
-                time.sleep(0.01)  # Small delay
-            
-            if len(response_data) >= 7:
-                # Take only the first 7 bytes
-                response_data = response_data[:7]
-                hex_response = response_data.hex()
-                print(f"Complete response: {hex_response}")
-                
-                weight = hex_to_float(hex_response)
-                if weight is not None:
-                    return {
-                        "weight": weight,
-                        "raw_response": hex_response,
-                        "response_length": len(response_data)
-                    }
-                else:
-                    return {
-                        "error": "Failed to convert weight",
-                        "raw_response": hex_response,
-                        "response_length": len(response_data)
-                    }
-            else:
-                return {
-                    "error": "Incomplete response",
-                    "raw_response": response_data.hex() if response_data else "no_data",
-                    "response_length": len(response_data)
-                }
-                
     except Exception as e:
-        return {"error": str(e)}
+        print(f"❌ Error reading weight: {e}")
+        import traceback
+        traceback.print_exc()
+        return {
+            "success": False,
+            "error": str(e),
+            "address": address
+        }
+@app.get("/weight-stable")
+async def get_weight_stable(
+    address: int = Query(default=1, ge=1, le=255),
+    timeout: float = Query(default=5.0, ge=1.0, le=30.0, description="Timeout in seconds"),
+    samples: int = Query(default=3, ge=1, le=10, description="Number of stable samples required")
+):
+    """
+    Read weight and wait for stable reading
+    
+    Parameters:
+    - address: Load cell address
+    - timeout: Maximum time to wait for stable reading
+    - samples: Number of consecutive stable readings required
+    """
+    try:
+        start_time = time.time()
+        stable_readings = []
+        
+        while time.time() - start_time < timeout:
+            command = build_read_weight_command(address)
+            response = send_modbus_command(command, expected_response_length=9)
+            
+            if response:
+                result = parse_weight_response(response)
+                if result["success"] and result["is_stable"]:
+                    stable_readings.append(result["weight"])
+                    
+                    if len(stable_readings) >= samples:
+                        # Check if all readings are close
+                        if max(stable_readings) - min(stable_readings) < 0.01:
+                            avg_weight = sum(stable_readings) / len(stable_readings)
+                            return {
+                                "success": True,
+                                "weight": round(avg_weight, result["decimal_places"]),
+                                "is_stable": True,
+                                "samples_taken": len(stable_readings),
+                                "time_elapsed": round(time.time() - start_time, 2)
+                            }
+                        else:
+                            # Reset if readings vary too much
+                            stable_readings = [stable_readings[-1]]
+                else:
+                    stable_readings = []  # Reset on unstable reading
+            
+            time.sleep(0.2)
+        
+        return {
+            "success": False,
+            "error": "Timeout waiting for stable reading",
+            "stable_readings_collected": len(stable_readings)
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+@app.get("/weight-continuous")
+async def get_weight_continuous(
+    address: int = Query(default=1, ge=1, le=255),
+    samples: int = Query(default=5, ge=1, le=20, description="Number of samples to collect")
+):
+    """
+    Read multiple weight samples and return statistics
+    
+    Returns average, median, min, max, and stability information
+    """
+    try:
+        readings = []
+        stable_count = 0
+        
+        for i in range(samples):
+            command = build_read_weight_command(address)
+            response = send_modbus_command(
+                command,
+                expected_response_length=9
+            )
+            
+            if response:
+                result = parse_weight_response(response)
+                if result["success"]:
+                    readings.append(result["weight"])
+                    if result["is_stable"]:
+                        stable_count += 1
+            
+            time.sleep(0.1)  # Small delay between readings
+        
+        if not readings:
+            return {
+                "success": False,
+                "error": "No valid readings obtained"
+            }
+        
+        # Calculate statistics
+        avg_weight = sum(readings) / len(readings)
+        min_weight = min(readings)
+        max_weight = max(readings)
+        
+        # Use median for more stable result
+        sorted_readings = sorted(readings)
+        median_weight = sorted_readings[len(sorted_readings) // 2]
+        
+        return {
+            "success": True,
+            "weight": round(median_weight, 3),
+            "weight_average": round(avg_weight, 3),
+            "weight_min": round(min_weight, 3),
+            "weight_max": round(max_weight, 3),
+            "variance": round(max_weight - min_weight, 4),
+            "samples_taken": len(readings),
+            "stable_samples": stable_count,
+            "stability_ratio": round(stable_count / len(readings), 2),
+            "readings": [round(r, 3) for r in readings]
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+# ==================== LEGACY WEIGHT ENDPOINT (for compatibility) ====================
 
 @app.get("/weightPlu")
 async def get_weight_plu():
-    """Test the exact command 05a9000000ae with verification and float conversion"""
-    
-    # Verify the command is correct
-    command_hex = "05a9000000ae"
-    command = bytes.fromhex(command_hex)
-    
-    try:
-        with serial.Serial('/dev/ttyUSB0', 9600, timeout=3) as ser:
-            print("Serial port opened successfully")
-            
-            # Clear buffers
-            ser.reset_input_buffer()
-            ser.reset_output_buffer()
-            
-            # Wait for stabilization
-            time.sleep(0.5)
-            
-            print("Sending command...")
-            bytes_sent = ser.write(command)
-            ser.flush()
-            
-            print(f"Bytes sent: {bytes_sent}")
-            
-            # Try multiple read attempts
-            for i in range(2):
-                time.sleep(0.5)
-                
-                if ser.in_waiting > 0:
-                    response = ser.read(ser.in_waiting)
-                    hex_response = response.hex()
-                    weight = hex_to_float(hex_response)
-                    if weight is not None:
-                        print(f"✓ Response received: {hex_response}")
-                        print(f"Weight: {weight:.4f} kg ({weight*1000:.1f} g)")
-                        return {"weight": weight}
-                    else:
-                        print(f"✓ Response received: {hex_response} (failed to convert to float)")
-                        return {"weight"}
-                
-                print(f"Attempt {i+1}: No response")
-            
-            print("✗ No response after 10 attempts")
-            return None
-            
-    except Exception as e:
-        print(f"Error: {e}")
-        return None
+    """Legacy endpoint - redirects to /weight"""
+    return await get_weight(address=1)
 
-@app.post("/tare")      
-async def tare_scale(port='/dev/ttyUSB0', baudrate=9600, timeout=3):
+@app.post("/tare")
+async def tare_scale(address: int = Query(default=1, ge=1, le=255)):
     """
-    Tare the scale (set current weight as zero reference point).
-    Returns the weight that was tared.
+    Tare the scale (set current weight as zero reference point)
+    
+    Protocol Details:
+    - Function code: 10 (Write Multiple Registers)
+    - Register address: 0x0007 (Tare data)
+    - Parameter: 0x00000001 (force zero)
+    
+    Notes:
+    - Forces zero regardless of current weight or stability
+    - Zero point is NOT saved after restart
+    - Use /zero-calibration for permanent zero point
+    
+    Example Response:
+    - tared_weight: Weight that was zeroed out
+    - new_weight: Weight after tare (should be ~0)
     """
     try:
-        with serial.Serial(port, baudrate, timeout=timeout) as ser:
-            print("Serial port opened successfully")
-            ser.reset_input_buffer()
-            ser.reset_output_buffer()
-            time.sleep(0.5)
+        print(f"⚖️ Performing tare on address {address}")
+        
+        # First, read current weight before taring
+        read_command = build_read_weight_command(address)
+        read_response = send_modbus_command(
+            read_command,
+            expected_response_length=9
+        )
+        
+        current_weight = None
+        if read_response:
+            weight_result = parse_weight_response(read_response)
+            if weight_result["success"]:
+                current_weight = weight_result["weight"]
+                print(f"📊 Current weight before tare: {current_weight} kg")
+        
+        # Send tare command
+        tare_command = build_tare_command(address)
+        print(f"📤 Sending tare command: {tare_command.hex().upper()}")
+        
+        tare_response = send_modbus_command(
+            tare_command,
+            expected_response_length=8
+        )
+        
+        if tare_response:
+            result = parse_write_response(tare_response, expected_function=0x10)
             
-            # Check for initialization
-            for _ in range(5):
-                if ser.in_waiting > 0:
-                    response = ser.read(ser.in_waiting).hex()
-                    if response == "0580ca00000d":
-                        print("Module is initializing, waiting...")
-                        time.sleep(2)
-                        continue
-                break
-            
-            # STEP 1: Read current weight before taring
-            print("Reading current weight before taring...")
-            command_hex = "05a9000000ae"
-            weight_command = bytes.fromhex(command_hex)
-            
-            ser.reset_input_buffer()
-            ser.write(weight_command)
-            ser.flush()
-            time.sleep(0.1)
-            
-            current_weight = None
-            if ser.in_waiting > 0:
-                weight_response = ser.read(ser.in_waiting)
-                hex_response = weight_response.hex()
-                current_weight = hex_to_float(hex_response)
-                print(f"Current weight before tare: {current_weight:.4f} kg")
-            
-            # STEP 2: Perform tare operation
-            print("Performing tare operation...")
-            tare_command = bytes.fromhex("05 86 00 00 00 8B")
-            print(f"Sending tare command: {tare_command.hex()}")
-            
-            ser.reset_input_buffer()
-            ser.write(tare_command)
-            ser.flush()
-            time.sleep(1.5)
-            
-            if ser.in_waiting > 0:
-                response = ser.read(ser.in_waiting).hex()
-                print(f"Tare response: {response}")
+            if result["success"]:
+                # Wait a bit for tare to take effect
+                time.sleep(0.3)
                 
-                # Expected response: 05 80 86 00 00 00 0B
-                expected_response = "0580860000000b"
-                if response.replace(" ", "").lower() == expected_response:
-                    print("✓ Tare successful - Zero reference point updated")
-                    return {
-                        "status": "success", 
-                        "tared_weight": current_weight if current_weight is not None else 0.0,
-                        "message": "Tare successful"
-                    }
-                else:
-                    print("✗ Unexpected tare response")
-                    return {
-                        "status": "error", 
-                        "tared_weight": current_weight if current_weight is not None else 0.0,
-                        "error": "Unexpected tare response"
-                    }
-            else:
-                print("✗ No response to tare command")
+                # Verify by reading weight again
+                verify_response = send_modbus_command(
+                    read_command,
+                    expected_response_length=9
+                )
+                
+                new_weight = None
+                if verify_response:
+                    verify_result = parse_weight_response(verify_response)
+                    if verify_result["success"]:
+                        new_weight = verify_result["weight"]
+                
                 return {
-                    "status": "error", 
-                    "tared_weight": current_weight if current_weight is not None else 0.0,
-                    "error": "No response to tare command"
+                    "success": True,
+                    "status": "success",
+                    "message": "Tare successful - zero point updated",
+                    "tared_weight": current_weight,
+                    "new_weight": new_weight,
+                    "note": "Zero point is NOT saved after restart",
+                    "raw_response": result["raw_response"]
                 }
-               
+            else:
+                return {
+                    "success": False,
+                    "status": "error",
+                    "error": result["error"],
+                    "tared_weight": current_weight,
+                    "raw_response": result.get("raw_response")
+                }
+        else:
+            return {
+                "success": False,
+                "status": "error",
+                "error": "No response to tare command",
+                "tared_weight": current_weight
+            }
+            
     except Exception as e:
-        print(f"Error during tare operation: {e}")
-        return {"status": "error", "error": str(e)}
+        print(f"❌ Tare error: {e}")
+        import traceback
+        traceback.print_exc()
+        return {
+            "success": False,
+            "status": "error",
+            "error": str(e)
+        }
+
+@app.post("/zero-calibration")
+async def zero_calibration(address: int = Query(default=1, ge=1, le=255)):
+    """
+    Perform permanent zero point calibration
+    
+    Protocol Details:
+    - Function code: 10 (Write Multiple Registers)
+    - Register address: 0x0001 (Zero data)
+    - Parameter: 0x00000001
+    
+    Notes:
+    - This is PERMANENT zero calibration (saved after restart)
+    - Different from tare (which is temporary)
+    - Scale should be empty when performing this calibration
+    """
+    try:
+        print(f"🔧 Performing zero calibration on address {address}")
+        
+        # Send zero calibration command
+        command = build_zero_calibration_command(address)
+        print(f"📤 Sending zero calibration command: {command.hex().upper()}")
+        
+        response = send_modbus_command(
+            command,
+            expected_response_length=8
+        )
+        
+        if response:
+            result = parse_write_response(response, expected_function=0x10)
+            
+            if result["success"]:
+                return {
+                    "success": True,
+                    "message": "Zero calibration successful (permanent)",
+                    "note": "Zero point is saved and will persist after restart",
+                    "raw_response": result["raw_response"]
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": result["error"],
+                    "raw_response": result.get("raw_response")
+                }
+        else:
+            return {
+                "success": False,
+                "error": "No response to zero calibration command"
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+@app.post("/set-gravity")
+async def set_gravity(
+    gravity: float = Query(default=9.8066, ge=9.0, le=10.0, description="Gravity acceleration (m/s²)"),
+    address: int = Query(default=1, ge=1, le=255)
+):
+    """
+    Set gravity acceleration value for weight calculation
+    
+    Protocol Details:
+    - Function code: 10 (Write Multiple Registers)
+    - Register address: 0x0009 (Gravity)
+    - Value: gravity × 10000 (keeps 4 decimal places)
+    
+    Common gravity values:
+    - 9.8066 m/s² (standard gravity)
+    - 9.7946 m/s² (example from documentation)
+    
+    Note: Use address=255 (0xFF) for broadcast to all devices
+    """
+    try:
+        print(f"🌍 Setting gravity to {gravity} on address {address}")
+        
+        command = build_gravity_command(address, gravity)
+        print(f"📤 Sending gravity command: {command.hex().upper()}")
+        
+        response = send_modbus_command(
+            command,
+            expected_response_length=8
+        )
+        
+        if response:
+            result = parse_write_response(response, expected_function=0x10)
+            
+            if result["success"]:
+                return {
+                    "success": True,
+                    "message": f"Gravity set to {gravity} m/s²",
+                    "gravity_value": gravity,
+                    "gravity_raw": int(gravity * 10000),
+                    "raw_response": result["raw_response"]
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": result["error"]
+                }
+        else:
+            return {
+                "success": False,
+                "error": "No response to gravity command"
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.post("/set-filter")
+async def set_filter_parameter(
+    filter_level: int = Query(default=2, ge=0, le=3, description="Filter level 0-3"),
+    address: int = Query(default=1, ge=1, le=255)
+):
+    """
+    Set filter parameter for weight readings
+    
+    Protocol Details:
+    - Function code: 10 (Write Multiple Registers)
+    - Register address: 0x000D (Filter parameter)
+    
+    Filter Levels:
+    - 0: No filtering (fastest response, most noise)
+    - 1: Light filtering
+    - 2: Medium filtering (recommended)
+    - 3: Heavy filtering (slowest response, smoothest)
+    """
+    try:
+        print(f"🔧 Setting filter to level {filter_level} on address {address}")
+        
+        command = build_filter_param_command(address, filter_level)
+        print(f"📤 Sending filter command: {command.hex().upper()}")
+        
+        response = send_modbus_command(
+            command,
+            expected_response_length=8
+        )
+        
+        if response:
+            result = parse_write_response(response, expected_function=0x10)
+            
+            if result["success"]:
+                filter_descriptions = {
+                    0: "No filtering (fastest, most noise)",
+                    1: "Light filtering",
+                    2: "Medium filtering (balanced)",
+                    3: "Heavy filtering (smoothest, slowest)"
+                }
+                return {
+                    "success": True,
+                    "message": f"Filter set to level {filter_level}",
+                    "filter_level": filter_level,
+                    "description": filter_descriptions[filter_level],
+                    "raw_response": result["raw_response"]
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": result["error"]
+                }
+        else:
+            return {
+                "success": False,
+                "error": "No response to filter command"
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.get("/get-filter")
+async def get_filter_parameter(address: int = Query(default=1, ge=1, le=255)):
+    """
+    Read current filter parameter setting
+    """
+    try:
+        command = build_read_filter_param_command(address)
+        response = send_modbus_command(
+            command,
+            expected_response_length=9
+        )
+        
+        if response and len(response) >= 9:
+            # Verify CRC
+            crc_valid = verify_crc16(response)
+            
+            # Parse response: n 03 04 xx xx xx xx crc16
+            filter_value = response[6] & 0x0F
+            
+            filter_descriptions = {
+                0: "No filtering",
+                1: "Light filtering",
+                2: "Medium filtering",
+                3: "Heavy filtering"
+            }
+            
+            return {
+                "success": True,
+                "filter_level": filter_value,
+                "description": filter_descriptions.get(filter_value, "Unknown"),
+                "crc_valid": crc_valid,
+                "raw_response": response.hex()
+            }
+        else:
+            return {
+                "success": False,
+                "error": "Invalid or no response"
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.post("/set-identification-rate")
+async def set_identification_rate(
+    rate: int = Query(default=10, ge=0, le=99, description="Identification rate (0-99)"),
+    address: int = Query(default=1, ge=1, le=255)
+):
+    """
+    Set identification rate (multiple of division value)
+    
+    Protocol Details:
+    - Function code: 10 (Write Multiple Registers)
+    - Register address: 0x000B (Identification rate)
+    - Value: 0-99
+    """
+    try:
+        print(f"🔧 Setting identification rate to {rate} on address {address}")
+        
+        command = build_identification_rate_command(address, rate)
+        
+        response = send_modbus_command(
+            command,
+            expected_response_length=8
+        )
+        
+        if response:
+            result = parse_write_response(response, expected_function=0x10)
+            
+            if result["success"]:
+                return {
+                    "success": True,
+                    "message": f"Identification rate set to {rate}",
+                    "rate": rate,
+                    "raw_response": result["raw_response"]
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": result["error"]
+                }
+        else:
+            return {
+                "success": False,
+                "error": "No response"
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.get("/get-identification-rate")
+async def get_identification_rate(address: int = Query(default=1, ge=1, le=255)):
+    """
+    Read identification rate and software version
+    
+    Response includes:
+    - software_version: Version number (0x12 = 18)
+    - identification_rate: Current rate setting (0-99)
+    """
+    try:
+        command = build_read_identification_rate_command(address)
+        response = send_modbus_command(
+            command,
+            expected_response_length=9
+        )
+        
+        if response and len(response) >= 9:
+            # Verify CRC
+            crc_valid = verify_crc16(response)
+            
+            # Parse response: n 03 04 VV 00 00 xx crc16
+            version = response[3]
+            rate = response[6]
+            
+            return {
+                "success": True,
+                "software_version": version,
+                "software_version_hex": f"0x{version:02X}",
+                "identification_rate": rate,
+                "crc_valid": crc_valid,
+                "raw_response": response.hex()
+            }
+        else:
+            return {
+                "success": False,
+                "error": "Invalid or no response"
+            }
+            
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.post("/set-loadcell-address")
+async def set_loadcell_address(
+    new_address: int = Query(..., ge=1, le=247, description="New address (1-247)")
+):
+    """
+    Set load cell MODBUS address
+    
+    ⚠️ WARNING: Only use when ONE digital load cell is connected!
+    
+    Protocol Details:
+    - Uses broadcast address (0xFF) to communicate with any device
+    - Register address: 0x000F (Address setting)
+    - New address must be 1-247 (0 is not allowed)
+    
+    After setting, the device will respond with the new address.
+    """
+    try:
+        print(f"⚠️ Setting load cell address to {new_address}")
+        print("⚠️ WARNING: Only ONE load cell should be connected!")
+        
+        command = build_address_setting_command(new_address)
+        print(f"📤 Sending address setting command: {command.hex().upper()}")
+        
+        response = send_modbus_command(
+            command,
+            expected_response_length=8
+        )
+        
+        if response:
+            result = parse_write_response(response, expected_function=0x10)
+            
+            # Response will be from the NEW address
+            actual_address = response[0] if response else None
+            
+            if result["success"]:
+                return {
+                    "success": True,
+                    "message": f"Address changed to {new_address}",
+                    "new_address": new_address,
+                    "response_from_address": actual_address,
+                    "raw_response": result["raw_response"],
+                    "note": "Device will now respond to the new address"
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": result["error"]
+                }
+        else:
+            # No response might be normal if the device is slow to reconfigure
+            return {
+                "success": True,
+                "message": f"Address command sent for address {new_address}",
+                "new_address": new_address,
+                "note": "No response received - try reading weight with new address to verify"
+            }
+            
+    except ValueError as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.get("/loadcell-info")
+async def get_loadcell_info(address: int = Query(default=1, ge=1, le=255)):
+    """
+    Get comprehensive load cell information
+    
+    Reads multiple parameters:
+    - Current weight and stability
+    - Software version
+    - Filter parameter
+    - Identification rate
+    """
+    try:
+        info = {
+            "address": address,
+            "status": "unknown",
+            "weight": None,
+            "is_stable": None,
+            "software_version": None,
+            "filter_level": None,
+            "identification_rate": None
+        }
+        
+        # Read weight
+        weight_cmd = build_read_weight_command(address)
+        weight_resp = send_modbus_command(weight_cmd, expected_response_length=9)
+        
+        if weight_resp:
+            weight_result = parse_weight_response(weight_resp)
+            if weight_result["success"]:
+                info["weight"] = weight_result["weight"]
+                info["is_stable"] = weight_result["is_stable"]
+                info["status"] = "connected"
+        
+        # Read identification rate (includes version)
+        id_cmd = build_read_identification_rate_command(address)
+        id_resp = send_modbus_command(id_cmd, expected_response_length=9)
+        
+        if id_resp and len(id_resp) >= 9:
+            info["software_version"] = id_resp[3]
+            info["identification_rate"] = id_resp[6]
+        
+        # Read filter parameter
+        filter_cmd = build_read_filter_param_command(address)
+        filter_resp = send_modbus_command(filter_cmd, expected_response_length=9)
+        
+        if filter_resp and len(filter_resp) >= 9:
+            info["filter_level"] = filter_resp[6] & 0x0F
+        
+        return {
+            "success": info["status"] == "connected",
+            "info": info
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.get("/scan-loadcells")
+async def scan_loadcells(
+    start_address: int = Query(default=1, ge=1, le=247),
+    end_address: int = Query(default=10, ge=1, le=247)
+):
+    """
+    Scan for connected load cells in address range
+    
+    Sends read weight command to each address and checks for response.
+    """
+    try:
+        if start_address > end_address:
+            start_address, end_address = end_address, start_address
+        
+        found_devices = []
+        
+        for addr in range(start_address, end_address + 1):
+            print(f"🔍 Scanning address {addr}...")
+            
+            command = build_read_weight_command(addr)
+            response = send_modbus_command(
+                command,
+                timeout=0.5,  # Short timeout for scanning
+                expected_response_length=9
+            )
+            
+            if response and len(response) >= 9:
+                result = parse_weight_response(response)
+                if result["success"]:
+                    found_devices.append({
+                        "address": addr,
+                        "weight": result["weight"],
+                        "is_stable": result["is_stable"]
+                    })
+                    print(f"✅ Found device at address {addr}")
+        
+        return {
+            "success": True,
+            "devices_found": len(found_devices),
+            "devices": found_devices,
+            "scanned_range": f"{start_address}-{end_address}"
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
+
+@app.post("/modbus-raw")
+async def send_raw_modbus_command(
+    command_hex: str = Query(..., description="Hex command WITHOUT CRC (CRC will be calculated)")
+):
+    """
+    Send raw MODBUS command for debugging
+    
+    CRC will be automatically calculated and appended.
+    
+    Examples:
+    - "01 03 00 01 00 02" - Read weight from address 1
+    - "01 10 00 07 00 02 04 00 00 00 01" - Tare address 1
+    """
+    try:
+        # Remove spaces and convert to bytes
+        command_bytes = bytes.fromhex(command_hex.replace(' ', ''))
+        
+        # Add CRC
+        crc = calculate_crc16_modbus(command_bytes)
+        full_command = command_bytes + crc
+        
+        print(f"📤 Sending raw command: {full_command.hex().upper()}")
+        
+        response = send_modbus_command(
+            full_command,
+            expected_response_length=20  # Read up to 20 bytes
+        )
+        
+        return {
+            "success": True,
+            "command_sent": full_command.hex().upper(),
+            "command_without_crc": command_hex.replace(' ', '').upper(),
+            "crc_added": crc.hex().upper(),
+            "response": response.hex().upper() if response else "no_response",
+            "response_length": len(response) if response else 0
+        }
+        
+    except ValueError as e:
+        return {
+            "success": False,
+            "error": f"Invalid hex string: {e}"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
         
 
 # Add store layout configuration

@@ -97,7 +97,7 @@ void main() async {
 }
 Future<void> zero_process() async {
     final appDir = Directory.current.path;
-      final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts_taring.py'));
+      final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
       
       if (await pythonScript3.exists()) {
         Process.run('python3', [pythonScript3.path]);
@@ -110,7 +110,7 @@ Future<bool> initializeDatabase() async {
   try {
     // Create tblproduct table if it doesn't exist
      // Add this line
-    zero_process(); 
+    await zero_process(); 
     await dbHelper.createProductTable();
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
       log.log('Warning: Invalid serial number, using fallback', level: LogLevel.info);
@@ -1194,76 +1194,128 @@ void _startContinuousFocus() {
   bool _isZeroing = false;
   int _zeroAttempt = 0;
 Future<void> _zeroLoadCell() async {
-    const int maxRetries = 25;
-    const Duration baseDelay = Duration(milliseconds: 500);
+  const int maxRetries = 3;
+  const Duration timeout = Duration(seconds: 5);
+  
+  setState(() {
+    _isZeroing = true;
+    _zeroAttempt = 0;
+  });
+  
+  try {
+    // Get server IP (replace with your server's actual IP)
+    const serverUrl = 'http://localhost:8001/zero-calibration?address=2';
+    // For testing on same machine: http://127.0.0.1:8001/zero-calibration?address=2
     
-    setState(() {
-      _isZeroing = true;
-      _zeroAttempt = 0;
-    });
-    
-    try {
-      for (int attempt = 1; attempt <= maxRetries; attempt++) {
-        setState(() {
-          _zeroAttempt = attempt;
-        });
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      setState(() {
+        _zeroAttempt = attempt;
+      });
+      
+      try {
+        log.log('🔄 Zero calibration attempt $attempt/$maxRetries', level: LogLevel.info);
+        log.log('   URL: $serverUrl', level: LogLevel.debug);
         
-        try {
-          log.log('Zero attempt $attempt/$maxRetries', level: LogLevel.info);
+        final response = await http.post(
+          Uri.parse(serverUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ).timeout(timeout);
+        
+        log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
+        log.log('   Response body: ${response.body}', level: LogLevel.debug);
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
           
-          final response = await http.post(
-            Uri.parse('http://localhost:8003/zero'),
-            headers: {'Content-Type': 'application/json'},
-          ).timeout(Duration(seconds: 10));
+          // Check both 'success' (boolean) and 'status' (string)
+          bool isSuccess = (data['success'] == true);
           
-          if (response.statusCode == 200) {
-            final data = json.decode(response.body);
+          if (isSuccess) {
+            setState(() {
+              _isZeroing = false;
+            });
             
-            if (data['status'] == 'success') {
-              setState(() {
-                _isZeroing = false;
-                print(data['message']);
-              });
-              
-              log.log('✅ Zero successful on attempt $attempt', level: LogLevel.info);
-              return;
-            } else {
-              log.log('❌ Zero failed: ${data['error'] ?? 'Unknown error'}', 
-                     level: LogLevel.warning);
+            final message = data['message'] ?? 'Zero calibration successful';
+            log.log('✅ Zero calibration successful!', level: LogLevel.info);
+            
+            // Show success message
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(message),
+                  backgroundColor: Colors.green,
+                  duration: Duration(seconds: 2),
+                ),
+              );
             }
+            
+            return; // Success!
           } else {
-            log.log('HTTP error: ${response.statusCode} - ${response.body}', 
-                   level: LogLevel.warning);
+            final error = data['error'] ?? 'Unknown error';
+            log.log('❌ Zero calibration failed: $error', level: LogLevel.warning);
+            
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Zero failed: $error'),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+            }
           }
-          
-        } catch (e) {
-          log.log('Exception during zero: $e', level: LogLevel.error);
+        } else {
+          log.log('❌ HTTP ${response.statusCode}: ${response.body}', 
+                 level: LogLevel.warning);
         }
         
-        if (attempt < maxRetries) {
-          final delay = Duration(
-            milliseconds: (baseDelay.inMilliseconds * math.min(attempt, 6)).clamp(500, 3000).toInt()
-          );
-          
-          log.log('⏳ Waiting ${delay.inMilliseconds}ms before retry...', 
-                 level: LogLevel.info);
-          await Future.delayed(delay);
-        }
+      } on TimeoutException catch (e) {
+        log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
+      } on SocketException catch (e) {
+        log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
+        log.log('   Check if server is running and accessible', level: LogLevel.error);
+      } catch (e) {
+        log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
       }
       
-      log.log('🚫 Zero operation failed after $maxRetries attempts', level: LogLevel.error);
-      throw Exception('Zero operation failed after $maxRetries attempts');
-      
-    } catch (e) {
-      log.log('Zero operation error: $e', level: LogLevel.error);
-      rethrow;
-    } finally {
+      // Wait before retry
+      if (attempt < maxRetries) {
+        final delay = Duration(milliseconds: 1000 * attempt);
+        log.log('⏳ Waiting ${delay.inSeconds}s before retry...', 
+               level: LogLevel.info);
+        await Future.delayed(delay);
+      }
+    }
+    
+    // All attempts failed
+    log.log('🚫 Zero calibration failed after $maxRetries attempts', level: LogLevel.error);
+    
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Zero calibration failed after $maxRetries attempts'),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
+    
+    throw Exception('Zero calibration failed after $maxRetries attempts');
+    
+  } catch (e) {
+    log.log('💀 Fatal zero calibration error: $e', level: LogLevel.error);
+    rethrow;
+  } finally {
+    if (mounted) {
       setState(() {
         _isZeroing = false;
         _zeroAttempt = 0;
       });
     }
   }
+}
   Future<void> _initializeApp() async {
     try {
       bool hasInternet = await widget.connectivityService.waitForConnection();
