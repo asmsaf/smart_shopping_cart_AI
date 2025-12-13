@@ -891,42 +891,72 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             // Products header
-                                            Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                              children: [
-                                                Text(
-                                                  '${AppLocalizations.of(context)?.translate('cart_items') ?? 'Cart Items'} (${widget.products.length})',
-                                                  style: const TextStyle(
-                                                    fontSize: 28,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.black87,
-                                                  ),
+                                            // In the products header section (around line 850)
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                '${AppLocalizations.of(context)?.translate('cart_items') ?? 'Cart Items'} (${widget.products.length})',
+                                                style: const TextStyle(
+                                                  fontSize: 28,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.black87,
                                                 ),
-                                                if (widget.customerInfo != null)
-                                                  Container(
+                                              ),
+                                              
+                                              // ✅ Modified customer info section
+                                              if (widget.customerInfo != null)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.green.shade100,
+                                                    borderRadius: BorderRadius.circular(20),
+                                                    border: Border.all(color: Colors.green.shade300),
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(Icons.person, color: Colors.green.shade700, size: 20),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        widget.customerInfo!['name']+' '+widget.customerInfo!['lastName'] ?? 'Customer',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: Colors.green.shade800,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                )
+                                              else
+                                                // ✅ Login button when no customer info
+                                                GestureDetector(
+                                                  onTap: _handleLoginRequest,
+                                                  child: Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                                     decoration: BoxDecoration(
-                                                      color: Colors.green.shade100,
+                                                      color: Colors.orange.shade100,
                                                       borderRadius: BorderRadius.circular(20),
-                                                      border: Border.all(color: Colors.green.shade300),
+                                                      border: Border.all(color: Colors.orange.shade300, width: 2),
                                                     ),
                                                     child: Row(
                                                       children: [
-                                                        Icon(Icons.person, color: Colors.green.shade700, size: 20),
+                                                        Icon(Icons.person_add, color: Colors.orange.shade700, size: 20),
                                                         const SizedBox(width: 8),
                                                         Text(
-                                                          widget.customerInfo!['name'] ?? 'Customer',
+                                                          AppLocalizations.of(context)?.translate('login_for_discounts') ?? 'Login for Discounts',
                                                           style: TextStyle(
                                                             fontSize: 16,
                                                             fontWeight: FontWeight.w600,
-                                                            color: Colors.green.shade800,
+                                                            color: Colors.orange.shade800,
                                                           ),
                                                         ),
                                                       ],
                                                     ),
                                                   ),
-                                              ],
-                                            ),
+                                                ),
+                                            ],
+                                          ),
                                             
                                             const SizedBox(height: 15),
                                             
@@ -1277,7 +1307,200 @@ class _CheckoutPageState extends State<CheckoutPage> {
       ),
     );
   }
-
+  void _handleLoginRequest() {
+  widget.resetInactivityTimer?.call();
+  
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black.withOpacity(0.5),
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.5,
+          padding: const EdgeInsets.all(40),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 30,
+                offset: const Offset(0, 15),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.person_outline,
+                  color: Colors.white,
+                  size: 60,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('customer_login_required') ?? 
+                'Customer Login',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('login_for_special_pricing') ?? 
+                  'Login to access customer pricing and exclusive discounts',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 40),
+              
+              // Buttons
+              Row(
+                children: [
+                  // Cancel Button
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        height: 65,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          color: Colors.white.withOpacity(0.15),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 2,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(width: 20),
+                  
+                  // Login Button
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pop(context); // Close dialog
+                        // Navigate back with login trigger flag
+                        Navigator.pop(context, {'triggerLogin': true});
+                      },
+                      child: Container(
+                        height: 65,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.blue.shade400,
+                              Colors.blue.shade600,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.blue.withOpacity(0.4),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)?.translate('login') ?? 'Login',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Icon(
+                                Icons.arrow_forward,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
   @override
   void dispose() {
     _isDisposed = true;

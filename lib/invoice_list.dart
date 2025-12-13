@@ -7224,14 +7224,14 @@ void _handleCheckout() async {
  //log.log('Navigating to checkout - weight polling stopped', level: LogLevel.info);
 
   // Navigate to checkout and wait for result
-  await Navigator.push(
+  final result = await Navigator.push(
     context,
     MaterialPageRoute(
       builder: (context) => CheckoutPage(
         products: _products,
         total: _total,
         taxAmount: _taxAmount,
-        originalPrice:_originalPrice,
+        originalPrice: _originalPrice,
         discountAmount: _discountAmount,
         resetInactivityTimer: widget.resetInactivityTimer!,
         customerInfo: globals.customerInfo, // Pass the customer info directly
@@ -7239,7 +7239,19 @@ void _handleCheckout() async {
     ),
   );
 
-  // When user returns from checkout, restart weight polling
+  // ✅ Check if user wants to login
+  if (result != null && result is Map && result['triggerLogin'] == true) {
+    // User wants to login from checkout
+   //log.log('Login triggered from checkout page', level: LogLevel.info);
+    
+    // Trigger customer login
+    await _triggerCustomerLoginFromCheckout();
+    
+    // Don't restart weight polling yet - will restart after checkout loop completes
+    return;
+  }
+
+  // When user returns from checkout normally, restart weight polling
   if (!_isDisposed && mounted) {
    //log.log('Returned from checkout - restarting weight polling', level: LogLevel.info);
     
@@ -7258,6 +7270,90 @@ void _handleCheckout() async {
     }
   }
 }
+// ✅ Add this new method to handle login triggered from checkout
+Future<void> _triggerCustomerLoginFromCheckout() async {
+  if (!mounted || _isDisposed) return;
+  
+  widget.resetInactivityTimer?.call();
+  
+  // Prompt for customer login
+  final customer = await _promptForCustomerInfo(context, false);
+  
+  if (customer != null && mounted && !_isDisposed) {
+    // Update customer info
+    setState(() {
+      globals.customerInfo = customer;
+      _recalculateProductPrices();
+      _calculateTotal_for_profile();
+      _updateTotal();
+    });
+    
+   //log.log('Customer logged in: ${customer['name']}, recalculated prices', level: LogLevel.info);
+    
+    // Show brief success message
+    _showCustomerLoginSuccess(customer['name']);
+    
+    // Small delay for user to see the success message
+    await Future.delayed(const Duration(milliseconds: 1500));
+    
+    // ✅ Navigate back to checkout automatically with updated customer info
+    if (mounted && !_isDisposed) {
+      _handleCheckout();
+    }
+  } else {
+    // Login was cancelled, restart weight polling
+   //log.log('Customer login cancelled, restarting weight polling', level: LogLevel.info);
+    
+    if (!_isDisposed && mounted) {
+      setState(() {
+        _isWeightPollingPaused = false;
+      });
+      
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      if (!_isDisposed && mounted) {
+        _startWeightPolling();
+      }
+    }
+  }
+}
+
+// ✅ Add this method to show success message
+void _showCustomerLoginSuccess(String customerName) {
+  if (!mounted) return;
+   /*_showMessage(
+      AppLocalizations.of(context)?.translate('welcome') ?? 'Welcome, $customerName!',
+      isError: false,
+    );*/
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Row(
+        children: [
+          Icon(Icons.check_circle, color: Colors.white, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              '${AppLocalizations.of(context)?.translate('welcome') ?? 'Welcome'}, $customerName!',
+              style: const TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+      backgroundColor:
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+      duration: const Duration(milliseconds: 1500),
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.all(20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+    ),
+  );
+}
+
  double subtotal = 0;
  double taxFromDatabase=0.0;
 void _calculateTotal() async{
@@ -10382,7 +10478,7 @@ void _showLookUpDialog() {
                                                         width: 120,
                                                         child: Image.file(
                                                           File('$appDir/drovver/images/categories/${category['code']}.png'),
-                                                          fit: BoxFit.cover,
+                                                          fit: BoxFit.fill,
                                                           errorBuilder: (context, error, stackTrace) {
                                                             return const Icon(Icons.category, size: 40);
                                                           },
@@ -10635,7 +10731,7 @@ void _showSearchDialog() {
                       children: [
                         // Categories Section
                         Container(
-                          height: 140,
+                          height: 180,
                           child: FutureBuilder<List<Map<String, dynamic>>>(
                             future: _loadCategories(),
                             builder: (context, snapshot) {
@@ -10686,52 +10782,61 @@ void _showSearchDialog() {
                                       });
                                     },
                                     child: Container(
-                                      width: 160,
-                                      height: 140,
-                                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                          color: isSelected ? Colors.blue : Colors.grey,
-                                          width: isSelected ? 3 : 1,
+                                        width: 140,
+                                        constraints: const BoxConstraints(
+                                          minHeight: 200,  // 👈 Minimum height
+                                          maxHeight: 300,  // 👈 Maximum height
                                         ),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            height: 140,
-                                            width: 160,
-                                            child: Image.file(
-                                             File('$appDir/drovver/images/categories/${category['code']}.png'),
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (context, error, stackTrace) {
-                                                return const Icon(Icons.category, size: 40);
-                                              },
-                                            ),
+                                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                                        clipBehavior: Clip.hardEdge,
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                            color: isSelected ? Colors.blue : Colors.grey,
+                                            width: isSelected ? 3 : 1,
                                           ),
-                                          const SizedBox(height: 0),
-                                          Text(
-                                            category['description'] ?? '',
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                              color: isSelected ? Colors.blue : Colors.black,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(8),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                height: 120,
+                                                width: double.infinity,
+                                                clipBehavior: Clip.hardEdge,
+                                                decoration: BoxDecoration(
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                                child: Image.file(
+                                                  File('$appDir/drovver/images/categories/${category['code']}.png'),
+                                                  fit: BoxFit.fill,
+                                                  errorBuilder: (context, error, stackTrace) {
+                                                    return const Icon(Icons.category, size: 40);
+                                                  },
+                                                ),
+                                              ),
+                                              const SizedBox(height: 0),
+                                              Text(
+                                                category['description'] ?? '',
+                                                style: TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                                  color: isSelected ? Colors.blue : Colors.grey.shade700,
+                                                ),
+                                                textAlign: TextAlign.center,
+                                              ),
+                                            ],
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
                                   );
                                 },
                               );
                             },
                           ),
                         ),
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 20),
                         
                         // Search TextField with category indicators
                         Row(
@@ -10752,7 +10857,7 @@ void _showSearchDialog() {
                                       child: Stack(
                                         children: [
                                           Container(
-                                            width: 200,
+                                            width: 100,
                                             height: 200,
                                             decoration: BoxDecoration(
                                               border: Border.all(color: Colors.blue, width: 2),
@@ -10766,42 +10871,7 @@ void _showSearchDialog() {
                                               },
                                             ),
                                           ),
-                                          Positioned(
-                                            top: 0,
-                                            right: 0,
-                                            child: GestureDetector(
-                                              onTap: () {
-                                                widget.resetInactivityTimer?.call();
-                                                setDialogState(() {
-                                                  _selectedCategories.remove(categoryCode);
-                                                });
-                                                _onSearchChangedInDialog(setDialogState); // Use the new method
-                                                // Keep focus on text field after removing category
-                                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                  if (mounted) {
-                                                    focusNode.requestFocus();
-                                                  }
-                                                });
-                                              },
-                                              child: Container(
-                                               child: Container(
-                                                  width: 60,
-                                                  height: 60,
-                                                  decoration: BoxDecoration(
-                                                      color: Colors.white.withOpacity(0.2),
-                                                      borderRadius: BorderRadius.circular(35),
-                                                      border: Border.all(color: Colors.white.withOpacity(0.3)),
-                                                    ),
-                                                  child: const Icon(
-                                                    Icons.close,
-                                                    color: Colors.white,
-                                                    size: 45,
-                                                  ),
-                                                ),
-                                              
-                                              ),
-                                            ),
-                                          ),
+                                          
                                         ],
                                       ),
                                     );
