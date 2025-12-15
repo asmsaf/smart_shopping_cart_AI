@@ -502,9 +502,9 @@ void initState() {
   _startContinuousFocus();
   
   // ✅ Call after first frame is rendered
-  WidgetsBinding.instance.addPostFrameCallback((_) {
+  //WidgetsBinding.instance.addPostFrameCallback((_) {
     _zeroLoadCell();
-  });
+ // });
 }
   @override
   void dispose() {
@@ -1197,7 +1197,7 @@ void _startContinuousFocus() {
   bool _isZeroing = false;
   int _zeroAttempt = 0;
 Future<void> _zeroLoadCell() async {
-  const int maxRetries = 3;
+  const int maxRetries = 25;
   const Duration timeout = Duration(seconds: 5);
   
   if (mounted) {
@@ -1229,8 +1229,8 @@ Future<void> _zeroLoadCell() async {
           },
         ).timeout(timeout);
         
-       //log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
-       //log.log('   Response body: ${response.body}', level: LogLevel.debug);
+       print('   Response status: ${response.statusCode}');
+       print('   Response body: ${response.body}');
         
         if (response.statusCode == 200) {
           final data = json.decode(response.body);

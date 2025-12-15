@@ -177,29 +177,416 @@ void _onConnectionRestored() {
 }
 
 
-  
+Future<double> _getCurrentWeight() async {
+  final response = await http.get(
+    Uri.parse('http://localhost:8001/weight?address=2'),
+  );
+  if (response.statusCode == 200) {
+    final data = json.decode(response.body);
+    return data['weight'] ?? 0.0;
+  }
+  return 0.0;
+}
+// NEW METHOD: Reset scale by asking user to remove bag
+Future<void> _resetScaleWithUserPrompt() async {
+  try {
+    // Step 1: Ask user to remove bag
+    bool? shouldRemove = await _showRemoveBagDialog();
+    if (shouldRemove != true) {
+      // User cancelled, mark as not tared so next operation can work
+      setState(() {
+        _isScaleTared = false;
+      });
+      return;
+    }
+
+    // Step 2: Wait a moment for user to remove bag
+    await Future.delayed(Duration(seconds: 2));
+
+    // Step 3: Tare the empty scale to reset
+    _showLoadingDialog(
+      AppLocalizations.of(context)?.translate('resetting_scale') ?? 'Resetting scale...'
+    );
+
+    const serverUrl = 'http://localhost:8001/tare?address=2';
+    
+    final response = await http.post(
+      Uri.parse(serverUrl),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+    ).timeout(Duration(seconds: 5));
+
+    // Close loading dialog
+    if (mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
+      
+      if (isSuccess) {
+        setState(() {
+          _isScaleTared = false;
+          taredWeight = 0.0;
+        });
+        print('✅ Scale reset successful!');
+        
+        // Step 4: Show message to place bag back
+        await _showPlaceBagBackDialog();
+      } else {
+        throw Exception('Reset failed');
+      }
+    } else {
+      throw Exception('HTTP ${response.statusCode}');
+    }
+  } catch (e) {
+    print('💀 Scale reset error: $e');
+    // Even if reset fails, mark as not tared
+    setState(() {
+      _isScaleTared = false;
+    });
+    
+    if (mounted) {
+      // Close any open dialogs
+      try {
+        Navigator.of(context, rootNavigator: true).pop();
+      } catch (_) {}
+    }
+  }
+}
+Future<bool?> _showRemoveBagDialog() {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black.withOpacity(0.5),
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.5,
+          padding: const EdgeInsets.all(40),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 30,
+                offset: const Offset(0, 15),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon - Remove/Take out icon
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  Icons.remove_shopping_cart_outlined,
+                  color: Colors.white,
+                  size: 60,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('remove_bag_title') ?? 
+                'Please Remove Your Bag',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('remove_bag_message') ?? 
+                  'To continue, please temporarily remove your bag from the cart. You can place it back afterwards.',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 40),
+              
+              // Buttons
+              Row(
+                children: [
+                  // Cancel Button
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(false),
+                      child: Container(
+                        height: 65,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          color: Colors.white.withOpacity(0.15),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 2,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(width: 20),
+                  
+                  // Done Button
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).pop(true),
+                      child: Container(
+                        height: 65,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.grey.shade400,
+                              Colors.grey.shade600,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.grey.withOpacity(0.4),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)?.translate('bag_removed') ?? 'Bag Removed',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              const Icon(
+                                Icons.check_circle,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+// Dialog asking user to PLACE BAG BACK
+Future<void> _showPlaceBagBackDialog() {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black.withOpacity(0.5),
+    builder: (BuildContext context) {
+      // Auto-close after 3 seconds
+      Future.delayed(Duration(seconds: 3), () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
+
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.5,
+          padding: const EdgeInsets.all(40),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 30,
+                offset: const Offset(0, 15),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon - Add back icon
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  Icons.add_shopping_cart,
+                  color: Colors.white,
+                  size: 60,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Title
+              Text(
+                AppLocalizations.of(context)?.translate('place_bag_back_title') ?? 
+                'Place Your Bag Back',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('place_bag_back_message') ?? 
+                  'You can now place your bag back in the cart.',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              
+              const SizedBox(height: 30),
+              
+              // Auto-close indicator
+              Text(
+                AppLocalizations.of(context)?.translate('auto_close_message') ?? 
+                'This will close automatically...',
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.7),
+                  fontSize: 16,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
  Future<void> _tareLoadCell1() async {
-  const int maxRetries = 25;  // Reduced retries
+  const int maxRetries = 25;
   const Duration timeout = Duration(seconds: 5);
-  
+
   setState(() {
     _isTaring = true;
     _tareAttempt = 0;
   });
-  
+
   try {
-    // Get server IP (replace with your server's actual IP)
     const serverUrl = 'http://localhost:8001/tare?address=2';
-    // For testing on same machine, use: http://127.0.0.1:8001/tare?address=2
-    
+
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       setState(() {
         _tareAttempt = attempt;
       });
-      
+
       try {
-       //log.log('🔄 Tare attempt $attempt/$maxRetries', level: LogLevel.info);
-       //log.log('   URL: $serverUrl', level: LogLevel.debug);
+        print('🔄 Tare attempt $attempt/$maxRetries');
         
         final response = await http.post(
           Uri.parse(serverUrl),
@@ -208,59 +595,47 @@ void _onConnectionRestored() {
             'Accept': 'application/json',
           },
         ).timeout(timeout);
-        
-       //log.log('   Response status: ${response.statusCode}', level: LogLevel.debug);
-       //log.log('   Response body: ${response.body}', level: LogLevel.debug);
-        
+
+        print('Response status: ${response.statusCode}');
+        print('Response body: ${response.body}');
+
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          
-          // Check both 'success' (boolean) and 'status' (string)
           bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
           
           if (isSuccess) {
             setState(() {
               _isTaring = false;
+              taredWeight = data['tared_weight'] ?? data['new_weight'] ?? 0.0;
+              _isScaleTared = true; // Mark scale as tared
             });
             
-            taredWeight = data['tared_weight'] ?? data['new_weight'] ?? 0.0;
-           //log.log('✅ Tare successful! Tared weight: $taredWeight kg',                    level: LogLevel.info);
-          
-            
+            print('✅ Tare successful! Tared weight: $taredWeight kg');
             return; // Success!
           } else {
             final error = data['error'] ?? 'Unknown error';
-           //log.log('❌ Tare failed: $error', level: LogLevel.warning);
-          
+            print('❌ Tare failed: $error');
           }
         } else {
-         //log.log('❌ HTTP ${response.statusCode}: ${response.body}',                  level: LogLevel.warning);
+          print('❌ HTTP ${response.statusCode}: ${response.body}');
         }
-        
       } on TimeoutException catch (e) {
-       //log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
+        print('⏱️ Timeout on attempt $attempt: $e');
       } on SocketException catch (e) {
-       //log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
-       //log.log('   Check if server is running and accessible', level: LogLevel.error);
+        print('🔌 Network error on attempt $attempt: $e');
       } catch (e) {
-       //log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
+        print('💥 Exception on attempt $attempt: $e');
       }
-      
-      // Wait before retry
+
       if (attempt < maxRetries) {
         final delay = Duration(milliseconds: 1000 * attempt);
-       //log.log('⏳ Waiting ${delay.inSeconds}s before retry...',                level: LogLevel.info);
         await Future.delayed(delay);
       }
     }
-    
-    // All attempts failed
-   //log.log('🚫 Tare failed after $maxRetries attempts', level: LogLevel.error);
-    
+
     throw Exception('Tare operation failed after $maxRetries attempts');
-    
   } catch (e) {
-   //log.log('💀 Fatal tare error: $e', level: LogLevel.error);
+    print('💀 Fatal tare error: $e');
     rethrow;
   } finally {
     if (mounted) {
@@ -2087,24 +2462,6 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
 }
 
 // Add this function to check current weight from scale
-Future<double> _getCurrentWeight() async {
-  try {
-    final response = await http.get(
-      Uri.parse('http://localhost:8003/weight'),
-    ).timeout(const Duration(seconds: 5));
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      // Assuming the response has a 'weight' field with the current weight in kg
-      return (data['weight'] ?? 0.0).toDouble();
-    } else {
-      throw Exception('Failed to get weight: ${response.statusCode}');
-    }
-  } catch (e) {
-   //log.log('Error getting current weight: $e', level: LogLevel.error);
-    rethrow;
-  }
-}
 
 Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
   try {
@@ -2279,9 +2636,10 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
      //log.log('Error starting cart advertising: $e', level: LogLevel.error);
     }
   }*/
+  
+  bool _isScaleTared = false; // Track if scale is currently tared
   void _navigateToInvoiceList() async {
   bool isLoadingDialogShowing = false;
-  
   try {
     // Quick check before proceeding
     bool hasConnection = await widget.connectivityService.quickCheck();
@@ -2289,20 +2647,19 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
       _showNoConnectionMessage();
       return;
     }
-    
+
     // Show confirmation dialog for placing personal items
     bool? shouldContinue = await _showPlaceItemsDialog();
-    
-    // If user cancelled or dismissed the dialog, don't proceed
     if (shouldContinue != true) {
       return;
     }
-    
+
     _showLoadingDialog(
       AppLocalizations.of(context)?.translate('resetting_cart') ?? 'Resetting cart...'
     );
     isLoadingDialogShowing = true;
-    
+
+    // Always tare when navigating to invoice
     await _tareLoadCell1();
     
     // Close loading dialog safely
@@ -2310,9 +2667,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
       Navigator.of(context, rootNavigator: true).pop();
       isLoadingDialogShowing = false;
     }
-    
-    //await setBluetooth_Advertising_Data();
-    
+
     final currentLocale = Localizations.localeOf(context);
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -2325,15 +2680,18 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
         ),
       ),
     );
-    
+
     print('🔙 User returned from InvoiceList');
-    await _reinitializeAfterNavigation();
     
+    // CRITICAL: Reset the scale when returning so we can detect the bag again
+    if (_isScaleTared) {
+      await _resetScaleWithUserPrompt();
+    }
+    
+    await _reinitializeAfterNavigation();
   } catch (e) {
-   //log.log('Error in navigation: $e', level: LogLevel.error);
     _showErrorDialog('Failed to proceed: $e');
   } finally {
-    // Ensure dialog is closed even if error occurs
     if (isLoadingDialogShowing && mounted) {
       try {
         Navigator.of(context, rootNavigator: true).pop();
@@ -2341,6 +2699,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     }
   }
 }
+
 Future<bool?> _showPlaceItemsDialog() {
   return showDialog<bool>(
     context: context,
@@ -2555,7 +2914,6 @@ Future<void> _reinitializeAfterNavigation() async {
   
   // Refocus the input field
   _focusInputField();
-  
   print('✅ Main screen reinitialized and ready for input');
 }
 void _showLoadingDialog(String message) {

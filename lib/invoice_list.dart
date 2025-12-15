@@ -198,6 +198,11 @@ double productWeightReal=0.0;
    double _basketFillPercentage = 0.0;
   double? _expectedProductWeight; // Store expected weight for validation
   Map<String, dynamic>? _productBeingValidated; // Store product being validated
+  // Zero threshold - treat readings within ±5g as zero
+  static const double _zeroThreshold = 0.003;
+
+  // Tolerance for weight comparisons
+  static const double _weightTolerance = 0.005;
   int counter=0;
   @override
   void initState() {
@@ -668,7 +673,7 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
-  int stabilityHistorySize = 1;  
+  int stabilityHistorySize = 3;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
   
@@ -723,7 +728,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
   
   List<double> measurementHistory = [initialWeight];
   
-  int validationStabilitySize = 1;
+  int validationStabilitySize = 3;
   final double validationStabilityThreshold = 0.005;
   
   bool productAdded = false;
@@ -767,7 +772,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
       if(!hasLearnedWeight) {
         validationStabilitySize = 5;
       } else {
-        validationStabilitySize = 1;
+        validationStabilitySize = 3;
       }
       
       if ((currentWeight - lastCheckedWeight).abs() > 0.001) {
@@ -835,7 +840,16 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   // ✅ Add product
                   productAdded = true;
                   print('counter=$counter');
+                  final actualCurrentWeight = _currentWeight ?? 0.0;
                   _handleProductAccepted(product);
+                  // ✅ ADD THIS: Sync total weight with actual current weight
+                  if (mounted) {
+                    setState(() {
+                      _totalWeight = actualCurrentWeight;
+                      _expectedWeight = _totalWeight;
+                    });
+                  }
+
                   
                   timer.cancel();
                   _weightValidationTimer = null;
@@ -875,7 +889,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
               // ========================================
               if (hasLearnedWeight) {
                 final weightDifference = (actualWeightIncrease - meanWeight!).abs();
-                final maxAllowedDifference = 0.01; // 10 grams tolerance
+                final maxAllowedDifference = 0.005; // 10 grams tolerance
                 
                 // Local consistency check
                 if (weightDifference > maxAllowedDifference) {
@@ -939,8 +953,16 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 
                 productAdded = true;
                 print('counter=$counter');
+                final actualCurrentWeight = _currentWeight ?? 0.0;
                 _handleProductAccepted(product);
-                
+                // ✅ ADD THIS: Sync total weight with actual current weight
+                if (mounted) {
+                  setState(() {
+                    _totalWeight = actualCurrentWeight;
+                    _expectedWeight = _totalWeight;
+                  });
+                }
+
                 timer.cancel();
                 _weightValidationTimer = null;
                 setState(() {
@@ -995,7 +1017,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   if (!_isIncorrectProductDialogShowing) {
                     _showIncorrectProductDialog(product);
                   }
-                  
+                  //lastCheckedWeight = currentWeight;
                   return;
                 }
                 
@@ -1029,11 +1051,13 @@ void _startWeightValidation(Map<String, dynamic> product) {
             } else {
               _cancelIncorrectProductTimer();
             }
+            lastCheckedWeight = currentWeight;
           }
         }
         
-        lastCheckedWeight = currentWeight; // ✅ IMPORTANT: Update last checked weight
+        
       }
+      //lastCheckedWeight = currentWeight; // ✅ IMPORTANT: Update last checked weight
     } catch (e) {
       serverRequestInProgress = false;
       
@@ -1297,6 +1321,7 @@ void _startWeightPolling() {
   
   // Recursive timer with dynamic interval
   void scheduleNextPoll() {
+    // ✅ CHECK GENERATION IMMEDIATELY
     if (currentGeneration != _weightPollingGeneration) {
       print('⚠️ Generation mismatch, stopping poll');
       return;
@@ -1307,7 +1332,11 @@ void _startWeightPolling() {
     }
     
     _weightPollingTimer = Timer(_getPollingInterval(), () async {
-      if (currentGeneration != _weightPollingGeneration) return;
+      // ✅ CHECK GENERATION AT START OF CALLBACK
+      if (currentGeneration != _weightPollingGeneration) {
+        print('⚠️ Callback cancelled - generation changed');
+        return;
+      }
       if (_isDisposed || !mounted || _isWeightPollingPaused) {
         _weightPollingTimer = null;
         _cleanupWeightPolling();
@@ -1319,7 +1348,11 @@ void _startWeightPolling() {
           .get(Uri.parse('http://localhost:8001/weight?address=2'))
           .timeout(const Duration(milliseconds: 500));
         
-        if (currentGeneration != _weightPollingGeneration) return;
+        // ✅ CHECK GENERATION AFTER ASYNC OPERATION
+        if (currentGeneration != _weightPollingGeneration) {
+          print('⚠️ Response discarded - generation changed');
+          return;
+        }
         if (_isDisposed || !mounted || _isWeightPollingPaused) return;
         
         if (response.statusCode == 200) {
@@ -1328,6 +1361,8 @@ void _startWeightPolling() {
           _lastSuccessfulRequest = DateTime.now();
           
           final data = json.decode(response.body);
+          
+          // ✅ CHECK GENERATION AFTER JSON DECODE
           if (currentGeneration != _weightPollingGeneration) return;
           
           double rawMeasuredWeight = 0.0;
@@ -1347,7 +1382,8 @@ void _startWeightPolling() {
           double smoothedWeight = _measurementHistory.reduce((a, b) => a + b) / 
                                   _measurementHistory.length;
           smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
-
+          smoothedWeight = _applyZeroThreshold(smoothedWeight);
+          
           // Check stability
           bool isStable = false;
           if (_measurementHistory.length >= stabilityHistorySize) {
@@ -1369,11 +1405,18 @@ void _startWeightPolling() {
             _lastStableWeight = smoothedWeight;
             _lastStateUpdate = DateTime.now();
             
-            if (currentGeneration != _weightPollingGeneration) return;
-            if (_isDisposed || !mounted) return;
+            // ✅ FINAL CHECK BEFORE setState
+            if (currentGeneration != _weightPollingGeneration) {
+              print('⚠️ setState cancelled - generation changed');
+              return;
+            }
+            if (_isDisposed || !mounted) {
+              print('⚠️ setState cancelled - widget disposed/unmounted');
+              return;
+            }
 
             setState(() {
-              _currentWeight = rawMeasuredWeight;
+              _currentWeight = smoothedWeight;
             });
             
             // Print only significant changes
@@ -1394,13 +1437,18 @@ void _startWeightPolling() {
       } catch (e) {
         _handleError('Error: $e');
       } finally {
-        // 🔥 CRITICAL: Always schedule next poll (NEVER STOP!)
-        scheduleNextPoll();
+        // ✅ CHECK GENERATION BEFORE SCHEDULING NEXT POLL
+        if (currentGeneration == _weightPollingGeneration && 
+            !_isDisposed && 
+            mounted && 
+            !_isWeightPollingPaused) {
+          scheduleNextPoll();
+        } else {
+          print('⚠️ Polling stopped - generation: $currentGeneration vs $_weightPollingGeneration');
+        }
       }
     });
   }
-  
-  // Start the polling loop
   scheduleNextPoll();
 }
 // ============================================================================
@@ -1484,7 +1532,10 @@ void _cleanupWeightPolling() {
   _lastStateUpdate = null;
   print('🧹 Weight polling cleaned up');
 }
-
+/// Apply zero threshold - treat small values as zero
+double _applyZeroThreshold(double weight) {
+  return weight.abs() <= _zeroThreshold ? 0.0 : weight;
+}
 // ============================================================================
 // 6️⃣ WEIGHT CONDITION HANDLERS
 // ============================================================================
@@ -1504,8 +1555,13 @@ void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
   
   print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
-  final currentWeight = _currentWeight ?? 0.0;
-  print('currentWeight = $currentWeight');
+  
+  // ✅ Get RAW weight BEFORE zero threshold
+  final rawWeight = _currentWeight ?? 0.0;
+  final currentWeight = _applyZeroThreshold(rawWeight);
+  
+  print('rawWeight = $rawWeight');
+  print('currentWeight (after zero threshold) = $currentWeight');
   print('totalWeight = $_totalWeight');
   print('widget.taringWeight = ${widget.taringWeight}');
   
@@ -1514,12 +1570,67 @@ void _handleWeightConditions() {
   // ========================================
   final netWeight = currentWeight + widget.taringWeight;
   print('netWeight (current + taring) = $netWeight');
-  if((_totalWeight-currentWeight).abs()<=0.005) _totalWeight=currentWeight;
+  
   // ========================================
-  // 1. BAG REMOVED DETECTION (Net weight becomes NEGATIVE)
+  // 1. TARING WEIGHT REMOVED DETECTION (NEW)
   // ========================================
-  // ✅ FIXED: Changed from -0.010 to -0.001 (1 gram tolerance)
-  final isBagRemoved = widget.taringWeight != 0.0 && (netWeight).abs()<= 0.005; 
+  // ✅ Detect if taring weight (bag) is removed
+  // When bag is removed: rawWeight ≈ -widget.taringWeight
+  final isTaringRemoved = (widget.taringWeight).abs() > _weightTolerance && // Has taring weight
+                          rawWeight < -_weightTolerance && // Raw weight is negative
+                          (rawWeight + widget.taringWeight).abs() <= _zeroThreshold && (widget.taringWeight).abs()!=0; // Close to zero when compensated
+  
+  if (isTaringRemoved &&
+      !_isNegativeWeightDialogShowing &&
+      !_isUnscannedProductDialogShowing &&
+      !_isIncorrectProductDialogShowing &&
+      !_isProductRemovalDialogShowing &&
+      !_isRemovalDialogShowing &&
+      !_showProductPopup) {
+    
+    _cancelUnscannedTimer();
+    _cancelNegativeWeightResolvedTimer();
+    _positiveWeightStableCount = 0;
+    _negativeWeightStableCount++;
+    
+    if (_negativeWeightTimer == null || !_negativeWeightTimer!.isActive) {
+      print('⚠️ Taring weight removed detected (raw: ${rawWeight.toStringAsFixed(4)}kg, taring: ${widget.taringWeight.toStringAsFixed(4)}kg)');
+      
+      _negativeWeightTimer = Timer(_negativeWeightDelay, () {
+        final currentRawWeight = _currentWeight ?? 0.0;
+        final stillRemoved = widget.taringWeight > _weightTolerance &&
+                            currentRawWeight < -_weightTolerance &&
+                            (currentRawWeight + widget.taringWeight).abs() <= _zeroThreshold;
+        
+        if (stillRemoved && 
+            !_isNegativeWeightDialogShowing && 
+            !_anyDialogShowing() &&
+            _negativeWeightStableCount >= 3) {
+          
+          print('❌ TARING WEIGHT REMOVED CONFIRMED');
+          _showNegativeWeightDialog();
+          
+          if (mounted) {
+            setState(() {
+              stabilityHistorySize = 3;
+              _isNegativeWeightDialogShowing = true;
+            });
+          }
+        } else {
+          _negativeWeightStableCount = 0;
+        }
+      });
+    }
+    return;
+  }
+  
+  // ========================================
+  // 2. BAG REMOVED DETECTION (Products removed)
+  // ========================================
+  // ✅ Check if products removed while bag still there
+  final isBagRemoved = _totalWeight > _weightTolerance && // Had weight before
+                       netWeight.abs() <= _zeroThreshold && // Now near zero
+                       rawWeight >= -_weightTolerance  && (widget.taringWeight).abs()!=0; // Raw weight not negative (bag still there)
   
   if (isBagRemoved &&
       !_isNegativeWeightDialogShowing &&
@@ -1529,46 +1640,42 @@ void _handleWeightConditions() {
       !_isRemovalDialogShowing &&
       !_showProductPopup) {
     
-    // Cancel other timers
     _cancelUnscannedTimer();
     _cancelNegativeWeightResolvedTimer();
     _positiveWeightStableCount = 0;
-    
-    // Increment stable count
     _negativeWeightStableCount++;
     
-    // Start debounce timer
     if (_negativeWeightTimer == null || !_negativeWeightTimer!.isActive) {
-      print('⚠️ Bag removed detected (net: ${netWeight.toStringAsFixed(4)}kg) - starting verification');
+      print('⚠️ Products removed detected (net: ${netWeight.toStringAsFixed(4)}kg)');
       
       _negativeWeightTimer = Timer(_negativeWeightDelay, () {
-        // Re-verify after delay
-        final currentNetWeight = (_currentWeight ?? 0.0) + widget.taringWeight;
-        final stillNegative = widget.taringWeight != 0.0 && (currentNetWeight).abs() <= 0.005; // ✅ FIXED
+        final currentNetWeight = _applyZeroThreshold(_currentWeight ?? 0.0) + widget.taringWeight;
+        final currentRawWeight = _currentWeight ?? 0.0;
+        final stillRemoved = _totalWeight > _weightTolerance && 
+                            currentNetWeight.abs() <= _zeroThreshold &&
+                            currentRawWeight >= -_weightTolerance;
         
-        if (stillNegative && 
+        if (stillRemoved && 
             !_isNegativeWeightDialogShowing && 
             !_anyDialogShowing() &&
             _negativeWeightStableCount >= 3) {
           
-          print('❌ BAG REMOVED CONFIRMED - showing dialog (net: ${currentNetWeight.toStringAsFixed(4)}kg)');
+          print('❌ PRODUCTS REMOVED CONFIRMED');
           _showNegativeWeightDialog();
           
           if (mounted) {
             setState(() {
-              stabilityHistorySize = 1;
+              stabilityHistorySize = 3;
               _isNegativeWeightDialogShowing = true;
             });
           }
         } else {
-          print('✅ Bag removal was temporary - no dialog');
           _negativeWeightStableCount = 0;
         }
       });
     }
     return;
   } else {
-    // Net weight is NOT negative - cancel timer
     if (!_isNegativeWeightDialogShowing) {
       _cancelNegativeWeightTimer();
       _negativeWeightStableCount = 0;
@@ -1576,102 +1683,101 @@ void _handleWeightConditions() {
   }
   
   // ========================================
-  // 2. BAG RETURNED (Net weight back to ZERO or POSITIVE)
+  // 3. WEIGHT RETURNED (Taring or Products)
   // ========================================
   if (_isNegativeWeightDialogShowing) {
-    // ✅ FIXED: Use 0.001 tolerance (match the detection threshold)
-    final isBagReturned = netWeight >= -0.001;
+    // ✅ Check if weight is back to acceptable range
+    final isWeightReturned = rawWeight >= -_weightTolerance && // Raw weight not negative
+                             netWeight > _zeroThreshold; // Positive net weight
     
-    if (isBagReturned) {
-      // Cancel negative weight timer
+    if (isWeightReturned) {
       _cancelNegativeWeightTimer();
       _negativeWeightStableCount = 0;
-      
-      // Increment positive stable count
       _positiveWeightStableCount++;
       
-      // Start debounce timer for dismissal
       if (_negativeWeightResolvedTimer == null || !_negativeWeightResolvedTimer!.isActive) {
-        print('✅ Bag returned detected (net: ${netWeight.toStringAsFixed(4)}kg) - starting resolution');
+        print('✅ Weight returned detected (raw: ${rawWeight.toStringAsFixed(4)}kg, net: ${netWeight.toStringAsFixed(4)}kg)');
         
         _negativeWeightResolvedTimer = Timer(_negativeWeightResolvedDelay, () {
-          // Re-verify after delay
-          final currentNetWeight = (_currentWeight ?? 0.0) + widget.taringWeight;
-          final stillPositive = currentNetWeight >= -0.001; // ✅ FIXED
+          final currentRawWeight = _currentWeight ?? 0.0;
+          final currentNetWeight = _applyZeroThreshold(currentRawWeight) + widget.taringWeight;
+          final stillPositive = currentRawWeight >= -_weightTolerance &&
+                               currentNetWeight > _zeroThreshold;
           
           if (stillPositive && 
               _isNegativeWeightDialogShowing &&
               _positiveWeightStableCount >= 3) {
             
-            print('✅ BAG RETURNED CONFIRMED - dismissing dialog (net: ${currentNetWeight.toStringAsFixed(4)}kg)');
+            print('✅ WEIGHT RETURNED CONFIRMED');
             _dismissNegativeWeightDialog();
             _positiveWeightStableCount = 0;
-          } else {
-            print('⚠️ Bag return was temporary - keeping dialog');
           }
         });
       }
       return;
     } else {
-      // Still negative
       _cancelNegativeWeightResolvedTimer();
       _positiveWeightStableCount = 0;
       return;
     }
   }
   
-  // 3. Unscanned product removed
+  // ========================================
+  // 4. Unscanned product removed
+  // ========================================
   if (_isUnscannedProductDialogShowing && 
-      (currentWeight - _expectedWeight).abs() <= 0.005) {
+      (currentWeight - _expectedWeight).abs() <= _weightTolerance) {
     _cancelUnscannedTimer();
     _dismissUnscannedProductDialog();
     return;
   }
 
-  // 4. Unscanned product detected (WITH DEBOUNCING)
+  // ========================================
+  // 5. Unscanned product detected
+  // ========================================
   if (!_anyDialogShowing() && 
-      currentWeight > _totalWeight + 0.01) {
+      currentWeight > _totalWeight + _weightTolerance) {
     
-    // Start timer only if not already started
     if (_unscannedProductTimer == null || !_unscannedProductTimer!.isActive) {
       _lastWeightIncreaseTime = DateTime.now();
       _unscannedProductTimer = Timer(_unscannedDetectionDelay, () {
-        // Verify weight is still increased after delay
-        final stillIncreased = (_currentWeight ?? 0.0) > _totalWeight + 0.01;
+        final correctedWeight = _applyZeroThreshold(_currentWeight ?? 0.0);
+        final stillIncreased = correctedWeight > _totalWeight + _weightTolerance;
         if (stillIncreased && !_anyDialogShowing()) {
           _showUnscannedProductDialog();
         }
       });
     }
-    // Don't return here - allow other conditions to be checked
   } else {
-    // Weight is back to normal or decreased - cancel timer
     _cancelUnscannedTimer();
   }
 
-  // 5. Incorrect product removed
+  // ========================================
+  // 6. Incorrect product removed
+  // ========================================
   if (_isIncorrectProductDialogShowing && 
-      (currentWeight - _totalWeight).abs() <= 0.005 ) {
-    
+      (currentWeight - _totalWeight).abs() <= _weightTolerance) {
     _cancelUnscannedTimer();
     _dismissIncorrectProductDialog();
     return;
   }
    
-  // 6. Product removal detection
+  // ========================================
+  // 7. Product removal detection
+  // ========================================
   if (!_anyDialogShowing() &&
-      _totalWeight > 0 &&
-      currentWeight < (_totalWeight - 0.005)) {
-    
-    _cancelUnscannedTimer(); // Cancel unscanned timer
+      _totalWeight > _weightTolerance &&
+      currentWeight < (_totalWeight - _weightTolerance)) {
+    _cancelUnscannedTimer();
     _handleProductRemoval();
     return;
   }
 
-  // 7. Product returned (removal canceled)
+  // ========================================
+  // 8. Product returned
+  // ========================================
   if (_isProductRemovalDialogShowing && 
-      currentWeight >= (_totalWeight - 0.005)) {
-    
+      currentWeight >= (_totalWeight - _weightTolerance)) {
     _dismissProductRemovalDialog();
     return;
   }
@@ -1758,7 +1864,7 @@ void _dismissNegativeWeightDialog() {
   if (mounted) {
     setState(() {
       _isNegativeWeightDialogShowing = false;
-      stabilityHistorySize = 1;
+      stabilityHistorySize = 3;
     });
   }
    _barcodeFocusNode.requestFocus();
@@ -3156,6 +3262,7 @@ String getConnectionStatus() {
       );
     },
  ).whenComplete(() {
+
   weightMonitorTimer?.cancel();
   // ignore: dead_code
   weightStabilizationTimer?.cancel();
@@ -7595,7 +7702,7 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     if (psResult.exitCode == 0) {
      //log.log(AppLocalizations.of(context)?.translate('found_lingering_libcamera_process') ?? 'Found lingering libcamera-vid process, killing it', level: LogLevel.info);
       await Process.run('killall', ['libcamera-vid']);
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(const Duration(seconds: 2));
     }
 
     // Start libcamera-vid for the specified camera
@@ -9943,6 +10050,7 @@ Widget _buildStyledIconButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _isNavigating = true;
   _cancelAllSubscriptions();
   _navigationSubscription?.cancel();
   _animationController.dispose();
@@ -12813,44 +12921,48 @@ void _updateShoppingListStatus() {
     });
   }
 }
-void _handleGoHome() {
+//bool _isNavigating = false; // Add this flag
+
+_handleGoHome() {
   // Reset inactivity timer first
   widget.resetInactivityTimer?.call();
- //log.log('Home button pressed', level: LogLevel.debug);
   
-  // Stop weight polling BEFORE navigating to prevent race conditions
-  _stopWeightPolling();
-  
-  // Check all conditions before popping
+  // Check all conditions BEFORE stopping anything
   if (!mounted) {
-   //log.log('Widget not mounted, cannot navigate', level: LogLevel.warning);
     return;
   }
   
   if (_products.isNotEmpty) {
-   //log.log('Products not empty, cannot go home', level: LogLevel.warning);
-    // Restart weight polling since we're not navigating
-    _startWeightPolling();
     return;
   }
   
   // Check if we can actually pop
   if (!Navigator.of(context).canPop()) {
-   //log.log('Cannot pop - no route to pop to', level: LogLevel.warning);
-    _startWeightPolling();
     return;
   }
   
-  try {
-    Navigator.of(context).pop();
-   //log.log('Successfully navigated to home', level: LogLevel.info);
-  } catch (e) {
-   //log.log('Error navigating to home: $e', level: LogLevel.error);
-    // Restart weight polling if navigation fails
-    if (mounted) {
-      _startWeightPolling();
+  // ✅ INCREMENT GENERATION FIRST to invalidate all callbacks
+  _weightPollingGeneration++;
+  _weightValidationGeneration++;
+  
+  // ✅ Stop weight polling (timer will check generation and exit)
+  _stopWeightPolling();
+  
+  // ✅ Add a small delay to ensure timer callback completes
+  Future.microtask(() {
+    if (!mounted) return;
+    
+    try {
+      Navigator.of(context).pop();
+      print('✅ Successfully navigated to home');
+    } catch (e) {
+      print('❌ Error navigating to home: $e');
+      // Restart weight polling if navigation fails
+      if (mounted) {
+        _startWeightPolling();
+      }
     }
-  }
+  });
 }
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
