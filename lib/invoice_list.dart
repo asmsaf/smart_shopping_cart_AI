@@ -673,7 +673,7 @@ int _isWeightUnique(double weight) {
   final int _productAddCooldownMs = 5000;
   DateTime? _lastProductAddTime;
   bool _isProductAddCooldown = false;
-  int stabilityHistorySize = 3;  
+  int stabilityHistorySize = 1;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
   
@@ -700,6 +700,7 @@ double _calculateAllowedTolerance(double expectedWeight) {
 Timer? _incorrectProductTimer;
 static const Duration _incorrectProductDelay = Duration(milliseconds: 1200); // NEW
 void _startWeightValidation(Map<String, dynamic> product) {
+  stabilityHistorySize=3;
   if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
    //log.log('Validation skipped', level: LogLevel.warning);
     if (_isProductAddCooldown) {
@@ -1243,6 +1244,7 @@ void _handleProductAccepted(Map<String, dynamic> product) {
   _currentProduct = product;
   _hideProductPopup();
   _barcodeFocusNode.requestFocus();
+  stabilityHistorySize=1;
 }
 
 void _showIncorrectProductDialog(Map<String, dynamic> product) {
@@ -1564,6 +1566,7 @@ void _handleWeightConditions() {
   print('currentWeight (after zero threshold) = $currentWeight');
   print('totalWeight = $_totalWeight');
   print('widget.taringWeight = ${widget.taringWeight}');
+  print('stabilityHistorySize=$stabilityHistorySize');
   
   // ========================================
   // Calculate NET weight (after taring)

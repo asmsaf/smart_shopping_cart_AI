@@ -9,7 +9,7 @@ import 'logging_service.dart';
 import 'localization.dart';
 import 'them_manager.dart';
 import 'dart:math';  // Add this for Random
-
+import 'package:qr_flutter/qr_flutter.dart';
 
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
@@ -1677,6 +1677,10 @@ class _PaymentPanelState extends State<PaymentPanel>
   Map<String, dynamic>? _cardData;
   Timer? _redirectTimer;
   Timer? _cardReadingTimer;
+  bool _showCashQRCode = false;
+  String _qrCodeData = '';
+  Timer? _qrScanCheckTimer;  // ADD THIS - for polling QR scan status
+  String _receiptNumber = '';
 
   // API base URL
   final String _apiBaseUrl = 'http://localhost:8001';
@@ -1721,10 +1725,201 @@ class _PaymentPanelState extends State<PaymentPanel>
     _pulseController.dispose();
     _redirectTimer?.cancel();
     _cardReadingTimer?.cancel();
+    _qrScanCheckTimer?.cancel();  // ADD THIS
     _disconnectCardReader();
     super.dispose();
   }
+  String _generateCashPaymentQRCode() {
+    final dateFormatter = DateFormat('MM/dd/yyyy');
+    final timeFormatter = DateFormat('h:mm a');
+    
+    final items = widget.cartItems.map((item) {
+      final nameStr = item['name'].toString();
+      final maxLen = nameStr.length < 20 ? nameStr.length : 20;
+      return {
+        'name': nameStr.substring(0, maxLen),
+        'qty': item['quantity'],
+        'price': item['total_price'] ?? item['total'],
+      };
+    }).toList();
 
+    final qrContent = {
+      'store': 'Drovver of Passe',
+      'address': '8188 Newark, NY',
+      'date': dateFormatter.format(DateTime.now()),
+      'time': timeFormatter.format(DateTime.now()),
+      'receipt': _generateReceiptNumber(),
+      'items': items,
+      'subtotal': widget.subtotal,
+      'tax': widget.taxAmount,
+      'discount': widget.discountAmount,
+      'total': widget.totalAmount,
+      'payment_method': 'CASH',
+      'status': 'PENDING',
+    };
+    
+    return json.encode(qrContent);
+  }
+  void _handleCashPayment() {
+    if (!mounted) return;
+
+    // Generate receipt number
+    _receiptNumber = _generateReceiptNumber();
+    
+    setState(() {
+      _showCashQRCode = true;
+      _qrCodeData = _generateCashPaymentQRCode();
+      _statusMessage = AppLocalizations.of(context)
+              ?.translate('waiting_for_qr_scan') ??
+          'Waiting for QR code scan...';
+    });
+
+    // Start checking for QR code scan
+    _startQRScanDetection();
+  }
+  Future<void> _startQRScanDetection() async {
+    if (!mounted) return;
+
+    // Poll every 2 seconds to check if QR code was scanned
+    _qrScanCheckTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      if (!mounted || !_showCashQRCode || _paymentSuccessful) {
+        timer.cancel();
+        return;
+      }
+
+      try {
+        final response = await http.post(
+          Uri.parse('$_apiBaseUrl/payment/check-qr-scan'),
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({
+            'receipt_number': _receiptNumber,
+            'qr_data': _qrCodeData,
+          }),
+        );
+
+        if (response.statusCode == 200) {
+          final result = json.decode(response.body);
+
+          if (result['success'] && result['scanned'] == true) {
+            timer.cancel();
+            if (mounted) {
+              _onQRCodeScanned(result);
+            }
+          }
+        }
+      } catch (e) {
+        log.log('Error checking QR scan status: $e', level: LogLevel.error);
+      }
+    });
+
+    // Timeout after 5 minutes
+    Timer(const Duration(minutes: 5), () {
+      if (_qrScanCheckTimer?.isActive == true && mounted) {
+        _qrScanCheckTimer?.cancel();
+        setState(() {
+          _showCashQRCode = false;
+          _statusMessage = AppLocalizations.of(context)
+                  ?.translate('qr_scan_timeout') ??
+              'QR code scan timeout. Please try again.';
+        });
+      }
+    });
+  }
+
+  void _onQRCodeScanned(Map<String, dynamic> scanResult) {
+    if (!mounted) return;
+
+    setState(() {
+      _isProcessingPayment = true;
+      _statusMessage = AppLocalizations.of(context)
+              ?.translate('qr_scanned_processing') ??
+          'QR code scanned! Processing cash payment...';
+    });
+
+    Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+
+      setState(() {
+        _isProcessingPayment = false;
+        _paymentSuccessful = true;
+        _statusMessage = AppLocalizations.of(context)
+                ?.translate('payment_successful') ??
+            'Payment Successful!';
+      });
+
+      _redirectTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) {
+          _navigateToCashReceiptPage();
+        }
+      });
+    });
+  }
+  void _completeCashPayment() {
+    if (!mounted) return;
+
+    setState(() {
+      _isProcessingPayment = true;
+      _statusMessage = AppLocalizations.of(context)
+              ?.translate('processing_cash_payment') ??
+          'Processing cash payment...';
+    });
+
+    Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+
+      setState(() {
+        _isProcessingPayment = false;
+        _paymentSuccessful = true;
+        _statusMessage = AppLocalizations.of(context)
+                ?.translate('payment_successful') ??
+            'Payment Successful!';
+      });
+
+      _redirectTimer = Timer(const Duration(seconds: 3), () {
+        if (mounted) {
+          _navigateToCashReceiptPage();
+        }
+      });
+    });
+  }
+
+  void _navigateToCashReceiptPage() {
+    if (!mounted) return;
+
+    final referenceNumber = _generateReferenceNumber();
+    final paymentDateTime = DateTime.now();
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EmailReceiptPage(
+          totalAmount: widget.totalAmount,
+          subtotal: widget.subtotal,
+          taxAmount: widget.taxAmount,
+          originalPrice: widget.originalPrice,
+          discountAmount: widget.discountAmount,
+          cartItems: widget.cartItems,
+          cardData: {
+            'payment_method': 'CASH',
+            'card_type': 'Cash',
+            'cardholder_name': widget.customerInfo?['name'] ?? 'Cash Customer',
+            'pan': 'CASH',
+          },
+          isCredit: false,
+          customerInfo: widget.customerInfo,
+          referenceNumber: referenceNumber,
+          paymentDateTime: paymentDateTime,
+        ),
+      ),
+    );
+  }
+  String _generateReceiptNumber() {
+    final now = DateTime.now();
+    final datePart = DateFormat('yyyyMMdd').format(now);
+    final timePart = DateFormat('HHmmss').format(now);
+    final random = Random().nextInt(9999).toString().padLeft(4, '0');
+    return '$datePart$timePart$random';
+  }
   Future<void> _connectToCardReader() async {
     try {
       setState(() {
@@ -2257,250 +2452,657 @@ String _generateReferenceNumber() {
   }
 
   Widget _buildPaymentMethodsSection() {
-    return Container(
+  if (_showCashQRCode) {
+    return _buildCashQRCodeSection();
+  }
+
+  return Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.grey.shade50,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.grey.shade300, width: 2),
+    ),
+    child: Column(
+      children: [
+        // Status message
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 20),
+          decoration: BoxDecoration(
+            color: Colors.blue.shade100,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.blue.shade300),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (_isReadingCard || _isProcessingPayment) ...[
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(Colors.blue.shade600),
+                  ),
+                ),
+                const SizedBox(width: 16),
+              ],
+              Expanded(
+                child: Text(
+                  _statusMessage,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.blue.shade900,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Card info if available
+        if (_cardData != null) ...[
+          _buildCardInfoPanel(),
+          const SizedBox(height: 20),
+        ],
+
+        // Payment methods - NOW WITH 3 OPTIONS
+        Expanded(
+          child: Row(
+            children: [
+              // NFC Payment
+              Expanded(
+                child: _buildPaymentMethodCard(
+                  color: Colors.blue,
+                  icon: Icons.nfc,
+                  title: AppLocalizations.of(context)
+                          ?.translate('tap_your_phone') ??
+                      'Tap Your Phone',
+                  subtitle: AppLocalizations.of(context)
+                          ?.translate('nfc_instruction') ??
+                      'Hold your phone close to the reader',
+                  animation: _pulseAnimation,
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
+              // Card Payment
+              Expanded(
+                child: _buildPaymentMethodCard(
+                  color: Colors.green,
+                  icon: Icons.credit_card,
+                  title: AppLocalizations.of(context)
+                          ?.translate('insert_tap_card') ??
+                      'Insert/Tap Card',
+                  subtitle: AppLocalizations.of(context)
+                          ?.translate('card_payment_instruction') ??
+                      'Insert or tap your card on the reader',
+                  animation: _pulseAnimation,
+                  isCard: true,
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
+              // Cash Payment with QR Code
+              Expanded(
+                child: _buildCashPaymentCard(),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildPaymentMethodCard({
+  required MaterialColor color,  // Changed from Color to MaterialColor
+  required IconData icon,
+  required String title,
+  required String subtitle,
+  required Animation<double> animation,
+  bool isCard = false,
+}) {
+  return Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: color.shade50,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: color.shade300, width: 2),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) {
+            return Transform.scale(
+              scale: animation.value,
+              child: Container(
+                width: isCard ? 120 : 100,
+                height: isCard ? 80 : 100,
+                decoration: BoxDecoration(
+                  color: color.shade100,
+                  borderRadius: isCard ? BorderRadius.circular(12) : null,
+                  shape: isCard ? BoxShape.rectangle : BoxShape.circle,
+                  border: Border.all(
+                    color: color.shade600,
+                    width: 4,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(0.3),
+                      blurRadius: 20,
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  icon,
+                  size: isCard ? 45 : 50,
+                  color: color.shade700,
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: color.shade800,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 16,
+            color: Colors.grey.shade700,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    ),
+  );
+}
+
+
+Widget _buildCashPaymentCard() {
+  return InkWell(
+    onTap: _handleCashPayment,
+    borderRadius: BorderRadius.circular(16),
+    child: Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300, width: 2),
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.orange.shade300, width: 2),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Status message
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            margin: const EdgeInsets.only(bottom: 20),
-            decoration: BoxDecoration(
-              color: Colors.blue.shade100,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.blue.shade300),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (_isReadingCard || _isProcessingPayment) ...[
-                  SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(Colors.blue.shade600),
+          AnimatedBuilder(
+            animation: _pulseAnimation,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: _pulseAnimation.value,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade100,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.orange.shade600,
+                      width: 4,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.orange.withOpacity(0.3),
+                        blurRadius: 20,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                ],
-                Expanded(
-                  child: Text(
-                    _statusMessage,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blue.shade900,
+                  child: Icon(
+                    Icons.qr_code_2,
+                    size: 50,
+                    color: Colors.orange.shade700,
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+          Text(
+            AppLocalizations.of(context)?.translate('cash_payment') ??
+                'Cash Payment',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: Colors.orange.shade800,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            AppLocalizations.of(context)?.translate('scan_qr_code') ??
+                'Click to generate QR code receipt',
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey.shade700,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+Widget _buildCashQRCodeSection() {
+  final currencyFormat = NumberFormat.currency(symbol: '\$');
+
+  return Container(
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.grey.shade50,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.grey.shade300, width: 2),
+    ),
+    child: Row(
+      children: [
+        // Left side - Receipt Preview
+        Expanded(
+          flex: 3,
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300, width: 2),
+            ),
+            child: Column(
+              children: [
+                // Header
+                Text(
+                  'Drovver of Passe',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey.shade800,
+                  ),
+                ),
+                Text(
+                  '8188 Newark, NY',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Divider(color: Colors.grey.shade400, thickness: 2),
+                const SizedBox(height: 10),
+
+                // Date & Time
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      DateFormat('MM/dd/yyyy').format(DateTime.now()),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade700,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
+                    Text(
+                      DateFormat('h:mm a').format(DateTime.now()),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Divider(color: Colors.grey.shade300),
+
+                // Items List
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: widget.cartItems.length,
+                    itemBuilder: (context, index) {
+                      final item = widget.cartItems[index];
+                      final quantity = item['quantity'] ?? 1;
+                      final name = item['name'] ?? 'Unknown Item';
+                      final total = item['total_price'] ?? item['total'] ?? 0.0;
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$quantity x ',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              currencyFormat.format(total),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade700,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                Divider(color: Colors.grey.shade300),
+                const SizedBox(height: 10),
+
+                // Totals
+                _buildReceiptLine(
+                  'Subtotal',
+                  currencyFormat.format(widget.subtotal),
+                ),
+                if (widget.discountAmount > 0)
+                  _buildReceiptLine(
+                    'Discount',
+                    '-${currencyFormat.format(widget.discountAmount)}',
+                    color: Colors.red,
+                  ),
+                _buildReceiptLine(
+                  'Tax',
+                  currencyFormat.format(widget.taxAmount),
+                ),
+                const SizedBox(height: 8),
+                Divider(color: Colors.grey.shade400, thickness: 2),
+                const SizedBox(height: 8),
+                _buildReceiptLine(
+                  'TOTAL',
+                  currencyFormat.format(widget.totalAmount),
+                  isBold: true,
+                  fontSize: 20,
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.orange.shade300),
+                  ),
+                  child: Text(
+                    'PAYMENT METHOD: CASH',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.orange.shade800,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+        ),
 
-          // Card info if available
-          if (_cardData != null) ...[
-            _buildCardInfoPanel(),
-            const SizedBox(height: 20),
-          ],
+        const SizedBox(width: 20),
 
-          // Payment methods
-          Expanded(
-            child: Row(
+        // Right side - QR Code (FIXED LAYOUT)
+        Expanded(
+          flex: 2,
+          child: Container(
+            padding: const EdgeInsets.all(16),  // Reduced from 20
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.orange.shade300, width: 3),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,  // Changed
               children: [
-                // NFC Payment
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.blue.shade300, width: 2),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _pulseAnimation,
-                          builder: (context, child) {
-                            return Transform.scale(
-                              scale: _pulseAnimation.value,
-                              child: Container(
-                                width: 120,
-                                height: 120,
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.shade100,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.blue.shade600,
-                                    width: 4,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.blue.withOpacity(0.3),
-                                      blurRadius: 20,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.nfc,
-                                  size: 60,
-                                  color: Colors.blue.shade700,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          AppLocalizations.of(context)
-                                  ?.translate('tap_your_phone') ??
-                              'Tap Your Phone',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue.shade800,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          AppLocalizations.of(context)
-                                  ?.translate('nfc_instruction') ??
-                              'Hold your phone close to the reader',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: Colors.grey.shade700,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 20),
-
-                // OR Divider
+                // Top Section - Icon and Title
                 Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      height: 80,
-                      width: 2,
-                      color: Colors.grey.shade400,
+                    AnimatedBuilder(
+                      animation: _pulseAnimation,
+                      builder: (context, child) {
+                        return Transform.scale(
+                          scale: _pulseAnimation.value,
+                          child: Icon(
+                            Icons.qr_code_scanner,
+                            size: 40,  // Reduced from 50
+                            color: Colors.orange.shade700,
+                          ),
+                        );
+                      },
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(20),
+                    const SizedBox(height: 12),  // Reduced from 16
+                    Text(
+                      AppLocalizations.of(context)?.translate('scan_qr_receipt') ??
+                          'Scan QR Code',
+                      style: TextStyle(
+                        fontSize: 22,  // Reduced from 24
+                        fontWeight: FontWeight.bold,
+                        color: Colors.orange.shade800,
                       ),
-                      child: Text(
-                        AppLocalizations.of(context)?.translate('or') ?? 'OR',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black54,
-                        ),
-                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    Container(
-                      height: 80,
-                      width: 2,
-                      color: Colors.grey.shade400,
+                    const SizedBox(height: 6),  // Reduced from 8
+                    Text(
+                      AppLocalizations.of(context)
+                              ?.translate('receipt_details_qr') ??
+                          'Receipt details included',
+                      style: TextStyle(
+                        fontSize: 14,  // Reduced from 16
+                        color: Colors.grey.shade600,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
 
-                const SizedBox(width: 20),
-
-                // Card Payment
+                // Middle Section - QR Code (takes available space)
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(16),
-                      border:
-                          Border.all(color: Colors.green.shade300, width: 2),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _pulseAnimation,
-                          builder: (context, child) {
-                            return Transform.scale(
-                              scale: _pulseAnimation.value,
-                              child: Container(
-                                width: 140,
-                                height: 90,
-                                decoration: BoxDecoration(
-                                  color: Colors.green.shade100,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.green.shade600,
-                                    width: 4,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.green.withOpacity(0.3),
-                                      blurRadius: 20,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.credit_card,
-                                  size: 50,
-                                  color: Colors.green.shade700,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          AppLocalizations.of(context)
-                                  ?.translate('insert_tap_card') ??
-                              'Insert/Tap Card',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade800,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          AppLocalizations.of(context)
-                                  ?.translate('card_payment_instruction') ??
-                              'Insert or tap your card on the reader',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: Colors.grey.shade700,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(12),  // Reduced from 16
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade300, width: 2),
+                      ),
+                      child: QrImageView(
+                        data: _qrCodeData,
+                        version: QrVersions.auto,
+                        size: 200,  // Reduced from 250
+                        backgroundColor: Colors.white,
+                      ),
                     ),
                   ),
+                ),
+
+                // Bottom Section - Status, Receipt Number, and Back Button
+                Column(
+                  children: [
+                    // Waiting for scan indicator
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),  // Reduced padding
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.orange.shade300, width: 2),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 20,  // Reduced from 24
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,  // Reduced from 3
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.orange.shade600),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context)
+                                      ?.translate('waiting_for_scan') ??
+                                  'Waiting for scan...',
+                              style: TextStyle(
+                                fontSize: 14,  // Reduced from 16
+                                fontWeight: FontWeight.w600,
+                                color: Colors.orange.shade800,
+                              ),
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),  // Reduced from 12
+
+                    // Receipt Number Display
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),  // Reduced padding
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)
+                                    ?.translate('receipt_number') ??
+                                'Receipt #',
+                            style: TextStyle(
+                              fontSize: 11,  // Reduced from 12
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _receiptNumber,
+                              style: TextStyle(
+                                fontSize: 14,  // Reduced from 16
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey.shade800,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),  // Reduced from 12
+
+                    // Back Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 45,  // Reduced from 50
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          _qrScanCheckTimer?.cancel();
+                          setState(() {
+                            _showCashQRCode = false;
+                            _statusMessage = AppLocalizations.of(context)
+                                    ?.translate('select_payment_method') ??
+                                'Please select a payment method';
+                          });
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.grey.shade700,
+                          side: BorderSide(color: Colors.grey.shade400, width: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.arrow_back, size: 18),  // Reduced from 20
+                        label: Text(
+                          AppLocalizations.of(context)?.translate('back') ??
+                              'Back',
+                          style: const TextStyle(
+                            fontSize: 15,  // Reduced from 16
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
+        ),
+      ],
+    ),
+  );
+}
+Widget _buildReceiptLine(String label, String value,
+    {bool isBold = false, double fontSize = 14, Color? color}) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+            color: color ?? Colors.grey.shade700,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
+            color: color ?? Colors.grey.shade700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
   Widget _buildCardInfoPanel() {
     if (_cardData == null) return const SizedBox();
 

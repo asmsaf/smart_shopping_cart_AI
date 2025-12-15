@@ -807,6 +807,13 @@
   "attention_new_users":"Attention New Users!",
   "before_you_continue": "Before You Continue",
   "place_items_message": "DO YOU HAVE YOUR OWN SHOPPING BAGS OR PERSONAL ITEMS? PLEASE PLACE THEM IN THE CART NOW.",
-  "continue": "CONTINUE"
+  "continue": "CONTINUE",
+  "remove_bag_title":"Please Remove Your Bag",
+  "remove_bag_message":"To continue, please temporarily remove your bag from the cart. You can place it back afterwards.",
+  "bag_removed":"Bag Removed",
+  "place_bag_back_title":"Place Your Bag Back",
+  "place_bag_back_message":"You can now place your bag back in the cart.",
+  "auto_close_message":"This will close automatically...",
+  "resetting_scale":"Resetting scale..."
 }
 
