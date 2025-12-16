@@ -488,6 +488,11 @@ class _SplashScreenState extends State<SplashScreen> {
   Timer? _syncTimer; // Timer for periodic sync
   double _syncProgress = 0.0; // Progress value (0.0 to 1.0)
   String _syncStatus = 'Initializing...'; // Status message
+  bool _navigationAttempted = false;
+  int _navigationRetryCount = 0;
+  static const int _maxNavigationRetries = 3;
+  Timer? _navigationRetryTimer;
+
   // Manager barcode detection
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
@@ -508,10 +513,11 @@ void initState() {
 }
   @override
   void dispose() {
+    _navigationRetryTimer?.cancel();
     _focusTimer?.cancel();
+    //_syncTimer?.cancel();
     _inputController.dispose();
     _inputFocusNode.dispose();
-    //_syncTimer?.cancel();
     super.dispose();
   }
 void _startContinuousFocus() {
@@ -1712,13 +1718,22 @@ Future<void> _downloadImagesCategories(List<Map<String, dynamic>> categories) as
   }
 }
 void _navigateToMainAppScreenIfReady() {
-    if (!widget.connectivityService.ensureConnectivity()) {
+    if (_navigationAttempted) {
+      print('⚠️ Navigation already in progress, skipping');
       return;
     }
-    //log.log('Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid', level: LogLevel.info);
+
+    print('🔍 Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid, mounted=$mounted');
 
     if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
-      //log.log('Navigating to MainAppScreen', level: LogLevel.info);
+      _navigationAttempted = true;
+      print('✅ All conditions met, navigating to MainAppScreen');
+      
+      // Cancel all timers before navigation
+      _focusTimer?.cancel();
+      _syncTimer?.cancel();
+      _navigationRetryTimer?.cancel();
+
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
@@ -1731,9 +1746,25 @@ void _navigateToMainAppScreenIfReady() {
         ),
       );
     } else {
-     //log.log('Not ready to navigate yet', level: LogLevel.info);
+      print('⏳ Not ready to navigate yet');
+      _scheduleNavigationRetry();
     }
   }
+
+  void _scheduleNavigationRetry() {
+    if (_navigationRetryCount >= _maxNavigationRetries) {
+      print('❌ Max navigation retries reached');
+      return;
+    }
+
+    _navigationRetryTimer?.cancel();
+    _navigationRetryTimer = Timer(Duration(seconds: 2), () {
+      _navigationRetryCount++;
+      print('🔄 Navigation retry attempt $_navigationRetryCount/$_maxNavigationRetries');
+      _navigateToMainAppScreenIfReady();
+    });
+  }
+
 
   
   Future<void> _fetchVersion() async {

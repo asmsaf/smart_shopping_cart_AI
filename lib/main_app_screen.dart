@@ -205,7 +205,7 @@ Future<void> _resetScaleWithUserPrompt() async {
 
     // Step 3: Tare the empty scale to reset
     _showLoadingDialog(
-      AppLocalizations.of(context)?.translate('resetting_scale') ?? 'Resetting scale...'
+      AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
     );
 
     const serverUrl = 'http://localhost:8001/tare?address=2';
@@ -235,7 +235,7 @@ Future<void> _resetScaleWithUserPrompt() async {
         print('✅ Scale reset successful!');
         
         // Step 4: Show message to place bag back
-        await _showPlaceBagBackDialog();
+        //await _showPlaceBagBackDialog();
       } else {
         throw Exception('Reset failed');
       }
@@ -267,7 +267,7 @@ Future<bool?> _showRemoveBagDialog() {
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.5,
+          width: MediaQuery.of(context).size.width * 0.3,
           padding: const EdgeInsets.all(40),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -359,7 +359,7 @@ Future<bool?> _showRemoveBagDialog() {
               Row(
                 children: [
                   // Cancel Button
-                  Expanded(
+                  /*Expanded(
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(false),
                       child: Container(
@@ -386,7 +386,7 @@ Future<bool?> _showRemoveBagDialog() {
                     ),
                   ),
                   
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 20),*/
                   
                   // Done Button
                   Expanded(
@@ -446,7 +446,7 @@ Future<bool?> _showRemoveBagDialog() {
   );
 }
 // Dialog asking user to PLACE BAG BACK
-Future<void> _showPlaceBagBackDialog() {
+/*Future<void> _showPlaceBagBackDialog() {
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -567,7 +567,7 @@ Future<void> _showPlaceBagBackDialog() {
       );
     },
   );
-}
+}*/
  Future<void> _tareLoadCell1() async {
   const int maxRetries = 25;
   const Duration timeout = Duration(seconds: 5);
@@ -1129,7 +1129,7 @@ void _showManagerSettingsDialog() {
                             );*/
                           },
                         ),
-                        const SizedBox(height: 12),
+                       /* const SizedBox(height: 12),
                         
                         // Calibration
                         _buildSettingOption(
@@ -1149,7 +1149,7 @@ void _showManagerSettingsDialog() {
                               }
                             });
                           },
-                        ),
+                        ),*/
                         
                         const SizedBox(height: 12),
                         
@@ -1229,6 +1229,12 @@ void _showVersionDialog() async{
     barrierDismissible: true,
     barrierColor: Colors.black54,
     builder: (BuildContext context) {
+      // Auto-close after 3 seconds
+      Future.delayed(Duration(seconds: 3), () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
       return Dialog(
         backgroundColor: Colors.transparent,
         child: Stack(
@@ -1298,7 +1304,7 @@ void _showVersionDialog() async{
             ),
             
             // Close button (X)
-            Positioned(
+           /* Positioned(
               top: 0,
               right: 0,
               child: Material(
@@ -1330,7 +1336,7 @@ void _showVersionDialog() async{
                   ),
                 ),
               ),
-            ),
+            ),*/
           ],
         ),
       );
@@ -2655,7 +2661,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     }
 
     _showLoadingDialog(
-      AppLocalizations.of(context)?.translate('resetting_cart') ?? 'Resetting cart...'
+      AppLocalizations.of(context)?.translate('wait') ?? 'WAITING'
     );
     isLoadingDialogShowing = true;
 
@@ -2710,7 +2716,7 @@ Future<bool?> _showPlaceItemsDialog() {
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.5,
+          width: MediaQuery.of(context).size.width * 0.4,
           padding: const EdgeInsets.all(40),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -2802,7 +2808,7 @@ Future<bool?> _showPlaceItemsDialog() {
               Row(
                 children: [
                   // Cancel Button
-                  Expanded(
+                  /*Expanded(
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(false),
                       child: Container(
@@ -2827,9 +2833,9 @@ Future<bool?> _showPlaceItemsDialog() {
                         ),
                       ),
                     ),
-                  ),
+                  ),*/
                   
-                  const SizedBox(width: 20),
+                  //const SizedBox(width: 20),
                   
                   // Continue Button
                   Expanded(

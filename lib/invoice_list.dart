@@ -2215,7 +2215,7 @@ String getConnectionStatus() {
       if (productWeight <= 0) continue;
 
       // Only add PLU products to candidates
-      if (isPLU && (productWeight - targetWeight).abs() <= 0.003) {
+      if (isPLU && (productWeight - targetWeight).abs() <= 0.005) {
         allCandidates.add({
           ...product,
           'effectiveWeight': productWeight,
@@ -3330,7 +3330,15 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black54,
-      builder: (context) => Dialog(
+      builder: (BuildContext context) {
+        Future.delayed(Duration(seconds: 3), () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+            widget.resetInactivityTimer?.call();  
+           _focusBarcodeField();
+          }
+        });
+        return Dialog(
         backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -3391,7 +3399,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                 ],
               ),
               
-              Positioned(
+              /*Positioned(
                 top: 0,
                 right: 0,
                 child: GestureDetector(
@@ -3415,11 +3423,12 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                       ),
                     ),
                 ),
-              ),
+              ),*/
             ],
           ),
         ),
-      ),
+      );
+      },
     );
     return;
   }
@@ -3483,42 +3492,193 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           }
         } else {
          //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
-          showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text(AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found'),
-              content: Text(AppLocalizations.of(context)?.translate('barcode_not_found_in_cart') ?? "Barcode "+ cleanedBarcode +" not found in the cart."),
-              actions: [
-               
-              ],
+          await showDialog(
+          context: context,
+          barrierDismissible: false,
+          barrierColor: Colors.black54,
+          builder: (BuildContext context) {
+          // Auto-close after 3 seconds
+          Future.delayed(Duration(seconds: 3), () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          });
+
+          return Dialog(
+            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 500,
+                minWidth: 400,
+              ),
+              padding: const EdgeInsets.all(20),
+              child: Stack(
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 30),
+                      
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.search_off,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      
+                      const SizedBox(height: 20),
+                      
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          //color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                                AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
+                                ?.replaceAll('{barcode}', cleanedBarcode) 
+                                ?? "Barcode $cleanedBarcode not in database",
+                          style: const TextStyle(
+                            fontSize: 25,
+                            color: Color.fromARGB(255, 255, 255, 255),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      
+                      
+                    ],
+                  ),
+                 
+                ],
+              ),
             ),
           );
+          },
+        );
         }
       } else {
                //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database', level: LogLevel.warning);
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found'),
-            content: Text(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database'),
-            actions: [
-              
-            ],
-          ),
+         showDialog(
+            context: context,
+            builder: (BuildContext context) {
+            Future.delayed(Duration(seconds: 3), () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+                widget.resetInactivityTimer?.call();  
+              _focusBarcodeField();
+              }
+            }); 
+            return Dialog(
+            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            child: Container(
+              constraints: const BoxConstraints(
+                maxWidth: 500,
+                minWidth: 400,
+              ),
+              padding: const EdgeInsets.all(20),
+              child: Stack(
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 30),
+                      
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.search_off,
+                            color: Colors.white,
+                            size: 30,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      
+                      const SizedBox(height: 20),
+                      
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          //color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                                AppLocalizations.of(context)?.translate('barcode_not_found_in_cart')
+                                ?.replaceAll('{barcode}', cleanedBarcode) 
+                                ?? "Barcode $cleanedBarcode not found in the cart",
+                          style: const TextStyle(
+                            fontSize: 25,
+                            color: Color.fromARGB(255, 255, 255, 255),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      
+                      
+                    ],
+                  ),
+                 
+                ],
+              ),
+            ),
+          );
+            
+          },
         );
       }
     } catch (e) {
       if (!_isDisposed && mounted) {
        //log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
         showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
+            context: context,
+            builder: (BuildContext context) {
+            Future.delayed(Duration(seconds: 3), () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+                widget.resetInactivityTimer?.call();  
+              _focusBarcodeField();
+              }
+            }); 
+            
+            return AlertDialog(
             title: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error'),
             content: Text(AppLocalizations.of(context)?.translate('failed_to_process_barcode') ?? 'Failed to process barcode: ${e.toString()}'),
             actions: [
               
             ],
-          ),
+          );
+         },
         );
       }
     }
@@ -3761,7 +3921,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   }
 }
 // Add these state variables to your class (at the top of _InvoiceListState)
-bool _isCalibrating = false;
+/*bool _isCalibrating = false;
 String _calibrationStatus = '';
 bool _initializationComplete = false;
 Set<int> _calibratedWeights = {}; // Track which weights have been calibrated
@@ -3793,9 +3953,9 @@ final Map<int, Map<String, String>> _weightCommands = {
     'noLoad': '05A7000000AC',
     'calibrate': '05A1000000A6',
   },
-};
+};*/
 
-void _showLoadcellCalibrationDialog() {
+/*void _showLoadcellCalibrationDialog() {
   if (_isDisposed || !mounted) {
    //log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
     return;
@@ -4241,9 +4401,9 @@ void _showLoadcellCalibrationDialog() {
       );
     },
   );
-}
+}*/
 
-Widget _buildWeightCalibrationStep(BuildContext dialogContext, StateSetter setDialogState, int weight) {
+/*Widget _buildWeightCalibrationStep(BuildContext dialogContext, StateSetter setDialogState, int weight) {
   bool isCalibrated = _calibratedWeights.contains(weight);
   
   return Container(
@@ -4486,10 +4646,10 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
       level: LogLevel.error,
     );*/
   }
-}
+}*/
 
 // Add this function to check current weight from scale
-Future<double> _getCurrentWeight() async {
+/*Future<double> _getCurrentWeight() async {
   try {
     final response = await http.get(
       Uri.parse('http://localhost:8001/weight'),
@@ -4507,8 +4667,8 @@ Future<double> _getCurrentWeight() async {
     rethrow;
   }
 }
-
-Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
+*/
+/*Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
   try {
     widget.resetInactivityTimer?.call();
     
@@ -4668,7 +4828,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     );*/
     rethrow;
   }
-}
+}*/
 void _showManagerOverrideDialog() async {  // ← Make it async
   if (_isDisposed || !mounted) {
    //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
@@ -5753,7 +5913,7 @@ void _showManagerSettingsDialog() {
                           },
                         ),
                         
-                        const SizedBox(height: 12),
+                       /* const SizedBox(height: 12),
                         
                         // Calibration
                         _buildSettingOption(
@@ -5766,7 +5926,7 @@ void _showManagerSettingsDialog() {
                             Navigator.pop(context);
                             _showLoadcellCalibrationDialog();
                           },
-                        ),
+                        ),*/
                         
                         const SizedBox(height: 12),
                         
@@ -6365,7 +6525,15 @@ Future<void> rebootSystem() async {
           context: context,
           barrierDismissible: false,
           barrierColor: Colors.black54,
-          builder: (context) => Dialog(
+          builder: (BuildContext context) {
+          Future.delayed(Duration(seconds: 3), () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+              widget.resetInactivityTimer?.call();  
+            _focusBarcodeField();
+            }
+          });
+        return Dialog(
             backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -6426,7 +6594,7 @@ Future<void> rebootSystem() async {
                     ],
                   ),
                   
-                  Positioned(
+                  /*Positioned(
                     top: 0,
                     right: 0,
                     child: GestureDetector(
@@ -6450,12 +6618,12 @@ Future<void> rebootSystem() async {
                         ),
                       ),
                     ),
-                  ),
+                  ),*/
                 ],
               ),
             ),
-          ),
-   
+          );
+        },
     );
     return;
   }
@@ -6515,7 +6683,15 @@ Future<void> rebootSystem() async {
           context: context,
           barrierDismissible: false,
           barrierColor: Colors.black54,
-          builder: (context) => Dialog(
+          builder: (BuildContext context) {
+          // Auto-close after 3 seconds
+          Future.delayed(Duration(seconds: 3), () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
+          });
+
+          return Dialog(
             backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -6578,7 +6754,7 @@ Future<void> rebootSystem() async {
                     ],
                   ),
                   
-                  Positioned(
+                  /*Positioned(
                     top: 0,
                     right: 0,
                     child: GestureDetector(
@@ -6602,11 +6778,12 @@ Future<void> rebootSystem() async {
                         ),
                       ),
                     ),
-                  ),
+                  ),*/
                 ],
               ),
             ),
-          ),
+          );
+          },
         );
       }
     }

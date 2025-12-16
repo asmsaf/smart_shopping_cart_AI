@@ -1683,7 +1683,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   String _receiptNumber = '';
 
   // API base URL
-  final String _apiBaseUrl = 'http://localhost:8001';
+  final String _apiBaseUrl = 'http://api.aptinet.com:3002';
   final LoggingService log = LoggingService();
 
   @override
@@ -1730,53 +1730,53 @@ class _PaymentPanelState extends State<PaymentPanel>
     super.dispose();
   }
   String _generateCashPaymentQRCode() {
-    final dateFormatter = DateFormat('MM/dd/yyyy');
-    final timeFormatter = DateFormat('h:mm a');
-    
-    final items = widget.cartItems.map((item) {
-      final nameStr = item['name'].toString();
-      final maxLen = nameStr.length < 20 ? nameStr.length : 20;
-      return {
-        'name': nameStr.substring(0, maxLen),
-        'qty': item['quantity'],
-        'price': item['total_price'] ?? item['total'],
-      };
-    }).toList();
-
-    final qrContent = {
-      'store': 'Drovver of Passe',
-      'address': '8188 Newark, NY',
-      'date': dateFormatter.format(DateTime.now()),
-      'time': timeFormatter.format(DateTime.now()),
-      'receipt': _generateReceiptNumber(),
-      'items': items,
-      'subtotal': widget.subtotal,
-      'tax': widget.taxAmount,
-      'discount': widget.discountAmount,
-      'total': widget.totalAmount,
-      'payment_method': 'CASH',
-      'status': 'PENDING',
+  final dateFormatter = DateFormat('MM/dd/yyyy');
+  final timeFormatter = DateFormat('h:mm a');
+  
+  final items = widget.cartItems.map((item) {
+    final nameStr = item['name'].toString();
+    final maxLen = nameStr.length < 20 ? nameStr.length : 20;
+    return {
+      'name': nameStr.substring(0, maxLen),
+      'qty': item['quantity'],
+      'price': item['total_price'] ?? item['total'],
     };
-    
-    return json.encode(qrContent);
-  }
+  }).toList();
+
+  final qrContent = {
+    'store': 'Drovver of Passe',
+    'address': '8188 Newark, NY',
+    'date': dateFormatter.format(DateTime.now()),
+    'time': timeFormatter.format(DateTime.now()),
+    'receipt': _receiptNumber,  // ✅ CORRECT - uses the same receipt number!
+    'items': items,
+    'subtotal': widget.subtotal,
+    'tax': widget.taxAmount,
+    'discount': widget.discountAmount,
+    'total': widget.totalAmount,
+    'payment_method': 'CASH',
+    'status': 'PENDING',
+  };
+  
+  return json.encode(qrContent);
+}
   void _handleCashPayment() {
-    if (!mounted) return;
+  if (!mounted) return;
 
-    // Generate receipt number
-    _receiptNumber = _generateReceiptNumber();
-    
-    setState(() {
-      _showCashQRCode = true;
-      _qrCodeData = _generateCashPaymentQRCode();
-      _statusMessage = AppLocalizations.of(context)
-              ?.translate('waiting_for_qr_scan') ??
-          'Waiting for QR code scan...';
-    });
+  // Generate receipt number FIRST
+  _receiptNumber = _generateReceiptNumber();
+  
+  setState(() {
+    _showCashQRCode = true;
+    _qrCodeData = _generateCashPaymentQRCode(); // This will now use _receiptNumber
+    _statusMessage = AppLocalizations.of(context)
+            ?.translate('waiting_for_qr_scan') ??
+        'Waiting for QR code scan...';
+  });
 
-    // Start checking for QR code scan
-    _startQRScanDetection();
-  }
+  // Start checking for QR code scan
+  _startQRScanDetection();
+}
   Future<void> _startQRScanDetection() async {
     if (!mounted) return;
 
@@ -1884,35 +1884,38 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 
   void _navigateToCashReceiptPage() {
-    if (!mounted) return;
+  if (!mounted) return;
 
-    final referenceNumber = _generateReferenceNumber();
-    final paymentDateTime = DateTime.now();
+  final referenceNumber = _generateReferenceNumber();
+  final paymentDateTime = DateTime.now();
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EmailReceiptPage(
-          totalAmount: widget.totalAmount,
-          subtotal: widget.subtotal,
-          taxAmount: widget.taxAmount,
-          originalPrice: widget.originalPrice,
-          discountAmount: widget.discountAmount,
-          cartItems: widget.cartItems,
-          cardData: {
-            'payment_method': 'CASH',
-            'card_type': 'Cash',
-            'cardholder_name': widget.customerInfo?['name'] ?? 'Cash Customer',
-            'pan': 'CASH',
-          },
-          isCredit: false,
-          customerInfo: widget.customerInfo,
-          referenceNumber: referenceNumber,
-          paymentDateTime: paymentDateTime,
-        ),
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (context) => EmailReceiptPage(
+        totalAmount: widget.totalAmount,
+        subtotal: widget.subtotal,
+        taxAmount: widget.taxAmount,
+        originalPrice: widget.originalPrice,
+        discountAmount: widget.discountAmount,
+        cartItems: widget.cartItems,
+        cardData: {
+          'payment_method': 'CASH',           // Payment method
+          'card_type': 'CASH',                // Changed from 'Cash' to 'CASH'
+          'card_brand': 'Cash Payment',       // Add this
+          'cardholder_name': widget.customerInfo?['name'] ?? 'Cash Customer',
+          'pan': 'N/A',                       // Changed from 'CASH' to 'N/A'
+          'entry_method': 'QR Code',          // Add this to show it was QR
+          'card_entry': 'QR Code',            // Add this
+        },
+        isCredit: null,  // ✅ Set to null for cash payments (not credit, not debit)
+        customerInfo: widget.customerInfo,
+        referenceNumber: referenceNumber,
+        paymentDateTime: paymentDateTime,
       ),
-    );
-  }
+    ),
+  );
+}
   String _generateReceiptNumber() {
     final now = DateTime.now();
     final datePart = DateFormat('yyyyMMdd').format(now);
@@ -3419,7 +3422,7 @@ class EmailReceiptPage extends StatefulWidget {
   final double discountAmount;
   final List<Map<String, dynamic>> cartItems;
   final Map<String, dynamic> cardData;
-  final bool isCredit;
+  final bool? isCredit;  // ✅ CHANGED: Now nullable to support Cash (null), Credit (true), Debit (false)
   final Map<String, dynamic>? customerInfo;
   final String? referenceNumber;
   final DateTime paymentDateTime;
@@ -3433,7 +3436,7 @@ class EmailReceiptPage extends StatefulWidget {
     required this.discountAmount,
     required this.cartItems,
     required this.cardData,
-    required this.isCredit,
+    required this.isCredit,  // Can now be null for cash payments
     this.customerInfo,
     this.referenceNumber,
     required this.paymentDateTime,
@@ -3463,7 +3466,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   }
 
   String _maskCardNumber(String pan) {
-    if (pan.isEmpty) return '**** **** **** ****';
+    if (pan.isEmpty || pan == 'N/A') return '**** **** **** ****';
     final cleanPan = pan.replaceAll(RegExp(r'[\s-]'), '');
     if (cleanPan.length < 4) return '**** **** **** ****';
     final lastFour = cleanPan.substring(cleanPan.length - 4);
@@ -3504,10 +3507,45 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
       'sub': widget.subtotal,
       'tax': widget.taxAmount,
       'tot': widget.totalAmount,
-      'pay': widget.isCredit ? 'CR' : 'DB',
-      'last4': _maskCardNumber(widget.cardData['pan'] ?? '').split(' ').last,
+      'pay': widget.isCredit == null ? 'CASH' : (widget.isCredit! ? 'CR' : 'DB'),  // ✅ UPDATED
+      'last4': widget.isCredit == null ? 'N/A' : _maskCardNumber(widget.cardData['pan'] ?? '').split(' ').last,  // ✅ UPDATED
     };
     return json.encode(qrContent);
+  }
+
+  // ✅ NEW: Helper method to get payment info
+  Map<String, String> _getPaymentInfo() {
+    if (widget.isCredit == null) {
+      // Cash payment
+      return {
+        'type': 'CASH',
+        'display': 'Cash Payment',
+        'method': 'Cash',
+        'card_type': 'Cash',
+      };
+    } else if (widget.isCredit == true) {
+      // Credit card
+      return {
+        'type': 'CREDIT_CARD',
+        'display': 'Credit Card',
+        'method': 'Credit Card',
+        'card_type': widget.cardData['card_type'] ?? 
+                     widget.cardData['card_brand'] ?? 
+                     widget.cardData['application_label'] ?? 
+                     'Credit',
+      };
+    } else {
+      // Debit card
+      return {
+        'type': 'DEBIT_CARD',
+        'display': 'Debit Card',
+        'method': 'Debit Card',
+        'card_type': widget.cardData['card_type'] ?? 
+                     widget.cardData['card_brand'] ?? 
+                     widget.cardData['application_label'] ?? 
+                     'Debit',
+      };
+    }
   }
 
   Map<String, dynamic> _buildReceiptData() {
@@ -3541,6 +3579,9 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
     // Generate reference number
     final referenceNumber = widget.referenceNumber ?? _generateReferenceNumber();
+
+    // Get payment info
+    final paymentInfo = _getPaymentInfo();
 
     return {
       'email': _emailController.text.trim(),
@@ -3586,16 +3627,17 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
         'total': widget.totalAmount,
       },
 
-      // 6. Payment info
+      // 6. Payment info - ✅ UPDATED
       'payment': {
-        'card_number_masked': _maskCardNumber(widget.cardData['pan'] ?? ''),
-        'card_type': widget.isCredit ? 'Credit' : 'Debit',
-        'card_brand': widget.cardData['card_type'] ??
-            widget.cardData['application_label'] ??
-            'Unknown',
-        'card_entry': widget.cardData['entry_method'] ??
-            widget.cardData['card_entry'] ??
-            'Chip',
+        'payment_type': paymentInfo['type'],  // CASH, CREDIT_CARD, or DEBIT_CARD
+        'card_number_masked': widget.isCredit == null 
+            ? 'N/A' 
+            : _maskCardNumber(widget.cardData['pan'] ?? ''),
+        'card_type': paymentInfo['method'],  // "Cash Payment", "Credit Card", or "Debit Card"
+        'card_brand': paymentInfo['card_type'],
+        'card_entry': widget.isCredit == null
+            ? 'QR Code'
+            : (widget.cardData['entry_method'] ?? widget.cardData['card_entry'] ?? 'Chip'),
         'datetime': dateTimeFormatter.format(widget.paymentDateTime),
         'reference_number': referenceNumber,
         'authorization_code': widget.cardData['auth_code'] ?? '',
@@ -3783,6 +3825,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   @override
   Widget build(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '\$');
+    final paymentInfo = _getPaymentInfo();  // ✅ Get payment info once
 
     return Scaffold(
       body: Stack(
@@ -3858,7 +3901,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                       color: Colors.grey.shade300,
                     ),
 
-                    // Success Summary Panel
+                    // Success Summary Panel - ✅ UPDATED
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
@@ -3884,15 +3927,15 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                             AppLocalizations.of(context)
                                     ?.translate('payment_method') ??
                                 'Payment Method',
-                            widget.isCredit ? 'Credit Card' : 'Debit Card',
+                            paymentInfo['method']!,  // ✅ "Cash Payment", "Credit Card", or "Debit Card"
                             Colors.black87,
                           ),
                           _buildVerticalDivider(Colors.green.shade200),
                           _buildSummaryColumn(
                             AppLocalizations.of(context)
                                     ?.translate('card_type') ??
-                                'Card',
-                            widget.cardData['card_type'] ?? 'Unknown',
+                                'Type',
+                            paymentInfo['card_type']!,  // ✅ Card type or "Cash"
                             Colors.black87,
                           ),
                           _buildVerticalDivider(Colors.green.shade200),

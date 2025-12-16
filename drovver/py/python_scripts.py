@@ -57,6 +57,7 @@ EMAIL_CONFIG = {
     "sender_password": "xkdh xgxx cwuw fgtu",   # Replace with your app password
     "sender_name": "Smart Shopping Cart"
 }
+
 # ==================== MODBUS RTU LOAD CELL CONFIGURATION ====================
 
 LOADCELL_CONFIG = {

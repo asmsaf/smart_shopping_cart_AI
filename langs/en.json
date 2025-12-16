@@ -64,7 +64,7 @@
   "reboot": "Reboot",
   "system_rebooting": "System rebooting...",
   "rebooting": "Rebooting...",
-  "please_wait": "Please wait...",
+  "please_wait": "PLEASE WAIT...",
 
   "app_version": "App Version",
   "version_info": "Current version installed",
@@ -805,15 +805,13 @@
   "coupon_instructions":"Use the keypad on the left to enter coupon codes or scan barcodes directly",
   "help_tutorial_message":"FIRST TIME? TAP HERE TO SEE HOW THE CART WORKS!",
   "attention_new_users":"Attention New Users!",
-  "before_you_continue": "Before You Continue",
+  "before_you_continue": "BEFORE YOU CONTINUE",
   "place_items_message": "DO YOU HAVE YOUR OWN SHOPPING BAGS OR PERSONAL ITEMS? PLEASE PLACE THEM IN THE CART NOW.",
   "continue": "CONTINUE",
-  "remove_bag_title":"Please Remove Your Bag",
-  "remove_bag_message":"To continue, please temporarily remove your bag from the cart. You can place it back afterwards.",
-  "bag_removed":"Bag Removed",
-  "place_bag_back_title":"Place Your Bag Back",
-  "place_bag_back_message":"You can now place your bag back in the cart.",
+  "remove_bag_title":"PLEASE REMOVE YOUR BAG",
+  "remove_bag_message":"TO CONTINUE, PLEASE TEMPORARILY REMOVE YOUR BAG FROM THE CART. YOU CAN PLACE IT BACK AFTERWARDS.",
+  "bag_removed":"BAG REMOVED",
   "auto_close_message":"This will close automatically...",
-  "resetting_scale":"Resetting scale..."
+  "wait":"WAITING"
 }
 
