@@ -54,7 +54,7 @@ class ConnectivityService {
   // Update context when navigating
   void updateContext(BuildContext context) {
     _currentContext = context;
-    _log.log('Context updated', level: LogLevel.debug);
+    //_log.log('Context updated', level: LogLevel.debug);
   }
 
   // Check connectivity status

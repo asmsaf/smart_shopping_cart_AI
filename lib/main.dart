@@ -45,25 +45,18 @@ final VersionManager versionManager = VersionManager(
 );
 
 void main() async {
-  
   WidgetsFlutterBinding.ensureInitialized();
   final log = LoggingService();
   await ThemeManager.instance.loadConfig();
 
-
-  // Optional: Wait for beacon positions to load before proceeding
-  await Future.delayed(Duration(seconds: 1)); // Simple delay (not ideal)
-  // Initialize database FFI for Linuexit
+  await Future.delayed(Duration(seconds: 1));
   
   try {
     await dbHelper.initDatabaseFfi();
-   //log.log('Database FFI initialized successfully',level: LogLevel.info);
-
   } catch (e) {
-   //log.log('Database FFI initialized successfully',level: LogLevel.info);
+    print('Error initializing database FFI: $e');
   }
 
-  // Get Raspberry Pi serial number
   try {
     cartSerialNumber = await dbHelper.getRaspberryPiSerial();
     print('Raspberry Pi Serial Number: $cartSerialNumber');
@@ -76,25 +69,58 @@ void main() async {
   await windowManager.ensureInitialized();
   await windowManager.setFullScreen(true);
  
- // Create and initialize position service
   final positionService = CartPositionService(
     apiService: apiService,
     dbHelper: dbHelper,
     cartSerialNumber: cartSerialNumber ?? 'default-cart',
   );
+  
   try {
     _isDatabaseInitialized = await initializeDatabase();
-    //log.log('Database initialized: $_isDatabaseInitialized',level: LogLevel.info);
     print('Database initialized: $_isDatabaseInitialized');
+    
+    // ✅ Setup timezone AFTER database init
+    await _setupAutomaticDateTime();
+    
   } catch (e) {
-    //log.log('Error during main database initialization: $e',level: LogLevel.info);
     print('Error during main database initialization: $e');
   }
 
   runApp(MyApp());
-
-  
 }
+
+// ✅ Keep this as global function (not in class)
+Future<void> _setupAutomaticDateTime() async {
+  try {
+    Process process = await Process.start(
+      'sudo',
+      ['-S', 'timedatectl', 'set-ntp', 'true'],
+      environment: Platform.environment,
+    );
+    
+    process.stdin.writeln('Asmsaf1657\$');
+    await process.stdin.flush();
+    
+    final exitCode = await process.exitCode;
+    
+    if (exitCode == 0) {
+      //log.log('Automatic date/time synchronization enabled', level: LogLevel.info);
+      print('✅ NTP enabled successfully');
+    } else {
+      final stderr = await process.stderr.transform(utf8.decoder).join();
+      //log.log('Failed to enable NTP: $stderr', level: LogLevel.error);
+      print('❌ Failed to enable NTP: $stderr');
+    }
+    
+    await dbHelper.setTimezoneFromStore(cartSerialNumber!);
+    
+  } catch (e) {
+    //log.log('Error setting automatic date/time: $e', level: LogLevel.error);
+    print('Error setting automatic date/time: $e');
+  }
+}
+
+
 Future<void> zero_process() async {
     final appDir = Directory.current.path;
       final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
@@ -105,138 +131,121 @@ Future<void> zero_process() async {
       }    
 
 }
+bool _isInitializing = false; // Add at top
 
 Future<bool> initializeDatabase() async {
+  if (_isInitializing) {
+    print('⚠️ initializeDatabase already in progress, skipping');
+    return _isDatabaseInitialized;
+  }
+  
+  if (_isDatabaseInitialized) {
+    print('✅ Database already initialized, skipping');
+    return true;
+  }
+  
+  _isInitializing = true;
+  print('🚀 Starting initializeDatabase...');
+  
   try {
-    // Create tblproduct table if it doesn't exist
-     // Add this line
     await zero_process(); 
     await dbHelper.createProductTable();
+    
     if (cartSerialNumber == null || cartSerialNumber!.isEmpty) {
-     //log.log('Warning: Invalid serial number, using fallback', level: LogLevel.info);
       print('Warning: Invalid serial number, using fallback');
       cartSerialNumber = 'unknown_${DateTime.now().millisecondsSinceEpoch}';
     }
 
-    // Initialize the cart info in local database using Raspberry Pi serial number
     Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(cartSerialNumber!);
-    //log.log('Local cart info initialized: $cartInfo', level: LogLevel.info);
     print('Local cart info initialized: $cartInfo');
 
-    // Check for any pending updates from previous runs (do this before network checks)
     bool updatesApplied = await versionManager.checkPendingUpdates();
     if (updatesApplied) {
-     //log.log('Updates were applied on startup', level: LogLevel.info);
       print('Updates were applied on startup');
     }
 
-    // Try to establish network connectivity with shorter timeout for startup
-    // Use fewer retries at startup to not delay the app launch too much
-   // bool isNetworkAvailable = ConnectivityService().ensureConnectivity();
-    //if (!ConnectivityService().ensureConnectivity()) {
-   // if (isNetworkAvailable) {
-     //log.log('Network is available, proceeding with server sync', level: LogLevel.info);
+    try {
+      bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+      await apiService.syncManagers(cartSerialNumber!);
 
-      // Try to sync with server
-      try {
-         // Sync loyalty data
-      //await apiService.syncLoyaltyData(cartSerialNumber!);
-      
-      
-        // Sync languages from server
-      
-        bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-        // Sync managers
-        await apiService.syncManagers(cartSerialNumber!);
-
-       //log.log('Sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
-        if (cartSerialNumber != null) {
-          await apiService.syncLanguages(cartSerialNumber!);  // Use ! after null check
-        } else {
-          //log.log('Cannot sync languages: cartSerialNumber is null', level: LogLevel.warning);
-          print('Cannot sync languages: cartSerialNumber is null');
-        }
-
-      // Get language code from store
-        final languageCode = await apiService.getStoreLanguageCode(cartSerialNumber);
-        if (languageCode != null) {
-          final db = await dbHelper.database;
-          final language = await db.query(
-            'tblLanguage',
-            where: 'code = ?',
-            whereArgs: [languageCode],
-          );
-          
-          if (language.isNotEmpty) {
-            final langDesc = language.first['countryCodeDomain'] as String;
-          
-            // Map the language description to the correct language code
-           //log.log('Setting locale to: $langDesc from server', level: LogLevel.info);
-            final locale = Locale(langDesc);
-            MyApp._instance?._state?.setLocale(locale);
-          }
-        }
-       
-        // Add this new section to fetch storeCode
-        Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
-        if (storeDetails != null) {
-           storeCode = storeDetails['storeCode'];
-           holdingCode = storeDetails['holdingCode'];
-           bannerCode = storeDetails['bannerCode'];
-           weightUnitCode= storeDetails['weightUnitCode'];
-           if(storeDetails['checkLogo']==0) 
-           {
-             final String logoFileName = 'logo$bannerCode$holdingCode.png';
-             final String logoPath = '/home/asmsaf/drovver/images/$logoFileName';
-             File logoFile = File(logoPath);
-              if (await logoFile.exists()) {
-                await logoFile.delete();
-
-                print('Logo file $logoPath deleted successfully');
-                bool updateSuccess = await apiService.updateCheckLogo(cartSerialNumber!);
-                if (updateSuccess) {
-                  //log.log('Successfully updated checkLogo to 1 on server for cart $cartSerialNumber', level: LogLevel.info);
-                  print('Successfully updated checkLogo to 1 on server for cart $cartSerialNumber');
-                } else {
-                  //log.log('Failed to update checkLogo on server for cart $cartSerialNumber', level: LogLevel.error);
-                  print('Failed to update checkLogo on server for cart $cartSerialNumber');
-                }
-              } else {
-                print('Logo file $logoPath not found');
-              }
-           }
-        }
-
-        if (holdingCode != null && bannerCode != null ) {
-          //log.log('Retrieved storeCode from server: $bannerCode$holdingCode', level: LogLevel.info);
-          print('Retrieved storeCode from server: $bannerCode$holdingCode');
-          if (bannerCode! > 0 && holdingCode! > 0) {
-            logoPath = await apiService.checkAndDownloadLogo(bannerCode!,holdingCode!);
-            if (logoPath != null) {
-              //log.log('Logo is available at: $logoPath', level: LogLevel.info);
-              print('Logo is available at: $logoPath');
-            }
-          }
-        }
-
-        // Verify cart with server
-        bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
-       //log.log('Cart verification ${verifyResult ? 'successful' : 'failed'}', level: LogLevel.info);
-      } catch (e) {
-        //log.log('Error during server sync: $e', level: LogLevel.info);
-        print('Error during server sync: $e');
+      if (cartSerialNumber != null) {
+        await apiService.syncLanguages(cartSerialNumber!);
       }
-    /*} else {
-     //log.log('Network not available at startup, proceeding in offline mode', level: LogLevel.info);
-      print('Network not available at startup, proceeding in offline mode');
 
-    }*/
+      final languageCode = await apiService.getStoreLanguageCode(cartSerialNumber);
+      if (languageCode != null) {
+        final db = await dbHelper.database;
+        final language = await db.query(
+          'tblLanguage',
+          where: 'code = ?',
+          whereArgs: [languageCode],
+        );
+        
+        if (language.isNotEmpty) {
+          final langDesc = language.first['countryCodeDomain'] as String;
+          final locale = Locale(langDesc);
+          MyApp._instance?._state?.setLocale(locale);
+        }
+      }
+     
+      Map<String, dynamic>? storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!);
+      if (storeDetails != null) {
+         storeCode = storeDetails['storeCode'];
+         holdingCode = storeDetails['holdingCode'];
+         bannerCode = storeDetails['bannerCode'];
+         weightUnitCode = storeDetails['weightUnitCode'];
+         
+         if(storeDetails['checkLogo'] == 0) {
+           final appDir = Directory.current.path;
+           final String logoFileName = 'logo$bannerCode$holdingCode.png';
+           final String logoPath = '$appDir/drovver/images/$logoFileName';
+           //log.log('logo path: $logoPath', level: LogLevel.error);
 
+           File logoFile = File(logoPath);
+           
+            if (await logoFile.exists()) {
+              await logoFile.delete();
+              print('Logo file $logoPath deleted successfully');
+              //log.log('Logo file $logoPath deleted successfully', level: LogLevel.error);
+              if (holdingCode != null && bannerCode != null) {
+                print('Retrieved storeCode from server: $bannerCode$holdingCode');
+                //log.log('Retrieved storeCode from server:  $bannerCode$holdingCode', level: LogLevel.error);
+                if (bannerCode! > 0 && holdingCode! > 0) {
+                  //log.log('ok logo needed', level: LogLevel.error);
+                  await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
+                }
+              }
+            } else {
+              print('Logo file $logoPath not found');
+              //log.log('Logo file $logoPath not found', level: LogLevel.error);
+              if (holdingCode != null && bannerCode != null) {
+                print('Retrieved storeCode from server: $bannerCode$holdingCode');
+                //log.log('Retrieved storeCode from server:  $bannerCode$holdingCode', level: LogLevel.error);
+                if (bannerCode! > 0 && holdingCode! > 0) {
+                  //log.log('ok logo needed', level: LogLevel.error);
+                  await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
+                }
+              }
+            }
+         }
+      }
+
+      bool verifyResult = await apiService.verifyCartInfo(cartSerialNumber!);
+      print('Cart verification: $verifyResult');
+      
+    } catch (e) {
+      print('Error during server sync: $e');
+    }
+
+    _isDatabaseInitialized = true;
+    print('✅ initializeDatabase completed successfully');
     return true;
+    
   } catch (e) {
-    //log.log('Error during database initialization: $e', level: LogLevel.info);
     print('Error during database initialization: $e');
     return false;
+  } finally {
+    _isInitializing = false;
   }
 }
 
@@ -254,7 +263,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  Timer? _syncTimer;
+  //Timer? _syncTimer;
   Locale _locale = const Locale('en', ''); // Initialize with default locale
   bool _isNetworkAvailable = true; 
  // late NetworkConnectivityService _networkService;
@@ -270,10 +279,13 @@ class _MyAppState extends State<MyApp> {
     }
   }
   @override
+@override
 void initState() {
   super.initState();
+  // ❌ REMOVE - Now called from main()
+  // _setupAutomaticDateTime();
   
-  _initNetworkMonitoring(); // Now this works correctly
+  _initNetworkMonitoring();
   _supportedLocalesFuture = _getSupportedLocales();
   _loadInitialLocale().then((_) {
     if (mounted) {
@@ -400,17 +412,17 @@ Future<List<Locale>> _getSupportedLocales() async {
     try {
      //log.log('Network available, syncing data...', level: LogLevel.info);
       
-      bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-      await apiService.syncManagers(cartSerialNumber!);
+      //bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+      //await apiService.syncManagers(cartSerialNumber!);
      //log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
       
       // If we have a store code, try to download the logo
-      if ((bannerCode != null && holdingCode != null) && (bannerCode! > 0 && holdingCode! > 0)) {
+      /*if ((bannerCode != null && holdingCode != null) && (bannerCode! > 0 && holdingCode! > 0)) {
         logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
         if (logoPath != null) {
          //log.log('Logo is available at: $logoPath', level: LogLevel.info);
         }
-      }
+      }*/
       
       // Update UI to show online status
       if (mounted) {
@@ -441,7 +453,7 @@ Future<List<Locale>> _getSupportedLocales() async {
     _connectivityService.dispose();
     // Stop the network monitoring when the app is disposed
     //_networkService.stopMonitoring();
-    _syncTimer?.cancel(); 
+    //_syncTimer?.cancel(); 
     super.dispose();
   }
 }
@@ -1324,77 +1336,99 @@ Future<void> _zeroLoadCell() async {
   }
 }
   Future<void> _initializeApp() async {
-    try {
-      bool hasInternet = await widget.connectivityService.waitForConnection();
-      
-      if (!hasInternet) {
-       //log.log('Failed to establish internet connection', level: LogLevel.error);
-        return;
-      }
-      
-     //log.log('Internet connection established, continuing initialization', level: LogLevel.info);
-      
-      await _fetchVersion();
-      await _loadLogo();
-      await _checkCartStatus();
-      await _initializeDatabase();
-      await Future.delayed(Duration(seconds: 1));
-      
-      if (mounted) {
-        setState(() {
-          _isLoadingData = false;
-        });
-        _navigateToMainAppScreenIfReady();
-      }
-    } catch (e) {
-     //log.log('Error during app initialization: $e', level: LogLevel.error);
+  try {
+    bool hasInternet = await widget.connectivityService.waitForConnection();
+    
+    if (!hasInternet) {
+      return;
     }
+    
+    // ❌ REMOVE - Already done in main()
+    // final migrationReport = await dbHelper.migrateDatabase();
+    
+    // ✅ Just load UI components and sync products
+    await _fetchVersion();
+    await _loadLogo();  // Just loads already-downloaded logo
+    await _checkCartStatus();
+    await _initializeDatabase();  // Syncs products/categories only
+    await Future.delayed(Duration(seconds: 1));
+    
+    if (mounted) {
+      setState(() {
+        _isLoadingData = false;
+      });
+      _navigateToMainAppScreenIfReady();
+    }
+  } catch (e) {
+    print('Error during app initialization: $e');
+  }
+}
+
+void _showMigrationAlert(Map<String, dynamic> report) {
+  String message = 'Database Updated:\n';
+  
+  if (report['tablesCreated'].isNotEmpty) {
+    message += '\nTables Created: ${report['tablesCreated'].length}';
   }
   
+  if (report['columnsAdded'].isNotEmpty) {
+    message += '\nColumns Added: ${report['columnsAdded'].length}';
+    message += '\n  ${report['columnsAdded'].join('\n  ')}';
+  }
   
-  Future<void> _syncData() async {
+  print('📢 $message');
+  
+  // Optional: Show a brief snackbar
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('Database schema updated successfully'),
+      backgroundColor: Colors.blue,
+      duration: Duration(seconds: 3),
+    ),
+  );
+}
+  
+  
+Future<void> _syncData() async {
   try {   
     // Get the last sync timestamp
     final lastUpdated = await dbHelper.getLastSyncTimestamp();
     final lastUpdatedCategory = await dbHelper.getLastSyncTimestampCategory();
-    // Fetch syncProductsFromServerdated products from the server
+    
+    // Fetch updated products from the server
     final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z');
     final updatedProductsCategories = await apiService.fetchUpdatedCategories(lastUpdatedCategory ?? '1970-01-01T00:00:00Z');
+    
     if (updatedProducts.isNotEmpty) {
-      // Insert or update products in the local database
       await dbHelper.insertOrUpdateProducts(updatedProducts);
-
-      // Download images for updated products
       for (var product in updatedProducts) {
         final barcode = product['barcode'] as String;
         await apiService.checkAndDownloadProductImage(barcode);
       }
-
-     //log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
+      //log.log('Synced ${updatedProducts.length} updated products and their images', level: LogLevel.info);
     } else {
-     //log.log('No updated products to sync', level: LogLevel.info);
+      //log.log('No updated products to sync', level: LogLevel.info);
     }
+    
     if (updatedProductsCategories.isNotEmpty) {
-      // Insert or update products in the local database
       await dbHelper.insertOrUpdateCategory(updatedProductsCategories);
-
-      // Download images for updated products
       for (var category in updatedProductsCategories) {
         final categoryCode  = (category['code'] as int).toString();
         await apiService.checkAndDownloadCategoryImage(categoryCode);
       }
-
-     //log.log('Synced ${updatedProductsCategories.length} updated categories and their images', level: LogLevel.info);
+      //log.log('Synced ${updatedProductsCategories.length} updated categories and their images', level: LogLevel.info);
     } else {
-     //log.log('No updated categories to sync', level: LogLevel.info);
+      //log.log('No updated categories to sync', level: LogLevel.info);
     }
-    // Check and download new app version silently
+    
+    // ✅ ADD THIS: Sync special offers/advertisements
+    await apiService.syncSpecialOffers();
+    
     await _checkAndDownloadAppVersion();
 
   } catch (e) {
-   //log.log('Error syncing data or images: $e', level: LogLevel.error);
+    //log.log('Error syncing data or images: $e', level: LogLevel.error);
   }
-
 }
 void _startPeriodicSync() async{
 
@@ -1484,7 +1518,8 @@ Future<void> _initializeDatabase() async {
       });
     }
     // Sync languages from server
-    
+    // ✅ Ensure all core tables exist FIRST
+    //await dbHelper.ensureAllTablesExist();
     // Create tblproduct table if it doesn't exist
     //await dbHelper.createProductTable();
 
@@ -1731,7 +1766,7 @@ void _navigateToMainAppScreenIfReady() {
       
       // Cancel all timers before navigation
       _focusTimer?.cancel();
-      _syncTimer?.cancel();
+      //_syncTimer?.cancel();
       _navigationRetryTimer?.cancel();
 
       Navigator.pushReplacement(
@@ -1863,9 +1898,9 @@ void _navigateToMainAppScreenIfReady() {
     try {
       if ((bannerCode != null && holdingCode != null)  && (bannerCode! > 0 && holdingCode! > 0)) {
         // Try first in the specified directory
-        final appDir = Directory(Directory.current.path);
-        final String appDirPath = appDir.path;
-        final String appLogoPath = '$appDirPath/drovver/images/logo$bannerCode$holdingCode.png';
+        final appDir = Directory.current.path;
+        
+        final String appLogoPath = '$appDir/drovver/images/logo$bannerCode$holdingCode.png';
         final appFile = File(appLogoPath);
 
         if (await appFile.exists()) {
@@ -1908,6 +1943,7 @@ Widget build(BuildContext context) {
       _focusInputField();
     },
     child: Scaffold(
+      backgroundColor: Colors.black,  // 👈 Add this line
       appBar: null,
       body: Stack(
         children: [
@@ -1955,7 +1991,7 @@ Widget build(BuildContext context) {
                         '$_syncStatus (${(_syncProgress * 100).toStringAsFixed(1)}%)',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black,
+                          color: Colors.white,  // 👈 Changed to white for visibility
                         ),
                       ),
                     ],
@@ -1977,16 +2013,9 @@ Widget build(BuildContext context) {
                         .replaceAll('{cartSerialNumber}', cartSerialNumber.toString()),
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey[700],
+                      color: Colors.grey[400],  // 👈 Changed to lighter grey for visibility
                     ),
                   ),
-                  
-                // OPTIONAL: Keep this debug info only during testing, remove in production
-                // SizedBox(height: 20),
-                // Text(
-                //   'Focus: ${_inputFocusNode.hasFocus ? "✅" : "❌"}',
-                //   style: TextStyle(fontSize: 14, color: Colors.blue),
-                // ),
               ],
             ),
           ),
@@ -2000,7 +2029,7 @@ Widget build(BuildContext context) {
                 _version,
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.black,
+                  color: Colors.white,  // 👈 Changed to white for visibility
                 ),
               ),
             ),

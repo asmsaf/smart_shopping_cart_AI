@@ -6,6 +6,8 @@ import 'package:smart_shopping_cart/logging_service.dart';
 import 'dart:io';
 import 'dart:math';
 import 'main.dart' as mainglobals;
+import 'dart:convert'; // ✅ ADD THIS LINE
+
 
 final LoggingService log = LoggingService();
 class DatabaseHelper {
@@ -30,54 +32,349 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
-    try {
-      // Get the application documents directory
-      //final Directory appDocumentsDir = await getApplicationDocumentsDirectory();
-      final appDir = Directory.current.path;
-      // Create a dedicated database directory
-      final databaseDirectory = Directory('$appDir/drovver/database');
+  try {
+    final appDir = Directory.current.path;
+    final databaseDirectory = Directory('$appDir/drovver/database');
 
-      // Ensure the directory existsappDocumentsDir.path
-      if (!await databaseDirectory.exists()) {
-        await databaseDirectory.create(recursive: true);
-      }
+    if (!await databaseDirectory.exists()) {
+      await databaseDirectory.create(recursive: true);
+    }
 
-      String path = '${databaseDirectory.path}/cart_database.db';
+    String path = '${databaseDirectory.path}/cart_database.db';
 
-      // Write to a file that persists even in release mode
-      File logFile = File('$appDir/drovver/app_database_log.txt');
-      await logFile.writeAsString(
-          'Database path: $path\n'
-              'App Documents Path: $appDir\n'
-              'Database Directory: ${databaseDirectory.path}\n'
-              'Current User: ${Platform.environment['USER']}\n'
-              'Timestamp: ${DateTime.now()}\n',
-          mode: FileMode.append
-      );
-
-      // Explicitly log to console (might be captured in system logs)
-      //log.log('Database Initialization - Path: $path',level: LogLevel.info);
-      print('Database Initialization - Path: $path');
-
-      return await openDatabase(
-        path,
-        version: 1,
-        onCreate: _onCreate,
-      );
-    } catch (e) {
-      final appDir = Directory.current.path;
-      // Write any initialization errors to a log file
-      File errorLogFile = File('$appDir/drovver/app_database_error_log.txt');
-          await errorLogFile.writeAsString(
-          'Database Initialization Error: $e\n'
-          'Timestamp: ${DateTime.now()}\n',
-    mode: FileMode.append
+    File logFile = File('$appDir/drovver/app_database_log.txt');
+    await logFile.writeAsString(
+        'Database path: $path\n'
+        'App Documents Path: $appDir\n'
+        'Database Directory: ${databaseDirectory.path}\n'
+        'Current User: ${Platform.environment['USER']}\n'
+        'Timestamp: ${DateTime.now()}\n',
+        mode: FileMode.append
     );
-   //log.log('Database Initialization Failed: $e',level: LogLevel.info);
+
+    print('Database Initialization - Path: $path');
+
+    final db = await openDatabase(
+      path,
+      version: 1,
+      onCreate: _onCreate,
+    );
+    
+    // Assign to _database first so migration can use it
+    _database = db;
+    
+    // ✅ Run migration to ensure all tables and columns exist
+    await migrateDatabase();
+    
+    return db;
+  } catch (e) {
+    final appDir = Directory.current.path;
+    File errorLogFile = File('$appDir/drovver/app_database_error_log.txt');
+    await errorLogFile.writeAsString(
+        'Database Initialization Error: $e\n'
+        'Timestamp: ${DateTime.now()}\n',
+        mode: FileMode.append
+    );
     print('Database Initialization Failed: $e');
     rethrow;
+  }
+}
+// Comprehensive migration method to update database schema
+Future<Map<String, dynamic>> migrateDatabase() async {
+  final db = await database;
+  final migration = DatabaseMigration(db);
+  
+  Map<String, dynamic> migrationReport = {
+    'tablesCreated': [],
+    'columnsAdded': [],
+    'errors': [],
+    'warnings': [],
+  };
+
+  try {
+    print('🔄 Starting database migration...');
+    log.log('Starting database migration...', level: LogLevel.info);
+
+    // ========== MIGRATE tblStore ==========
+    bool storeTableExists = await migration.tableExists('tblStore');
+    
+    if (!storeTableExists) {
+      // Create the entire table if it doesn't exist
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblStore(
+          storeCode INTEGER PRIMARY KEY,
+          softwareVersion TEXT,
+          tax REAL,
+          weightUnitCode INTEGER,
+          languageCode INTEGER,
+          loyaltyCode INTEGER DEFAULT 0,
+          timeDelayAds INTEGER,
+          cameraSwitchTime INTEGER,
+          apiUrl TEXT,
+          bannerCode INTEGER,
+          checkLogo INTEGER,
+          holdingCode INTEGER,
+          updateTime INTEGER,
+          logoFileName TEXT,
+          timezone TEXT DEFAULT 'America/Chicago'
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblStore');
+      print('✅ Created tblStore table');
+    } else {
+      // Table exists, check for missing columns
+      print('📋 Checking tblStore columns...');
+      
+      // Define required columns with their types and defaults
+      Map<String, Map<String, String>> requiredColumns = {
+        'timezone': {'type': 'TEXT', 'default': "'America/Chicago'"},
+        'softwareVersion': {'type': 'TEXT', 'default': "'1.0.0'"},
+        'tax': {'type': 'REAL', 'default': '0.0'},
+        'weightUnitCode': {'type': 'INTEGER', 'default': '1'},
+        'languageCode': {'type': 'INTEGER', 'default': '1'},
+        'loyaltyCode': {'type': 'INTEGER', 'default': '0'},
+        'timeDelayAds': {'type': 'INTEGER', 'default': '5'},
+        'cameraSwitchTime': {'type': 'INTEGER', 'default': '3'},
+        'apiUrl': {'type': 'TEXT', 'default': "''"},
+        'bannerCode': {'type': 'INTEGER', 'default': '0'},
+        'checkLogo': {'type': 'INTEGER', 'default': '0'},
+        'holdingCode': {'type': 'INTEGER', 'default': '0'},
+        'updateTime': {'type': 'INTEGER', 'default': '30'},
+        'logoFileName': {'type': 'TEXT', 'default': "''"}, // ✅ ADD THIS LINE
+      };
+
+      List<String> existingColumns = await migration.getTableColumns('tblStore');
+      
+      for (var entry in requiredColumns.entries) {
+        String columnName = entry.key;
+        String columnType = entry.value['type']!;
+        String defaultValue = entry.value['default']!;
+        
+        if (!existingColumns.contains(columnName)) {
+          bool added = await migration.addColumn(
+            'tblStore', 
+            columnName, 
+            columnType, 
+            defaultValue: defaultValue
+          );
+          
+          if (added) {
+            migrationReport['columnsAdded'].add('tblStore.$columnName');
+            print('  ✅ Added column: $columnName ($columnType)');
+          } else {
+            migrationReport['errors'].add('Failed to add tblStore.$columnName');
+          }
+        }
+      }
+      
+      print('✅ tblStore migration complete');
     }
+
+    // ========== MIGRATE tblStoreCart ==========
+    bool storeCartExists = await migration.tableExists('tblStoreCart');
+    if (!storeCartExists) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblStoreCart(
+          cartCode TEXT,
+          storeCode INTEGER,
+          FOREIGN KEY(storeCode) REFERENCES tblStore(storeCode),
+          PRIMARY KEY(cartCode, storeCode)
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblStoreCart');
+      print('✅ Created tblStoreCart table');
     }
+
+    // ========== MIGRATE tblLanguage ==========
+    bool languageExists = await migration.tableExists('tblLanguage');
+    if (!languageExists) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblLanguage(
+          code INTEGER PRIMARY KEY,
+          description TEXT NOT NULL,
+          countryCodeDomain TEXT NOT NULL
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblLanguage');
+      print('✅ Created tblLanguage table');
+    }
+
+    // ========== MIGRATE tblLoyalty ==========
+    bool loyaltyExists = await migration.tableExists('tblLoyalty');
+    if (!loyaltyExists) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblLoyalty(
+          loyaltyCode INTEGER PRIMARY KEY,
+          name TEXT NOT NULL,
+          lastName TEXT NOT NULL,
+          cellNo TEXT NOT NULL
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblLoyalty');
+      print('✅ Created tblLoyalty table');
+    }
+
+    // ========== MIGRATE tblManager ==========
+    bool managerExists = await migration.tableExists('tblManager');
+    if (!managerExists) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblManager (
+          code INTEGER,
+          barcode TEXT,
+          storeCode INTEGER
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblManager');
+      print('✅ Created tblManager table');
+    }
+
+    // ========== MIGRATE tblCart ==========
+    bool cartExists = await migration.tableExists('tblCart');
+    if (!cartExists) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblCart(
+          code INTEGER PRIMARY KEY AUTOINCREMENT,
+          cartCode TEXT,
+          startDate TEXT,
+          endDate TEXT
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblCart');
+      print('✅ Created tblCart table');
+    }
+
+    // ========== MIGRATE tblproduct ==========
+    bool productExists = await migration.tableExists('tblproduct');
+    if (productExists) {
+      // Check for any missing product columns
+      List<String> productColumns = await migration.getTableColumns('tblproduct');
+      
+      List<String> requiredProductColumns = [
+        'discountPrice', 'loyaltyPrice', 'couponPrice', 'barcodeCoupon', 'categories'
+      ];
+      
+      for (String col in requiredProductColumns) {
+        if (!productColumns.contains(col)) {
+          migrationReport['warnings'].add('tblproduct missing column: $col');
+        }
+      }
+    }
+
+    // Print migration summary
+    print('\n📊 Migration Summary:');
+    print('  Tables Created: ${migrationReport['tablesCreated'].length}');
+    print('  Columns Added: ${migrationReport['columnsAdded'].length}');
+    print('  Errors: ${migrationReport['errors'].length}');
+    print('  Warnings: ${migrationReport['warnings'].length}');
+    
+    if (migrationReport['columnsAdded'].isNotEmpty) {
+      print('\n  Columns Added:');
+      for (var col in migrationReport['columnsAdded']) {
+        print('    - $col');
+      }
+    }
+    
+    if (migrationReport['errors'].isNotEmpty) {
+      print('\n  ⚠️ Errors:');
+      for (var error in migrationReport['errors']) {
+        print('    - $error');
+      }
+    }
+
+    log.log('Database migration completed: $migrationReport', level: LogLevel.info);
+    
+    return migrationReport;
+
+  } catch (e) {
+    log.log('Critical error during migration: $e', level: LogLevel.error);
+    print('❌ Critical migration error: $e');
+    migrationReport['errors'].add('Critical error: $e');
+    return migrationReport;
+  }
+}
+
+Future<void> ensureAllTablesExist() async {
+  await migrateDatabase();
+}
+// Helper method to ensure tables exist directly on a database instance
+Future<void> _ensureTablesExistDirectly(Database db) async {
+  try {
+    // Check and create tblStore
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tblStore(
+        storeCode INTEGER PRIMARY KEY,
+        softwareVersion TEXT,
+        tax REAL,
+        weightUnitCode INTEGER,
+        languageCode INTEGER,
+        loyaltyCode INTEGER DEFAULT 0,
+        timeDelayAds INTEGER,
+        cameraSwitchTime INTEGER,
+        apiUrl TEXT,
+        bannerCode INTEGER,
+        checkLogo INTEGER,
+        holdingCode INTEGER,
+        updateTime INTEGER,
+        logoFileName TEXT,
+        timezone TEXT DEFAULT 'America/Chicago'
+      )
+    ''');
+    
+    // Check and create tblStoreCart
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tblStoreCart(
+        cartCode TEXT,
+        storeCode INTEGER,
+        FOREIGN KEY(storeCode) REFERENCES tblStore(storeCode),
+        PRIMARY KEY(cartCode, storeCode)
+      )
+    ''');
+    
+    // Check and create tblLanguage
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tblLanguage(
+        code INTEGER PRIMARY KEY,
+        description TEXT NOT NULL,
+        countryCodeDomain TEXT NOT NULL
+      )
+    ''');
+    
+    // Check and create tblLoyalty
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tblLoyalty(
+        loyaltyCode INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        lastName TEXT NOT NULL,
+        cellNo TEXT NOT NULL
+      )
+    ''');
+    
+    // Check and create tblManager
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tblManager (
+        code INTEGER,
+        barcode TEXT,
+        storeCode INTEGER
+      )
+    ''');
+    
+    // Check and create tblCart
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tblCart(
+        code INTEGER PRIMARY KEY AUTOINCREMENT,
+        cartCode TEXT,
+        startDate TEXT,
+        endDate TEXT
+      )
+    ''');
+    
+    print('✅ All core tables verified/created');
+    
+  } catch (e) {
+    print('❌ Error ensuring tables exist: $e');
+    rethrow;
+  }
+}
 Future<void> createProductTable() async {
   final db = await database;
   await db.execute('''
@@ -136,24 +433,26 @@ Future<void> createProductTable() async {
         endDate TEXT
       )
     ''');
-    // Create tblStore table
+    // Create tblStore table with timezone
     await db.execute('''
-    CREATE TABLE tblStore(
-      storeCode INTEGER PRIMARY KEY,
-      softwareVersion TEXT,
-      tax REAL,
-      weightUnitCode INTEGER.
-      languageCode INTEGER,
-      loyaltyCode INTEGER DEFAULT 0,
-      timeDelayAds INTEGER,
-      cameraSwitchTime INTEGER,
-      apiUrl TEXT,
-      bannerCode INTEGER,
-      checkLogo INTEGER,
-      holdingCode INTEGER,
-      updateTime INTEGER
-    )
-  ''');
+      CREATE TABLE tblStore(
+        storeCode INTEGER PRIMARY KEY,
+        softwareVersion TEXT,
+        tax REAL,
+        weightUnitCode INTEGER,
+        languageCode INTEGER,
+        loyaltyCode INTEGER DEFAULT 0,
+        timeDelayAds INTEGER,
+        cameraSwitchTime INTEGER,
+        apiUrl TEXT,
+        bannerCode INTEGER,
+        checkLogo INTEGER,
+        holdingCode INTEGER,
+        updateTime INTEGER,
+        logoFileName TEXT,
+        timezone TEXT DEFAULT 'America/Chicago'
+      )
+    ''');
 
     // Create tblStoreCart table
     await db.execute('''
@@ -225,9 +524,11 @@ Future<void> createProductTable() async {
     }
   }
   Future<void> insertStoreInfo(int storeCode, double tax, int weightUnitCode,String softwareVersion,int languageCode,int loyaltyCode,
-                               int timeDelayAds,int cameraSwitchTime,String apiUrl,int bannerCode,int checkLogo, int holdingCode, int updateTime) async {
+                               int timeDelayAds,int cameraSwitchTime,String apiUrl,int bannerCode,int checkLogo, 
+                               int holdingCode, int updateTime,String? logoFileName,String? timezone) async {
     final db = await database;
-
+    final storeTimezone = timezone ?? 'America/Chicago';
+    final storeLogoFileName = logoFileName ?? '';
     // Check if store already exists
     final List<Map<String, dynamic>> stores = await db.query(
       'tblStore',
@@ -251,6 +552,8 @@ Future<void> createProductTable() async {
         'checkLogo':checkLogo,
         'holdingCode':holdingCode,
         'updateTime':updateTime,
+        'logoFileName':storeLogoFileName,
+        'timezone': storeTimezone,
       });
     } else {
       // Update existing record
@@ -268,6 +571,8 @@ Future<void> createProductTable() async {
           'checkLogo':checkLogo,
           'holdingCode':holdingCode,
           'updateTime':updateTime,
+          'logoFileName':storeLogoFileName,
+          'timezone': storeTimezone,
         },
         where: 'storeCode = ?',
         whereArgs: [storeCode],
@@ -493,7 +798,9 @@ Future<void> createProductTable() async {
         tblStore.bannerCode,
         tblStore.checkLogo,
         tblStore.holdingCode,
-        tblStore.updateTime
+        tblStore.updateTime,
+        tblStore.logoFileName,
+        tblStore.timezone
       FROM 
         tblStoreCart
       INNER JOIN 
@@ -883,7 +1190,83 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
       return [];
     }
   }
-
+  ///////////////////////////////////////////////////////////Time Zone////////////////////////////////////////////
+  // Get timezone from store
+Future<String?> getStoreTimezone(String cartSerialNumber) async {
+  try {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT s.timezone 
+      FROM tblStore s
+      JOIN tblStoreCart sc ON s.storeCode = sc.storeCode
+      WHERE sc.cartCode = ?
+    ''', [cartSerialNumber]);
+    
+    if (result.isNotEmpty && result.first['timezone'] != null) {
+      final timezone = result.first['timezone'] as String;
+      log.log('Retrieved timezone: $timezone for cart: $cartSerialNumber', level: LogLevel.info);
+      return timezone;
+    }
+    
+    log.log('No timezone found, using default: America/Chicago', level: LogLevel.warning);
+    return 'America/Chicago'; // Default timezone
+  } catch (e) {
+    log.log('Error getting store timezone: $e', level: LogLevel.error);
+    return 'America/Chicago'; // Fallback to default
+  }
+}
+// Update timezone for a specific store
+Future<void> updateStoreTimezone(int storeCode, String timezone) async {
+  try {
+    final db = await database;
+    await db.update(
+      'tblStore',
+      {'timezone': timezone},
+      where: 'storeCode = ?',
+      whereArgs: [storeCode],
+    );
+    log.log('Updated timezone to $timezone for store $storeCode', level: LogLevel.info);
+    print('✅ Updated timezone to $timezone for store $storeCode');
+  } catch (e) {
+    log.log('Error updating timezone: $e', level: LogLevel.error);
+    print('❌ Error updating timezone: $e');
+  }
+}
+  Future<void> setTimezoneFromStore(String cartSerialNumber) async {
+  try {
+    // Get timezone from database
+    String? timezone = await getStoreTimezone(cartSerialNumber);
+    
+    // Default to Central Time if not set
+    timezone ??= 'America/Chicago';
+    
+    log.log('Setting system timezone to: $timezone', level: LogLevel.info);
+    print('🌍 Setting system timezone to: $timezone');
+    
+    Process process = await Process.start(
+      'sudo',
+      ['-S', 'timedatectl', 'set-timezone', timezone],
+      environment: Platform.environment,
+    );
+    
+    process.stdin.writeln('Asmsaf1657\$');
+    await process.stdin.flush();
+    
+    final exitCode = await process.exitCode;
+    final stderr = await process.stderr.transform(utf8.decoder).join();
+    
+    if (exitCode == 0) {
+      log.log('✅ Timezone set successfully to: $timezone', level: LogLevel.info);
+      print('✅ Timezone set successfully to: $timezone');
+    } else {
+      log.log('❌ Failed to set timezone: $stderr', level: LogLevel.error);
+      print('❌ Failed to set timezone: $stderr');
+    }
+  } catch (e) {
+    log.log('Error setting timezone: $e', level: LogLevel.error);
+    print('❌ Error setting timezone: $e');
+  }
+}
 
 
   ////////////////////////////////////////////update mean weight ////////////////////////////////////////////////
@@ -966,6 +1349,67 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
     } catch (e) {
      //log.log('Error getting product weight status: $e', level: LogLevel.error);
       return null;
+    }
+  }
+}
+// Add this class at the top of database_helper.dart, after imports
+class DatabaseMigration {
+  final Database db;
+  final LoggingService log = LoggingService();
+
+  DatabaseMigration(this.db);
+
+  // Check if a column exists in a table
+  Future<bool> columnExists(String tableName, String columnName) async {
+    try {
+      final result = await db.rawQuery('PRAGMA table_info($tableName)');
+      return result.any((column) => column['name'] == columnName);
+    } catch (e) {
+      log.log('Error checking column $columnName in $tableName: $e', level: LogLevel.error);
+      return false;
+    }
+  }
+
+  // Check if a table exists
+  Future<bool> tableExists(String tableName) async {
+    try {
+      final result = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [tableName]
+      );
+      return result.isNotEmpty;
+    } catch (e) {
+      log.log('Error checking table $tableName: $e', level: LogLevel.error);
+      return false;
+    }
+  }
+
+  // Get all columns in a table
+  Future<List<String>> getTableColumns(String tableName) async {
+    try {
+      final result = await db.rawQuery('PRAGMA table_info($tableName)');
+      return result.map((column) => column['name'] as String).toList();
+    } catch (e) {
+      log.log('Error getting columns for $tableName: $e', level: LogLevel.error);
+      return [];
+    }
+  }
+
+  // Add a column to a table
+  Future<bool> addColumn(String tableName, String columnName, String columnType, {String? defaultValue}) async {
+    try {
+      String sql = 'ALTER TABLE $tableName ADD COLUMN $columnName $columnType';
+      if (defaultValue != null) {
+        sql += ' DEFAULT $defaultValue';
+      }
+      await db.execute(sql);
+      log.log('✅ Added column $columnName to $tableName', level: LogLevel.info);
+      print('✅ Added column $columnName to $tableName');
+      return true;
+    } catch (e) {
+      log.log('❌ Error adding column $columnName to $tableName: $e', level: LogLevel.error);
+      print('❌ Error adding column $columnName to $tableName: $e');
+      return false;
     }
   }
 }

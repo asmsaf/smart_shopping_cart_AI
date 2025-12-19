@@ -1684,6 +1684,7 @@ class _PaymentPanelState extends State<PaymentPanel>
 
   // API base URL
   final String _apiBaseUrl = 'http://api.aptinet.com:3002';
+  final String _apiBaseUrlLocal = 'http://localhost:8001';
   final LoggingService log = LoggingService();
 
   @override
@@ -1709,16 +1710,20 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+void didChangeDependencies() {
+  super.didChangeDependencies();
 
-    if (_statusMessage.isEmpty) {
-      _statusMessage =
-          AppLocalizations.of(context)?.translate('place_card_message') ??
-              'Please place your card on the reader or insert it...';
-      _connectToCardReader();
-    }
+  if (_statusMessage.isEmpty) {
+    _statusMessage =
+        AppLocalizations.of(context)?.translate('place_card_message') ??
+            'Please place your card on the reader or insert it...';
   }
+  
+  // ✅ ADD THIS: Start card reading only if not showing QR code
+  if (!_showCashQRCode && !_isReadingCard && !_paymentSuccessful) {
+    _connectToCardReader();
+  }
+}
 
   @override
   void dispose() {
@@ -1763,12 +1768,16 @@ class _PaymentPanelState extends State<PaymentPanel>
   void _handleCashPayment() {
   if (!mounted) return;
 
+  // ✅ ADD THIS: Stop card reading when switching to cash
+  _cardReadingTimer?.cancel();
+  _isReadingCard = false;
+
   // Generate receipt number FIRST
   _receiptNumber = _generateReceiptNumber();
   
   setState(() {
     _showCashQRCode = true;
-    _qrCodeData = _generateCashPaymentQRCode(); // This will now use _receiptNumber
+    _qrCodeData = _generateCashPaymentQRCode();
     _statusMessage = AppLocalizations.of(context)
             ?.translate('waiting_for_qr_scan') ??
         'Waiting for QR code scan...';
@@ -1924,62 +1933,63 @@ class _PaymentPanelState extends State<PaymentPanel>
     return '$datePart$timePart$random';
   }
   Future<void> _connectToCardReader() async {
-    try {
-      setState(() {
-        _statusMessage =
-            AppLocalizations.of(context)?.translate('connecting_card_reader') ??
-                'Connecting to card reader...';
-      });
+  try {
+    setState(() {
+      _statusMessage =
+          AppLocalizations.of(context)?.translate('connecting_card_reader') ??
+              'Connecting to card reader...';
+    });
 
-      final response = await http.post(
-        Uri.parse('$_apiBaseUrl/card/connect'),
-        headers: {'Content-Type': 'application/json'},
-      );
+    final response = await http.post(
+      Uri.parse('$_apiBaseUrlLocal/card/connect'),
+      headers: {'Content-Type': 'application/json'},
+    );
 
-      if (response.statusCode == 200) {
-        final result = json.decode(response.body);
-        if (result['success']) {
-          if (mounted) {
-            setState(() {
-              _statusMessage = AppLocalizations.of(context)
-                      ?.translate('card_reader_connected') ??
-                  'Card reader connected. Please place your card.';
-            });
-            _startCardReading();
-          }
-        } else {
-          if (mounted) {
-            setState(() {
-              _statusMessage = AppLocalizations.of(context)
-                      ?.translate('card_reader_connection_failed') ??
-                  'Failed to connect card reader: ${result['message']}';
-            });
-          }
+    if (response.statusCode == 200) {
+      final result = json.decode(response.body);
+      if (result['success']) {
+        if (mounted) {
+          setState(() {
+            _statusMessage = AppLocalizations.of(context)
+                    ?.translate('card_reader_connected') ??
+                'Card reader connected. Please place your card.';
+          });
+          // ✅ Make sure this is called:
+          _startCardReading();
         }
       } else {
         if (mounted) {
           setState(() {
             _statusMessage = AppLocalizations.of(context)
-                    ?.translate('card_reader_service_error') ??
-                'Error connecting to card reader service';
+                    ?.translate('card_reader_connection_failed') ??
+                'Failed to connect card reader: ${result['message']}';
           });
         }
       }
-    } catch (e) {
+    } else {
       if (mounted) {
         setState(() {
           _statusMessage = AppLocalizations.of(context)
-                  ?.translate('card_reader_connection_error') ??
-              'Error connecting to card reader: $e';
+                  ?.translate('card_reader_service_error') ??
+              'Error connecting to card reader service';
         });
       }
     }
+  } catch (e) {
+    if (mounted) {
+      setState(() {
+        _statusMessage = AppLocalizations.of(context)
+                ?.translate('card_reader_connection_error') ??
+            'Error connecting to card reader: $e';
+      });
+    }
   }
+}
 
   Future<void> _disconnectCardReader() async {
     try {
       await http.post(
-        Uri.parse('$_apiBaseUrl/card/disconnect'),
+        Uri.parse('$_apiBaseUrlLocal/card/disconnect'),
         headers: {'Content-Type': 'application/json'},
       );
     } catch (e) {
@@ -1988,66 +1998,76 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 
   Future<void> _startCardReading() async {
-    if (!mounted) return;
+  if (!mounted) return;
 
-    setState(() {
-      _isReadingCard = true;
-      _statusMessage =
-          AppLocalizations.of(context)?.translate('place_card_message') ?? ' ';
-    });
+  print('🔄 _startCardReading called');
+  print('   _isReadingCard: $_isReadingCard');
+  print('   _paymentSuccessful: $_paymentSuccessful');
+  print('   _showCashQRCode: $_showCashQRCode');
 
-    _cardReadingTimer =
-        Timer.periodic(const Duration(seconds: 2), (timer) async {
-      if (!mounted || !_isReadingCard || _paymentSuccessful) {
-        timer.cancel();
-        return;
-      }
+  // ✅ Don't start if already reading or if showing cash QR
+  if (_isReadingCard || _showCashQRCode) {
+    print('⚠️ Not starting card reading - already reading or showing QR');
+    return;
+  }
 
-      try {
-        final response = await http.post(
-          Uri.parse('$_apiBaseUrl/card/read'),
-          headers: {'Content-Type': 'application/json'},
-        );
+  setState(() {
+    _isReadingCard = true;
+    _statusMessage =
+        AppLocalizations.of(context)?.translate('place_card_message') ?? 
+        'Please place your card on the reader or insert it...';
+  });
 
-        if (response.statusCode == 200) {
-          final result = json.decode(response.body);
+  print('✅ Starting card reading timer');
 
-          if (result['success']) {
-            timer.cancel();
-            if (mounted) {
-              setState(() {
-                _cardData = result;
-                _isReadingCard = false;
-              });
-              _processCardData(result);
-            }
-          } else {
-            if (timer.tick % 5 == 0 && mounted) {
-              setState(() {
-                _statusMessage = AppLocalizations.of(context)
-                        ?.translate('no_card_detected') ??
-                    'No card detected. Please place your card on the reader or insert it properly.';
-              });
-            }
+  _cardReadingTimer =
+      Timer.periodic(const Duration(seconds: 2), (timer) async {
+    if (!mounted || !_isReadingCard || _paymentSuccessful || _showCashQRCode) {
+      print('⏹️ Stopping card reading timer');
+      timer.cancel();
+      return;
+    }
+
+    try {
+      final response = await http.post(
+        Uri.parse('$_apiBaseUrlLocal/card/read'),
+        headers: {'Content-Type': 'application/json'},
+      );
+
+      if (response.statusCode == 200) {
+        final result = json.decode(response.body);
+
+        if (result['success']) {
+          print('✅ Card detected!');
+          timer.cancel();
+          if (mounted) {
+            setState(() {
+              _cardData = result;
+              _isReadingCard = false;
+            });
+            _processCardData(result);
           }
         }
-      } catch (e) {
-       //log.log('Error reading card: $e', level: LogLevel.error);
       }
-    });
+    } catch (e) {
+      print('❌ Error reading card: $e');
+    }
+  });
 
-    Timer(const Duration(seconds: 60), () {
-      if (_cardReadingTimer?.isActive == true && mounted) {
-        _cardReadingTimer?.cancel();
-        setState(() {
-          _isReadingCard = false;
-          _statusMessage =
-              AppLocalizations.of(context)?.translate('card_reading_timeout') ??
-                  'Card reading timeout. Please try again.';
-        });
-      }
-    });
-  }
+  // Timeout after 60 seconds
+  Timer(const Duration(seconds: 60), () {
+    if (_cardReadingTimer?.isActive == true && mounted) {
+      print('⏱️ Card reading timeout');
+      _cardReadingTimer?.cancel();
+      setState(() {
+        _isReadingCard = false;
+        _statusMessage =
+            AppLocalizations.of(context)?.translate('card_reading_timeout') ??
+                'Card reading timeout. Please try again.';
+      });
+    }
+  });
+}
 
   void _processCardData(Map<String, dynamic> cardData) {
     if (!mounted) return;
@@ -2455,6 +2475,7 @@ String _generateReferenceNumber() {
   }
 
   Widget _buildPaymentMethodsSection() {
+  // ✅ This should already be at the top, but verify:
   if (_showCashQRCode) {
     return _buildCashQRCodeSection();
   }
@@ -2514,7 +2535,7 @@ String _generateReferenceNumber() {
           const SizedBox(height: 20),
         ],
 
-        // Payment methods - NOW WITH 3 OPTIONS
+        // Payment methods - 3 OPTIONS
         Expanded(
           child: Row(
             children: [
@@ -3040,30 +3061,31 @@ Widget _buildCashQRCodeSection() {
                     // Back Button
                     SizedBox(
                       width: double.infinity,
-                      height: 45,  // Reduced from 50
+                      height: 50,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          _qrScanCheckTimer?.cancel();
+                          _qrScanCheckTimer?.cancel();  // Cancel QR scan polling
                           setState(() {
                             _showCashQRCode = false;
                             _statusMessage = AppLocalizations.of(context)
                                     ?.translate('select_payment_method') ??
                                 'Please select a payment method';
                           });
+                          // ✅ ADD THIS: Resume card reading when going back
+                          _startCardReading();
                         },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.grey.shade700,
                           side: BorderSide(color: Colors.grey.shade400, width: 2),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        icon: const Icon(Icons.arrow_back, size: 18),  // Reduced from 20
+                        icon: const Icon(Icons.arrow_back, size: 18),
                         label: Text(
-                          AppLocalizations.of(context)?.translate('back') ??
-                              'Back',
+                          AppLocalizations.of(context)?.translate('back') ?? 'Back',
                           style: const TextStyle(
-                            fontSize: 15,  // Reduced from 16
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3460,7 +3482,16 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     _emailController.dispose();
     super.dispose();
   }
-
+  @override
+  void initState() {
+    super.initState();
+    
+    // ✅ Set default email from customer info
+    final customerEmail = widget.customerInfo?['email']?.toString().trim() ?? '';
+    if (customerEmail.isNotEmpty) {
+      _emailController.text = customerEmail;
+    }
+  }
   bool _isValidEmail(String email) {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
   }
@@ -4018,32 +4049,49 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                               size: 28),
                                           const SizedBox(width: 12),
                                           Expanded(
-                                            child: Text(
-                                              _emailController.text.isEmpty
-                                                  ? 'example@email.com'
-                                                  : _emailController.text,
-                                              style: TextStyle(
-                                                fontSize: 22,
-                                                color: _emailController.text.isEmpty
-                                                    ? Colors.grey.shade500
-                                                    : Colors.black87,
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                // ✅ Add label if email is from customer info
+                                                if (_emailController.text.isNotEmpty && 
+                                                    _emailController.text == widget.customerInfo?['email'])
+                                                  Text(
+                                                    'Customer Email',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: Colors.blue.shade700,
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                Text(
+                                                  _emailController.text.isEmpty
+                                                      ? 'example@email.com'
+                                                      : _emailController.text,
+                                                  style: TextStyle(
+                                                    fontSize: 22,
+                                                    color: _emailController.text.isEmpty
+                                                        ? Colors.grey.shade500
+                                                        : Colors.black87,
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
                                               ),
-                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                          ),
-                                          if (_emailController.text.isNotEmpty)
-                                            IconButton(
-                                              onPressed: () {
-                                                setState(() {
-                                                  _emailController.clear();
-                                                });
-                                              },
-                                              icon: Icon(Icons.clear,
-                                                  color: Colors.grey.shade600),
-                                            ),
-                                        ],
+                                            if (_emailController.text.isNotEmpty)
+                                              IconButton(
+                                                onPressed: () {
+                                                  setState(() {
+                                                    _emailController.clear();
+                                                  });
+                                                },
+                                                icon: Icon(Icons.clear,
+                                                    color: Colors.grey.shade600),
+                                                tooltip: 'Clear email',
+                                              ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
 
                                     // Status message
                                     if (_statusMessage.isNotEmpty) ...[
@@ -4349,18 +4397,18 @@ class EmailKeyboard extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 2,
-                  child: _buildSpecialKey('.com', rowHeight),
+                  child: _buildSpecialKey('.com', rowHeight,fontSize: 25),
                 ),
                 const SizedBox(width: 4),
                 Expanded(
                   flex: 2,
-                  child: _buildSpecialKey('.net', rowHeight),
+                  child: _buildSpecialKey('.net', rowHeight,fontSize: 25),
                 ),
                 const SizedBox(width: 4),
                 Expanded(
                   flex: 2,
                   child: _buildSpecialKey('@gmail.com', rowHeight,
-                      fontSize: 12),
+                      fontSize: 25),
                 ),
                 const SizedBox(width: 4),
                 Expanded(
@@ -4377,7 +4425,7 @@ class EmailKeyboard extends StatelessWidget {
                         ),
                         padding: EdgeInsets.zero,
                       ),
-                      child: const Icon(Icons.backspace, size: 24),
+                      child: const Icon(Icons.backspace, size: 45),
                     ),
                   ),
                 ),

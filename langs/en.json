@@ -39,7 +39,7 @@
   "cart_id": "Cart ID: {cartSerialNumber}",
 
   "please_enter_cell_number_or_barcode_audio": "audio/please_enter_cell_number.mp3",
-  "customer_not_found_audio": "audio/customer_not_found.mp3",
+  "customer_not_found_audio": "audio/customer_not_found_en.mp3",
   "error_audio": "audio/error.mp3",
 
   "no_internet_connection": "No Internet Connection",
@@ -591,7 +591,7 @@
   "inactivity_timer_reset_screen_pan": "Inactivity timer reset due to screen pan",
   "help_button_pressed": "Help button pressed",
   "coupon_icon_tapped": "Coupon icon tapped for {name}",
-  "please_enter_cell_number_audio": "audio/please_enter_cell_number.mp3",
+  "please_enter_cell_number_audio": "audio/please_enter_cell_number_en.mp3",
   "product_scanned_audio": "audio/product_scanned.mp3",
   "profile": "Profile",
   "unknown_item_placeholder": "?",
@@ -812,6 +812,7 @@
   "remove_bag_message":"TO CONTINUE, PLEASE TEMPORARILY REMOVE YOUR BAG FROM THE CART. YOU CAN PLACE IT BACK AFTERWARDS.",
   "bag_removed":"BAG REMOVED",
   "auto_close_message":"This will close automatically...",
-  "wait":"WAITING"
+  "wait":"WAITING",
+  "addProduct_audio": "audio/addProduct.mp3"
 }
 

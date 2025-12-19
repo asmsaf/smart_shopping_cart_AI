@@ -27,6 +27,7 @@ import 'checkout_page.dart';
 import 'weight_converter.dart';
 import 'dart:math' as math;
 import 'wifi_setting.dart';
+import 'package:path/path.dart' as path;
 
 
 
@@ -259,6 +260,7 @@ double productWeightReal=0.0;
     //#_getInfoNeeded();
     _startUdpStream();
     _loadSliderMedia();
+    _startMediaUpdateCheck(); 
     _fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
@@ -1339,7 +1341,7 @@ void _startWeightPolling() {
         print('⚠️ Callback cancelled - generation changed');
         return;
       }
-      if (_isDisposed || !mounted || _isWeightPollingPaused) {
+      if (_isDisposed || !mounted || _isWeightPollingPaused || _isNavigating) {  // ✅ ADD _isNavigating
         _weightPollingTimer = null;
         _cleanupWeightPolling();
         return;
@@ -1407,13 +1409,14 @@ void _startWeightPolling() {
             _lastStableWeight = smoothedWeight;
             _lastStateUpdate = DateTime.now();
             
+
             // ✅ FINAL CHECK BEFORE setState
             if (currentGeneration != _weightPollingGeneration) {
               print('⚠️ setState cancelled - generation changed');
               return;
             }
-            if (_isDisposed || !mounted) {
-              print('⚠️ setState cancelled - widget disposed/unmounted');
+            if (_isDisposed || !mounted || _isNavigating) {  // ✅ ADD _isNavigating
+              print('⚠️ setState cancelled - widget disposed/unmounted/navigating');
               return;
             }
 
@@ -3916,6 +3919,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     }
   } finally {
     couponPriceOrigin=0.0;
+    _playAudio('addProduct_audio');
     setState(() => _isWeightPollingPaused = false);
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
@@ -7890,8 +7894,8 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
       'libcamera-vid',
       [
         '-t', '0',
-        '--width', '1280',
-        '--height', '720',
+        '--width', '640',
+        '--height', '460',
         '--framerate', '15',
         '--codec', 'mjpeg',
         '--camera', cameraIndex.toString(),
@@ -7932,9 +7936,133 @@ void stopStream() {
 
 // Add these as class variables at the top of your class
 List<StreamSubscription?> _errorSubscriptions = List.generate(7, (_) => null);
-List<StreamSubscription?> _playingSubscriptions = List.generate(7, (_) => null);
-List<StreamSubscription?> _completedSubscriptions = List.generate(7, (_) => null);
-//Timer? _sliderTimer;
+  List<StreamSubscription?> _playingSubscriptions = List.generate(7, (_) => null);
+  List<StreamSubscription?> _completedSubscriptions = List.generate(7, (_) => null);
+///  Timer? _sliderTimer;
+  
+  // ✅ ADD: Simple periodic check
+  Timer? _mediaUpdateCheckTimer;
+  int _lastMediaCount = 0;
+  String _lastMediaHash = '';
+void _startMediaUpdateCheck() {
+    _mediaUpdateCheckTimer?.cancel();
+    
+    _mediaUpdateCheckTimer = Timer.periodic(Duration(seconds: 30), (timer) async {
+      if (!mounted || _isDisposed) {
+        timer.cancel();
+        return;
+      }
+      
+      await _checkForMediaChanges();
+    });
+  }
+
+  // ✅ SAFE: Check if media files changed
+  Future<void> _checkForMediaChanges() async {
+    if (!mounted || _isDisposed) return;
+    
+    try {
+      final appDir = Directory.current.path;
+      final directory = Directory('$appDir/drovver/images/specialOffers');
+      
+      if (!await directory.exists()) return;
+      
+      final files = await directory
+          .list()
+          .where((file) => file is File)
+          .cast<File>()
+          .toList();
+      
+      final mediaFiles = files.where((file) {
+        final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
+        return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
+      }).toList();
+      
+      final currentCount = mediaFiles.length;
+      
+      // Create hash of filenames to detect changes
+      final fileNames = mediaFiles.map((f) => path.basename(f.path)).toList()..sort();
+      final currentHash = fileNames.join('|');
+      
+      // Check if files changed
+      if (currentCount != _lastMediaCount || currentHash != _lastMediaHash) {
+        print('📂 Media changed: $_lastMediaCount→$currentCount files');
+        print('🔄 Reloading slider...');
+        
+        _lastMediaCount = currentCount;
+        _lastMediaHash = currentHash;
+        
+        // Wait a bit to ensure all files are written
+        await Future.delayed(Duration(seconds: 2));
+        
+        if (mounted && !_isDisposed) {
+          await _safeReloadMedia();
+        }
+      }
+    } catch (e) {
+      print('Error checking media changes: $e');
+    }
+  }
+
+  // ✅ SAFE: Reload media without crashes
+  Future<void> _safeReloadMedia() async {
+    if (!mounted || _isDisposed) return;
+    
+    try {
+      print('🔄 Starting safe media reload...');
+      
+      // Step 1: Stop everything safely
+      _sliderTimer?.cancel();
+      _sliderTimer = null;
+      
+      // Step 2: Cancel subscriptions
+      await _cancelAllSubscriptions();
+      
+      // Step 3: Dispose video players one by one
+      for (int i = 0; i < _videoPlayers.length; i++) {
+        if (_videoPlayers[i] != null) {
+          try {
+            await _videoPlayers[i]?.dispose();
+            _videoPlayers[i] = null;
+            _videoControllers[i] = null;
+          } catch (e) {
+            print('Error disposing player $i: $e');
+          }
+        }
+      }
+      
+      // Step 4: Wait a moment for cleanup
+      await Future.delayed(Duration(milliseconds: 500));
+      
+      // Step 5: Check if still mounted before proceeding
+      if (!mounted || _isDisposed) {
+        print('⚠️ Widget disposed during reload, aborting');
+        return;
+      }
+      
+      // Step 6: Reload media
+      await _loadSliderMedia();
+      
+      print('✅ Media reload complete');
+      
+    } catch (e, stackTrace) {
+      print('❌ Error during media reload: $e');
+      print('Stack trace: $stackTrace');
+      
+      // Try to recover by resetting to empty state
+      if (mounted && !_isDisposed) {
+        try {
+          setState(() {
+            _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+            _videoPlayers = List.generate(7, (_) => null);
+            _videoControllers = List.generate(7, (_) => null);
+          });
+        } catch (e) {
+          print('Error resetting state: $e');
+        }
+      }
+    }
+  }
 
 Future<void> _loadSliderMedia() async {
   try {
@@ -8117,31 +8245,33 @@ Future<void> _loadSliderMedia() async {
 
 // Add this helper method to cancel all subscriptions
 Future<void> _cancelAllSubscriptions() async {
-  for (int i = 0; i < _errorSubscriptions.length; i++) {
-    try {
-      await _errorSubscriptions[i]?.cancel();
-    } catch (e) {
-      // Silently handle cancellation errors
+    for (int i = 0; i < _errorSubscriptions.length; i++) {
+      try {
+        await _errorSubscriptions[i]?.cancel();
+        _errorSubscriptions[i] = null;
+      } catch (e) {
+        print('Error cancelling error subscription $i: $e');
+      }
     }
-    _errorSubscriptions[i] = null;
-  }
-  for (int i = 0; i < _playingSubscriptions.length; i++) {
-    try {
-      await _playingSubscriptions[i]?.cancel();
-    } catch (e) {
-      // Silently handle cancellation errors
+    
+    for (int i = 0; i < _playingSubscriptions.length; i++) {
+      try {
+        await _playingSubscriptions[i]?.cancel();
+        _playingSubscriptions[i] = null;
+      } catch (e) {
+        print('Error cancelling playing subscription $i: $e');
+      }
     }
-    _playingSubscriptions[i] = null;
-  }
-  for (int i = 0; i < _completedSubscriptions.length; i++) {
-    try {
-      await _completedSubscriptions[i]?.cancel();
-    } catch (e) {
-      // Silently handle cancellation errors
+    
+    for (int i = 0; i < _completedSubscriptions.length; i++) {
+      try {
+        await _completedSubscriptions[i]?.cancel();
+        _completedSubscriptions[i] = null;
+      } catch (e) {
+        print('Error cancelling completed subscription $i: $e');
+      }
     }
-    _completedSubscriptions[i] = null;
   }
-}
 
 // Update your _startSliderTimer method to be safer
 void _startSliderTimer() {
@@ -10230,6 +10360,7 @@ Widget _buildStyledIconButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _mediaUpdateCheckTimer?.cancel();
   _isNavigating = true;
   _cancelAllSubscriptions();
   _navigationSubscription?.cancel();
@@ -13103,12 +13234,12 @@ void _updateShoppingListStatus() {
 }
 //bool _isNavigating = false; // Add this flag
 
-_handleGoHome() {
+void _handleGoHome() {
   // Reset inactivity timer first
   widget.resetInactivityTimer?.call();
   
   // Check all conditions BEFORE stopping anything
-  if (!mounted) {
+  if (!mounted || _isNavigating) {
     return;
   }
   
@@ -13121,28 +13252,28 @@ _handleGoHome() {
     return;
   }
   
-  // ✅ INCREMENT GENERATION FIRST to invalidate all callbacks
+  // ✅ SET NAVIGATION FLAG FIRST (prevents any setState calls)
+  _isNavigating = true;
+  
+  // ✅ INCREMENT GENERATION to invalidate callbacks
   _weightPollingGeneration++;
   _weightValidationGeneration++;
   
-  // ✅ Stop weight polling (timer will check generation and exit)
+  // ✅ Stop weight polling
   _stopWeightPolling();
   
-  // ✅ Add a small delay to ensure timer callback completes
-  Future.microtask(() {
-    if (!mounted) return;
-    
-    try {
-      Navigator.of(context).pop();
-      print('✅ Successfully navigated to home');
-    } catch (e) {
-      print('❌ Error navigating to home: $e');
-      // Restart weight polling if navigation fails
-      if (mounted) {
-        _startWeightPolling();
-      }
+  // ✅ Navigate immediately (no Future.microtask needed with the flag)
+  try {
+    Navigator.of(context).pop();
+    print('✅ Successfully navigated to home');
+  } catch (e) {
+    print('❌ Error navigating to home: $e');
+    // Reset flag if navigation fails
+    _isNavigating = false;
+    if (mounted) {
+      _startWeightPolling();
     }
-  });
+  }
 }
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
@@ -13157,31 +13288,25 @@ Widget build(BuildContext context) {
       return GestureDetector(
         onTap: () {
           if (!_isDisposed && mounted) {
-            // Reset inactivity timer
             widget.resetInactivityTimer?.call();
-           //log.log('Inactivity timer reset due to screen tap', level: LogLevel.debug);
-
-            // Existing focus logic
             if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
               if (!_dialogBarcodeFocusNode.hasFocus) {  
-                _dialogBarcodeFocusNode.requestFocus(); // Focus dialog text field
+                _dialogBarcodeFocusNode.requestFocus();
               }
             } else {
-              _focusBarcodeField(); // Focus main barcode field
+              _focusBarcodeField();
             }
           }
         },
         onPanDown: (_) {
           if (!_isDisposed && mounted) {
             widget.resetInactivityTimer?.call();
-           //log.log('Inactivity timer reset due to screen pan', level: LogLevel.debug);
-
             if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
               if (!_dialogBarcodeFocusNode.hasFocus) {  
-                _dialogBarcodeFocusNode.requestFocus(); // Focus dialog text field
+                _dialogBarcodeFocusNode.requestFocus();
               }
             } else {
-              _focusBarcodeField(); // Focus main barcode field
+              _focusBarcodeField();
             }
           }
         },
@@ -13191,7 +13316,7 @@ Widget build(BuildContext context) {
           body: SafeArea(
             child: Column(
               children: [
-                // Taskbar (unchanged)
+                // Taskbar
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
@@ -13218,19 +13343,24 @@ Widget build(BuildContext context) {
                       // Left side buttons
                       Row(
                         children: [
-                         _buildTaskbarStaticButton(
+                          _buildTaskbarStaticButton(
                             icon: Icons.shopping_basket_outlined,
                             label: AppLocalizations.of(context)?.translate('look_up') ?? 'Look Up',
-                             onPressed:  () {if(!_isValidating) {_showLookUpDialog();}},
+                            onPressed: () {
+                              if (!_isValidating) {
+                                _showLookUpDialog();
+                              }
+                            },
                           ),
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.search,
                             label: AppLocalizations.of(context)?.translate('search') ?? 'Search',
-                            onPressed:  () {
-                              if(!_isValidating)
-                               {_showSearchDialog();}
-                               }
+                            onPressed: () {
+                              if (!_isValidating) {
+                                _showSearchDialog();
+                              }
+                            },
                           ),
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
@@ -13251,7 +13381,8 @@ Widget build(BuildContext context) {
                       // Right side buttons
                       Row(
                         children: [
-                          _buildProfileButton(), // Use custom profile button
+  
+                          _buildProfileButton(),
                           const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.help,
@@ -13261,13 +13392,18 @@ Widget build(BuildContext context) {
                               print('Settings button pressed');
                             },
                           ),
+                          const SizedBox(width: 15),
+                          // Date and Time Widget
+                          _buildDateTimeWidget(),
+                          const SizedBox(width: 15),      
+                          _buildCameraPreviewButton(),    
                         ],
                       ),
                     ],
                   ),
                 ),
                 
-                // Main content area
+                // Main content area (rest remains the same)
                 Expanded(
                   child: Stack(
                     children: [
@@ -13282,7 +13418,7 @@ Widget build(BuildContext context) {
                                 children: [
                                   // Daily Offers / Shopping List - Top section
                                   Expanded(
-                                    flex: 5, // 70% of left side height
+                                    flex: 5,
                                     child: Container(
                                       width: double.infinity,
                                       decoration: BoxDecoration(
@@ -13333,7 +13469,7 @@ Widget build(BuildContext context) {
                                   
                                   // Special Offers Slider - Bottom section
                                   Expanded(
-                                    flex: 5, // 30% of left side height
+                                    flex: 5,
                                     child: Container(
                                       width: double.infinity,
                                       child: _buildSpecialOffersSlider(),
@@ -13343,7 +13479,7 @@ Widget build(BuildContext context) {
                               ),
                             ),
                             
-                            const SizedBox(width: 5), // Space between left and right
+                            const SizedBox(width: 5),
                             
                             // Right side - 55% (Product List + Bottom section)
                             Expanded(
@@ -13355,7 +13491,6 @@ Widget build(BuildContext context) {
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withOpacity(0.5),
-                                      //blurRadius: 10,
                                       offset: const Offset(4, 4),
                                     ),
                                   ],
@@ -13379,7 +13514,7 @@ Widget build(BuildContext context) {
                                               textAlign: TextAlign.left,
                                             ),
                                           ),
-                                           Expanded(
+                                          Expanded(
                                             flex: 2,
                                             child: Text(
                                               AppLocalizations.of(context)?.translate('coupon') ?? 'Coupon',
@@ -13387,7 +13522,7 @@ Widget build(BuildContext context) {
                                               textAlign: TextAlign.center,
                                             ),
                                           ),
-                                           Expanded(
+                                          Expanded(
                                             flex: 2,
                                             child: Text(
                                               AppLocalizations.of(context)?.translate('loyalty') ?? 'Loyalty',
@@ -13539,7 +13674,6 @@ Widget build(BuildContext context) {
                                                             onTap: () {
                                                               if (!_isDisposed && mounted) {
                                                                 widget.resetInactivityTimer?.call();
-                                                               //log.log('Coupon icon tapped for ${product['name']}', level: LogLevel.debug);
                                                                 _promptForCouponBarcode(context, product).then((couponPrice) {
                                                                   if (couponPrice != null && mounted) {
                                                                     setState(() {
@@ -13617,8 +13751,8 @@ Widget build(BuildContext context) {
                                     ),
                                     
                                     // Bottom section with cameras and summary
-                                      Container(
-                                      height: 310, // Fixed height for bottom section
+                                    Container(
+                                      height: 320,
                                       padding: const EdgeInsets.all(16),
                                       decoration: BoxDecoration(
                                         color: Colors.grey.shade100,
@@ -13626,9 +13760,9 @@ Widget build(BuildContext context) {
                                       ),
                                       child: Row(
                                         children: [
-                                          // Left side - Summary and Checkout (moved from right)
+                                          // Left side - Summary and Checkout
                                           Expanded(
-                                            flex: 2,
+                                            flex: 3,
                                             child: Column(
                                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                               children: [
@@ -13746,8 +13880,8 @@ Widget build(BuildContext context) {
                                                       child: ElevatedButton(
                                                         style: ElevatedButton.styleFrom(
                                                           backgroundColor: (_totalWeight >= 40.0 || _products.isEmpty) 
-                                                              ? Colors.grey  // Disabled state
-                                                              : Colors.blue, // Enabled state
+                                                              ? Colors.grey
+                                                              : Colors.blue,
                                                           padding: const EdgeInsets.symmetric(vertical: 15),
                                                           shape: RoundedRectangleBorder(
                                                             borderRadius: BorderRadius.circular(8),
@@ -13770,9 +13904,9 @@ Widget build(BuildContext context) {
                                           
                                           const SizedBox(width: 16),
                                           
-                                          // Right side - Cameras (Picture in Picture style) (moved from left)
+                                          // Right side - Cameras
                                           Expanded(
-                                            flex: 1,
+                                            flex: 2,
                                             child: Container(
                                               decoration: BoxDecoration(
                                                 color: Colors.black.withOpacity(0.7),
@@ -13787,7 +13921,7 @@ Widget build(BuildContext context) {
                                               ),
                                               child: Stack(
                                                 children: [
-                                                  // Main camera (Camera 1) - Full background
+                                                  // Main camera (Camera 1)
                                                   ClipRRect(
                                                     borderRadius: BorderRadius.circular(8.0),
                                                     child: _currentFrame1 != null
@@ -13800,15 +13934,15 @@ Widget build(BuildContext context) {
                                                           )
                                                         : _isStreaming
                                                             ? const Center(child: CircularProgressIndicator())
-                                                            :  Center(
+                                                            : Center(
                                                                 child: Text(
                                                                   AppLocalizations.of(context)?.translate('no_stream_available_camera_1') ?? 'No stream available (Camera 1)',
                                                                   style: TextStyle(color: Colors.white),
                                                                 ),
                                                               ),
                                                   ),
-                                                  // Picture in Picture (Camera 2) - Top right corner
-                                                  Positioned(
+                                                  // Picture in Picture (Camera 2)
+                                                 /* Positioned(
                                                     top: 10,
                                                     right: 10,
                                                     child: Container(
@@ -13830,7 +13964,7 @@ Widget build(BuildContext context) {
                                                               )
                                                             : _isStreaming
                                                                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                                                                :  Center(
+                                                                : Center(
                                                                     child: Text(
                                                                     AppLocalizations.of(context)?.translate('no_stream_cam_2') ?? 'No stream (Cam 2)',
                                                                     style: TextStyle(color: Colors.white, fontSize: 10),
@@ -13838,7 +13972,7 @@ Widget build(BuildContext context) {
                                                                   ),
                                                       ),
                                                     ),
-                                                  ),
+                                                  ),*/
                                                 ],
                                               ),
                                             ),
@@ -13869,6 +14003,97 @@ Widget build(BuildContext context) {
       );
     },
   );
+}
+
+// Helper method to build date and time widget - matching button size
+Widget _buildDateTimeWidget() {
+  return Container(
+    height: 80, // Match typical button height
+    width: 158,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(0.15),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.white.withOpacity(0.3), width: 1),
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Date
+        Text(
+          _getCurrentDate(),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            height: 2.1,
+          ),
+        ),
+        const SizedBox(height: 2),
+        // Time
+        Text(
+          _getCurrentTime(),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+            height: 1.5,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+// Helper method to build camera preview button - matching button size
+Widget _buildCameraPreviewButton() {
+  return Container(
+    height: 83, // Match typical button height
+    width: 158,  // Adjust width to maintain aspect ratio
+    decoration: BoxDecoration(
+      color: Colors.black.withOpacity(0.4),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: _currentFrame2 != null
+          ? Image.memory(
+              _currentFrame2!,
+              gaplessPlayback: true,
+              fit: BoxFit.cover,
+            )
+          : Center(
+              child: Icon(
+                Icons.videocam,
+                color: Colors.white.withOpacity(0.7),
+                size: 24,
+              ),
+            ),
+    ),
+  );
+}
+
+// Helper method to get current date in MM/DD/YYYY format
+String _getCurrentDate() {
+  final now = DateTime.now();
+  return '${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}/${now.year}';
+}
+
+// Helper method to get current time in HH:MM:SS AM/PM format
+String _getCurrentTime() {
+  final now = DateTime.now();
+  int hour = now.hour;
+  String period = hour >= 12 ? 'PM' : 'AM';
+  
+  if (hour > 12) {
+    hour -= 12;
+  } else if (hour == 0) {
+    hour = 12;
+  }
+  
+  return '${hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period';
 }
 
 Widget _buildProfileButton() {

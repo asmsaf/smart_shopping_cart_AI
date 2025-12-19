@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as path;
 import 'localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:math' as math;
@@ -445,129 +446,7 @@ Future<bool?> _showRemoveBagDialog() {
     },
   );
 }
-// Dialog asking user to PLACE BAG BACK
-/*Future<void> _showPlaceBagBackDialog() {
-  return showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: Colors.black.withOpacity(0.5),
-    builder: (BuildContext context) {
-      // Auto-close after 3 seconds
-      Future.delayed(Duration(seconds: 3), () {
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-      });
 
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Container(
-          width: MediaQuery.of(context).size.width * 0.5,
-          padding: const EdgeInsets.all(40),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 30,
-                offset: const Offset(0, 15),
-              ),
-            ],
-            border: Border.all(
-              color: Colors.white.withOpacity(0.2),
-              width: 2,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Icon - Add back icon
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.3),
-                    width: 2,
-                  ),
-                ),
-                child: Icon(
-                  Icons.add_shopping_cart,
-                  color: Colors.white,
-                  size: 60,
-                ),
-              ),
-              
-              const SizedBox(height: 30),
-              
-              // Title
-              Text(
-                AppLocalizations.of(context)?.translate('place_bag_back_title') ?? 
-                'Place Your Bag Back',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
-              const SizedBox(height: 25),
-              
-              // Message
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('place_bag_back_message') ?? 
-                  'You can now place your bag back in the cart.',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              
-              const SizedBox(height: 30),
-              
-              // Auto-close indicator
-              Text(
-                AppLocalizations.of(context)?.translate('auto_close_message') ?? 
-                'This will close automatically...',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
-                  fontSize: 16,
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}*/
  Future<void> _tareLoadCell1() async {
   const int maxRetries = 25;
   const Duration timeout = Duration(seconds: 5);
@@ -655,17 +534,18 @@ Future<bool?> _showRemoveBagDialog() {
     try {
       final db = await dbHelper.database;
       final result = await db.rawQuery('''
-        SELECT s.storeLogo 
+        SELECT s.logoFileName 
         FROM tblStore s
         JOIN tblStoreCart sc ON s.storeCode = sc.storeCode
         WHERE sc.cartCode = ?
       ''', [globals.cartSerialNumber]);
       
       if (result.isNotEmpty && mounted) {
-        final logoFileName = result.first['storeLogo'] as String?;
+        final logoFileName = result.first['logoFileName'] as String?;
         if (logoFileName != null && logoFileName.isNotEmpty) {
-          final appDir = Directory.current.path;
-          final logoPath = '$appDir/drovver/$logoFileName';
+           final appDir = Directory(Directory.current.path);
+          final String appDirPath = appDir.path;
+          final logoPath = '$appDirPath/drovver/images/$logoFileName';
           //final logoPath = '$appDir/drovver/1.png';
           if (await File(logoPath).exists()) {
             setState(() {
@@ -2709,7 +2589,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
 Future<bool?> _showPlaceItemsDialog() {
   return showDialog<bool>(
     context: context,
-    barrierDismissible: false,
+    barrierDismissible: true,
     barrierColor: Colors.black.withOpacity(0.5),
     builder: (BuildContext context) {
       return Dialog(
@@ -3890,7 +3770,7 @@ void _loginWithPhone(String input) {
 
       fullPath = '${audioDir.path}/$audioFileName';
       if (!await File(fullPath).exists()) {
-             //log.log('Audio file not found: $fullPath', level: LogLevel.error);
+             print('Audio file not found: $fullPath');
         return;
       }
 
@@ -3904,13 +3784,16 @@ void _loginWithPhone(String input) {
       Duration? duration;
       try {
         duration = await _audioPlayer.getDuration();
+         print('Audio duration: $duration');
        //log.log('Audio duration: $duration', level: LogLevel.debug);
       } catch (e) {
+         print('Could not get duration: $e');
        //log.log('Could not get duration: $e', level: LogLevel.debug);
         duration = const Duration(seconds: 3);
       }
       
       await _audioPlayer.resume();
+      print('Audio started, waiting for completion');
      //log.log('Audio started, waiting for completion', level: LogLevel.info);
       
       if (duration != null) {
@@ -3918,10 +3801,11 @@ void _loginWithPhone(String input) {
       } else {
         await Future.delayed(const Duration(seconds: 3));
       }
-      
+      print('Audio should be completed now');
      //log.log('Audio should be completed now', level: LogLevel.info);
       
     } catch (e) {
+      print('Audio error: $e');
      //log.log('Audio error: $e', level: LogLevel.error);
     } finally {
       _isPlayingAudio = false;

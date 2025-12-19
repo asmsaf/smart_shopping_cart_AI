@@ -308,8 +308,10 @@ class ApiService {
           final int checkLogo = result['checkLogo'];
           final int holdingCode = result['holdingCode'];
           final int updateTime = result['updateTime'];
+          final String logoFileName=result['logoFileName'];
+          final String  timezone= result['timezone'] ?? 'America/Chicago';
           await dbHelper.insertStoreInfo(storeCode, tax, weightUnitCode, softwareVersion, languageCode,loyaltyCode,timeDelayAds,cameraSwitchTime,
-                                         apiUrl,bannerCode, checkLogo,holdingCode,updateTime);
+                                         apiUrl,bannerCode, checkLogo,holdingCode,updateTime,logoFileName,timezone);
           await dbHelper.insertStoreCartRelation(cartSerialNumber, storeCode);
          //log.log('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode', level: LogLevel.info);
           print('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode,languageCode=$languageCode,loyaltyCode=$loyaltyCode');
@@ -412,12 +414,12 @@ class ApiService {
         print('Logo already exists at: $logoPath');
         return logoPath;
       }
-      //log.log('Logo does not exist locally. Downloading from server...', level: LogLevel.info);
+      log.log('Logo does not exist locally. Downloading from server...', level: LogLevel.info);
       print('Logo does not exist locally. Downloading from server...');
       bool downloadResult = await downloadLogo(bannerCode.toString(),holdingCode.toString(), logoPath);
 
       if (downloadResult) {
-        //log.log('Logo downloaded successfully to: $logoPath', level: LogLevel.info);
+        log.log('Logo downloaded successfully to: $logoPath', level: LogLevel.info);
         print('Logo downloaded successfully to: $logoPath');
         return logoPath;
       } else {
@@ -1542,4 +1544,123 @@ Future<bool> resetProductWeight(int productId) async {
     return false;
   }
 }
+/////////////////////////////////////////////////////////////////////Main ADV///////////////////////////////////////
+
+// Add this method after the fetchUpdatedCategories method (around line 700)
+
+Future<List<String>> fetchMainAdvFiles() async {
+  try {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/mainAdv/files'),
+    ).timeout(const Duration(seconds: 30));
+    
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> responseData = jsonDecode(response.body);
+      if (responseData.containsKey('files') && responseData['files'] is List) {
+        return List<String>.from(responseData['files']);
+      } else {
+        throw Exception('Invalid API response format: Expected a list of files');
+      }
+    } else {
+      log.log('Failed to load mainAdv files: ${response.statusCode}', level: LogLevel.error);
+      return [];
+    }
+  } catch (e) {
+    log.log('Failed to fetch mainAdv files: $e', level: LogLevel.error);
+    return [];
+  }
+}
+
+Future<bool> downloadAdvFile(String fileName, String savePath) async {
+  try {
+    log.log('Downloading advertisement file: $fileName', level: LogLevel.info);
+    
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/mainAdv/$fileName'),
+    ).timeout(const Duration(seconds: 120)); // Longer timeout for video files
+
+    if (response.statusCode == 200) {
+      final directory = Directory(savePath).parent;
+      if (!await directory.exists()) {
+        await directory.create(recursive: true);
+      }
+
+      final file = File(savePath);
+      await file.writeAsBytes(response.bodyBytes);
+      log.log('Advertisement file downloaded: $fileName (${_formatBytes(response.bodyBytes.length)})', level: LogLevel.info);
+      return true;
+    } else {
+      log.log('Failed to download advertisement file $fileName: ${response.statusCode}', level: LogLevel.error);
+      return false;
+    }
+  } catch (e) {
+    log.log('Error downloading advertisement file $fileName: $e', level: LogLevel.error);
+    return false;
+  }
+}
+
+Future<void> syncSpecialOffers() async {
+  try {
+    log.log('🎬 Starting special offers sync...', level: LogLevel.info);
+    
+    // Get list of files from server
+    final List<String> serverFiles = await fetchMainAdvFiles();
+    if (serverFiles.isEmpty) {
+      log.log('⚠️ No files found on server or error fetching files', level: LogLevel.warning);
+      return;
+    }
+    
+    log.log('📁 Found ${serverFiles.length} files on server', level: LogLevel.info);
+    
+    // Get local directory
+    final appDir = Directory.current.path;
+    final String localDir = '$appDir/drovver/images/specialOffers/';
+    final directory = Directory(localDir);
+    
+    // Create directory if it doesn't exist
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+      log.log('📂 Created specialOffers directory: $localDir', level: LogLevel.info);
+    }
+    
+    // Get list of local files
+    final List<FileSystemEntity> localEntities = await directory.list().toList();
+    final List<String> localFiles = localEntities
+        .whereType<File>()
+        .map((file) => path.basename(file.path))
+        .toList();
+    
+    log.log('📱 Found ${localFiles.length} local files', level: LogLevel.info);
+    
+    // Download missing/new files
+    int downloadedCount = 0;
+    for (String serverFile in serverFiles) {
+      if (!localFiles.contains(serverFile)) {
+        log.log('⬇️ Downloading missing file: $serverFile', level: LogLevel.info);
+        final String savePath = '$localDir$serverFile';
+        bool success = await downloadAdvFile(serverFile, savePath);
+        if (success) downloadedCount++;
+      }
+    }
+    
+    // Delete files that are not on server
+    int deletedCount = 0;
+    for (String localFile in localFiles) {
+      if (!serverFiles.contains(localFile)) {
+        log.log('🗑️ Deleting extra local file: $localFile', level: LogLevel.info);
+        final file = File('$localDir$localFile');
+        if (await file.exists()) {
+          await file.delete();
+          deletedCount++;
+          log.log('✅ Deleted: $localFile', level: LogLevel.info);
+        }
+      }
+    }
+    
+    log.log('✅ Special offers sync completed: $downloadedCount downloaded, $deletedCount deleted', level: LogLevel.info);
+  } catch (e) {
+    log.log('❌ Error syncing special offers: $e', level: LogLevel.error);
+  }
+}
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }
