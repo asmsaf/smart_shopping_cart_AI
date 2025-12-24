@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'dart:async';
+import 'main.dart' as mainglobals;
 import 'package:http/http.dart' as http;
 import 'custom_just_numeric_keyboard.dart';
 import 'logging_service.dart';
@@ -414,15 +415,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
         widget.resetInactivityTimer?.call();
        //log.log('Payment cancelled by user', level: LogLevel.info);
       },
-      onPaymentComplete: () {
+      onPaymentComplete: () async{
+
         Navigator.pop(context);
+        
         _showPaymentSuccessDialog();
       },
     ),
   );
 }
 
-  void _showPaymentSuccessDialog() {
+  void _showPaymentSuccessDialog() async{
+    try {
+          final response = await http
+              .get(Uri.parse('http://localhost:8001/led/green/on'))
+              .timeout(Duration(milliseconds: 1000));
+
+          if (response.statusCode == 200) {
+            final data = json.decode(response.body);
+            print('🔴 LED ON: $data');                                       
+          }
+        } catch (e) {
+          print('❌ Error turning ON LED: $e');
+        }
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -1749,8 +1764,8 @@ void didChangeDependencies() {
   }).toList();
 
   final qrContent = {
-    'store': 'Drovver of Passe',
-    'address': '8188 Newark, NY',
+    'store': mainglobals.storeName,
+    'address': mainglobals.address,
     'date': dateFormatter.format(DateTime.now()),
     'time': timeFormatter.format(DateTime.now()),
     'receipt': _receiptNumber,  // ✅ CORRECT - uses the same receipt number!
@@ -2758,7 +2773,7 @@ Widget _buildCashQRCodeSection() {
               children: [
                 // Header
                 Text(
-                  'Drovver of Passe',
+                  mainglobals.storeName ?? 'Store Name',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -2766,7 +2781,7 @@ Widget _buildCashQRCodeSection() {
                   ),
                 ),
                 Text(
-                  '8188 Newark, NY',
+                  mainglobals.address ?? 'Store Address',
                   style: TextStyle(
                     fontSize: 16,
                     color: Colors.grey.shade600,
@@ -3521,8 +3536,8 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
   String _generateQRCodeData(List<Map<String, dynamic>> items) {
     final qrContent = {
-      'store': 'Drovver of Passe',
-      'addr': '8188 Newark, NY',
+      'store': mainglobals.storeName,
+      'addr': mainglobals.address,
       'date': DateFormat('MM/dd/yyyy').format(widget.paymentDateTime),
       'time': DateFormat('h:mm a').format(widget.paymentDateTime),
       'rcpt': _generateReceiptNumber(),
@@ -3619,10 +3634,10 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
       // 1. Store info
       'store': {
-        'name': 'Drovver of Passe',
-        'address': '8188 Newark, NewYork, FL 11111',
-        'phone': '(111) 111-1111',
-        'logo_url': null,
+        'name': mainglobals.storeName,
+        'address': mainglobals.address,
+        'phone': '',
+        'logo_url': mainglobals.logoPath,
       },
 
       // 2. Transaction date/time
@@ -4295,7 +4310,19 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                         child: SizedBox(
                                           height: 80,
                                           child: ElevatedButton.icon(
-                                            onPressed: () {
+                                            onPressed: () async{
+                                              try {
+                                                final response = await http
+                                                    .get(Uri.parse('http://localhost:8001/led/green/off'))
+                                                    .timeout(Duration(milliseconds: 1000));
+
+                                                if (response.statusCode == 200) {
+                                                  final data = json.decode(response.body);
+                                                  print('🔴 LED OFF: $data');                                       
+                                                }
+                                              } catch (e) {
+                                                print('❌ Error turning OFF LED: $e');
+                                              }
                                               Navigator.of(context).popUntil(
                                                   (route) => route.isFirst);
                                             },

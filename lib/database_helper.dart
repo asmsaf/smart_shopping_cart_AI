@@ -800,7 +800,8 @@ Future<void> createProductTable() async {
         tblStore.holdingCode,
         tblStore.updateTime,
         tblStore.logoFileName,
-        tblStore.timezone
+        tblStore.timezone,
+        tblStoreCart.cartCode
       FROM 
         tblStoreCart
       INNER JOIN 

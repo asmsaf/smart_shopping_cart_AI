@@ -30,9 +30,13 @@ final ApiService apiService = ApiService(baseUrl: 'http://$ip_server:3002',baseU
 int? storeCode;
 int? holdingCode;
 int? bannerCode;
+String? cartCode;
 // Global variables for cart identification
 String? cartSerialNumber;
 String? logoPath;
+String? address;
+String? storeName;
+
 int weightUnitCode=1;
 // Global flag for database initialization status
 bool _isDatabaseInitialized = false;
@@ -194,6 +198,10 @@ Future<bool> initializeDatabase() async {
          holdingCode = storeDetails['holdingCode'];
          bannerCode = storeDetails['bannerCode'];
          weightUnitCode = storeDetails['weightUnitCode'];
+         address=storeDetails['address'];
+         storeName=storeDetails['storeName'];
+         cartCode=storeDetails['cartCode'];
+
          
          if(storeDetails['checkLogo'] == 0) {
            final appDir = Directory.current.path;

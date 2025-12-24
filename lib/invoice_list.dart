@@ -28,6 +28,7 @@ import 'weight_converter.dart';
 import 'dart:math' as math;
 import 'wifi_setting.dart';
 import 'package:path/path.dart' as path;
+import 'widgets/store_layout_widget.dart';
 
 
 
@@ -204,6 +205,13 @@ double productWeightReal=0.0;
 
   // Tolerance for weight comparisons
   static const double _weightTolerance = 0.005;
+  // Map layout state variables
+  double _storeWidth = 0.0;
+  double _storeHeight = 0.0;
+  List<Map<String, dynamic>> _obstacles = [];
+  Map<String, dynamic>? _currentCartPosition;
+  bool _isLoadingMap = false;
+
   int counter=0;
   @override
   void initState() {
@@ -5728,7 +5736,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       ),
                                       elevation: 5,
                                     ),
-                                    onPressed: () {
+                                    onPressed: () async{
                                       widget.resetInactivityTimer?.call();
                                       if (_isDisposed || !mounted) return;
                                       bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
@@ -5741,7 +5749,18 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       _startWeightPolling();
                                       
                                       Navigator.pop(dialogContext);
-                                      
+                                      try {
+                                        final response = await http
+                                            .get(Uri.parse('http://localhost:8001/led/red/off'))
+                                            .timeout(Duration(milliseconds: 1000));
+
+                                        if (response.statusCode == 200) {
+                                          final data = json.decode(response.body);
+                                          print('🔴 LED ON: $data');                                       
+                                        }
+                                      } catch (e) {
+                                        print('❌ Error turning ON LED: $e');
+                                      }
                                       if (wasRemovalDialogShowing && Navigator.canPop(context)) {
                                         Navigator.pop(context);
                                        //log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
@@ -8742,19 +8761,7 @@ Future<void> _updateCartPosition() async {
   }*/
 }
 
-Future<Map<String, double>?> _getBeaconPosition(String beaconId) async {
-  // Implement logic to get the position of the beacon based on its ID
-  // This could be a static mapping or a call to another endpoint
-  final beaconPositions = {
-    'D54E': {'x': 20.0, 'y': 1.8},
-    'D5D7': {'x': 1.0, 'y': 7.0},
-    'EFDB': {'x': 8.0, 'y': 1.0},
-    'F168': {'x': 18.0, 'y': 5.0},
-    'F1A5': {'x': 5.0, 'y': 11.0},
-  };
 
-  return beaconPositions[beaconId];
-}
 
 Widget _buildNutritionRowImproved(
     String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
@@ -9394,7 +9401,7 @@ double _convertY(double yMeters) {
   return pixelY.clamp(20.0, canvasHeight - 20.0);
 }
 
-Future<void> _fetchStoreLayout() async {
+Future<void> _fetchStoreLayout1() async {
   try {
     final response = await http.get(Uri.parse('http://localhost:8001/store-layout'));
     if (response.statusCode == 200) {
@@ -9419,7 +9426,7 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
 
   // Fetch store layout if not already loaded
   if (_storeLayout == null) {
-    _fetchStoreLayout();
+    _fetchStoreLayout1();
   }
 
   return Container(
@@ -10360,6 +10367,7 @@ Widget _buildStyledIconButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _isLoadingMap = false;
   _mediaUpdateCheckTimer?.cancel();
   _isNavigating = true;
   _cancelAllSubscriptions();
@@ -13384,12 +13392,36 @@ Widget build(BuildContext context) {
   
                           _buildProfileButton(),
                           const SizedBox(width: 15),
+                          // ✅ NEW: Map button
+                          _buildTaskbarStaticButton(
+                            icon: Icons.map,
+                            label: AppLocalizations.of(context)?.translate('map') ?? 'Map',
+                            onPressed: () {
+                              widget.resetInactivityTimer?.call();
+                              _showMapLayoutDialog();
+                            },
+                          ),
+                          const SizedBox(width: 15),
                           _buildTaskbarStaticButton(
                             icon: Icons.help,
                             label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
-                            onPressed: () {
+                            onPressed: () async{
                               widget.resetInactivityTimer?.call();
-                              print('Settings button pressed');
+                              try {
+                                final response = await http
+                                    .get(Uri.parse('http://localhost:8001/led/red/on'))
+                                    .timeout(Duration(milliseconds: 1000));
+
+                                if (response.statusCode == 200) {
+                                  final data = json.decode(response.body);
+                                  print('🔴 LED ON: $data');
+                                 
+                                }
+                               
+                              } catch (e) {
+                                print('❌ Error turning ON LED: $e');
+                               
+                              }
                             },
                           ),
                           const SizedBox(width: 15),
@@ -14003,6 +14035,413 @@ Widget build(BuildContext context) {
       );
     },
   );
+}
+void _showMapLayoutDialog() {
+  Timer? refreshTimer;
+  bool isDialogActive = true;
+  final transformationController = TransformationController();
+
+  // ✅ Safe state update function
+  void safeSetState(StateSetter setDialogState, VoidCallback fn) {
+    if (isDialogActive && mounted) {
+      try {
+        setDialogState(fn);
+      } catch (e) {
+        print('Error updating dialog state: $e');
+      }
+    }
+  }
+
+  // ✅ Safe fetch with error handling
+  Future<void> safeFetchLayout(StateSetter setDialogState) async {
+    if (!isDialogActive) return;
+    
+    try {
+      await _fetchStoreLayout();
+      safeSetState(setDialogState, () {
+        // State updated successfully
+      });
+    } catch (e) {
+      print('Error fetching layout: $e');
+    }
+  }
+
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    builder: (BuildContext dialogContext) {
+      return StatefulBuilder(
+        builder: (context, setDialogState) {
+          // ✅ Initial load (only once)
+          if (refreshTimer == null) {
+            if (_storeWidth == 0.0 && !_isLoadingMap) {
+              safeFetchLayout(setDialogState);
+            }
+
+            // ✅ Start auto-refresh timer
+            refreshTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+              if (!isDialogActive || !mounted) {
+                timer.cancel();
+                return;
+              }
+              safeFetchLayout(setDialogState);
+            });
+          }
+
+          return WillPopScope(
+            onWillPop: () async {
+              isDialogActive = false;
+              refreshTimer?.cancel();
+              refreshTimer = null;
+              return true;
+            },
+            child: Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.all(20),
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.95,
+                height: MediaQuery.of(context).size.height * 0.9,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    // Header
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Colors.blue.shade700, Colors.blue.shade900],
+                        ),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.map, color: Colors.white, size: 28),
+                              const SizedBox(width: 12),
+                              Text(
+                                AppLocalizations.of(context)?.translate('store_map') ?? 'Store Map',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              // Zoom In
+                              IconButton(
+                                icon: const Icon(Icons.add_circle_outline, color: Colors.white, size: 45),
+                                tooltip: 'Zoom In',
+                                onPressed: () {
+                                  try {
+                                    final Matrix4 matrix = transformationController.value.clone();
+                                    matrix.scale(1.2);
+                                    transformationController.value = matrix;
+                                  } catch (e) {
+                                    print('Zoom in error: $e');
+                                  }
+                                },
+                              ),
+                              // Zoom Out
+                              IconButton(
+                                icon: const Icon(Icons.remove_circle_outline, color: Colors.white, size: 45),
+                                tooltip: 'Zoom Out',
+                                onPressed: () {
+                                  try {
+                                    final Matrix4 matrix = transformationController.value.clone();
+                                    matrix.scale(0.8);
+                                    transformationController.value = matrix;
+                                  } catch (e) {
+                                    print('Zoom out error: $e');
+                                  }
+                                },
+                              ),
+                              // Reset Zoom
+                              IconButton(
+                                icon: const Icon(Icons.center_focus_strong, color: Colors.orange, size: 45),
+                                tooltip: 'Reset Zoom',
+                                onPressed: () {
+                                  try {
+                                    transformationController.value = Matrix4.identity();
+                                  } catch (e) {
+                                    print('Reset zoom error: $e');
+                                  }
+                                },
+                              ),
+                              // Close
+                              IconButton(
+                                icon: const Icon(Icons.close, color: Colors.white, size: 45),
+                                onPressed: () {
+                                  isDialogActive = false;
+                                  refreshTimer?.cancel();
+                                  refreshTimer = null;
+                                  Navigator.of(dialogContext).pop();
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Map content
+                    Expanded(
+                      child: _isLoadingMap
+                          ? const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  CircularProgressIndicator(),
+                                  SizedBox(height: 16),
+                                  Text('Loading map...', style: TextStyle(fontSize: 18)),
+                                ],
+                              ),
+                            )
+                          : _storeWidth == 0.0 || _storeHeight == 0.0
+                              ? Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.map_outlined, size: 80, color: Colors.grey.shade400),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        AppLocalizations.of(context)?.translate('map_not_available') ?? 'Map not available',
+                                        style: TextStyle(fontSize: 20, color: Colors.grey.shade600),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Container(
+                                  color: Colors.grey.shade100,
+                                  child: InteractiveViewer(
+                                    transformationController: transformationController,
+                                    minScale: 0.5,
+                                    maxScale: 5.0,
+                                    boundaryMargin: const EdgeInsets.all(double.infinity),
+                                    child: StoreLayoutWidget(
+                                      storeWidth: _storeWidth,
+                                      storeHeight: _storeHeight,
+                                      obstacles: _obstacles,
+                                      currentCartPosition: _currentCartPosition,
+                                    ),
+                                  ),
+                                ),
+                    ),
+
+                    // Info footer
+                    if (!_isLoadingMap && _storeWidth > 0)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(20),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildMapInfoChip(
+                              'Size',
+                              '${_storeWidth.toStringAsFixed(1)}m × ${_storeHeight.toStringAsFixed(1)}m',
+                              Icons.straighten,
+                            ),
+                            _buildMapInfoChip(
+                              'Shelves',
+                              '${_obstacles.length}',
+                              Icons.shelves,
+                            ),
+                            _buildMapInfoChip(
+                              'Cart',
+                              mainglobals.cartCode ?? 'Unknown',
+                              Icons.shopping_cart,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  ).then((_) {
+    // ✅ Cleanup when dialog closes
+    isDialogActive = false;
+    refreshTimer?.cancel();
+    refreshTimer = null;
+    print('Map dialog closed, timer cancelled');
+  });
+}
+
+Widget _buildMapInfoChip(String label, String value, IconData icon) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.blue.shade300),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 30, color: Colors.blue.shade700),
+        const SizedBox(width: 6),
+        Text(
+          '$label: ',
+          style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Colors.blue.shade700,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+ 
+Future<void> _fetchStoreLayout() async {
+  // ✅ Prevent multiple simultaneous fetches
+  if (_isLoadingMap) {
+    print('Already loading map, skipping...');
+    return;
+  }
+  
+  if (!mounted) {
+    print('Widget not mounted, skipping fetch');
+    return;
+  }
+
+  setState(() {
+    _isLoadingMap = true;
+  });
+
+  try {
+    // Get store code from globals
+    final storeCode = mainglobals.storeCode ?? 1;
+    
+    // ✅ Fetch store layout with timeout
+    final layoutUrl = Uri.parse('http://api.aptinet.com:3002/api/stores/$storeCode/layout');
+    final layoutResponse = await http.get(layoutUrl).timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        throw TimeoutException('Request timeout');
+      },
+    );
+
+    if (layoutResponse.statusCode == 200) {
+      final layoutData = json.decode(layoutResponse.body);
+      
+      if (!mounted) return; // ✅ Check before setState
+      
+      setState(() {
+        _storeWidth = _toDouble(layoutData['store']['layoutWidth']);
+        _storeHeight = _toDouble(layoutData['store']['layoutHeight']);
+        _obstacles = List<Map<String, dynamic>>.from(layoutData['obstacles']);
+      });
+
+      print('✅ Layout loaded: ${_storeWidth}m × ${_storeHeight}m, ${_obstacles.length} shelves');
+
+      // ✅ Fetch cart position (non-blocking)
+      _fetchCartPosition();
+    } else {
+      print('❌ Failed to load layout: ${layoutResponse.statusCode}');
+    }
+  } on TimeoutException catch (e) {
+    print('⏱️ Layout fetch timeout: $e');
+  } catch (e) {
+    print('❌ Error fetching layout: $e');
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isLoadingMap = false;
+      });
+    }
+  }
+}
+
+Future<void> _fetchCartPosition() async {
+  if (!mounted) return;
+
+  try {
+    final cartCode = mainglobals.cartCode ?? 'CART001';
+    final storeCode = mainglobals.storeCode ?? 1;
+    
+    final posUrl = Uri.parse('http://api.aptinet.com:3002/api/cart/positions/store/$storeCode');
+    final posResponse = await http.get(posUrl).timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {
+        throw TimeoutException('Position fetch timeout');
+      },
+    );
+
+    if (posResponse.statusCode == 200) {
+      final posData = json.decode(posResponse.body);
+      final positions = posData['positions'] as List;
+      
+      final myPosition = positions.firstWhere(
+        (pos) => pos['cartCode'] == cartCode,
+        orElse: () => null,
+      );
+
+      if (!mounted) return; // ✅ Check before setState
+
+      if (myPosition != null) {
+        setState(() {
+          _currentCartPosition = myPosition;
+        });
+        print('✅ Cart at (${myPosition['positionX']}, ${myPosition['positionY']})');
+      } else {
+        // Set default position
+        setState(() {
+          _currentCartPosition = {
+            'cartCode': cartCode,
+            'positionX': _storeWidth / 2,
+            'positionY': _storeHeight / 2,
+            'status': 'unknown',
+            'batteryLevel': 100,
+          };
+        });
+        print('⚠️ Cart not found, using center position');
+      }
+    }
+  } on TimeoutException catch (e) {
+    print('⏱️ Position fetch timeout: $e');
+  } catch (e) {
+    print('❌ Error fetching position: $e');
+  }
+}
+
+
+
+double _toDouble(dynamic value) {
+  if (value == null) return 0.0;
+  if (value is double) return value;
+  if (value is int) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? 0.0;
+  return 0.0;
 }
 
 // Helper method to build date and time widget - matching button size
@@ -15717,12 +16156,12 @@ Future<Map<String, dynamic>> loadStoreLayout() async {
   return data;
 }
 
-class StoreLayoutWidget extends StatefulWidget {
+/*class StoreLayoutWidget1 extends StatefulWidget {
   @override
   _StoreLayoutWidgetState createState() => _StoreLayoutWidgetState();
 }
 
-class _StoreLayoutWidgetState extends State<StoreLayoutWidget> {
+class _StoreLayoutWidgetState extends State<StoreLayoutWidget1> {
   Map<String, dynamic>? storeLayout;
 
   @override
@@ -15766,7 +16205,7 @@ class _StoreLayoutWidgetState extends State<StoreLayoutWidget> {
       ),
     );
   }
-}
+}*/
 
 class StoreLayoutPainter extends CustomPainter {
   final List<dynamic> aisles;
