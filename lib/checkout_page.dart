@@ -429,7 +429,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     try {
           final response = await http
               .get(Uri.parse('http://localhost:8001/led/green/on'))
-              .timeout(Duration(milliseconds: 1000));
+              .timeout(Duration(milliseconds: 500));
 
           if (response.statusCode == 200) {
             final data = json.decode(response.body);
@@ -1764,8 +1764,8 @@ void didChangeDependencies() {
   }).toList();
 
   final qrContent = {
-    'store': mainglobals.storeName,
-    'address': mainglobals.address,
+    'store': mainglobals.storeName ?? 'Store Name',
+    'address': mainglobals.address ?? 'Store Address',
     'date': dateFormatter.format(DateTime.now()),
     'time': timeFormatter.format(DateTime.now()),
     'receipt': _receiptNumber,  // ✅ CORRECT - uses the same receipt number!
@@ -3375,8 +3375,21 @@ Widget _buildReceiptLine(String label, String value,
       ),
     );
   }
-
+  void _turnOnLED() async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/green/on'))
+        .timeout(Duration(milliseconds: 500));
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('🔴 LED ON: $data');
+    }
+  } catch (e) {
+    print('❌ Error turning ON LED: $e');
+  }
+}
   Widget _buildSuccessSection() {
+    _turnOnLED();
     return Container(
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
@@ -3536,8 +3549,8 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
   String _generateQRCodeData(List<Map<String, dynamic>> items) {
     final qrContent = {
-      'store': mainglobals.storeName,
-      'addr': mainglobals.address,
+      'store': mainglobals.storeName ?? 'Store Name',
+      'addr': mainglobals.address ?? 'Store Address',
       'date': DateFormat('MM/dd/yyyy').format(widget.paymentDateTime),
       'time': DateFormat('h:mm a').format(widget.paymentDateTime),
       'rcpt': _generateReceiptNumber(),
@@ -3634,8 +3647,8 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
 
       // 1. Store info
       'store': {
-        'name': mainglobals.storeName,
-        'address': mainglobals.address,
+        'name': mainglobals.storeName ?? 'Store Name',
+        'address': mainglobals.address ?? 'Store Address',
         'phone': '',
         'logo_url': mainglobals.logoPath,
       },
@@ -4314,7 +4327,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                               try {
                                                 final response = await http
                                                     .get(Uri.parse('http://localhost:8001/led/green/off'))
-                                                    .timeout(Duration(milliseconds: 1000));
+                                                    .timeout(Duration(milliseconds: 500));
 
                                                 if (response.statusCode == 200) {
                                                   final data = json.decode(response.body);
@@ -4325,6 +4338,18 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                               }
                                               Navigator.of(context).popUntil(
                                                   (route) => route.isFirst);
+                                              try {
+                                                final response = await http
+                                                    .get(Uri.parse('http://localhost:8001/led/blue/on'))
+                                                    .timeout(Duration(milliseconds: 500));
+
+                                                if (response.statusCode == 200) {
+                                                  final data = json.decode(response.body);
+                                                  print('🔴 LED ON: $data');                                       
+                                                }
+                                              } catch (e) {
+                                                print('❌ Error turning ON LED: $e');
+                                              }
                                             },
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:

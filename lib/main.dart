@@ -1359,6 +1359,28 @@ Future<void> _zeroLoadCell() async {
     await _loadLogo();  // Just loads already-downloaded logo
     await _checkCartStatus();
     await _initializeDatabase();  // Syncs products/categories only
+     try {
+      /* await http
+            .get(Uri.parse('http://localhost:8001/led/green/off'))
+            .timeout(Duration(milliseconds: 500));
+       // await http
+       //     .get(Uri.parse('http://localhost:8001/led/blue/off'))
+       //     .timeout(Duration(milliseconds: 500));
+         await http
+            .get(Uri.parse('http://localhost:8001/led/red/off'))
+            .timeout(Duration(milliseconds: 500));*/
+      
+         final response = await http
+            .get(Uri.parse('http://localhost:8001/led/blue/on'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED ON: $data');                                       
+        }
+      } catch (e) {
+        print('❌ Error turning ON LED: $e');
+      }
     await Future.delayed(Duration(seconds: 1));
     
     if (mounted) {

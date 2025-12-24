@@ -1257,7 +1257,19 @@ void _handleProductAccepted(Map<String, dynamic> product) {
   stabilityHistorySize=1;
 }
 
-void _showIncorrectProductDialog(Map<String, dynamic> product) {
+void _showIncorrectProductDialog(Map<String, dynamic> product) async{
+  try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/yellow/on'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED ON: $data');                                       
+        }
+      } catch (e) {
+        print('❌ Error turning ON LED: $e');
+      }
   setState(() {
     _isIncorrectProductDialogShowing = true;
   });
@@ -1758,6 +1770,7 @@ void _handleWeightConditions() {
         final correctedWeight = _applyZeroThreshold(_currentWeight ?? 0.0);
         final stillIncreased = correctedWeight > _totalWeight + _weightTolerance;
         if (stillIncreased && !_anyDialogShowing()) {
+
           _showUnscannedProductDialog();
         }
       });
@@ -1813,11 +1826,23 @@ void _cancelUnscannedTimer() {
   _unscannedProductTimer = null;
   _lastWeightIncreaseTime = null;
 }
-void _showUnscannedProductDialog() {
+void _showUnscannedProductDialog() async{
   if (!mounted) return;
   
   if (mounted) {
-    setState(() {
+    try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/yellow/on'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED ON: $data');                                       
+        }
+      } catch (e) {
+        print('❌ Error turning ON LED: $e');
+      }
+    setState((){
       _isUnscannedProductDialogShowing = true;
       _expectedWeight = _totalWeight;
     });
@@ -1884,7 +1909,7 @@ void _dismissNegativeWeightDialog() {
    _barcodeFocusNode.requestFocus();
 }
 
-void _dismissUnscannedProductDialog() {
+void _dismissUnscannedProductDialog() async{
   if (!mounted) return;
   
   print('✅ Unscanned product removed');
@@ -1893,6 +1918,18 @@ void _dismissUnscannedProductDialog() {
   _unscannedOverlay = null;
   
   if (mounted) {
+     try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/yellow/off'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED ON: $data');                                       
+        }
+      } catch (e) {
+        print('❌ Error turning ON LED: $e');
+      }
     setState(() {
       _isUnscannedProductDialogShowing = false;
       _expectedWeight < _totalWeight;
@@ -1900,7 +1937,7 @@ void _dismissUnscannedProductDialog() {
   }
 }
 
-void _dismissIncorrectProductDialog() {
+void _dismissIncorrectProductDialog() async{
   if (!mounted) return;
   
   print('✅ Incorrect product removed');
@@ -1909,6 +1946,18 @@ void _dismissIncorrectProductDialog() {
   _incorrectOverlay = null;
   
   if (mounted) {
+    try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/yellow/off'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED OFF: $data');                                       
+        }
+      } catch (e) {
+        print('❌ Error turning OFF LED: $e');
+      }
     setState(() {
       _isIncorrectProductDialogShowing = false;
     });

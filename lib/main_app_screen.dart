@@ -2547,7 +2547,18 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
 
     // Always tare when navigating to invoice
     await _tareLoadCell1();
-    
+    try {
+      final response = await http
+          .get(Uri.parse('http://localhost:8001/led/blue/off'))
+          .timeout(Duration(milliseconds: 500));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        print('🔴 LED OFF: $data');                                       
+      }
+    } catch (e) {
+      print('❌ Error turning OFF LED: $e');
+    }
     // Close loading dialog safely
     if (isLoadingDialogShowing && mounted) {
       Navigator.of(context, rootNavigator: true).pop();

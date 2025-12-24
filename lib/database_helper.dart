@@ -103,6 +103,8 @@ Future<Map<String, dynamic>> migrateDatabase() async {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS tblStore(
           storeCode INTEGER PRIMARY KEY,
+          storeName TEXT,
+          address TEXT,
           softwareVersion TEXT,
           tax REAL,
           weightUnitCode INTEGER,
@@ -128,6 +130,8 @@ Future<Map<String, dynamic>> migrateDatabase() async {
       // Define required columns with their types and defaults
       Map<String, Map<String, String>> requiredColumns = {
         'timezone': {'type': 'TEXT', 'default': "'America/Chicago'"},
+        'storeName':{'type': 'TEXT','default':"''"},
+        'address':{'type': 'TEXT','default':"''"},
         'softwareVersion': {'type': 'TEXT', 'default': "'1.0.0'"},
         'tax': {'type': 'REAL', 'default': '0.0'},
         'weightUnitCode': {'type': 'INTEGER', 'default': '1'},
@@ -303,6 +307,8 @@ Future<void> _ensureTablesExistDirectly(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS tblStore(
         storeCode INTEGER PRIMARY KEY,
+        storeName TEXT,
+        address TEXT,
         softwareVersion TEXT,
         tax REAL,
         weightUnitCode INTEGER,
@@ -437,6 +443,8 @@ Future<void> createProductTable() async {
     await db.execute('''
       CREATE TABLE tblStore(
         storeCode INTEGER PRIMARY KEY,
+        storeName TEXT,
+        address TEXT,
         softwareVersion TEXT,
         tax REAL,
         weightUnitCode INTEGER,
@@ -525,7 +533,7 @@ Future<void> createProductTable() async {
   }
   Future<void> insertStoreInfo(int storeCode, double tax, int weightUnitCode,String softwareVersion,int languageCode,int loyaltyCode,
                                int timeDelayAds,int cameraSwitchTime,String apiUrl,int bannerCode,int checkLogo, 
-                               int holdingCode, int updateTime,String? logoFileName,String? timezone) async {
+                               int holdingCode, int updateTime,String? logoFileName,String? timezone,String? storeName,String? address) async {
     final db = await database;
     final storeTimezone = timezone ?? 'America/Chicago';
     final storeLogoFileName = logoFileName ?? '';
@@ -540,6 +548,8 @@ Future<void> createProductTable() async {
       // Insert new record if it doesn't exist
       await db.insert('tblStore', {
         'storeCode': storeCode,
+        'storeName':storeName,
+        'address':address,
         'softwareVersion':softwareVersion,
         'tax': tax,
         'weightUnitCode': weightUnitCode,
@@ -560,6 +570,8 @@ Future<void> createProductTable() async {
       await db.update(
         'tblStore',
         {
+          'storeName':storeName,
+          'address':address,
           'tax': tax,
           'weightUnitCode': weightUnitCode,
           'languageCode': languageCode,
@@ -791,6 +803,8 @@ Future<void> createProductTable() async {
       final List<Map<String, dynamic>> results = await db.rawQuery('''
       SELECT 
         tblStore.storeCode, 
+        tblStore.storeName,
+        tblStore.address,
         tblStore.tax, 
         tblStore.weightUnitCode,
         tblStore.cameraSwitchTime,

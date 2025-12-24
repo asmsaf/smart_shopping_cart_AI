@@ -593108,3 +593108,20 @@ eping: Offset(19.5, 1.0)}
 2025-12-18 01:31:45.931343 - LogLevel.info: ✅ Added column timezone to tblStore
 2025-12-18 01:31:45.978136 - LogLevel.info: ✅ Added column logoFileName to tblStore
 2025-12-18 01:31:46.026707 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblStore.timezone, tblStore.logoFileName], errors: [], warnings: []}
+2025-12-24 14:39:36.509261 - LogLevel.info: Starting database migration...
+2025-12-24 14:39:36.588084 - LogLevel.info: ✅ Added column storeName to tblStore
+2025-12-24 14:39:36.613763 - LogLevel.info: ✅ Added column address to tblStore
+2025-12-24 14:39:36.679346 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblStore.storeName, tblStore.address], errors: [], warnings: []}
+2025-12-24 14:40:02.243583 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-24 14:40:03.071521 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-24 14:40:03.819924 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-24 14:40:03.869945 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-24 14:40:05.172469 - LogLevel.info: Checking for internet connection...
+2025-12-24 14:40:06.231970 - LogLevel.info: Connectivity check: true
+2025-12-24 14:40:06.308573 - LogLevel.info: Internet connection available
+2025-12-24 14:40:08.156309 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-24 14:40:08.664319 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-24 14:40:09.059395 - LogLevel.info: Network connected and internet available
+2025-12-24 14:40:10.781800 - LogLevel.info: Connectivity check: true

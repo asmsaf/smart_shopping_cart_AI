@@ -180,10 +180,12 @@ class ApiService {
   }
 
   Future<void> insertStoreInfo(int storeCode, double tax, double weightUnitCode,int languageCode,int timeDelayAds,int cameraSwitchTime,
-                               String apiUrl,int bannerCode,int checkLogo,int holdingCode, int updateTime) async {
+                               String apiUrl,int bannerCode,int checkLogo,int holdingCode, int updateTime,String storeName,String address) async {
     final db = await dbHelper.database;
     await db.insert('tblStore', {
       'storeCode': storeCode,
+      'storeName':storeName,
+      'address':address,
       'tax': tax,
       'weightUnitCode': weightUnitCode,
       'languageCode': languageCode,
@@ -298,6 +300,8 @@ class ApiService {
           final int storeCode = result['storeCode'] as int;
           final double tax = result['tax'] as double;
           final int weightUnitCode = result['weightUnitCode'];
+          final String storeName = result['storeName'];
+          final String address = result['address'];
           final String softwareVersion = result['softwareVersion'];
           final int languageCode = result['languageCode'];
           final int loyaltyCode = result['loyaltyCode'];
@@ -311,7 +315,7 @@ class ApiService {
           final String logoFileName=result['logoFileName'];
           final String  timezone= result['timezone'] ?? 'America/Chicago';
           await dbHelper.insertStoreInfo(storeCode, tax, weightUnitCode, softwareVersion, languageCode,loyaltyCode,timeDelayAds,cameraSwitchTime,
-                                         apiUrl,bannerCode, checkLogo,holdingCode,updateTime,logoFileName,timezone);
+                                         apiUrl,bannerCode, checkLogo,holdingCode,updateTime,logoFileName,timezone,storeName,address);
           await dbHelper.insertStoreCartRelation(cartSerialNumber, storeCode);
          //log.log('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode', level: LogLevel.info);
           print('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode,languageCode=$languageCode,loyaltyCode=$loyaltyCode');
