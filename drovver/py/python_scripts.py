@@ -24,7 +24,7 @@ from pydantic import BaseModel
 import os
 import random
 import serial
-
+from gpiozero import OutputDevice
 # Add card reader imports
 from bothcard import ImprovedCardReader
 import smtplib
@@ -78,6 +78,106 @@ MODBUS_REGISTERS = {
     "filter_param": 0x000D,
     "address_setting": 0x000F,
 }
+
+#relay1 = OutputDevice(26)
+#relay2 = OutputDevice(6)
+#relay3 = OutputDevice(5)
+
+relay1 = OutputDevice(2)
+relay2 = OutputDevice(3)
+relay3 = OutputDevice(14)
+#=====================LED LIGHT========================================
+@app.get("/led/yellow/on")
+async def turn_on_yellow_led():
+    """Turn ON the yellow LED"""
+    try:
+        
+        relay2.on()
+        relay3.on()
+        
+        return {"success": True, "message": "yellow LED turned ON", "state": "on"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/led/yellow/off")
+async def turn_off_yellow_led():
+    """Turn OFF the yellow LED"""
+    try:
+        relay2.off()
+        relay3.off()
+        return {"success": True, "message": "yellow LED turned OFF", "state": "off"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+@app.get("/led/blue/on")
+async def turn_on_blue_led():
+    """Turn ON the blue LED"""
+    try:
+        
+        relay1.on()
+        print('Relay 1 ON')
+        time.sleep(1)
+        return {"success": True, "message": "blue LED turned ON", "state": "on"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/led/blue/off")
+async def turn_off_blue_led():
+    """Turn OFF the blue LED"""
+    try:
+        relay1.off()
+        print('Relay 1 OFF')
+        time.sleep(1)
+        return {"success": True, "message": "blue LED turned OFF", "state": "off"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+@app.get("/led/green/on")
+async def turn_on_green_led():
+    """Turn ON the green LED"""
+    try:
+        
+        relay2.on()
+        print('Relay 1 ON')
+        time.sleep(1)
+        return {"success": True, "message": "green LED turned ON", "state": "on"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/led/green/off")
+async def turn_off_green_led():
+    """Turn OFF the green LED"""
+    try:
+        relay2.off()
+        print('Relay 1 OFF')
+        time.sleep(1)
+        return {"success": True, "message": "green LED turned OFF", "state": "off"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+@app.get("/led/red/on")
+async def turn_on_red_led():
+    """Turn ON the red LED"""
+    try:
+        
+        relay3.on()
+        print('Relay 1 ON')
+        time.sleep(1)
+        return {"success": True, "message": "Red LED turned ON", "state": "on"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/led/red/off")
+async def turn_off_red_led():
+    """Turn OFF the red LED"""
+    try:
+        relay3.off()
+        print('Relay 1 OFF')
+        time.sleep(1)
+        return {"success": True, "message": "Red LED turned OFF", "state": "off"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 # ==================== MODBUS RTU CRC16 CALCULATION ====================
 
 def calculate_crc16_modbus(data: bytes) -> bytes:
