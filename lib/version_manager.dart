@@ -1049,7 +1049,7 @@ Future<bool> downloadAndPrepareUpdate(
   }
 
   // Show restart dialog to user
-  Future<bool> _showRestartDialog(BuildContext context) async {
+  /*Future<bool> _showRestartDialog(BuildContext context) async {
     bool restartNow = false;
     await showDialog(
       context: context,
@@ -1092,5 +1092,5 @@ Future<bool> downloadAndPrepareUpdate(
       },
     );
     return restartNow;
-  }
+  }*/
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
-import 'main_app_screen.dart';
+import 'root_screen.dart';
 import 'package:window_manager/window_manager.dart';
 import 'localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -406,7 +406,7 @@ Future<List<Locale>> _getSupportedLocales() async {
           home: _isLocaleLoaded ? SplashScreen(connectivityService: _connectivityService) : Scaffold(
             body: Center(child: CircularProgressIndicator()),
           ),
-          navigatorObservers: [ConnectivityNavigatorObserver(_connectivityService)],
+          
         );
       },
     );
@@ -495,6 +495,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  int _currentScreen = 0; // 0 = MainApp, 1 = Invoice
   String _version = '';
   String _cartStatus = '';
   bool _isCartVerified = false;
@@ -1783,38 +1784,37 @@ Future<void> _downloadImagesCategories(List<Map<String, dynamic>> categories) as
   }
 }
 void _navigateToMainAppScreenIfReady() {
-    if (_navigationAttempted) {
-      print('⚠️ Navigation already in progress, skipping');
-      return;
-    }
-
-    print('🔍 Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid, mounted=$mounted');
-
-    if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
-      _navigationAttempted = true;
-      print('✅ All conditions met, navigating to MainAppScreen');
-      
-      // Cancel all timers before navigation
-      _focusTimer?.cancel();
-      //_syncTimer?.cancel();
-      _navigationRetryTimer?.cancel();
-
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (_, __, ___) => MainAppScreen(
-            apiService: apiService,
-            versionManager: versionManager,
-            connectivityService: widget.connectivityService,
-          ),
-          transitionDuration: Duration.zero,
-        ),
-      );
-    } else {
-      print('⏳ Not ready to navigate yet');
-      _scheduleNavigationRetry();
-    }
+  if (_navigationAttempted) {
+    print('⚠️ Navigation already in progress, skipping');
+    return;
   }
+
+  print('🔍 Checking navigation readiness: initialSync=$_initialSyncCompleted, dbInit=$_isDatabaseInitialized, license=$isLicenseValid, mounted=$mounted');
+
+  if (_initialSyncCompleted && _isDatabaseInitialized && isLicenseValid && mounted) {
+    _navigationAttempted = true;
+    print('✅ All conditions met, navigating to RootScreen');
+    
+    // Cancel all timers before navigation
+    _focusTimer?.cancel();
+    _navigationRetryTimer?.cancel();
+
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => RootScreen(
+          apiService: apiService,
+          versionManager: versionManager,
+          connectivityService: widget.connectivityService,
+        ),
+        transitionDuration: Duration.zero,
+      ),
+    );
+  } else {
+    print('⏳ Not ready to navigate yet');
+    _scheduleNavigationRetry();
+  }
+}
 
   void _scheduleNavigationRetry() {
     if (_navigationRetryCount >= _maxNavigationRetries) {

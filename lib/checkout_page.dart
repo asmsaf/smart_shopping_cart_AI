@@ -20,6 +20,8 @@ class CheckoutPage extends StatefulWidget {
   final double originalPrice;
   final Map<String, dynamic>? customerInfo;
   final VoidCallback? resetInactivityTimer;
+  final void Function({bool? triggerLogin}) onNavigateBack; // ✅ Updated
+
 
   const CheckoutPage({
     super.key,
@@ -30,13 +32,15 @@ class CheckoutPage extends StatefulWidget {
     required this.discountAmount,
     this.customerInfo,
     this.resetInactivityTimer,
+    required this.onNavigateBack,
   });
 
   @override
   _CheckoutPageState createState() => _CheckoutPageState();
 }
 
-class _CheckoutPageState extends State<CheckoutPage> {
+class _CheckoutPageState extends State<CheckoutPage> 
+    with AutomaticKeepAliveClientMixin {
   final TextEditingController _couponController = TextEditingController();
   final FocusNode _couponFocusNode = FocusNode();
   double _finalTotal = 0.0;
@@ -50,6 +54,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final LoggingService log = LoggingService();
 
   @override
+  bool get wantKeepAlive => true; // ✅ Keep alive
+  @override
   void initState() {
     super.initState();
     _calculateTotals();
@@ -57,7 +63,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
       _focusCouponField();
     });
   }
-
+  // ✅ Handle back button
+  void _handleGoBack() {
+    widget.resetInactivityTimer?.call();
+    widget.onNavigateBack(triggerLogin: false); // Normal back
+  }
+   // ✅ Handle login trigger
+  void _handleLoginTrigger() {
+    widget.resetInactivityTimer?.call();
+    widget.onNavigateBack(triggerLogin: true); // Trigger login
+  }
   void _calculateTotals() {
     _totalDiscount = widget.discountAmount;
     _finalTotal = widget.total - _finalCouponDiscount;
@@ -572,6 +587,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // ✅ Required for KeepAlive
     final currencyFormat = NumberFormat.currency(symbol: '\$');
     final originalPrice = widget.originalPrice ;
     final allDiscounts = _totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount;
@@ -623,7 +639,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             GestureDetector(
                               onTap: () {
                                 widget.resetInactivityTimer?.call();
-                                Navigator.pop(context);
+                                _handleGoBack();
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -1461,7 +1477,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       onTap: () {
                         Navigator.pop(context); // Close dialog
                         // Navigate back with login trigger flag
-                        Navigator.pop(context, {'triggerLogin': true});
+                       _handleLoginTrigger();
                       },
                       child: Container(
                         height: 65,

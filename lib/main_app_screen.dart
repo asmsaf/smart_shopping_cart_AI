@@ -34,11 +34,22 @@ class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
   final ConnectivityService connectivityService; // Add this
-  
+  final Function({ // ✅ Callback for navigation
+    VoidCallback? resetInactivityTimer,
+    BluetoothService? bluetoothService,
+    Locale? currentLocale,
+    double taringWeight,
+    
+  }) onNavigateToInvoice;
+  final bool isActive; // ✅ Know when screen is active
+  final void Function(VoidCallback) onBecameActive; // ✅ Add this
   const MainAppScreen({
     required this.apiService,
     required this.versionManager,
-    required this.connectivityService, // Add this
+    required this.connectivityService,
+    required this.onNavigateToInvoice,
+    required this.onBecameActive, // ✅ Add this
+    this.isActive = true,
     super.key,
   });
   
@@ -46,7 +57,7 @@ class MainAppScreen extends StatefulWidget {
   _MainAppScreenState createState() => _MainAppScreenState();
 }
 
-class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateMixin {
+class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   final BluetoothService _bluetoothService = BluetoothService();
   final AudioPlayer _audioPlayer = AudioPlayer();
   final LoggingService log = LoggingService();
@@ -57,7 +68,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   String currentTime = '';
   Locale _currentLocale = Locale('en', '');
   late Timer _timer;
-  late AnimationController _rotationController;
+  
   Timer? _inactivityTimer;
   bool _debugTimerActive = false;
   bool _isServerReady = false;
@@ -75,7 +86,8 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   int _tareAttempt = 0;
   double taredWeight=0.0;
   bool _isRemovalDialogShowing = false; // ADD THIS LINE
-
+@override
+  bool get wantKeepAlive => true; // ✅ Keep alive
  @override
 void initState() {
   super.initState();
@@ -104,15 +116,39 @@ void initState() {
   updateTime();
   _timer = Timer.periodic(const Duration(seconds: 1), (timer) => updateTime());
   _fetchBatteryLevel();
-  
-  _rotationController = AnimationController(
-    duration: const Duration(seconds: 5),
-    vsync: this,
-  )..repeat();
-  
+
   _startInactivityTimer();
+  widget.onBecameActive(_onReturnFromInvoice);
   //_startFlaskServer();
 }
+
+@override
+  void didUpdateWidget(MainAppScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    print('🔄 MainAppScreen didUpdateWidget called');
+    print('   Old isActive: ${oldWidget.isActive}');
+    print('   New isActive: ${widget.isActive}');
+    
+    // ✅ Re-register callback if it changed
+    if (oldWidget.onBecameActive != widget.onBecameActive) {
+      widget.onBecameActive(_onReturnFromInvoice);
+    }
+    
+    /*if (!oldWidget.isActive && widget.isActive) {
+      print('🏠 MainAppScreen became ACTIVE via didUpdateWidget');
+      _onReturnFromInvoice();
+    }*/
+  }
+  // ✅ Called automatically when returning from invoice
+Future<void> _onReturnFromInvoice() async {
+    print('🔙 _onReturnFromInvoice() called');
+    print('   Current _isScaleTared: $_isScaleTared');
+    print('   Current taredWeight: $taredWeight');
+    
+    // CRITICAL: Reset the scale when returning
+    await _reinitializeAfterNavigation();
+  }
 /// Called when internet connection is restored after being lost
 void _onConnectionRestored() {
  //log.log('🔄 Connection restored in MainAppScreen, refreshing UI state', level: LogLevel.info);
@@ -124,7 +160,7 @@ void _onConnectionRestored() {
     setState(() {
       // Clear any processing flags
       _isProcessingScan = false;
-      _isCalibrating = false;
+      //_isCalibrating = false;
       _isRemovalDialogShowing = false;
     });
   }
@@ -191,25 +227,35 @@ Future<double> _getCurrentWeight() async {
 // NEW METHOD: Reset scale by asking user to remove bag
 Future<void> _resetScaleWithUserPrompt() async {
   try {
+    print('🔄 Starting scale reset process...');
+    print('   Showing remove bag dialog...');
+    
     // Step 1: Ask user to remove bag
     bool? shouldRemove = await _showRemoveBagDialog();
+    
+    print('   User response: $shouldRemove');
+    
     if (shouldRemove != true) {
       // User cancelled, mark as not tared so next operation can work
       setState(() {
         _isScaleTared = false;
       });
+      print('⚠️ User cancelled scale reset');
       return;
     }
-
-    // Step 2: Wait a moment for user to remove bag
-    await Future.delayed(Duration(seconds: 2));
-
-    // Step 3: Tare the empty scale to reset
+    
+    // Step 2: Show loading dialog
     _showLoadingDialog(
       AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
     );
+    
+    // Step 3: Wait a moment for user to remove bag
+    print('⏳ Waiting for user to remove bag...');
+    await Future.delayed(Duration(seconds: 2));
 
     const serverUrl = 'http://localhost:8001/tare?address=2';
+    
+    print('📡 Sending tare request to: $serverUrl');
     
     final response = await http.post(
       Uri.parse(serverUrl),
@@ -234,9 +280,8 @@ Future<void> _resetScaleWithUserPrompt() async {
           taredWeight = 0.0;
         });
         print('✅ Scale reset successful!');
-        
-        // Step 4: Show message to place bag back
-        //await _showPlaceBagBackDialog();
+        print('   _isScaleTared: $_isScaleTared');
+        print('   taredWeight: $taredWeight');
       } else {
         throw Exception('Reset failed');
       }
@@ -246,9 +291,11 @@ Future<void> _resetScaleWithUserPrompt() async {
   } catch (e) {
     print('💀 Scale reset error: $e');
     // Even if reset fails, mark as not tared
-    setState(() {
-      _isScaleTared = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isScaleTared = false;
+      });
+    }
     
     if (mounted) {
       // Close any open dialogs
@@ -258,7 +305,8 @@ Future<void> _resetScaleWithUserPrompt() async {
     }
   }
 }
-Future<bool?> _showRemoveBagDialog() {
+Future<bool?> _showRemoveBagDialog() async{
+  
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -1630,7 +1678,7 @@ Future<void> rebootSystem() async {
     }
   }
   // Add these state variables to your class (at the top of _InvoiceListState)
-bool _isCalibrating = false;
+/*bool _isCalibrating = false;
 String _calibrationStatus = '';
 bool _initializationComplete = false;
 Set<int> _calibratedWeights = {}; // Track which weights have been calibrated
@@ -2100,9 +2148,9 @@ void _showLoadcellCalibrationDialog() {
       );
     },
   );
-}
+}*/
 
-Widget _buildWeightCalibrationStep(BuildContext dialogContext, StateSetter setDialogState, int weight) {
+/*Widget _buildWeightCalibrationStep(BuildContext dialogContext, StateSetter setDialogState, int weight) {
   bool isCalibrated = _calibratedWeights.contains(weight);
   
   return Container(
@@ -2296,9 +2344,9 @@ Widget _buildAutoStep(String title, String command) {
       ],
     ),
   );
-}
+}*/
 
-Future<void> _runInitializationSteps(StateSetter setDialogState) async {
+/*Future<void> _runInitializationSteps(StateSetter setDialogState) async {
   if (_isCalibrating) return;
   
   setDialogState(() {
@@ -2345,11 +2393,11 @@ Future<void> _runInitializationSteps(StateSetter setDialogState) async {
       level: LogLevel.error,
     );*/
   }
-}
+}*/
 
 // Add this function to check current weight from scale
 
-Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
+/*Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
   try {
     _resetInactivityTimer();
     
@@ -2474,9 +2522,9 @@ Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogStat
     
    //log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
   }
-}
+}*/
 
-Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter setDialogState) async {
+/*Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter setDialogState) async {
   try {
    _resetInactivityTimer();
     
@@ -2505,7 +2553,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     );*/
     rethrow;
   }
-}
+}*/
   /*Future<void> setBluetooth_Advertising_Data() async {
   try {
     
@@ -2547,6 +2595,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
 
     // Always tare when navigating to invoice
     await _tareLoadCell1();
+    
     try {
       final response = await http
           .get(Uri.parse('http://localhost:8001/led/blue/off'))
@@ -2559,6 +2608,7 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     } catch (e) {
       print('❌ Error turning OFF LED: $e');
     }
+    
     // Close loading dialog safely
     if (isLoadingDialogShowing && mounted) {
       Navigator.of(context, rootNavigator: true).pop();
@@ -2566,26 +2616,26 @@ Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter
     }
 
     final currentLocale = Localizations.localeOf(context);
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => InvoiceList(
-          apiService: widget.apiService,
-          resetInactivityTimer: _resetInactivityTimer,
-          bluetoothService: _bluetoothService,
-          currentlocal: currentLocale,
-          taringWeight: taredWeight,
-        ),
-      ),
+    
+    print('📄 Switching to InvoiceList (Scale is tared: $_isScaleTared)');
+    
+    // ✅ Call callback to switch screen
+    widget.onNavigateToInvoice(
+      resetInactivityTimer: _resetInactivityTimer,
+      bluetoothService: _bluetoothService,
+      currentLocale: currentLocale,
+      taringWeight: taredWeight,
     );
-
-    print('🔙 User returned from InvoiceList');
     
-    // CRITICAL: Reset the scale when returning so we can detect the bag again
-    if (_isScaleTared) {
-      await _resetScaleWithUserPrompt();
-    }
+    print('✅ Switched to InvoiceList');
     
-    await _reinitializeAfterNavigation();
+    // ❌ REMOVE ALL CODE BELOW THIS LINE!
+    // The following lines run IMMEDIATELY, not when user returns!
+    // They interfere with the return logic in didUpdateWidget()
+    
+    // print('🔙 User returned from InvoiceList');  ← DELETE THIS
+    // await _reinitializeAfterNavigation();        ← DELETE THIS
+    
   } catch (e) {
     _showErrorDialog('Failed to proceed: $e');
   } finally {
@@ -2787,32 +2837,41 @@ Future<bool?> _showPlaceItemsDialog() {
   );
 }
 Future<void> _reinitializeAfterNavigation() async {
-  if (!mounted || _isDisposed) return;
-  
-  print('♻️ Reinitializing main screen after navigation...');
-  
-  // Wait for animations to complete
-  await Future.delayed(Duration(milliseconds: 300));
-  
-  if (!mounted) return;
-  
-  setState(() {
-    // Reset all dialog/processing states
-    _isProcessingScan = false;
-    _isRemovalDialogShowing = false;
-    _isCalibrating = false;
-    _calibrationStatus = '';
-    _initializationComplete = false;
+    if (!mounted || _isDisposed) {
+      print('⚠️ Cannot reinitialize - disposed:$_isDisposed mounted:$mounted');
+      return;
+    }
     
-    // Clear any pending input
-    _inputController.clear();
-    _lastInput = '';
-  });
-  
-  // Refocus the input field
-  _focusInputField();
-  print('✅ Main screen reinitialized and ready for input');
-}
+    print('♻️ Reinitializing main screen after navigation...');
+    print('   Current _isScaleTared: $_isScaleTared');
+    
+    // ✅ CRITICAL: Reset scale if it was tared
+    if (_isScaleTared) {
+      print('⚖️ Scale WAS tared - showing reset prompt...');
+      await _resetScaleWithUserPrompt();
+    } else {
+      print('⚖️ Scale was NOT tared - skipping reset');
+    }
+    
+    // Wait for animations to complete
+    await Future.delayed(Duration(milliseconds: 300));
+    
+    if (!mounted) return;
+    
+    setState(() {
+      // Reset all dialog/processing states
+      _isProcessingScan = false;
+      _isRemovalDialogShowing = false;
+      
+      // Clear any pending input
+      _inputController.clear();
+      _lastInput = '';
+    });
+    
+    // Refocus the input field
+    _focusInputField();
+    print('✅ Main screen reinitialized and ready for input');
+  }
 void _showLoadingDialog(String message) {
   showDialog(
     context: context,
@@ -4039,7 +4098,7 @@ void _loginWithPhone(String input) {
     _isDisposed = true;
     _audioPlayer.dispose();
     _timer.cancel();
-    _rotationController.dispose();
+    
     _inactivityTimer?.cancel();
     _networkMonitor.stopMonitoring();
     _bluetoothService.stopCartTracking();
@@ -4206,11 +4265,11 @@ void _loginWithPhone(String input) {
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 locale: locale,
-                home: MainAppScreen(
+                /*home: MainAppScreen(
                   apiService: widget.apiService, 
                   versionManager: widget.versionManager,
                   connectivityService: widget.connectivityService,
-                ),
+                ),*/
               ),
             ),
             (route) => false,
@@ -4230,12 +4289,23 @@ void _loginWithPhone(String input) {
         return code;
     }
   }
-
-    @override
+@override
+  void setState(VoidCallback fn) {
+    if (!_isDisposed && mounted) {
+      super.setState(fn);
+    }
+  }
+@override
   Widget build(BuildContext context) {
+   super.build(context);
+   if (_isDisposed) {
+      return Container();
+  }
   // Always update context so connectivity service has the latest one
   widget.connectivityService.updateContext(context);
-
+  if (_isDisposed) {
+      return Container();
+  }
   return Listener(
     onPointerDown: (_) => _resetInactivityTimer(),
     onPointerMove: (_) => _resetInactivityTimer(),

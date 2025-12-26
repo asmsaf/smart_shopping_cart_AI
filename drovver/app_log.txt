@@ -593125,3 +593125,207 @@ eping: Offset(19.5, 1.0)}
 2025-12-24 14:40:08.664319 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
 2025-12-24 14:40:09.059395 - LogLevel.info: Network connected and internet available
 2025-12-24 14:40:10.781800 - LogLevel.info: Connectivity check: true
+2025-12-25 17:37:32.583870 - LogLevel.info: Starting database migration...
+2025-12-25 17:37:32.624059 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-25 17:37:34.537526 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-25 17:37:35.582547 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-25 17:37:36.248347 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-25 17:37:36.279052 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-25 17:37:37.172533 - LogLevel.info: Checking for internet connection...
+2025-12-25 17:37:37.819963 - LogLevel.info: Connectivity check: true
+2025-12-25 17:37:37.885824 - LogLevel.info: Internet connection available
+2025-12-25 17:37:40.001989 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-25 17:37:40.302911 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-25 17:37:40.698085 - LogLevel.info: Network connected and internet available
+2025-12-25 17:37:41.776302 - LogLevel.info: Connectivity check: true
+2025-12-25 17:37:41.838442 - LogLevel.info: Connectivity check: true
+2025-12-25 17:37:47.195476 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:37:49.632209 - LogLevel.info: Connectivity check: true
+2025-12-25 17:37:49.686362 - LogLevel.info: Connectivity check: true
+2025-12-25 17:37:57.641982 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:38:00.066760 - LogLevel.info: Connectivity check: true
+2025-12-25 17:38:00.139103 - LogLevel.info: Connectivity check: true
+2025-12-25 17:38:08.212614 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:38:44.695705 - LogLevel.info: Connectivity check: true
+2025-12-25 17:38:44.805521 - LogLevel.info: Connectivity check: true
+2025-12-25 17:38:47.784035 - LogLevel.info: Connectivity check: false
+est failed: TimeoutException after 0:00:05.000000: Future not completed
+2025-12-25 17:38:50.995990 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:39:02.415683 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:02.522068 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:08.133628 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:39:34.044258 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:34.134894 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:34.164653 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:34.509128 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:40.430247 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:39:46.891155 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:46.948802 - LogLevel.info: Connectivity check: true
+2025-12-25 17:39:53.685057 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:40:11.348649 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:11.415985 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:18.761383 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:40:24.227260 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:24.285543 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:32.070325 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:40:56.918411 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:57.052422 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:59.348023 - LogLevel.info: Connectivity check: true
+2025-12-25 17:40:59.525133 - LogLevel.info: Connectivity check: true
+2025-12-25 17:41:05.407715 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:41:22.216805 - LogLevel.info: Starting database migration...
+2025-12-25 17:41:22.272743 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-25 17:41:24.315335 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-25 17:41:25.406610 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-25 17:41:26.117349 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-25 17:41:26.171221 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-25 17:41:27.533279 - LogLevel.info: Checking for internet connection...
+2025-12-25 17:41:28.455333 - LogLevel.info: Connectivity check: true
+2025-12-25 17:41:28.522720 - LogLevel.info: Internet connection available
+2025-12-25 17:41:30.998852 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-25 17:41:31.469355 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-25 17:41:31.881188 - LogLevel.info: Network connected and internet available
+2025-12-25 17:41:33.118247 - LogLevel.info: Connectivity check: true
+2025-12-25 17:41:33.197688 - LogLevel.info: Connectivity check: true
+2025-12-25 17:41:39.481195 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:44:00.312206 - LogLevel.info: Starting database migration...
+2025-12-25 17:44:00.355801 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-25 17:44:02.430156 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-25 17:44:03.468221 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-25 17:44:04.170435 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-25 17:44:04.197194 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-25 17:44:05.109607 - LogLevel.info: Checking for internet connection...
+2025-12-25 17:44:05.818426 - LogLevel.info: Internet connection available
+2025-12-25 17:44:07.945114 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-25 17:44:08.351974 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-25 17:44:08.663647 - LogLevel.info: Network connected and internet available
+2025-12-25 17:44:09.131569 - LogLevel.info: Connectivity check: true
+2025-12-25 17:44:09.205710 - LogLevel.info: Connectivity check: true
+2025-12-25 17:44:10.688600 - LogLevel.info: Connectivity check: false
+est failed: TimeoutException after 0:00:05.000000: Future not completed
+2025-12-25 17:44:15.456118 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:44:16.300937 - LogLevel.info: Stopped cart tracking
+onitoring stopped
+2025-12-25 17:47:07.261410 - LogLevel.info: 🎬 Starting special offers sync...
+2025-12-25 17:47:07.832953 - LogLevel.info: 📁 Found 3 files on server
+2025-12-25 17:47:07.845243 - LogLevel.info: Downloading advertisement file: 137527-767056145_tiny.mp4
+
+2025-12-25 17:48:14.672434 - LogLevel.info: Downloading advertisement file: 1.png
+767056145_tiny.mp4 (4.5 MB)
+2025-12-25 17:48:29.053393 - LogLevel.info: Starting database migration...
+2025-12-25 17:48:29.103740 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-25 17:48:31.341263 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-25 17:48:32.451612 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-25 17:48:38.625535 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-25 17:48:38.679962 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-25 17:48:39.813111 - LogLevel.info: Checking for internet connection...
+2025-12-25 17:48:40.798099 - LogLevel.info: Internet connection available
+2025-12-25 17:48:43.127862 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-25 17:48:43.461050 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-25 17:48:44.262197 - LogLevel.info: Connectivity check: true
+2025-12-25 17:48:46.282144 - LogLevel.info: Connectivity check: true
+2025-12-25 17:48:46.375559 - LogLevel.info: Connectivity check: true
+2025-12-25 17:48:49.486017 - LogLevel.info: Connectivity check: false
+est failed: TimeoutException after 0:00:05.000000: Future not completed
+2025-12-25 17:48:53.936185 - LogLevel.info: Network connected and internet available
+2025-12-25 17:49:03.023584 - LogLevel.info: Stopped cart tracking
+2025-12-25 17:49:09.882298 - LogLevel.info: Connectivity check: true
+2025-12-25 17:49:09.933317 - LogLevel.info: Connectivity check: true
+2025-12-25 18:26:26.093208 - LogLevel.info: Starting database migration...
+2025-12-25 18:26:26.166082 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-25 18:26:28.072754 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-25 18:26:29.133046 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-25 18:26:29.795148 - LogLevel.info: Retrieved timezone: America/New_York for cart: d017ba1037980cbb
+2025-12-25 18:26:29.821559 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-25 18:26:30.723592 - LogLevel.info: Checking for internet connection...
+2025-12-25 18:26:31.439040 - LogLevel.info: Connectivity check: true
+2025-12-25 18:26:31.503353 - LogLevel.info: Internet connection available
+2025-12-25 18:26:33.748067 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-25 18:26:34.078047 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-25 18:26:34.394607 - LogLevel.info: Network connected and internet available
+2025-12-25 18:26:34.506468 - LogLevel.info: Connectivity check: true
+2025-12-25 18:26:34.623670 - LogLevel.info: Connectivity check: true
+2025-12-26 08:11:50.275127 - LogLevel.info: Starting database migration...
+2025-12-26 08:11:50.369868 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-26 08:11:59.823571 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-26 08:12:02.407357 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-26 08:12:04.509068 - LogLevel.info: Retrieved timezone: America/New_York for cart: d017ba1037980cbb
+2025-12-26 08:12:04.535125 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-26 08:12:05.532807 - LogLevel.info: Checking for internet connection...
+2025-12-26 08:12:06.166608 - LogLevel.info: Connectivity check: true
+2025-12-26 08:12:06.279523 - LogLevel.info: Internet connection available
+2025-12-26 08:12:08.763051 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:12:10.189395 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:12:10.534153 - LogLevel.info: Network connected and internet available
+2025-12-26 08:12:10.665982 - LogLevel.info: Connectivity check: true
+2025-12-26 08:12:10.983102 - LogLevel.info: Connectivity check: true
+2025-12-26 08:12:14.387890 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:12:14.834877 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:12:15.372130 - LogLevel.info: Network connected and internet available
+2025-12-26 08:12:17.223757 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:12:17.875172 - LogLevel.info: Network connected and internet available
+wifi
+2025-12-26 08:12:51.518718 - LogLevel.info: Connectivity check: true
+2025-12-26 08:12:51.886195 - LogLevel.info: Connectivity check: true
+2025-12-26 08:12:54.919435 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:12:55.214481 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:12:55.580773 - LogLevel.info: Network connected and internet available
+2025-12-26 08:12:56.936368 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:12:57.223980 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:12:57.582531 - LogLevel.info: Network connected and internet available
+2025-12-26 08:16:39.975760 - LogLevel.info: Starting database migration...
+2025-12-26 08:16:40.029936 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-26 08:16:42.137807 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-26 08:16:43.178161 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-26 08:16:43.889121 - LogLevel.info: Retrieved timezone: America/New_York for cart: d017ba1037980cbb
+2025-12-26 08:16:43.916079 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-26 08:16:44.923499 - LogLevel.info: Checking for internet connection...
+2025-12-26 08:16:45.668028 - LogLevel.info: Connectivity check: true
+2025-12-26 08:16:45.731158 - LogLevel.info: Internet connection available
+2025-12-26 08:16:48.360860 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:16:50.095916 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:16:50.629205 - LogLevel.info: Network connected and internet available
+2025-12-26 08:16:51.004621 - LogLevel.info: Connectivity check: true
+2025-12-26 08:16:53.462729 - LogLevel.info: Connectivity check: true
+2025-12-26 08:16:54.044018 - LogLevel.info: Connectivity check: true
+2025-12-26 08:16:57.449691 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:16:58.005782 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:16:58.557460 - LogLevel.info: Network connected and internet available
+2025-12-26 08:17:00.097797 - LogLevel.warning: Product positions file not found, using defaults
+(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-26 08:17:00.577648 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:17:00.900013 - LogLevel.info: Network connected and internet available
+2025-12-26 08:17:12.278329 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:13.369955 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:13.850068 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:15.040851 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:19.903039 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:20.524805 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:23.882842 - LogLevel.info: Initialized default beacon positions: {CP28-D2025-12-26 08:17:23.884513 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+2025-12-26 08:17:24.450178 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:17:25.063404 - LogLevel.info: Network connected and internet available
+2025-12-26 08:17:27.541163 - LogLevel.info: Initialized default product positio2025-12-26 08:17:27.540851 - LogLevel.warning: Product positions file not found, using defaults
+2025-12-26 08:17:27.952572 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-26 08:17:28.388924 - LogLevel.info: Network connected and internet available
+2025-12-26 08:17:31.867838 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:32.439662 - LogLevel.info: Connectivity check: true
+2025-12-26 08:17:35.357933 - LogLevel.warning: Beacon positions file not found, using defaults
+t(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}

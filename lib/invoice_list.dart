@@ -12,7 +12,6 @@ import 'dart:ui' as ui;
 import 'logging_service.dart';
 import 'package:http/http.dart' as http;
 import 'custom_numeric_keyboard.dart';
-import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'api_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -25,10 +24,12 @@ import 'main.dart' as mainglobals;
 import 'them_manager.dart';
 import 'checkout_page.dart';
 import 'weight_converter.dart';
+import 'dart:math';
 import 'dart:math' as math;
 import 'wifi_setting.dart';
 import 'package:path/path.dart' as path;
 import 'widgets/store_layout_widget.dart';
+
 
 
 
@@ -45,6 +46,19 @@ class InvoiceList extends StatefulWidget {
   final BluetoothService bluetoothService; // Added required parameter
   final Locale currentlocal;
   final double taringWeight;
+  final VoidCallback onNavigateBack; // ✅ Back to MainApp
+   // ✅ FIX: Change to a simpler callback type
+  final void Function({
+    required List<Map<String, dynamic>> products,
+    required double total,
+    required double taxAmount,
+    required double discountAmount,
+    required double originalPrice,
+    Map<String, dynamic>? customerInfo,
+  }) onNavigateToCheckout;
+  final void Function(void Function({bool? shouldTriggerLogin})) onReturnFromCheckout; // ✅ Add this
+  final bool isActive; // ✅ ADD THIS
+
 
   const InvoiceList({
     super.key,
@@ -53,15 +67,20 @@ class InvoiceList extends StatefulWidget {
     required this.bluetoothService, // Make BluetoothService required
     required this.currentlocal,
     required this.taringWeight,
+    required this.onNavigateBack,
+    required this.onNavigateToCheckout,
+    required this.onReturnFromCheckout, // ✅ Add this
+    this.isActive = false, // ✅ ADD THIS
   });
 
   @override
   _InvoiceListState createState() => _InvoiceListState();
 }
 
-class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin {
+class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   Process? _libcameraProcess;
-
+  
+  bool _isHelpActive = false;  // ✅ Add this
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
   final List<Map<String, dynamic>> _products = [];
@@ -74,6 +93,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
 double productWeightReal=0.0;
   Timer? _switchTimer;
   bool _isDisposed = false;
+  final _disposeLock = Object(); // For synchronization
   bool _isLayoutComplete = false;
   final GlobalKey _scaffoldKey = GlobalKey();
   double _taxAmount = 0.0;
@@ -213,6 +233,9 @@ double productWeightReal=0.0;
   bool _isLoadingMap = false;
 
   int counter=0;
+
+  @override
+  bool get wantKeepAlive => true; // ✅ Keep alive
   @override
   void initState() {
     super.initState();
@@ -227,6 +250,7 @@ double productWeightReal=0.0;
     _startWeightPolling();
     //_loadObstaclesGrid();
     try {
+      WidgetsFlutterBinding.ensureInitialized();
       MediaKit.ensureInitialized();
     } catch (e, stackTrace) {
      //log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
@@ -327,6 +351,74 @@ double productWeightReal=0.0;
     });
   
 }
+@override
+  void didUpdateWidget(InvoiceList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // Detect when screen becomes active
+    if (!oldWidget.isActive && widget.isActive) {
+      print('📄 InvoiceList became ACTIVE');
+      _onScreenBecameActive();
+    }
+    
+    // Detect when screen becomes inactive
+    if (oldWidget.isActive && !widget.isActive) {
+      print('📄 InvoiceList became INACTIVE');
+      _onScreenBecameInactive();
+    }
+  }
+  // ✅ Called when screen becomes visible
+  void _onScreenBecameActive() async {
+    print('🔄 InvoiceList screen activated - resetting state');
+    
+    // Reset navigation flag
+    _isNavigating = false;
+    _isWeightPollingPaused = false;
+    
+    // Wait a moment for screen to be fully visible
+    await Future.delayed(Duration(milliseconds: 300));
+    
+    if (!_isDisposed && mounted && widget.isActive) {
+      // Start weight polling
+      print('▶️ Starting weight polling');
+      _startWeightPolling();
+    }
+  }
+
+  // ✅ Called when screen becomes hidden
+  void _onScreenBecameInactive() {
+    print('⏸️ InvoiceList screen deactivated - stopping polling');
+    
+    // Stop weight polling when screen is not visible
+    _stopWeightPolling();
+  }
+
+  // ✅ Called when returning from checkout
+  void _handleReturnFromCheckout({bool? shouldTriggerLogin}) async {
+    print('🔙 Returned from checkout');
+    
+    // Check if user wants to login
+    if (shouldTriggerLogin == true) {
+      print('🔐 Login triggered from checkout page');
+      await _triggerCustomerLoginFromCheckout();
+      return;
+    }
+
+    // Reset state and restart polling
+    if (!_isDisposed && mounted) {
+      print('🔄 Restarting weight polling after checkout');
+      
+      _isNavigating = false;
+      _isWeightPollingPaused = false;
+      
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      if (!_isDisposed && mounted && widget.isActive) {
+        _startWeightPolling();
+        print('✅ Weight polling restarted successfully');
+      }
+    }
+  }
 void _showMessage(String message, {bool isError = false}) {
   if (!mounted) return;
   
@@ -7574,49 +7666,57 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
  //log.log('Weight polling stopped', level: LogLevel.info);
 }*/
 void _handleCheckout() async {
-  // Stop weight polling before navigating
-  _stopWeightPolling();
-  
-  // Reset inactivity timer
-  widget.resetInactivityTimer?.call();
-  
- //log.log('Navigating to checkout - weight polling stopped', level: LogLevel.info);
+    print('💳 Navigating to checkout');
+    
+    // Stop weight polling
+    _stopWeightPolling();
+    
+    // Reset inactivity timer
+    widget.resetInactivityTimer?.call();
+    
+    _isNavigating = true;
+    _weightPollingGeneration++;
+    _weightValidationGeneration++;
 
-  // Navigate to checkout and wait for result
-  final result = await Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => CheckoutPage(
-        products: _products,
-        total: _total,
-        taxAmount: _taxAmount,
-        originalPrice: _originalPrice,
-        discountAmount: _discountAmount,
-        resetInactivityTimer: widget.resetInactivityTimer!,
-        customerInfo: globals.customerInfo, // Pass the customer info directly
-      ),
-    ),
-  );
+    // Calculate totals
+    //_calculateTotals();
 
+    // Switch to checkout screen
+    widget.onNavigateToCheckout(
+      products: List.from(_products),
+      total: _total,
+      taxAmount: _taxAmount,
+      discountAmount: _discountAmount,
+      originalPrice: _originalPrice,
+      customerInfo: globals.customerInfo,
+    );
+    
+    print('✅ Switched to Checkout');
+  }
+
+// ✅ Add this method to handle return from checkout
+void onReturnFromCheckout({bool? shouldTriggerLogin}) async {
+  print('🔙 Returned from checkout');
+  
   // ✅ Check if user wants to login
-  if (result != null && result is Map && result['triggerLogin'] == true) {
-    // User wants to login from checkout
-   //log.log('Login triggered from checkout page', level: LogLevel.info);
+  if (shouldTriggerLogin == true) {
+    print('🔐 Login triggered from checkout page');
     
     // Trigger customer login
     await _triggerCustomerLoginFromCheckout();
     
-    // Don't restart weight polling yet - will restart after checkout loop completes
+    // Don't restart weight polling yet
     return;
   }
 
   // When user returns from checkout normally, restart weight polling
-  if (!_isDisposed && mounted) {
-   //log.log('Returned from checkout - restarting weight polling', level: LogLevel.info);
+  if (!_isDisposed && mounted && !_isNavigating) {
+    print('🔄 Restarting weight polling');
     
-    // Reset the paused flag if you have one
+    // Reset the paused flag
     setState(() {
       _isWeightPollingPaused = false;
+      _isNavigating = false; // Reset navigation flag
     });
     
     // Small delay to ensure page is fully visible and stable
@@ -7625,10 +7725,11 @@ void _handleCheckout() async {
     // Restart weight polling
     if (!_isDisposed && mounted) {
       _startWeightPolling();
-     //log.log('Weight polling restarted successfully', level: LogLevel.info);
+      print('✅ Weight polling restarted successfully');
     }
   }
 }
+
 // ✅ Add this new method to handle login triggered from checkout
 Future<void> _triggerCustomerLoginFromCheckout() async {
   if (!mounted || _isDisposed) return;
@@ -8210,7 +8311,12 @@ Future<void> _loadSliderMedia() async {
       
       if (media[i]['isVideo']) {
         try {
-          final player = Player();
+             final player = Player(
+                  configuration: PlayerConfiguration(
+                    title: 'Video $i',
+                    logLevel: MPVLogLevel.error,  // Only show errors
+                  ),
+             );        
           final controller = VideoController(player);
           final file = File(media[i]['path']);
           
@@ -13291,57 +13397,78 @@ void _updateShoppingListStatus() {
 }
 //bool _isNavigating = false; // Add this flag
 
-void _handleGoHome() {
-  // Reset inactivity timer first
-  widget.resetInactivityTimer?.call();
-  
-  // Check all conditions BEFORE stopping anything
-  if (!mounted || _isNavigating) {
-    return;
-  }
-  
-  if (_products.isNotEmpty) {
-    return;
-  }
-  
-  // Check if we can actually pop
-  if (!Navigator.of(context).canPop()) {
-    return;
-  }
-  
-  // ✅ SET NAVIGATION FLAG FIRST (prevents any setState calls)
-  _isNavigating = true;
-  
-  // ✅ INCREMENT GENERATION to invalidate callbacks
-  _weightPollingGeneration++;
-  _weightValidationGeneration++;
-  
-  // ✅ Stop weight polling
-  _stopWeightPolling();
-  
-  // ✅ Navigate immediately (no Future.microtask needed with the flag)
-  try {
-    Navigator.of(context).pop();
-    print('✅ Successfully navigated to home');
-  } catch (e) {
-    print('❌ Error navigating to home: $e');
-    // Reset flag if navigation fails
-    _isNavigating = false;
-    if (mounted) {
-      _startWeightPolling();
+void _handleGoHome() async {
+    print('🏠 Home button pressed');
+    
+    // Reset inactivity timer
+    widget.resetInactivityTimer?.call();
+    
+    // Check conditions
+    if (!mounted || _isNavigating) {
+      print('⚠️ Already navigating or not mounted');
+      return;
+    }
+    
+    if (_products.isNotEmpty) {
+      print('⚠️ Products list not empty, cannot go home');
+      return;
+    }
+    
+    print('✅ Conditions met, navigating to home');
+    
+    // Set navigation flag
+    _isNavigating = true;
+    _weightPollingGeneration++;
+    _weightValidationGeneration++;
+    
+    // Stop weight polling
+    _stopWeightPolling();
+    
+    try {
+      // Reset LEDs
+      try {
+        await http
+          .get(Uri.parse('http://localhost:8001/led/blue/on'))
+          .timeout(Duration(milliseconds: 500));
+        
+        await http
+          .get(Uri.parse('http://localhost:8001/led/red/off'))
+          .timeout(Duration(milliseconds: 1000));
+        
+        print('✅ LEDs reset');
+      } catch (e) {
+        print('❌ Error with LEDs: $e');
+      }
+     
+      // Navigate back
+      print('🔄 Calling onNavigateBack callback');
+      widget.onNavigateBack();
+      
+      print('✅ Successfully navigated to home');
+    } catch (e) {
+      print('❌ Error navigating to home: $e');
+      
+      // Reset flag if navigation fails
+      _isNavigating = false;
+      
+      if (mounted && widget.isActive) {
+        _startWeightPolling();
+      }
     }
   }
-}
+
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
   return LayoutBuilder(
     builder: (context, constraints) {
+      if (!_isLayoutComplete) { 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!_isDisposed && mounted) {
           setState(() => _isLayoutComplete = true);
         }
       });
+      }
       return GestureDetector(
         onTap: () {
           if (!_isDisposed && mounted) {
@@ -13451,25 +13578,42 @@ Widget build(BuildContext context) {
                             },
                           ),
                           const SizedBox(width: 15),
-                          _buildTaskbarStaticButton(
+                         _buildTaskbarStaticButton(
                             icon: Icons.help,
                             label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
-                            onPressed: () async{
+                            backgroundColor: _isHelpActive ? Colors.red : null,
+                            onPressed: () async {
                               widget.resetInactivityTimer?.call();
+                              
+                              print('🔘 CLICKED! _isHelpActive before: $_isHelpActive');
+                              
+                              // Store what we want to do
+                              final shouldTurnOn = !_isHelpActive;
+                              
+                              // Update state immediately
+                              setState(() {
+                                _isHelpActive = !_isHelpActive;
+                              });
+                              
+                              print('🔄 State changed! _isHelpActive after: $_isHelpActive');
+                              
+                              // Make HTTP call (don't revert on error)
                               try {
-                                final response = await http
-                                    .get(Uri.parse('http://localhost:8001/led/red/on'))
-                                    .timeout(Duration(milliseconds: 1000));
-
-                                if (response.statusCode == 200) {
-                                  final data = json.decode(response.body);
-                                  print('🔴 LED ON: $data');
-                                 
-                                }
-                               
+                                final url = shouldTurnOn 
+                                    ? 'http://localhost:8001/led/red/on'
+                                    : 'http://localhost:8001/led/red/off';
+                                
+                                print('📡 HTTP: $url');
+                                
+                                final response = await http.get(Uri.parse(url)).timeout(
+                                  const Duration(milliseconds: 500),
+                                );
+                                
+                                print('✅ Response: ${response.statusCode} - ${response.body}');
+                                
                               } catch (e) {
-                                print('❌ Error turning ON LED: $e');
-                               
+                                print('❌ HTTP Error: $e');
+                                // DON'T revert state - just log the error
                               }
                             },
                           ),
@@ -14994,6 +15138,7 @@ Widget _buildTaskbarStaticButton({
   required dynamic icon, // Changed from IconData to dynamic to handle both IconData and Widget
   required String label,
   required VoidCallback onPressed,
+  Color? backgroundColor, // Add this parameter
 }) {
   return Semantics(
     button: true,
@@ -15006,7 +15151,8 @@ Widget _buildTaskbarStaticButton({
         height: 80, // Fixed height for all buttons
         padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 5),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
+          color: backgroundColor ?? Colors.white.withOpacity(0.2), // Use custom color or default
+          //color: Colors.white.withOpacity(0.2),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.white.withOpacity(0.3)),
         ),
