@@ -251,7 +251,7 @@ double productWeightReal=0.0;
      _initializeInvoice();
     
     _expectedWeight = 0.0;
-    _startWeightPolling();
+    //_startWeightPolling();
     //_loadObstaclesGrid();
     try {
       WidgetsFlutterBinding.ensureInitialized();
@@ -425,7 +425,10 @@ double productWeightReal=0.0;
   // Called when screen becomes visible
   void _onScreenBecameActive() async {
     print('🔄 InvoiceList screen activated - resetting state');
-    
+    if (!widget.isActive) {
+      print('⚠️ Screen not actually active, aborting activation');
+      return;
+    }
     // Reset navigation flag (only if not handling return from checkout)
     if (!_isHandlingReturnFromCheckout) {
       _isNavigating = false;
@@ -1500,6 +1503,11 @@ static const double _significantChangeThreshold = 0.01; // 🔥 NEW: 10g minimum
 
 
 void _startWeightPolling() {
+  if (!widget.isActive) {
+    print('⚠️ InvoiceList is not active - NOT starting weight polling');
+    return;
+  }
+  
   if (_isDisposed || !mounted) return;
   
   _stopWeightPolling();
@@ -1725,6 +1733,8 @@ void _stopWeightPolling() {
 
 
 void _cleanupWeightPolling() {
+  _cancelBagRemovalTimer(); // ✅ ADD
+  _cancelBagReturnTimer();  // ✅ ADD
   _measurementHistory.clear();
   _lastStableWeight = null;
   _failureCount = 0;
@@ -1742,10 +1752,12 @@ double _applyZeroThreshold(double weight) {
 // Add these class variables
 Timer? _unscannedProductTimer;
 DateTime? _lastWeightIncreaseTime;
-Timer? _negativeWeightTimer; // NEW
-Timer? _negativeWeightResolvedTimer; // NEW
-static const Duration _negativeWeightDelay = Duration(milliseconds: 2000); // NEW - 2 seconds
-static const Duration _negativeWeightResolvedDelay = Duration(milliseconds: 1500); // NEW
+// Bag removal detection
+Timer? _bagRemovalTimer;
+Timer? _bagReturnTimer;
+bool _isBagRemovalDialogShowing = false;
+final Duration _bagRemovalDetectionDelay = const Duration(seconds: 2);
+final Duration _bagReturnDetectionDelay = const Duration(seconds: 1);
 int _negativeWeightStableCount = 0; // NEW - count stable readings
 int _positiveWeightStableCount = 0; // NEW - count stable readings
 
@@ -1754,177 +1766,111 @@ static const Duration _unscannedDetectionDelay = Duration(milliseconds: 1500);
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
   
-  //print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
-  
-  // ✅ Get RAW weight BEFORE zero threshold
   final rawWeight = _currentWeight ?? 0.0;
   final currentWeight = _applyZeroThreshold(rawWeight);
+  final bagWeight = widget.taringWeight.abs();
   
-  /*print('rawWeight = $rawWeight');
-  print('currentWeight (after zero threshold) = $currentWeight');
-  print('totalWeight = $_totalWeight');
-  print('widget.taringWeight = ${widget.taringWeight}');
-  print('stabilityHistorySize=$stabilityHistorySize');*/
-  
-  // ========================================
-  // Calculate NET weight (after taring)
-  // ========================================
-  final netWeight = currentWeight + widget.taringWeight;
-  print('netWeight (current + taring) = $netWeight');
+  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  print('rawWeight = $rawWeight kg');
+  print('currentWeight = $currentWeight kg');
+  print('totalWeight = $_totalWeight kg');
+  print('bagWeight = $bagWeight kg');
+  print('taringWeight = ${widget.taringWeight} kg');
   
   // ========================================
-  // 1. TARING WEIGHT REMOVED DETECTION (NEW)
+  // IMPORTANT: Understanding tared weights
   // ========================================
-  // ✅ Detect if taring weight (bag) is removed
-  // When bag is removed: rawWeight ≈ -widget.taringWeight
-  final isTaringRemoved = (widget.taringWeight).abs() > _weightTolerance && // Has taring weight
-                          rawWeight < -_weightTolerance && // Raw weight is negative
-                          (rawWeight + widget.taringWeight).abs() <= _zeroThreshold && (widget.taringWeight).abs()!=0; // Close to zero when compensated
+  // - widget.taringWeight = stored bag weight (e.g., 0.045 kg)
+  // - When bag is ON: rawWeight ≈ 0 (tared)
+  // - When bag is REMOVED: rawWeight ≈ -bagWeight (negative!)
+  // - Expected weight WITH bag: _totalWeight (products only, bag already tared)
+  // - Expected weight WITHOUT bag: _totalWeight - bagWeight
   
-  if (isTaringRemoved &&
-      !_isNegativeWeightDialogShowing &&
-      !_isUnscannedProductDialogShowing &&
-      !_isIncorrectProductDialogShowing &&
-      !_isProductRemovalDialogShowing &&
-      !_isRemovalDialogShowing &&
-      !_showProductPopup) {
+  final expectedWeightWithBag = _totalWeight; // Bag is tared (invisible to scale)
+  final expectedWeightWithoutBag = _totalWeight - bagWeight; // Bag removed = negative offset
+  
+  print('expectedWithBag (tared) = $expectedWeightWithBag kg');
+  print('expectedWithoutBag = $expectedWeightWithoutBag kg');
+  
+  // ========================================
+  // 1. BAG REMOVAL DETECTION
+  // ========================================
+  // Bag removed = rawWeight drops by ~bagWeight (becomes negative)
+  // Check: rawWeight ≈ -bagWeight (when _totalWeight = 0)
+  // Or: rawWeight ≈ _totalWeight - bagWeight (when products exist)
+  
+  final bagRemovedWeight = expectedWeightWithoutBag;
+  final weightMatchesBagRemoved = (rawWeight - bagRemovedWeight).abs() <= _weightTolerance;
+  final bagWeightMatchCount = _isWeightUnique(bagWeight);
+  final bagWeightMatchesProduct = bagWeightMatchCount > 0;
+  
+  print('bagRemovedWeight = $bagRemovedWeight kg');
+  print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
+  print('bagWeightMatchCount = $bagWeightMatchCount');
+  
+  // ✅ CONDITION: Weight matches "bag removed" state AND bag weight doesn't match any product
+  if (weightMatchesBagRemoved &&
+      !bagWeightMatchesProduct &&
+      bagWeight > _weightTolerance && // Bag weight must be significant
+      !_anyDialogShowing()) {
     
-    _cancelUnscannedTimer();
-    _cancelNegativeWeightResolvedTimer();
-    _positiveWeightStableCount = 0;
-    _negativeWeightStableCount++;
-    
-    if (_negativeWeightTimer == null || !_negativeWeightTimer!.isActive) {
-      print('⚠️ Taring weight removed detected (raw: ${rawWeight.toStringAsFixed(4)}kg, taring: ${widget.taringWeight.toStringAsFixed(4)}kg)');
+    if (_bagRemovalTimer == null || !_bagRemovalTimer!.isActive) {
+      print('⚠️ Potential BAG removal detected (waiting for stability...)');
       
-      _negativeWeightTimer = Timer(_negativeWeightDelay, () {
-        final currentRawWeight = _currentWeight ?? 0.0;
-        final stillRemoved = widget.taringWeight > _weightTolerance &&
-                            currentRawWeight < -_weightTolerance &&
-                            (currentRawWeight + widget.taringWeight).abs() <= _zeroThreshold;
+      _bagRemovalTimer = Timer(_bagRemovalDetectionDelay, () {
+        final correctedWeight = _currentWeight ?? 0.0;
+        final correctedExpectedWithoutBag = _totalWeight - bagWeight;
+        final stillRemoved = (correctedWeight - correctedExpectedWithoutBag).abs() <= _weightTolerance;
+        final stillNoMatch = _isWeightUnique(bagWeight) == 0;
         
-        if (stillRemoved && 
-            !_isNegativeWeightDialogShowing && 
-            !_anyDialogShowing() &&
-            _negativeWeightStableCount >= 3) {
-          
-          print('❌ TARING WEIGHT REMOVED CONFIRMED');
-          _showNegativeWeightDialog();
+        if (stillRemoved && stillNoMatch && !_anyDialogShowing()) {
+          print('❌ BAG REMOVAL CONFIRMED - Showing dialog');
+          _showBagRemovalDialog();
           
           if (mounted) {
             setState(() {
-              stabilityHistorySize = 3;
-              _isNegativeWeightDialogShowing = true;
+              _isBagRemovalDialogShowing = true;
             });
           }
-        } else {
-          _negativeWeightStableCount = 0;
         }
       });
     }
-    return;
-  }
-  
-  // ========================================
-  // 2. BAG REMOVED DETECTION (Products removed)
-  // ========================================
-  // ✅ Check if products removed while bag still there
-  final isBagRemoved = _totalWeight > _weightTolerance && // Had weight before
-                       netWeight.abs() <= _zeroThreshold && // Now near zero
-                       rawWeight >= -_weightTolerance  && (widget.taringWeight).abs()!=0; // Raw weight not negative (bag still there)
-  
-  if (isBagRemoved &&
-      !_isNegativeWeightDialogShowing &&
-      !_isUnscannedProductDialogShowing &&
-      !_isIncorrectProductDialogShowing &&
-      !_isProductRemovalDialogShowing &&
-      !_isRemovalDialogShowing &&
-      !_showProductPopup) {
-    
-    _cancelUnscannedTimer();
-    _cancelNegativeWeightResolvedTimer();
-    _positiveWeightStableCount = 0;
-    _negativeWeightStableCount++;
-    
-    if (_negativeWeightTimer == null || !_negativeWeightTimer!.isActive) {
-      print('⚠️ Products removed detected (net: ${netWeight.toStringAsFixed(4)}kg)');
-      
-      _negativeWeightTimer = Timer(_negativeWeightDelay, () {
-        final currentNetWeight = _applyZeroThreshold(_currentWeight ?? 0.0) + widget.taringWeight;
-        final currentRawWeight = _currentWeight ?? 0.0;
-        final stillRemoved = _totalWeight > _weightTolerance && 
-                            currentNetWeight.abs() <= _zeroThreshold &&
-                            currentRawWeight >= -_weightTolerance;
-        
-        if (stillRemoved && 
-            !_isNegativeWeightDialogShowing && 
-            !_anyDialogShowing() &&
-            _negativeWeightStableCount >= 3) {
-          
-          print('❌ PRODUCTS REMOVED CONFIRMED');
-          _showNegativeWeightDialog();
-          
-          if (mounted) {
-            setState(() {
-              stabilityHistorySize = 3;
-              _isNegativeWeightDialogShowing = true;
-            });
-          }
-        } else {
-          _negativeWeightStableCount = 0;
-        }
-      });
-    }
-    return;
+    return; // Stop further checks
   } else {
-    if (!_isNegativeWeightDialogShowing) {
-      _cancelNegativeWeightTimer();
-      _negativeWeightStableCount = 0;
-    }
+    _cancelBagRemovalTimer();
   }
   
   // ========================================
-  // 3. WEIGHT RETURNED (Taring or Products)
+  // 2. BAG RETURN DETECTION
   // ========================================
-  if (_isNegativeWeightDialogShowing) {
-    // ✅ Check if weight is back to acceptable range
-    final isWeightReturned = rawWeight >= -_weightTolerance && // Raw weight not negative
-                             netWeight > _zeroThreshold; // Positive net weight
+  if (_isBagRemovalDialogShowing) {
+    // Bag returned = rawWeight returns to ~_totalWeight (back to tared state)
+    final bagReturned = (rawWeight - expectedWeightWithBag).abs() <= _weightTolerance;
     
-    if (isWeightReturned) {
-      _cancelNegativeWeightTimer();
-      _negativeWeightStableCount = 0;
-      _positiveWeightStableCount++;
-      
-      if (_negativeWeightResolvedTimer == null || !_negativeWeightResolvedTimer!.isActive) {
-        print('✅ Weight returned detected (raw: ${rawWeight.toStringAsFixed(4)}kg, net: ${netWeight.toStringAsFixed(4)}kg)');
+    print('Checking bag return: bagReturned = $bagReturned');
+    
+    if (bagReturned) {
+      if (_bagReturnTimer == null || !_bagReturnTimer!.isActive) {
+        print('✅ Potential BAG return detected (waiting for stability...)');
         
-        _negativeWeightResolvedTimer = Timer(_negativeWeightResolvedDelay, () {
-          final currentRawWeight = _currentWeight ?? 0.0;
-          final currentNetWeight = _applyZeroThreshold(currentRawWeight) + widget.taringWeight;
-          final stillPositive = currentRawWeight >= -_weightTolerance &&
-                               currentNetWeight > _zeroThreshold;
+        _bagReturnTimer = Timer(_bagReturnDetectionDelay, () {
+          final correctedWeight = _currentWeight ?? 0.0;
+          final stillReturned = (correctedWeight - _totalWeight).abs() <= _weightTolerance;
           
-          if (stillPositive && 
-              _isNegativeWeightDialogShowing &&
-              _positiveWeightStableCount >= 3) {
-            
-            print('✅ WEIGHT RETURNED CONFIRMED');
-            _dismissNegativeWeightDialog();
-            _positiveWeightStableCount = 0;
+          if (stillReturned && _isBagRemovalDialogShowing) {
+            print('✅ BAG RETURN CONFIRMED - Dismissing dialog');
+            _dismissBagRemovalDialog();
           }
         });
       }
-      return;
+      return; // Stop further checks
     } else {
-      _cancelNegativeWeightResolvedTimer();
-      _positiveWeightStableCount = 0;
-      return;
+      _cancelBagReturnTimer();
     }
   }
   
   // ========================================
-  // 4. Unscanned product removed
+  // 3. Unscanned product removed
   // ========================================
   if (_isUnscannedProductDialogShowing && 
       (currentWeight - _expectedWeight).abs() <= _weightTolerance) {
@@ -1934,18 +1880,18 @@ void _handleWeightConditions() {
   }
 
   // ========================================
-  // 5. Unscanned product detected
+  // 4. Unscanned product detected
   // ========================================
+  // Product added WITHOUT scanning: rawWeight > _totalWeight
   if (!_anyDialogShowing() && 
-      currentWeight > _totalWeight + _weightTolerance) {
+      rawWeight > _totalWeight + _weightTolerance) { // Bag is already tared
     
     if (_unscannedProductTimer == null || !_unscannedProductTimer!.isActive) {
       _lastWeightIncreaseTime = DateTime.now();
       _unscannedProductTimer = Timer(_unscannedDetectionDelay, () {
-        final correctedWeight = _applyZeroThreshold(_currentWeight ?? 0.0);
+        final correctedWeight = _currentWeight ?? 0.0;
         final stillIncreased = correctedWeight > _totalWeight + _weightTolerance;
         if (stillIncreased && !_anyDialogShowing()) {
-
           _showUnscannedProductDialog();
         }
       });
@@ -1955,7 +1901,7 @@ void _handleWeightConditions() {
   }
 
   // ========================================
-  // 6. Incorrect product removed
+  // 5. Incorrect product removed
   // ========================================
   if (_isIncorrectProductDialogShowing && 
       (currentWeight - _totalWeight).abs() <= _weightTolerance) {
@@ -1965,36 +1911,40 @@ void _handleWeightConditions() {
   }
    
   // ========================================
-  // 7. Product removal detection
+  // 6. Product removal detection
   // ========================================
+  // Product removed: rawWeight < _totalWeight (but NOT bag removed)
   if (!_anyDialogShowing() &&
       _totalWeight > _weightTolerance &&
-      currentWeight < (_totalWeight - _weightTolerance)) {
+      rawWeight < (_totalWeight - _weightTolerance) &&
+      !weightMatchesBagRemoved) { // ✅ Exclude bag removal case
+    
     _cancelUnscannedTimer();
     _handleProductRemoval();
     return;
   }
 
   // ========================================
-  // 8. Product returned
+  // 7. Product returned
   // ========================================
   if (_isProductRemovalDialogShowing && 
-      currentWeight >= (_totalWeight - _weightTolerance)) {
+      rawWeight >= (_totalWeight - _weightTolerance)) {
     _dismissProductRemovalDialog();
     return;
   }
 }
-// Cancel negative weight resolved timer
-void _cancelNegativeWeightResolvedTimer() {
-  _negativeWeightResolvedTimer?.cancel();
-  _negativeWeightResolvedTimer = null;
-  _positiveWeightStableCount = 0;
+// Cancel bag removal timer
+void _cancelBagRemovalTimer() {
+  _bagRemovalTimer?.cancel();
+  _bagRemovalTimer = null;
 }
-void _cancelNegativeWeightTimer() {
-  _negativeWeightTimer?.cancel();
-  _negativeWeightTimer = null;
-  _negativeWeightStableCount = 0;
+
+// Cancel bag return timer
+void _cancelBagReturnTimer() {
+  _bagReturnTimer?.cancel();
+  _bagReturnTimer = null;
 }
+
 // Add this helper method
 void _cancelUnscannedTimer() {
   _unscannedProductTimer?.cancel();
@@ -2060,27 +2010,6 @@ void _handleProductRemoval() {
     
     _showSimplifiedRemovalDialog();
   });
-   _barcodeFocusNode.requestFocus();
-}
-void _dismissNegativeWeightDialog() {
-  if (!mounted) return;
-  
-  print('✅ Negative weight resolved');
-  
-  _negativeWeightOverlay?.remove();
-  _negativeWeightOverlay = null;
-  
-  // Use root navigator since showGeneralDialog uses root
-  if (Navigator.of(context, rootNavigator: true).canPop()) {
-    Navigator.of(context, rootNavigator: true).pop();
-  }
-  
-  if (mounted) {
-    setState(() {
-      _isNegativeWeightDialogShowing = false;
-      stabilityHistorySize = 3;
-    });
-  }
    _barcodeFocusNode.requestFocus();
 }
 
@@ -2169,6 +2098,7 @@ bool _anyDialogShowing() {
          _isIncorrectProductDialogShowing ||
          _isProductRemovalDialogShowing ||
          _isRemovalDialogShowing ||
+         _isBagRemovalDialogShowing || // ✅ ADD THIS
          _showProductPopup;
 }
 
@@ -2183,48 +2113,100 @@ String getConnectionStatus() {
     return '🔴 Severe Connection Problems';
   }
 }  
- void _showNegativeWeightDialog() {
-  // Remove any existing overlay
-  _negativeWeightOverlay?.remove();
-  _negativeWeightOverlay = null;
+ void _showBagRemovalDialog() {
+  if (!mounted || _isBagRemovalDialogShowing) return;
   
-  setState(() {
-    _isNegativeWeightDialogShowing = true;
-  });
-
-  showGeneralDialog(
+  final bagWeight = widget.taringWeight.abs();
+  
+  showDialog(
     context: context,
     barrierDismissible: false,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 500),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return ScaleTransition(
-        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Container(
+          constraints: const BoxConstraints(
+            maxWidth: 500,
+            minWidth: 400,
+          ),
+          padding: const EdgeInsets.all(20),
+          child: Stack(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 30),
+                  
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.shopping_bag_outlined,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('bag_removed') ?? 'Bag Removed',
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  
+                  const SizedBox(height: 20),
+                  
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      AppLocalizations.of(context)?.translate('bag_removed_message') ?? 
+                      'Please return the bag (${bagWeight.toStringAsFixed(3)} kg) to the cart.',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: Colors.black87,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 10),
+                ],
+              ),
+            ],
           ),
         ),
-        child: FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-      );
-    },
-    pageBuilder: (context, animation, secondaryAnimation) {
-      return _NegativeWeightPanel(
-        currentWeight: _currentWeight ?? 0.0,
-        onClose: () {
-          Navigator.of(context).pop();
-          if (_isDisposed || !mounted) return;
-          setState(() {
-            _isNegativeWeightDialogShowing = false;
-          });
-        },
       );
     },
   );
+}
+// Dismiss bag removal dialog
+void _dismissBagRemovalDialog() {
+  if (!mounted || !_isBagRemovalDialogShowing) return;
+  
+  setState(() {
+    _isBagRemovalDialogShowing = false;
+  });
+  
+  _cancelBagRemovalTimer();
+  _cancelBagReturnTimer();
+  
+  if (Navigator.of(context).canPop()) {
+    Navigator.of(context).pop();
+  }
+  
+  print('✅ Bag removal dialog dismissed');
 }
   bool _isAllPLU(List<Map<String, dynamic>> combination) {
     return combination.every((product) => product['isPlu'] == true);
@@ -3633,32 +3615,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                    
                 ],
               ),
-              
-              /*Positioned(
-                top: 0,
-                right: 0,
-                child: GestureDetector(
-                  onTap: () {
-                    widget.resetInactivityTimer?.call();
-                    Navigator.pop(context);
-                    _focusBarcodeField();
-                  },
-                  child: Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(35),
-                          border: Border.all(color: Colors.white.withOpacity(0.3)),
-                        ),
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 45,
-                      ),
-                    ),
-                ),
-              ),*/
             ],
           ),
         ),
@@ -10680,8 +10636,8 @@ void dispose() {
   _weightValidationTimer?.cancel();
   _cancelIncorrectProductTimer(); // NEW
   _cancelUnscannedTimer(); // NEW
-  _cancelNegativeWeightTimer(); // NEW
-  _cancelNegativeWeightResolvedTimer(); // NEW
+  _cancelBagRemovalTimer(); // ✅ ADD
+  _cancelBagReturnTimer();  // ✅ ADD
   //_popupTimer?.cancel();
   _popupAnimationController.dispose();
   _barcodeController.dispose();

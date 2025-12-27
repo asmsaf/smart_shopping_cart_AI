@@ -36,6 +36,9 @@ import io
 import base64
 from typing import List, Dict, Any, Optional, Tuple
 from fastapi import FastAPI, HTTPException, Form, Query
+from smartcard.System import readers
+from smartcard.util import toHexString, toBytes
+
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
@@ -1656,10 +1659,368 @@ async def verify_calibration():
             "error": str(e),
             "message": "Verification failed"
         }
-# Card Reader Service Class
+# ==========================================
+# IMPROVED CARD READER CLASS - Add this FIRST
+# ==========================================
+class ImprovedCardReader:
+    def __init__(self):
+        self.reader = None
+        self.connection = None
+        self.card_data = {}
+        
+        # Payment Application AIDs (Application Identifiers)
+        self.PAYMENT_AIDS = {
+            'visa': bytes([0xA0, 0x00, 0x00, 0x00, 0x03, 0x10, 0x10]),
+            'visa_debit': bytes([0xA0, 0x00, 0x00, 0x00, 0x03, 0x20, 0x10]),
+            'mastercard': bytes([0xA0, 0x00, 0x00, 0x00, 0x04, 0x10, 0x10]),
+            'mastercard_debit': bytes([0xA0, 0x00, 0x00, 0x00, 0x04, 0x20, 0x10]),
+            'amex': bytes([0xA0, 0x00, 0x00, 0x00, 0x25, 0x01]),
+            'discover': bytes([0xA0, 0x00, 0x00, 0x01, 0x52, 0x30, 0x10]),
+            'maestro': bytes([0xA0, 0x00, 0x00, 0x00, 0x04, 0x30, 0x60]),
+        }
+    
+    def connect(self):
+        """Connect to the first available card reader"""
+        try:
+            reader_list = readers()
+            if not reader_list:
+                print("❌ No card readers found")
+                return False
+            
+            self.reader = reader_list[0]
+            print(f"✅ Connected to reader: {self.reader}")
+            return True
+            
+        except Exception as e:
+            print(f"❌ Error connecting to reader: {e}")
+            return False
+    
+    def disconnect(self):
+        """Disconnect from the card reader"""
+        try:
+            if self.connection:
+                self.connection.disconnect()
+            self.connection = None
+            print("✅ Disconnected from reader")
+        except Exception as e:
+            print(f"⚠️ Error disconnecting: {e}")
+    
+    def try_contactless_card(self):
+        """
+        Try to read contactless card OR mobile payment (Apple Pay, Google Pay, etc.)
+        This method is optimized for mobile NFC detection
+        """
+        try:
+            print("🔍 Checking for contactless card or mobile payment...")
+            
+            # Wait for card/mobile with extended timeout for mobile devices
+            if not self._wait_for_contactless(timeout_seconds=3):
+                print("⏱️ No contactless card or mobile detected")
+                return False
+            
+            print("📱 Contactless device detected! Attempting to read...")
+            
+            # Connect to the card/mobile
+            self.connection = self.reader.createConnection()
+            self.connection.connect()
+            
+            print(f"🔗 Connected to contactless device")
+            
+            # Get ATR (Answer To Reset)
+            atr = self.connection.getATR()
+            print(f"📋 ATR: {toHexString(atr)}")
+            self.card_data['atr'] = toHexString(atr)
+            
+            # Try to read as EMV contactless (for mobile payments and modern cards)
+            if self._read_emv_contactless():
+                print("✅ Successfully read EMV contactless data")
+                return True
+            
+            # Fallback: Try legacy contactless read
+            if self._read_legacy_contactless():
+                print("✅ Successfully read legacy contactless data")
+                return True
+            
+            print("❌ Failed to read contactless data")
+            return False
+            
+        except Exception as e:
+            print(f"❌ Error reading contactless: {e}")
+            if self.connection:
+                try:
+                    self.connection.disconnect()
+                except:
+                    pass
+            return False
+    
+    def _wait_for_contactless(self, timeout_seconds=3):
+        """
+        Wait for contactless card or mobile device
+        Uses polling to detect presence
+        """
+        start_time = time.time()
+        
+        while (time.time() - start_time) < timeout_seconds:
+            try:
+                # Try to connect (this will succeed if card/mobile is present)
+                test_connection = self.reader.createConnection()
+                test_connection.connect()
+                test_connection.disconnect()
+                
+                # Small delay for stability (important for mobile devices)
+                time.sleep(0.2)
+                return True
+                
+            except Exception as e:
+                # No card detected yet, continue polling
+                time.sleep(0.1)  # Poll every 100ms
+                continue
+        
+        return False
+    
+    def _read_emv_contactless(self):
+        """
+        Read EMV contactless card data (works for mobile payments)
+        This is the PRIMARY method for Apple Pay, Google Pay, Samsung Pay
+        """
+        try:
+            # Try each payment AID until one succeeds
+            for aid_name, aid_bytes in self.PAYMENT_AIDS.items():
+                print(f"🔍 Trying AID: {aid_name}")
+                
+                if self._select_application(aid_bytes):
+                    print(f"✅ Selected application: {aid_name}")
+                    
+                    # Read processing options
+                    if self._get_processing_options():
+                        # Read application data
+                        self._read_application_data()
+                        
+                        # Mark as contactless
+                        self.card_data['card_mode'] = 'contactless'
+                        self.card_data['entry_method'] = 'NFC/Contactless'
+                        
+                        # Determine card type from AID
+                        if 'visa' in aid_name:
+                            self.card_data['card_type'] = 'Visa'
+                            if 'debit' in aid_name:
+                                self.card_data['application_label'] = 'Visa Debit'
+                        elif 'mastercard' in aid_name or 'maestro' in aid_name:
+                            self.card_data['card_type'] = 'Mastercard'
+                            if 'debit' in aid_name or 'maestro' in aid_name:
+                                self.card_data['application_label'] = 'Mastercard Debit'
+                        elif 'amex' in aid_name:
+                            self.card_data['card_type'] = 'American Express'
+                        elif 'discover' in aid_name:
+                            self.card_data['card_type'] = 'Discover'
+                        
+                        # Set default values if not found
+                        if 'cardholder_name' not in self.card_data:
+                            self.card_data['cardholder_name'] = 'Mobile Payment User'
+                        
+                        return True
+            
+            return False
+            
+        except Exception as e:
+            print(f"❌ Error in EMV contactless read: {e}")
+            return False
+    
+    def _select_application(self, aid):
+        """
+        Send SELECT command to select payment application
+        Format: 00 A4 04 00 [Lc] [AID] 00
+        """
+        try:
+            # Build SELECT command
+            SELECT_APDU = [0x00, 0xA4, 0x04, 0x00, len(aid)] + list(aid) + [0x00]
+            
+            print(f"📤 Sending SELECT: {toHexString(SELECT_APDU)}")
+            
+            response, sw1, sw2 = self.connection.transmit(SELECT_APDU)
+            
+            print(f"📥 Response: {toHexString(response)}, SW: {sw1:02X}{sw2:02X}")
+            
+            # Check if successful (SW1SW2 = 9000)
+            if sw1 == 0x90 and sw2 == 0x00:
+                self._parse_select_response(response)
+                return True
+            
+            return False
+            
+        except Exception as e:
+            print(f"❌ Error in SELECT: {e}")
+            return False
+    
+    def _get_processing_options(self):
+        """
+        Send GET PROCESSING OPTIONS command
+        This initializes the transaction
+        """
+        try:
+            # GPO command with PDOL (Processing Options Data Object List)
+            GPO_APDU = [0x80, 0xA8, 0x00, 0x00, 0x02, 0x83, 0x00, 0x00]
+            
+            print(f"📤 Sending GPO: {toHexString(GPO_APDU)}")
+            
+            response, sw1, sw2 = self.connection.transmit(GPO_APDU)
+            
+            print(f"📥 GPO Response: {toHexString(response)}, SW: {sw1:02X}{sw2:02X}")
+            
+            if sw1 == 0x90 and sw2 == 0x00:
+                self._parse_gpo_response(response)
+                return True
+            
+            return False
+            
+        except Exception as e:
+            print(f"❌ Error in GPO: {e}")
+            return False
+    
+    def _read_application_data(self):
+        """
+        Read application data records
+        """
+        try:
+            # Try to read common records
+            for sfi in range(1, 6):  # Short File Identifier
+                for record in range(1, 6):
+                    self._read_record(sfi, record)
+            
+            return True
+            
+        except Exception as e:
+            print(f"⚠️ Error reading app data: {e}")
+            return False
+    
+    def _read_record(self, sfi, record_number):
+        """
+        Read a specific record
+        """
+        try:
+            # READ RECORD command
+            READ_RECORD = [0x00, 0xB2, record_number, (sfi << 3) | 0x04, 0x00]
+            
+            response, sw1, sw2 = self.connection.transmit(READ_RECORD)
+            
+            if sw1 == 0x90 and sw2 == 0x00:
+                self._parse_record_data(response)
+                return True
+            
+            return False
+            
+        except Exception as e:
+            return False
+    
+    def _parse_select_response(self, response):
+        """Parse SELECT response for card data"""
+        try:
+            # Parse TLV (Tag-Length-Value) data
+            data_str = toHexString(response).replace(' ', '')
+            
+            # Look for Application Label (tag 50)
+            if '50' in data_str:
+                idx = data_str.index('50')
+                length = int(data_str[idx+2:idx+4], 16)
+                label_hex = data_str[idx+4:idx+4+(length*2)]
+                try:
+                    label = bytes.fromhex(label_hex).decode('ascii', errors='ignore')
+                    self.card_data['application_label'] = label.strip()
+                    print(f"📝 Application Label: {label}")
+                except:
+                    pass
+            
+        except Exception as e:
+            print(f"⚠️ Error parsing SELECT response: {e}")
+    
+    def _parse_gpo_response(self, response):
+        """Parse GPO response"""
+        try:
+            # GPO returns AIP (Application Interchange Profile) and AFL (Application File Locator)
+            print(f"📋 GPO data received")
+        except Exception as e:
+            print(f"⚠️ Error parsing GPO: {e}")
+    
+    def _parse_record_data(self, response):
+        """Parse record data for PAN, expiry, etc."""
+        try:
+            data_str = toHexString(response).replace(' ', '')
+            
+            # Look for PAN (tag 5A)
+            if '5A' in data_str:
+                idx = data_str.index('5A')
+                length = int(data_str[idx+2:idx+4], 16)
+                pan_hex = data_str[idx+4:idx+4+(length*2)]
+                
+                # Convert to readable PAN
+                pan = ''.join([c for c in pan_hex if c not in 'DF'])[:16]
+                if len(pan) >= 13:
+                    # Mask PAN for security
+                    masked_pan = pan[:6] + '*' * (len(pan)-10) + pan[-4:]
+                    self.card_data['pan'] = masked_pan
+                    print(f"💳 PAN: {masked_pan}")
+            
+            # Look for Expiry Date (tag 5F24)
+            if '5F24' in data_str:
+                idx = data_str.index('5F24')
+                expiry_hex = data_str[idx+6:idx+12]
+                expiry = f"{expiry_hex[2:4]}/{expiry_hex[0:2]}"
+                self.card_data['expiry_date'] = expiry
+                print(f"📅 Expiry: {expiry}")
+            
+            # Look for Cardholder Name (tag 5F20)
+            if '5F20' in data_str:
+                idx = data_str.index('5F20')
+                length = int(data_str[idx+4:idx+6], 16)
+                name_hex = data_str[idx+6:idx+6+(length*2)]
+                try:
+                    name = bytes.fromhex(name_hex).decode('ascii', errors='ignore')
+                    self.card_data['cardholder_name'] = name.strip()
+                    print(f"👤 Name: {name}")
+                except:
+                    pass
+            
+        except Exception as e:
+            print(f"⚠️ Error parsing record: {e}")
+    
+    def _read_legacy_contactless(self):
+        """Fallback method for older contactless cards"""
+        try:
+            # Simple GET DATA command
+            GET_DATA = [0x00, 0xCA, 0x01, 0x00, 0x00]
+            response, sw1, sw2 = self.connection.transmit(GET_DATA)
+            
+            if sw1 == 0x90:
+                self.card_data['card_mode'] = 'contactless'
+                self.card_data['card_type'] = 'Contactless Card'
+                self.card_data['cardholder_name'] = 'Mobile Payment User'
+                return True
+            
+            return False
+        except:
+            return False
+    
+    def try_contact_card(self):
+        """Try to read chip card (contact interface)"""
+        try:
+            print("🔍 Checking for contact card (chip)...")
+            
+            # Similar implementation as contactless but for chip cards
+            # You can keep your existing implementation here
+            
+            return False
+            
+        except Exception as e:
+            print(f"❌ Error reading contact card: {e}")
+            return False
+
+
+# ==========================================
+# CARD READER SERVICE - Add this SECOND
+# ==========================================
 class CardReaderService:
     def __init__(self):
-        self.reader = ImprovedCardReader()
+        self.reader = ImprovedCardReader()  # ✅ Now this class is defined above
         self.is_connected = False
     
     def connect_reader(self):
@@ -1782,82 +2143,24 @@ class CardReaderService:
                     print(f"🔍 Credit card detected via indicator: '{indicator}' in '{combined_text}'")
                     return True
             
-            # Check service code (if available)
-            service_code = card_data.get('service_code', '')
-            if service_code and len(service_code) >= 3:
-                # Third digit of service code indicates card type
-                third_digit = service_code[2]
-                if third_digit in ['2', '3', '4', '5']:  # Usually debit cards
-                    print(f"🔍 Debit card detected via service code: {service_code}")
-                    return False
-                elif third_digit in ['0', '1', '6', '7']:  # Usually credit cards
-                    print(f"🔍 Credit card detected via service code: {service_code}")
-                    return True
-            
-            # Additional check for Visa/Mastercard debit patterns
-            if 'visa' in combined_text:
-                # Look for specific Visa debit patterns
-                visa_debit_patterns = ['visa debit', 'visa electron', 'visa plus']
-                for pattern in visa_debit_patterns:
-                    if pattern in combined_text:
-                        print(f"🔍 Visa debit detected via pattern: '{pattern}'")
-                        return False
-                
-                # If it's just "visa" without debit indicators, likely credit
-                if not any(indicator in combined_text for indicator in strong_debit_indicators):
-                    print(f"🔍 Assuming Visa credit card (no debit indicators found)")
-                    return True
-            
-            if 'mastercard' in combined_text or 'master card' in combined_text:
-                # Look for specific Mastercard debit patterns
-                mc_debit_patterns = ['mastercard debit', 'maestro', 'cirrus']
-                for pattern in mc_debit_patterns:
-                    if pattern in combined_text:
-                        print(f"🔍 Mastercard debit detected via pattern: '{pattern}'")
-                        return False
-            
-            # Check PAN (Primary Account Number) ranges for debit cards
-            pan = card_data.get('pan', '')
-            if pan:
-                # Remove masking and get first 6 digits (BIN - Bank Identification Number)
-                clean_pan = ''.join(filter(str.isdigit, pan))
-                if len(clean_pan) >= 6:
-                    bin_number = clean_pan[:6]
-                    
-                    # Some known debit BIN ranges (this is a simplified check)
-                    # In production, you'd use a comprehensive BIN database
-                    known_debit_bins = [
-                        # Visa Debit common ranges
-                        '400115', '404117', '404118', '404119', '411111',
-                        '422793', '428542', '431940', '451416', '454742',
-                        # Mastercard Debit common ranges  
-                        '516193', '517805', '520474', '527347', '530990',
-                        '531095', '533155', '535825', '536120', '540696'
-                    ]
-                    
-                    if bin_number in known_debit_bins:
-                        print(f"🔍 Debit card detected via BIN: {bin_number}")
-                        return False
-            
-            # If we can't determine definitively, check for any mention of "debit"
-            if 'debit' in combined_text:
-                print(f"🔍 Debit card detected via 'debit' keyword in: '{combined_text}'")
-                return False
-            
-            # Default to credit if uncertain (but log this for debugging)
+            # Default to credit if uncertain
             print(f"⚠️ Unable to determine card type definitively. Combined text: '{combined_text}'. Defaulting to credit.")
-            print(f"   Card data: {card_data}")
             return True
             
         except Exception as e:
             print(f"❌ Error determining card category: {e}")
-            # Default to credit if any error occurs
             return True
 
-# Global card reader service instance
+
+# ==========================================
+# GLOBAL INSTANCE - Add this THIRD
+# ==========================================
 card_service = CardReaderService()
 
-# Card Reader API Endpoints
+
+# ==========================================
+# API ENDPOINTS - Add these LAST
+# ==========================================
 @app.post("/card/connect")
 async def connect_card_reader():
     """Connect to the card reader"""

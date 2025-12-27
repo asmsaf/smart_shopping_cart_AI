@@ -2107,7 +2107,7 @@ void didChangeDependencies() {
   print('✅ Starting card reading timer');
 
   // 🔥 KEY CHANGE: Longer intervals for mobile detection
-  _cardReadingTimer = Timer.periodic(const Duration(milliseconds: 1500), (timer) async {
+  _cardReadingTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
     if (!mounted || !_isReadingCard || _paymentSuccessful || _showCashQRCode) {
       timer.cancel();
       return;
@@ -2224,7 +2224,7 @@ void didChangeDependencies() {
               'Verifying PIN and processing payment...';
     });
 
-    Timer(const Duration(seconds: 3), () {
+    Timer(const Duration(seconds: 2), () {
       if (!mounted) return;
 
       if (pin.length == 4) {
