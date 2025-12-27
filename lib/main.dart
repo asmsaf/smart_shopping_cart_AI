@@ -1453,7 +1453,27 @@ Future<void> _syncData() async {
     }
     
     // ✅ ADD THIS: Sync special offers/advertisements
-    await apiService.syncSpecialOffers();
+    // ✅ Fetch and update store info
+    final storeData = await apiService.fetchStoreInfo(storeCode!);
+    if (storeData != null) {
+      await dbHelper.insertOrUpdateInfoStore(storeCode!, storeData);
+      
+      // Check if special offers sync is enabled
+      final checkSpecialAdv = await dbHelper.getCheckSpecialAdv();
+      if (checkSpecialAdv == 1) {
+        log.log('🎬 checkSpecialAdv is enabled, syncing special offers...', level: LogLevel.info);
+        await apiService.syncSpecialOffers();
+      } else {
+        log.log('⏭️ checkSpecialAdv is disabled, skipping special offers sync', level: LogLevel.info);
+      }
+    }
+    final checkSpecialAdv = await dbHelper.getCheckSpecialAdv();
+    if (checkSpecialAdv == 1) {
+      log.log('🎬 checkSpecialAdv is enabled, syncing special offers...', level: LogLevel.info);
+      await apiService.syncSpecialOffers();
+    } else {
+      log.log('⏭️ checkSpecialAdv is disabled, skipping special offers sync', level: LogLevel.info);
+    }
     
     await _checkAndDownloadAppVersion();
 

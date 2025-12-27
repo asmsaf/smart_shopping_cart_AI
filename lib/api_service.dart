@@ -180,7 +180,7 @@ class ApiService {
   }
 
   Future<void> insertStoreInfo(int storeCode, double tax, double weightUnitCode,int languageCode,int timeDelayAds,int cameraSwitchTime,
-                               String apiUrl,int bannerCode,int checkLogo,int holdingCode, int updateTime,String storeName,String address) async {
+                               String apiUrl,int bannerCode,int checkLogo,int holdingCode, int updateTime,String storeName,String address,int checkSpecialAdv) async {
     final db = await dbHelper.database;
     await db.insert('tblStore', {
       'storeCode': storeCode,
@@ -195,7 +195,8 @@ class ApiService {
       'bannerCode':bannerCode,
       'checkLogo':checkLogo,
       'holdingCode':holdingCode,
-      'updateTime':updateTime
+      'updateTime':updateTime,
+      'checkSpecialAdv':checkSpecialAdv
     });
   }
 
@@ -314,8 +315,9 @@ class ApiService {
           final int updateTime = result['updateTime'];
           final String logoFileName=result['logoFileName'];
           final String  timezone= result['timezone'] ?? 'America/Chicago';
+          final int  checkSpecialAdv= result['checkSpecialAdv'];
           await dbHelper.insertStoreInfo(storeCode, tax, weightUnitCode, softwareVersion, languageCode,loyaltyCode,timeDelayAds,cameraSwitchTime,
-                                         apiUrl,bannerCode, checkLogo,holdingCode,updateTime,logoFileName,timezone,storeName,address);
+                                         apiUrl,bannerCode, checkLogo,holdingCode,updateTime,logoFileName,timezone,storeName,address,checkSpecialAdv);
           await dbHelper.insertStoreCartRelation(cartSerialNumber, storeCode);
          //log.log('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode', level: LogLevel.info);
           print('Saved store info locally: storeCode=$storeCode, tax=$tax, weightUnitCode=$weightUnitCode,languageCode=$languageCode,loyaltyCode=$loyaltyCode');
@@ -1667,4 +1669,45 @@ Future<void> syncSpecialOffers() async {
   }
 }
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////Store Info/////////////////////////////////////////////
+  Future<Map<String, dynamic>?> fetchStoreInfo(int storeCode) async {
+    try {
+      log.log('📡 Fetching store info for code: $storeCode', level: LogLevel.info);
+      
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/stores'),
+      ).timeout(const Duration(seconds: 30));
+      
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> responseData = jsonDecode(response.body);
+        
+        if (responseData['success'] == true && responseData['stores'] != null) {
+          final List<dynamic> stores = responseData['stores'];
+          
+          // Find the specific store by storeCode
+          final storeData = stores.firstWhere(
+            (store) => store['storeCode'].toString() == storeCode.toString(),
+            orElse: () => null,
+          );
+          
+          if (storeData != null) {
+            log.log('✅ Store info fetched successfully for code: $storeCode', level: LogLevel.info);
+            return Map<String, dynamic>.from(storeData);
+          } else {
+            log.log('⚠️ Store not found with code: $storeCode', level: LogLevel.warning);
+            return null;
+          }
+        } else {
+          log.log('❌ Invalid response format from server', level: LogLevel.error);
+          return null;
+        }
+      } else {
+        log.log('❌ Failed to fetch stores: ${response.statusCode}', level: LogLevel.error);
+        return null;
+      }
+    } catch (e) {
+      log.log('❌ Error fetching store info: $e', level: LogLevel.error);
+      return null;
+    }
+  }
 }

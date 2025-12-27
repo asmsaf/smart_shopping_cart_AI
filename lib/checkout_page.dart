@@ -21,6 +21,8 @@ class CheckoutPage extends StatefulWidget {
   final Map<String, dynamic>? customerInfo;
   final VoidCallback? resetInactivityTimer;
   final void Function({bool? triggerLogin}) onNavigateBack; // ✅ Updated
+  final VoidCallback onNavigateToMain; // ✅ ADD THIS
+  
 
 
   const CheckoutPage({
@@ -33,6 +35,7 @@ class CheckoutPage extends StatefulWidget {
     this.customerInfo,
     this.resetInactivityTimer,
     required this.onNavigateBack,
+    required this.onNavigateToMain, // ✅ ADD THIS
   });
 
   @override
@@ -52,7 +55,7 @@ class _CheckoutPageState extends State<CheckoutPage>
   bool _showKeyboard = true;
   bool _isDisposed = false;
   final LoggingService log = LoggingService();
-
+  Map<String, dynamic>? _currentCustomerInfo; // ✅ Track customer info
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
@@ -62,6 +65,56 @@ class _CheckoutPageState extends State<CheckoutPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusCouponField();
     });
+  }
+  // ✅ Detect when customer info changes
+  @override
+  void didUpdateWidget(CheckoutPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    print('🔄 CheckoutPage didUpdateWidget');
+    print('   Old customer: ${oldWidget.customerInfo}');
+    print('   New customer: ${widget.customerInfo}');
+    
+    // Check if customer info changed (user just logged in)
+    if (oldWidget.customerInfo == null && widget.customerInfo != null) {
+      print('✅ Customer just logged in!');
+      _onCustomerLoggedIn();
+    }
+  }
+  // ✅ Handle customer login
+  void _onCustomerLoggedIn() {
+    setState(() {
+      _currentCustomerInfo = widget.customerInfo;
+      
+      // Recalculate with loyalty discounts
+      _applyLoyaltyDiscount();
+    });
+    
+    print('✅ Customer info updated in checkout');
+    print('   Name: ${_currentCustomerInfo?['name']}');
+    print('   Phone: ${_currentCustomerInfo?['phone']}');
+  }
+
+  // ✅ Apply loyalty discount
+  void _applyLoyaltyDiscount() {
+    if (_currentCustomerInfo == null) {
+      _totalLoyaltyDiscount = 0.0;
+      _finalTotal = widget.total;
+      return;
+    }
+    
+    // Get loyalty discount percentage (example: 10% for loyalty customers)
+    double loyaltyDiscountPercent = double.tryParse(
+      _currentCustomerInfo?['loyalty_discount']?.toString() ?? '0'
+    ) ?? 0.0;
+    
+    if (loyaltyDiscountPercent > 0) {
+      _totalLoyaltyDiscount = widget.total * (loyaltyDiscountPercent / 100);
+      _finalTotal = widget.total - _totalLoyaltyDiscount;
+      
+      print('💰 Loyalty discount applied: $_totalLoyaltyDiscount');
+      print('   New total: $_finalTotal');
+    }
   }
   // ✅ Handle back button
   void _handleGoBack() {
@@ -425,15 +478,14 @@ class _CheckoutPageState extends State<CheckoutPage>
       discountAmount: _totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount,
       cartItems: widget.products,
       customerInfo: widget.customerInfo,
+      onNavigateToMain: widget.onNavigateToMain, // ✅ ADD THIS
       onClose: () {
         Navigator.pop(context);
         widget.resetInactivityTimer?.call();
        //log.log('Payment cancelled by user', level: LogLevel.info);
       },
-      onPaymentComplete: () async{
-
+      onPaymentComplete: () async {
         Navigator.pop(context);
-        
         _showPaymentSuccessDialog();
       },
     ),
@@ -1675,6 +1727,7 @@ class PaymentPanel extends StatefulWidget {
   final Map<String, dynamic>? customerInfo;  // ADD THIS
   final VoidCallback onClose;
   final VoidCallback? onPaymentComplete;
+  final VoidCallback onNavigateToMain; // ✅ ADD THIS
 
   const PaymentPanel({
     super.key,
@@ -1687,6 +1740,7 @@ class PaymentPanel extends StatefulWidget {
     this.customerInfo,             // ADD THIS
     required this.onClose,
     this.onPaymentComplete,
+    required this.onNavigateToMain, // ✅ ADD THIS
   });
 
   @override
@@ -1940,18 +1994,19 @@ void didChangeDependencies() {
         discountAmount: widget.discountAmount,
         cartItems: widget.cartItems,
         cardData: {
-          'payment_method': 'CASH',           // Payment method
-          'card_type': 'CASH',                // Changed from 'Cash' to 'CASH'
-          'card_brand': 'Cash Payment',       // Add this
+          'payment_method': 'CASH',
+          'card_type': 'CASH',
+          'card_brand': 'Cash Payment',
           'cardholder_name': widget.customerInfo?['name'] ?? 'Cash Customer',
-          'pan': 'N/A',                       // Changed from 'CASH' to 'N/A'
-          'entry_method': 'QR Code',          // Add this to show it was QR
-          'card_entry': 'QR Code',            // Add this
+          'pan': 'N/A',
+          'entry_method': 'QR Code',
+          'card_entry': 'QR Code',
         },
-        isCredit: null,  // ✅ Set to null for cash payments (not credit, not debit)
+        isCredit: null,
         customerInfo: widget.customerInfo,
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
+        onNavigateToMain: widget.onNavigateToMain, // ✅ ADD THIS
       ),
     ),
   );
@@ -2051,10 +2106,9 @@ void didChangeDependencies() {
 
   print('✅ Starting card reading timer');
 
-  _cardReadingTimer =
-      Timer.periodic(const Duration(seconds: 2), (timer) async {
+  // 🔥 KEY CHANGE: Longer intervals for mobile detection
+  _cardReadingTimer = Timer.periodic(const Duration(milliseconds: 1500), (timer) async {
     if (!mounted || !_isReadingCard || _paymentSuccessful || _showCashQRCode) {
-      print('⏹️ Stopping card reading timer');
       timer.cancel();
       return;
     }
@@ -2063,14 +2117,16 @@ void didChangeDependencies() {
       final response = await http.post(
         Uri.parse('$_apiBaseUrlLocal/card/read'),
         headers: {'Content-Type': 'application/json'},
-      );
+      ).timeout(const Duration(seconds: 5)); // 🔥 Increased timeout
 
       if (response.statusCode == 200) {
         final result = json.decode(response.body);
 
         if (result['success']) {
-          print('✅ Card detected!');
+          print('✅ Card/Mobile detected!');
+          print('📋 Card data: $result');
           timer.cancel();
+          
           if (mounted) {
             setState(() {
               _cardData = result;
@@ -2081,20 +2137,19 @@ void didChangeDependencies() {
         }
       }
     } catch (e) {
-      print('❌ Error reading card: $e');
+      print('❌ Error reading: $e');
     }
   });
 
   // Timeout after 60 seconds
-  Timer(const Duration(seconds: 60), () {
+  // Extended timeout for mobile payments
+  Timer(const Duration(seconds: 90), () {
     if (_cardReadingTimer?.isActive == true && mounted) {
-      print('⏱️ Card reading timeout');
       _cardReadingTimer?.cancel();
       setState(() {
         _isReadingCard = false;
-        _statusMessage =
-            AppLocalizations.of(context)?.translate('card_reading_timeout') ??
-                'Card reading timeout. Please try again.';
+        _statusMessage = AppLocalizations.of(context)?.translate('card_reading_timeout') ??
+            'Timeout. Please try again.';
       });
     }
   });
@@ -2202,7 +2257,6 @@ void didChangeDependencies() {
   void _navigateToEmailPage(Map<String, dynamic> cardData, {required bool isCredit}) {
   if (!mounted) return;
 
-  // Generate reference number at payment success
   final referenceNumber = _generateReferenceNumber();
   final paymentDateTime = DateTime.now();
 
@@ -2221,6 +2275,7 @@ void didChangeDependencies() {
         customerInfo: widget.customerInfo,
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
+        onNavigateToMain: widget.onNavigateToMain, // ✅ ADD THIS
       ),
     ),
   );
@@ -3492,6 +3547,7 @@ class EmailReceiptPage extends StatefulWidget {
   final Map<String, dynamic>? customerInfo;
   final String? referenceNumber;
   final DateTime paymentDateTime;
+  final VoidCallback onNavigateToMain;
 
   const EmailReceiptPage({
     Key? key,
@@ -3506,6 +3562,7 @@ class EmailReceiptPage extends StatefulWidget {
     this.customerInfo,
     this.referenceNumber,
     required this.paymentDateTime,
+    required this.onNavigateToMain, // ✅ ADD THIS
   }) : super(key: key);
 
   @override
@@ -4335,62 +4392,71 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                       const SizedBox(width: 20),
 
                                       // Done/Continue Shopping button
-                                      Expanded(
-                                        child: SizedBox(
-                                          height: 80,
-                                          child: ElevatedButton.icon(
-                                            onPressed: () async{
-                                              try {
-                                                final response = await http
-                                                    .get(Uri.parse('http://localhost:8001/led/green/off'))
-                                                    .timeout(Duration(milliseconds: 500));
+                                        Expanded(
+                                          child: SizedBox(
+                                            height: 80,
+                                            child: ElevatedButton.icon(
+                                              onPressed: () async {
+                                                print('✅ Done button pressed - navigating to MainApp');
+                                                
+                                                // Turn off green LED
+                                                try {
+                                                  final response = await http
+                                                      .get(Uri.parse('http://localhost:8001/led/green/off'))
+                                                      .timeout(Duration(milliseconds: 500));
 
-                                                if (response.statusCode == 200) {
-                                                  final data = json.decode(response.body);
-                                                  print('🔴 LED OFF: $data');                                       
+                                                  if (response.statusCode == 200) {
+                                                    final data = json.decode(response.body);
+                                                    print('🔴 Green LED OFF: $data');                                       
+                                                  }
+                                                } catch (e) {
+                                                  print('❌ Error turning OFF green LED: $e');
                                                 }
-                                              } catch (e) {
-                                                print('❌ Error turning OFF LED: $e');
-                                              }
-                                              Navigator.of(context).popUntil(
-                                                  (route) => route.isFirst);
-                                              try {
-                                                final response = await http
-                                                    .get(Uri.parse('http://localhost:8001/led/blue/on'))
-                                                    .timeout(Duration(milliseconds: 500));
+                                                
+                                                // Close all navigation dialogs (pop to root IndexedStack)
+                                                Navigator.of(context).popUntil((route) => route.isFirst);
+                                                
+                                                // Small delay to ensure navigation completes
+                                                await Future.delayed(Duration(milliseconds: 100));
+                                                
+                                                // Turn on blue LED
+                                                try {
+                                                  final response = await http
+                                                      .get(Uri.parse('http://localhost:8001/led/blue/on'))
+                                                      .timeout(Duration(milliseconds: 500));
 
-                                                if (response.statusCode == 200) {
-                                                  final data = json.decode(response.body);
-                                                  print('🔴 LED ON: $data');                                       
+                                                  if (response.statusCode == 200) {
+                                                    final data = json.decode(response.body);
+                                                    print('🔵 Blue LED ON: $data');                                       
+                                                  }
+                                                } catch (e) {
+                                                  print('❌ Error turning ON blue LED: $e');
                                                 }
-                                              } catch (e) {
-                                                print('❌ Error turning ON LED: $e');
-                                              }
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  Colors.green.shade600,
-                                              foregroundColor: Colors.white,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
+                                                
+                                                // ✅ CALL THE CALLBACK - This triggers scale reset dialog
+                                                widget.onNavigateToMain();
+                                                
+                                                print('✅ Navigation to MainApp triggered');
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.green.shade600,
+                                                foregroundColor: Colors.white,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                                elevation: 3,
                                               ),
-                                              elevation: 3,
-                                            ),
-                                            icon: const Icon(Icons.shopping_cart,
-                                                size: 28),
-                                            label: Text(
-                                              AppLocalizations.of(context)
-                                                      ?.translate('done') ??
-                                                  'Done',
-                                              style: const TextStyle(
-                                                fontSize: 22,
-                                                fontWeight: FontWeight.bold,
+                                              icon: const Icon(Icons.shopping_cart, size: 28),
+                                              label: Text(
+                                                AppLocalizations.of(context)?.translate('done') ?? 'Done',
+                                                style: const TextStyle(
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ],

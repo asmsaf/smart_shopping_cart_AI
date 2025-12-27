@@ -57,7 +57,9 @@ class InvoiceList extends StatefulWidget {
     Map<String, dynamic>? customerInfo,
   }) onNavigateToCheckout;
   final void Function(void Function({bool? shouldTriggerLogin})) onReturnFromCheckout; // ✅ Add this
+  final void Function(VoidCallback) onRegisterReset; // ✅ ADD THIS
   final bool isActive; // ✅ ADD THIS
+  
 
 
   const InvoiceList({
@@ -70,6 +72,7 @@ class InvoiceList extends StatefulWidget {
     required this.onNavigateBack,
     required this.onNavigateToCheckout,
     required this.onReturnFromCheckout, // ✅ Add this
+    required this.onRegisterReset, // ✅ ADD THIS
     this.isActive = false, // ✅ ADD THIS
   });
 
@@ -231,7 +234,8 @@ double productWeightReal=0.0;
   List<Map<String, dynamic>> _obstacles = [];
   Map<String, dynamic>? _currentCartPosition;
   bool _isLoadingMap = false;
-
+  // ✅ ADD: Prevent duplicate return from checkout calls
+  bool _isHandlingReturnFromCheckout = false;
   int counter=0;
 
   @override
@@ -292,7 +296,7 @@ double productWeightReal=0.0;
     //#_getInfoNeeded();
     _startUdpStream();
     _loadSliderMedia();
-    _startMediaUpdateCheck(); 
+    //_startMediaUpdateCheck(); 
     _fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
@@ -349,11 +353,22 @@ double productWeightReal=0.0;
         });
       }
     });
+    // ✅ Register the reset callback
+    widget.onRegisterReset(_resetInvoiceList);
   
 }
 @override
   void didUpdateWidget(InvoiceList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    
+    print('🔄 InvoiceList didUpdateWidget called');
+    print('   Old isActive: ${oldWidget.isActive}');
+    print('   New isActive: ${widget.isActive}');
+    
+    // ✅ Re-register callback if changed
+    if (oldWidget.onReturnFromCheckout != widget.onReturnFromCheckout) {
+      widget.onReturnFromCheckout(_handleReturnFromCheckout);
+    }
     
     // Detect when screen becomes active
     if (!oldWidget.isActive && widget.isActive) {
@@ -367,56 +382,124 @@ double productWeightReal=0.0;
       _onScreenBecameInactive();
     }
   }
+
+  // ✅ ADD: Method to reset all invoice data
+  void _resetInvoiceList() {
+    print('🔄 Resetting InvoiceList - clearing all products and state');
+    
+    if (!mounted || _isDisposed) {
+      print('⚠️ Cannot reset - disposed or not mounted');
+      return;
+    }
+    
+    // Stop all ongoing operations
+    _stopWeightPolling();
+    _weightPollingGeneration++;
+    _weightValidationGeneration++;
+    
+    // Clear all data
+    setState(() {
+      _products.clear();
+      _total = 0.0;
+      _taxAmount = 0.0;
+      _discountAmount = 0.0;
+      _originalPrice = 0.0;
+      _isNavigating = false;
+      _isWeightPollingPaused = false;
+      _isHandlingReturnFromCheckout = false;
+      _totalWeight=0.0;
+      _calculateTotal();
+      _calculateTotal();
+      // Reset any other state variables you have
+      // _scannedBarcodes.clear(); // if you have this
+      // _currentWeight = 0.0; // if you have this
+      // etc.
+    });
+    
+    // Clear global customer info if needed
+    globals.customerInfo = null;
+    
+    print('✅ InvoiceList reset complete - ready for next customer');
+  }
   // ✅ Called when screen becomes visible
+  // Called when screen becomes visible
   void _onScreenBecameActive() async {
     print('🔄 InvoiceList screen activated - resetting state');
     
-    // Reset navigation flag
-    _isNavigating = false;
-    _isWeightPollingPaused = false;
-    
-    // Wait a moment for screen to be fully visible
-    await Future.delayed(Duration(milliseconds: 300));
-    
-    if (!_isDisposed && mounted && widget.isActive) {
-      // Start weight polling
-      print('▶️ Starting weight polling');
-      _startWeightPolling();
+    // Reset navigation flag (only if not handling return from checkout)
+    if (!_isHandlingReturnFromCheckout) {
+      _isNavigating = false;
+      _isWeightPollingPaused = false;
+      
+      // Wait a moment for screen to be fully visible
+      await Future.delayed(Duration(milliseconds: 300));
+      
+      if (!_isDisposed && mounted && widget.isActive) {
+        // Start weight polling
+        print('▶️ Starting weight polling');
+        _startWeightPolling();
+      }
     }
   }
 
-  // ✅ Called when screen becomes hidden
+  // Called when screen becomes hidden
   void _onScreenBecameInactive() {
     print('⏸️ InvoiceList screen deactivated - stopping polling');
-    
-    // Stop weight polling when screen is not visible
     _stopWeightPolling();
   }
 
   // ✅ Called when returning from checkout
   void _handleReturnFromCheckout({bool? shouldTriggerLogin}) async {
-    print('🔙 Returned from checkout');
+    print('🔙 _handleReturnFromCheckout called');
+    print('   shouldTriggerLogin: $shouldTriggerLogin');
     
-    // Check if user wants to login
-    if (shouldTriggerLogin == true) {
-      print('🔐 Login triggered from checkout page');
-      await _triggerCustomerLoginFromCheckout();
+    // ✅ Prevent duplicate calls
+    if (_isHandlingReturnFromCheckout) {
+      print('⚠️ Already handling return from checkout, skipping duplicate call');
       return;
     }
-
-    // Reset state and restart polling
-    if (!_isDisposed && mounted) {
-      print('🔄 Restarting weight polling after checkout');
-      
-      _isNavigating = false;
-      _isWeightPollingPaused = false;
-      
-      await Future.delayed(const Duration(milliseconds: 100));
-      
-      if (!_isDisposed && mounted && widget.isActive) {
-        _startWeightPolling();
-        print('✅ Weight polling restarted successfully');
+    
+    _isHandlingReturnFromCheckout = true;
+    
+    try {
+      // ✅ Check if user wants to login
+      if (shouldTriggerLogin == true) {
+        print('🔐 Login triggered from checkout page');
+        
+        // Important: Reset navigation flags FIRST
+        _isNavigating = false;
+        _isWeightPollingPaused = false;
+        
+        // Wait for screen to be fully visible
+        await Future.delayed(Duration(milliseconds: 300));
+        
+        if (!_isDisposed && mounted) {
+          // Trigger customer login
+          await _triggerCustomerLoginFromCheckout();
+        }
+        
+        return; // Don't restart polling yet
       }
+
+      // Normal return (no login)
+      print('🔄 Normal return from checkout - restarting polling');
+      
+      if (!_isDisposed && mounted) {
+        _isNavigating = false;
+        _isWeightPollingPaused = false;
+        
+        await Future.delayed(const Duration(milliseconds: 100));
+        
+        if (!_isDisposed && mounted && widget.isActive) {
+          _startWeightPolling();
+          print('✅ Weight polling restarted successfully');
+        }
+      }
+    } finally {
+      // ✅ Reset flag after a delay
+      Future.delayed(Duration(seconds: 2), () {
+        _isHandlingReturnFromCheckout = false;
+      });
     }
   }
 void _showMessage(String message, {bool isError = false}) {
@@ -1671,17 +1754,17 @@ static const Duration _unscannedDetectionDelay = Duration(milliseconds: 1500);
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
   
-  print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
+  //print('diffrenceWeightTolerance= $diffrenceWeightTolerance');
   
   // ✅ Get RAW weight BEFORE zero threshold
   final rawWeight = _currentWeight ?? 0.0;
   final currentWeight = _applyZeroThreshold(rawWeight);
   
-  print('rawWeight = $rawWeight');
+  /*print('rawWeight = $rawWeight');
   print('currentWeight (after zero threshold) = $currentWeight');
   print('totalWeight = $_totalWeight');
   print('widget.taringWeight = ${widget.taringWeight}');
-  print('stabilityHistorySize=$stabilityHistorySize');
+  print('stabilityHistorySize=$stabilityHistorySize');*/
   
   // ========================================
   // Calculate NET weight (after taring)
@@ -7731,53 +7814,88 @@ void onReturnFromCheckout({bool? shouldTriggerLogin}) async {
 }
 
 // ✅ Add this new method to handle login triggered from checkout
+// ✅ Trigger customer login from checkout
 Future<void> _triggerCustomerLoginFromCheckout() async {
-  if (!mounted || _isDisposed) return;
+  print('🔐 _triggerCustomerLoginFromCheckout called');
   
-  widget.resetInactivityTimer?.call();
+  if (!mounted || _isDisposed) {
+    print('⚠️ Cannot show login - disposed or not mounted');
+    return;
+  }
   
-  // Prompt for customer login
-  final customer = await _promptForCustomerInfo(context, false);
-  
-  if (customer != null && mounted && !_isDisposed) {
-    // Update customer info
-    setState(() {
-      globals.customerInfo = customer;
-      _recalculateProductPrices();
-      _calculateTotal_for_profile();
-      _updateTotal();
-    });
+  try {
+    // Show customer login dialog
+    print('📱 Showing customer login dialog...');
     
-   //log.log('Customer logged in: ${customer['name']}, recalculated prices', level: LogLevel.info);
+    // ✅ Pass required parameters
+    final result = await _promptForCustomerInfo(context, false);
     
-    // Show brief success message
-    _showCustomerLoginSuccess(customer['name']);
+    print('   Login result: $result');
     
-    // Small delay for user to see the success message
-    await Future.delayed(const Duration(milliseconds: 1500));
-    
-    // ✅ Navigate back to checkout automatically with updated customer info
-    if (mounted && !_isDisposed) {
-      _handleCheckout();
-    }
-  } else {
-    // Login was cancelled, restart weight polling
-   //log.log('Customer login cancelled, restarting weight polling', level: LogLevel.info);
-    
-    if (!_isDisposed && mounted) {
+    // ✅ If login successful, go back to checkout with customer info
+    if (result != null) {
       setState(() {
+        globals.customerInfo = result;
+      });
+      print('✅ Customer info updated: ${result['name']}');
+      
+      // ✅ Navigate back to checkout with updated info
+      print('🔄 Navigating back to checkout with customer info...');
+      
+      // Stop weight polling before going to checkout
+      _stopWeightPolling();
+      _isNavigating = true;
+      _weightPollingGeneration++;
+      _weightValidationGeneration++;
+      
+      // Calculate totals again (may have changed with customer discounts)
+      //_calculateTotals();
+      
+      // Navigate back to checkout
+      widget.onNavigateToCheckout(
+        products: List.from(_products),
+        total: _total,
+        taxAmount: _taxAmount,
+        discountAmount: _discountAmount,
+        originalPrice: _originalPrice,
+        customerInfo: result, // ✅ Pass updated customer info
+      );
+      
+      print('✅ Returned to checkout with customer info');
+    } else {
+      print('⚠️ Login cancelled or failed');
+      
+      // Login cancelled - restart weight polling
+      if (mounted && !_isDisposed) {
+        setState(() {
+          _isNavigating = false;
+          _isWeightPollingPaused = false;
+        });
+        
+        await Future.delayed(Duration(milliseconds: 100));
+        
+        if (mounted && widget.isActive) {
+          _startWeightPolling();
+          print('✅ Weight polling restarted after cancelled login');
+        }
+      }
+    }
+  } catch (e) {
+    print('❌ Error in login process: $e');
+    
+    // Even if error, reset state
+    if (mounted && !_isDisposed) {
+      setState(() {
+        _isNavigating = false;
         _isWeightPollingPaused = false;
       });
       
-      await Future.delayed(const Duration(milliseconds: 100));
-      
-      if (!_isDisposed && mounted) {
+      if (widget.isActive) {
         _startWeightPolling();
       }
     }
   }
 }
-
 // ✅ Add this method to show success message
 void _showCustomerLoginSuccess(String customerName) {
   if (!mounted) return;
@@ -8060,18 +8178,20 @@ Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
 
     // Start libcamera-vid for the specified camera
     final process = await Process.start(
-      'libcamera-vid',
-      [
-        '-t', '0',
-        '--width', '640',
-        '--height', '460',
-        '--framerate', '15',
-        '--codec', 'mjpeg',
-        '--camera', cameraIndex.toString(),
-        '--nopreview',
-        '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
-      ],
-    );
+    'libcamera-vid',
+    [
+      '-t', '0',
+      '--width', '480',      // ✅ Reduced from 640
+      '--height', '360',     // ✅ Reduced from 460
+      '--framerate', '12',   // ✅ Reduced from 15
+      '--codec', 'mjpeg',
+      '--camera', cameraIndex.toString(),
+      '--nopreview',
+      '--denoise', 'off',    // ✅ Disable GPU-heavy processing
+      '--awb', 'auto',
+      '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
+    ],
+  );
 
     // Assign the process to the correct camera
     if (isCamera1) {
@@ -8113,7 +8233,7 @@ List<StreamSubscription?> _errorSubscriptions = List.generate(7, (_) => null);
   Timer? _mediaUpdateCheckTimer;
   int _lastMediaCount = 0;
   String _lastMediaHash = '';
-void _startMediaUpdateCheck() {
+/*void _startMediaUpdateCheck() {
     _mediaUpdateCheckTimer?.cancel();
     
     _mediaUpdateCheckTimer = Timer.periodic(Duration(seconds: 30), (timer) async {
@@ -8173,6 +8293,7 @@ void _startMediaUpdateCheck() {
     }
   }
 
+
   // ✅ SAFE: Reload media without crashes
   Future<void> _safeReloadMedia() async {
     if (!mounted || _isDisposed) return;
@@ -8231,7 +8352,7 @@ void _startMediaUpdateCheck() {
         }
       }
     }
-  }
+  }*/
 
 Future<void> _loadSliderMedia() async {
   try {
@@ -8447,6 +8568,7 @@ Future<void> _cancelAllSubscriptions() async {
     }
   }
 
+// Update your _startSliderTimer method to be safer
 // Update your _startSliderTimer method to be safer
 void _startSliderTimer() {
   _sliderTimer?.cancel(); // Cancel existing timer
@@ -9008,26 +9130,47 @@ Future<void> _initializeVideoController(String videoPath, int index) async {
 }
 
 Widget _buildSpecialOffersSlider() {
-  return Container(
-    margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-    decoration: BoxDecoration(
-      color: Colors.white.withOpacity(0.2),
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.2),
-          blurRadius: 10,
-          offset: const Offset(4, 4),
-        ),
-      ],
-    ),
-    child: _sliderMedia.isEmpty
+  return RepaintBoundary( // 🔧 ADD THIS WRAPPER
+      child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.2),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 10,
+                offset: const Offset(4, 4),
+              ),
+            ],
+          ),
+      child: _sliderMedia.isEmpty
         ? Center(child: Text(AppLocalizations.of(context)?.translate('no_media_available') ?? 'No media available',style: TextStyle(fontSize: 25)))
         : PageView.builder(
             controller: _pageController,
             itemCount: _sliderMedia.length,
             onPageChanged: (index) {
-              if (!mounted) return;
+             if (!mounted) return;
+  
+              // 🔧 PAUSE ALL OTHER VIDEOS
+              for (int i = 0; i < _videoPlayers.length; i++) {
+                if (i != index && _videoPlayers[i] != null) {
+                  try {
+                    _videoPlayers[i]?.pause();
+                  } catch (e) {
+                    // Handle error silently
+                  }
+                }
+              }
+              
+              // 🔧 PLAY CURRENT VIDEO
+              if (_videoPlayers[index] != null && _sliderMedia[index]['isVideo']) {
+                try {
+                  _videoPlayers[index]?.play();
+                } catch (e) {
+                  // Handle error silently
+                }
+              }
               setState(() => _currentPage = index);
               _startSliderTimer();
             },
@@ -9086,6 +9229,7 @@ Widget _buildSpecialOffersSlider() {
               }
             },
           ),
+      ),
   );
 }
 

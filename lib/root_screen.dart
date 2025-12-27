@@ -43,6 +43,7 @@ class _RootScreenState extends State<RootScreen> {
   // ✅ Callback to notify invoice list when returning from checkout
   void Function({bool? shouldTriggerLogin})? _onReturnFromCheckout;
   VoidCallback? _onMainAppBecameActive;
+  VoidCallback? _resetInvoiceList; // ✅ ADD THIS
 
   @override
   void initState() {
@@ -87,7 +88,24 @@ class _RootScreenState extends State<RootScreen> {
       setState(() => _currentIndex = 2);
     }
   }
-
+  void goToMainApp() {
+    print('🏠 RootScreen.goToMainApp() called (after payment complete)');
+    
+    if (mounted) {
+      // ✅ FIRST: Reset invoice list to clear all products
+      print('🔄 Resetting invoice list before going to main...');
+      _resetInvoiceList?.call();
+      
+      // THEN: Switch to main app
+      setState(() => _currentIndex = 0);
+      
+      // FINALLY: Trigger scale reset dialog
+      Future.delayed(Duration(milliseconds: 200), () {
+        print('   Calling _onMainAppBecameActive callback');
+        _onMainAppBecameActive?.call();
+      });
+    }
+  }
   // ✅ Back to InvoiceList from Checkout
   void backToInvoice({bool? triggerLogin}) {
     print('🔙 Switching back to InvoiceList');
@@ -161,6 +179,9 @@ class _RootScreenState extends State<RootScreen> {
             onReturnFromCheckout: (callback) { // ✅ Register callback
               _onReturnFromCheckout = callback;
             },
+            onRegisterReset: (callback) { // ✅ ADD THIS
+              _resetInvoiceList = callback;
+            },
             isActive: _currentIndex == 1, // ✅ Pass active state
           ),
           
@@ -174,6 +195,7 @@ class _RootScreenState extends State<RootScreen> {
             customerInfo: _customerInfo,
             resetInactivityTimer: _resetInactivityTimer,
             onNavigateBack: backToInvoice,
+            onNavigateToMain: goToMainApp, // ✅ ADD THIS
           ),
         ],
       ),

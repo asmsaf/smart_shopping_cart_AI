@@ -118,7 +118,8 @@ Future<Map<String, dynamic>> migrateDatabase() async {
           holdingCode INTEGER,
           updateTime INTEGER,
           logoFileName TEXT,
-          timezone TEXT DEFAULT 'America/Chicago'
+          timezone TEXT DEFAULT 'America/Chicago',
+          checkSpecialAdv INTEGER
         )
       ''');
       migrationReport['tablesCreated'].add('tblStore');
@@ -145,7 +146,9 @@ Future<Map<String, dynamic>> migrateDatabase() async {
         'holdingCode': {'type': 'INTEGER', 'default': '0'},
         'updateTime': {'type': 'INTEGER', 'default': '30'},
         'logoFileName': {'type': 'TEXT', 'default': "''"}, // ✅ ADD THIS LINE
+        'checkSpecialAdv': {'type': 'INTEGER', 'default': '0'},
       };
+
 
       List<String> existingColumns = await migration.getTableColumns('tblStore');
       
@@ -322,7 +325,8 @@ Future<void> _ensureTablesExistDirectly(Database db) async {
         holdingCode INTEGER,
         updateTime INTEGER,
         logoFileName TEXT,
-        timezone TEXT DEFAULT 'America/Chicago'
+        timezone TEXT DEFAULT 'America/Chicago',
+        checkSpecialAdv INTEGER
       )
     ''');
     
@@ -458,7 +462,8 @@ Future<void> createProductTable() async {
         holdingCode INTEGER,
         updateTime INTEGER,
         logoFileName TEXT,
-        timezone TEXT DEFAULT 'America/Chicago'
+        timezone TEXT DEFAULT 'America/Chicago',
+        checkSpecialAdv INTEGER
       )
     ''');
 
@@ -533,7 +538,7 @@ Future<void> createProductTable() async {
   }
   Future<void> insertStoreInfo(int storeCode, double tax, int weightUnitCode,String softwareVersion,int languageCode,int loyaltyCode,
                                int timeDelayAds,int cameraSwitchTime,String apiUrl,int bannerCode,int checkLogo, 
-                               int holdingCode, int updateTime,String? logoFileName,String? timezone,String? storeName,String? address) async {
+                               int holdingCode, int updateTime,String? logoFileName,String? timezone,String? storeName,String? address,int checkSpecialAdv) async {
     final db = await database;
     final storeTimezone = timezone ?? 'America/Chicago';
     final storeLogoFileName = logoFileName ?? '';
@@ -564,6 +569,7 @@ Future<void> createProductTable() async {
         'updateTime':updateTime,
         'logoFileName':storeLogoFileName,
         'timezone': storeTimezone,
+        'checkSpecialAdv': checkSpecialAdv,
       });
     } else {
       // Update existing record
@@ -585,6 +591,7 @@ Future<void> createProductTable() async {
           'updateTime':updateTime,
           'logoFileName':storeLogoFileName,
           'timezone': storeTimezone,
+          'checkSpecialAdv': checkSpecialAdv,
         },
         where: 'storeCode = ?',
         whereArgs: [storeCode],
@@ -815,6 +822,7 @@ Future<void> createProductTable() async {
         tblStore.updateTime,
         tblStore.logoFileName,
         tblStore.timezone,
+        tblStore.checkSpecialAdv,
         tblStoreCart.cartCode
       FROM 
         tblStoreCart
@@ -841,6 +849,63 @@ Future<void> createProductTable() async {
     }
   }
 /////////////////////////////////////////////////////////////////////////start product/////////////////////////////////////////////////////
+  // Insert or update store information with provided data
+Future<void> insertOrUpdateInfoStore(int storeCode, Map<String, dynamic> storeData) async {
+  try {
+    log.log('🔄 Updating store info for code: $storeCode', level: LogLevel.info);
+    
+    final db = await database;
+    final Map<String, dynamic> dataToInsert = {
+      'storeCode': storeData['storeCode'],
+      'storeName': storeData['storeName'],
+      'bannerCode': storeData['bannerCode'],
+      'address': storeData['address'],
+      'logoFileName': storeData['logoFileName'],
+      'timezone': storeData['timezone'],
+      'updateTime': storeData['updateTime'],
+      'checkLogo': storeData['checkLogo'],
+      'languageCode': storeData['languageCode'],
+      'timeDelayAds': storeData['timeDelayAds'],
+      'loyaltyCode': storeData['loyaltyCode'],
+      'weightUnitCode': storeData['weightUnitCode'],
+      'tax': storeData['tax'],
+      'checkSpecialAdv': storeData['checkSpecialAdv'] ?? 0,
+      // Add other fields from your tblStore schema
+      // Example:
+      // 'address': storeData['address'],
+      // 'city': storeData['city'],
+      // 'phone': storeData['phone'],
+      // etc.
+    };
+    // Check if store exists
+    final List<Map<String, dynamic>> existing = await db.query(
+      'tblStore',
+      where: 'storeCode = ?',
+      whereArgs: [storeCode],
+    );
+    
+    if (existing.isNotEmpty) {
+      // Update existing record
+      final updateCount = await db.update(
+        'tblStore',
+        dataToInsert,
+        where: 'storeCode = ?',
+        whereArgs: [storeCode],
+      );
+      log.log('✅ Store info updated for code: $storeCode ($updateCount rows)', level: LogLevel.info);
+    } else {
+      // Insert new record
+      await db.insert(
+        'tblStore',
+        dataToInsert,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      log.log('✅ Store info inserted for code: $storeCode', level: LogLevel.info);
+    }
+  } catch (e) {
+    log.log('❌ Error updating store info: $e', level: LogLevel.error);
+  }
+}
   Future<void> insertOrUpdateProducts(List<Map<String, dynamic>> products) async {
     final db = await database;
     for (var product in products) {
@@ -1366,6 +1431,25 @@ Future<void> updateStoreTimezone(int storeCode, String timezone) async {
       return null;
     }
   }
+  //////////////////////////////Special Advertisment///////////////////////////////////////////
+  Future<int> getCheckSpecialAdv() async {
+    try {
+      final db = await database;
+      final List<Map<String, dynamic>> result = await db.query(
+        'tblStore',
+        columns: ['checkSpecialAdv'],
+        limit: 1,
+      );
+      
+      if (result.isNotEmpty && result.first['checkSpecialAdv'] != null) {
+        return result.first['checkSpecialAdv'] as int;
+      }
+      return 0; // Default to 0 if not found
+    } catch (e) {
+      log.log('Error getting checkSpecialAdv: $e', level: LogLevel.error);
+      return 0;
+    }
+  }
 }
 // Add this class at the top of database_helper.dart, after imports
 class DatabaseMigration {
@@ -1427,5 +1511,6 @@ class DatabaseMigration {
       return false;
     }
   }
+  
 }
 
