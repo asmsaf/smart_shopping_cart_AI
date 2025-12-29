@@ -113,8 +113,6 @@ void initState() {
   );
   _networkMonitor.startMonitoring();
   
-  updateTime();
-  _timer = Timer.periodic(const Duration(seconds: 1), (timer) => updateTime());
   _fetchBatteryLevel();
 
   _startInactivityTimer();
@@ -4111,14 +4109,6 @@ void _loginWithPhone(String input) {
     super.didChangeDependencies();
     _resetInactivityTimer();
   }
-
-  void updateTime() {
-    if (!mounted) return;
-    setState(() {
-      currentTime = DateTime.now().toString().split(' ')[1].substring(0, 8);
-    });
-  }
-
   Future<void> _fetchBatteryLevel() async {
     try {
       final file = File('/sys/class/power_supply/BAT0/capacity');
@@ -4324,52 +4314,14 @@ void _loginWithPhone(String input) {
           ),
           
           // Add connectivity status indicator at the top
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _buildConnectivityIndicator(),
-          ),
+          
           
         ],
       ),
     ),
   );
 }
-  // Add connectivity indicator widget
-  Widget _buildConnectivityIndicator() {
-    return StreamBuilder<bool>(
-      stream: Stream.periodic(Duration(seconds: 5), (_) => widget.connectivityService.isConnected),
-      builder: (context, snapshot) {
-        final isConnected = snapshot.data ?? true;
-        
-        if (!isConnected) {
-          return Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.red,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.wifi_off, color: Colors.white, size: 16),
-                SizedBox(width: 8),
-                Text(
-                  'No Internet Connection - Cart Blocked',
-                  style: TextStyle(
-                    color: Colors.white, 
-                    fontSize: 14, 
-                    fontWeight: FontWeight.bold
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-        
-        return SizedBox.shrink();
-      },
-    );
-  }
+  
 }
 
 // Enhanced Custom Numeric Keyboard Widget with Phone Number Formatting

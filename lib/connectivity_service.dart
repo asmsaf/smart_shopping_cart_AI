@@ -116,14 +116,14 @@ class ConnectivityService {
       },
     );
     
-    _connectivityCheckTimer = Timer.periodic(Duration(seconds: 2), (timer) async {
+    /*_connectivityCheckTimer = Timer.periodic(Duration(seconds: 2), (timer) async {
       final result = await _connectivity.checkConnectivity();
       _isConnected = await _hasInternetConnection(result);
       
       if (_isConnected) {
         _onConnectionRestored();
       }
-    });
+    });*/
   }
 
   // Stop monitoring

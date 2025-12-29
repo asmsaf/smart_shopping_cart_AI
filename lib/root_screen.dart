@@ -196,6 +196,7 @@ class _RootScreenState extends State<RootScreen> {
             resetInactivityTimer: _resetInactivityTimer,
             onNavigateBack: backToInvoice,
             onNavigateToMain: goToMainApp, // ✅ ADD THIS
+            isActive: _currentIndex == 2, // ✅ ADD THIS
           ),
         ],
       ),

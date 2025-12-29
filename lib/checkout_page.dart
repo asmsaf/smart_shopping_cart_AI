@@ -22,6 +22,7 @@ class CheckoutPage extends StatefulWidget {
   final VoidCallback? resetInactivityTimer;
   final void Function({bool? triggerLogin}) onNavigateBack; // ✅ Updated
   final VoidCallback onNavigateToMain; // ✅ ADD THIS
+  final bool isActive; // ✅ ADD THIS
   
 
 
@@ -36,6 +37,8 @@ class CheckoutPage extends StatefulWidget {
     this.resetInactivityTimer,
     required this.onNavigateBack,
     required this.onNavigateToMain, // ✅ ADD THIS
+    this.isActive = false, // ✅ ADD THIS
+
   });
 
   @override
@@ -79,6 +82,70 @@ class _CheckoutPageState extends State<CheckoutPage>
     if (oldWidget.customerInfo == null && widget.customerInfo != null) {
       print('✅ Customer just logged in!');
       _onCustomerLoggedIn();
+    }
+    // ✅ Detect when screen becomes active
+    if (!oldWidget.isActive && widget.isActive) {
+      print('✅ CheckoutPage became ACTIVE');
+      _onScreenBecameActive();
+    }
+    if (oldWidget.isActive && !widget.isActive) {
+      print('⚠️ CheckoutPage became INACTIVE');
+      _onScreenBecameInactive();
+    }
+  }
+  // ✅ ADD: Called when screen becomes visible
+  void _onScreenBecameActive() {
+    print('🔄 CheckoutPage screen activated');
+    
+    if (!widget.isActive) {
+      print('⚠️ Screen not actually active, aborting');
+      return;
+    }
+    
+    // Reinitialize with fresh data
+    _initializeCheckout();
+  }
+
+  // ✅ ADD: Called when screen becomes hidden
+  void _onScreenBecameInactive() {
+    print('⏸️ CheckoutPage screen deactivated');
+    
+    // Close all dialogs
+    _closeAllDialogs();
+    
+    // Unfocus coupon field
+    _couponFocusNode.unfocus();
+  }
+void _initializeCheckout() {
+    print('🔄 Initializing checkout...');
+    print('   Products: ${widget.products.length}');
+    print('   Total: ${widget.total}');
+    print('   Customer: ${widget.customerInfo?['name']}');
+    
+    _calculateTotals();
+    
+    // Focus coupon field after frame is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.isActive) {
+        _focusCouponField();
+      }
+    });
+  }
+  void _closeAllDialogs() {
+    print('🚪 Closing all dialogs in checkout...');
+    
+    if (!mounted) return;
+    
+    try {
+      int popCount = 0;
+      while (Navigator.of(context).canPop() && popCount < 10) {
+        Navigator.of(context).pop();
+        popCount++;
+        print('   Popped dialog #$popCount');
+      }
+      print('✅ All dialogs closed');
+    } catch (e) {
+      print('❌ Error closing dialogs: $e');
     }
   }
   // ✅ Handle customer login

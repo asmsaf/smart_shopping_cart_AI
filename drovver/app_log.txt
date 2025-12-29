@@ -593329,3 +593329,49 @@ eping: Offset(19.5, 1.0)}
 2025-12-26 08:17:35.357933 - LogLevel.warning: Beacon positions file not found, using defaults
 t(5.0, 5.0), bread: Offset(10.0, 3.0)}
 eping: Offset(19.5, 1.0)}
+2025-12-28 00:11:08.895686 - LogLevel.info: Starting database migration...
+2025-12-28 00:11:08.951734 - LogLevel.info: ✅ Added column checkSpecialAdv to tblStore
+2025-12-28 00:11:08.995439 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblStore.checkSpecialAdv], errors: [], warnings: []}
+2025-12-28 00:11:11.036490 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-28 00:11:11.863351 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-28 00:11:12.615406 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-28 00:11:12.672229 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-28 00:11:14.230664 - LogLevel.info: Checking for internet connection...
+2025-12-28 00:11:15.165630 - LogLevel.info: Connectivity check: true
+2025-12-28 00:11:15.272502 - LogLevel.info: Internet connection available
+2025-12-28 00:11:18.313935 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-28 00:11:20.614646 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-28 00:11:20.684045 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-28 00:11:21.098682 - LogLevel.info: Network connected and internet available
+2025-12-28 00:11:32.441885 - LogLevel.info: Connectivity check: true
+2025-12-28 00:11:32.596197 - LogLevel.info: Connectivity check: true
+2025-12-28 00:14:25.344705 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-28 00:14:26.158146 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-28 00:14:26.275473 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-28 00:14:26.383023 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-28 00:14:26.392427 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-28 00:17:46.209119 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-28 00:17:46.928536 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-28 00:17:47.033507 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-28 00:17:47.039222 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-28 00:17:47.041384 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-28 00:20:16.797783 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-28 00:20:17.366228 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-28 00:20:17.383807 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-28 00:20:17.387685 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-28 00:20:17.390053 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-28 00:41:58.585003 - LogLevel.info: Starting database migration...
+2025-12-28 00:41:59.546764 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-28 00:42:08.129675 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-28 00:42:09.152071 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-28 00:42:12.850731 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-28 00:42:13.320451 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-28 00:42:37.495607 - LogLevel.info: Checking for internet connection...
+2025-12-28 00:42:59.385817 - LogLevel.info: Connectivity check: true
+2025-12-28 00:42:59.782018 - LogLevel.info: Internet connection available

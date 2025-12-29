@@ -22,6 +22,8 @@ import 'localization.dart';
 import 'main_app_screen.dart' as globals;
 import 'main.dart' as mainglobals;
 import 'them_manager.dart';
+import 'camera_view.dart';
+import 'weight_display.dart';
 import 'checkout_page.dart';
 import 'weight_converter.dart';
 import 'dart:math';
@@ -29,8 +31,8 @@ import 'dart:math' as math;
 import 'wifi_setting.dart';
 import 'package:path/path.dart' as path;
 import 'widgets/store_layout_widget.dart';
-
-
+import 'dart:isolate';
+import 'package:flutter/foundation.dart'; // For compute()
 
 
 
@@ -236,8 +238,35 @@ double productWeightReal=0.0;
   bool _isLoadingMap = false;
   // ✅ ADD: Prevent duplicate return from checkout calls
   bool _isHandlingReturnFromCheckout = false;
-  int counter=0;
+  // Add these class-level variables
+  StreamSubscription? _socketSubscription1;
+  StreamSubscription? _socketSubscription2;
+  Timer? _frameRateLimiter1;
+  Timer? _frameRateLimiter2;
+  Uint8List? _pendingFrame1;
+  Uint8List? _pendingFrame2;
+  DateTime _lastFrameTime1 = DateTime.now();
+  DateTime _lastFrameTime2 = DateTime.now();
+  bool _isProcessingFrame1 = false;
+  bool _isProcessingFrame2 = false;
+   // ===== ADD THESE NEW VARIABLES ====
+  
+  // Camera watchdog
+  Timer? _cameraWatchdog;
+  DateTime _lastFrameReceived1 = DateTime.now();
+  DateTime _lastFrameReceived2 = DateTime.now();
+  
+  int _buildCount=0;
+   // Throttling state
+  Uint8List? _latestFrame1;  // ← Buffer for latest frame
+  Uint8List? _latestFrame2;
+  Timer? _frameUpdateTimer;   // ← Single timer for both cameras
+  final StreamController<Uint8List?> _camera1Controller = StreamController<Uint8List?>.broadcast();
+  final StreamController<Uint8List?> _camera2Controller = StreamController<Uint8List?>.broadcast();
+  final StreamController<double> _weightController = StreamController<double>.broadcast();
+ 
 
+  final List<OverlayEntry> _activeOverlays = [];
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
@@ -295,7 +324,9 @@ double productWeightReal=0.0;
     }
     //#_getInfoNeeded();
     _startUdpStream();
+    //_debugFrameStatus(); // ← ADD THIS
     _loadSliderMedia();
+    _startFrameUpdateTimer();
     //_startMediaUpdateCheck(); 
     _fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -307,10 +338,10 @@ double productWeightReal=0.0;
     });
 
     //_loadMapImage();
-    _fetchBeaconData();
+    //_fetchBeaconData();
     
    // Set up periodic updates with a more resilient approach
-    _timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
+    /*_timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
       // Only request if not already requesting
       if (!mounted || _isDisposed) {
         timer.cancel();
@@ -321,7 +352,7 @@ double productWeightReal=0.0;
       } else {
         //print(AppLocalizations.of(context)?.translate('skipping_request_in_progress') ?? "Skipping request - previous request still in progress");
       }
-    });
+    });*/
     // Start proximity check timer
  /* _proximityCheckTimer = Timer.periodic(Duration(milliseconds: 500), (timer) {
     if (!_isDisposed && mounted) {
@@ -391,7 +422,8 @@ double productWeightReal=0.0;
       print('⚠️ Cannot reset - disposed or not mounted');
       return;
     }
-    
+    // ✅ First close all dialogs
+    _closeAllDialogs();
     // Stop all ongoing operations
     _stopWeightPolling();
     _weightPollingGeneration++;
@@ -401,6 +433,7 @@ double productWeightReal=0.0;
     setState(() {
       _products.clear();
       _total = 0.0;
+      
       _taxAmount = 0.0;
       _discountAmount = 0.0;
       _originalPrice = 0.0;
@@ -409,7 +442,9 @@ double productWeightReal=0.0;
       _isHandlingReturnFromCheckout = false;
       _totalWeight=0.0;
       _calculateTotal();
-      _calculateTotal();
+      _calculateTotalWeight();
+      _updateTotal();
+      //_calculateTotal();
       // Reset any other state variables you have
       // _scannedBarcodes.clear(); // if you have this
       // _currentWeight = 0.0; // if you have this
@@ -449,8 +484,48 @@ double productWeightReal=0.0;
   void _onScreenBecameInactive() {
     print('⏸️ InvoiceList screen deactivated - stopping polling');
     _stopWeightPolling();
+    // ✅ CRITICAL: Close all dialogs and overlays
+    _closeAllDialogs();
   }
-
+  // ✅ ADD: Method to close all dialogs and overlays
+  void _closeAllDialogs() {
+    print('🚪 Closing all dialogs and overlays...');
+    
+    if (!mounted) return;
+    
+    try {
+      // 1. Close any showDialog dialogs by popping until we can't anymore
+      int popCount = 0;
+      while (Navigator.of(context).canPop() && popCount < 10) {
+        Navigator.of(context).pop();
+        popCount++;
+        print('   Popped dialog #$popCount');
+      }
+      
+      // 2. Remove any manual overlay entries
+      for (var overlay in _activeOverlays) {
+        try {
+          overlay.remove();
+          print('   Removed overlay entry');
+        } catch (e) {
+          print('   Error removing overlay: $e');
+        }
+      }
+      _activeOverlays.clear();
+      
+      // 3. Reset any dialog state flags you might have
+      if (mounted) {
+        setState(() {
+          _isNegativeWeightDialogShowing = false;
+          // Add any other dialog state flags here
+        });
+      }
+      
+      print('✅ All dialogs closed');
+    } catch (e) {
+      print('❌ Error closing dialogs: $e');
+    }
+  }
   // ✅ Called when returning from checkout
   void _handleReturnFromCheckout({bool? shouldTriggerLogin}) async {
     print('🔙 _handleReturnFromCheckout called');
@@ -979,7 +1054,6 @@ void _startWeightValidation(Map<String, dynamic> product) {
           }
           
           bool isStable = maxDiff < validationStabilityThreshold;
-          counter++;
           
           if (isStable && !productAdded && !serverRequestInProgress) {
             double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
@@ -1028,7 +1102,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   
                   // ✅ Add product
                   productAdded = true;
-                  print('counter=$counter');
+  
                   final actualCurrentWeight = _currentWeight ?? 0.0;
                   _handleProductAccepted(product);
                   // ✅ ADD THIS: Sync total weight with actual current weight
@@ -1141,7 +1215,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 );*/
                 
                 productAdded = true;
-                print('counter=$counter');
+
                 final actualCurrentWeight = _currentWeight ?? 0.0;
                 _handleProductAccepted(product);
                 // ✅ ADD THIS: Sync total weight with actual current weight
@@ -1436,6 +1510,7 @@ void _handleProductAccepted(Map<String, dynamic> product) {
 }
 
 void _showIncorrectProductDialog(Map<String, dynamic> product) async{
+  
   try {
         final response = await http
             .get(Uri.parse('http://localhost:8001/led/yellow/on'))
@@ -1448,6 +1523,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
       } catch (e) {
         print('❌ Error turning ON LED: $e');
       }
+      if (!mounted || _isDisposed) return; // ✅ Safety check after async
   setState(() {
     _isIncorrectProductDialogShowing = true;
   });
@@ -1456,7 +1532,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
   _incorrectOverlay = OverlayEntry(
     builder: (context) => _IncorrectProductPanel(
       product: product,
-      imageData: _currentFrame1,
+      cameraStream: _camera1Controller.stream,
       onClose: () {
         if (_isDisposed || !mounted) return;
         _closeIncorrectProductDialog();
@@ -1553,7 +1629,7 @@ void _startWeightPolling() {
       try {
         final response = await http
           .get(Uri.parse('http://localhost:8001/weight?address=2'))
-          .timeout(const Duration(milliseconds: 500));
+          .timeout(const Duration(milliseconds: 1000));
         
         // ✅ CHECK GENERATION AFTER ASYNC OPERATION
         if (currentGeneration != _weightPollingGeneration) {
@@ -1622,10 +1698,10 @@ void _startWeightPolling() {
               print('⚠️ setState cancelled - widget disposed/unmounted/navigating');
               return;
             }
-
-            setState(() {
+            if (mounted && !_isDisposed) {
               _currentWeight = smoothedWeight;
-            });
+              _weightController.add(smoothedWeight); // ← Send to stream instead of setState!
+            }
             
             // Print only significant changes
             if ((_currentWeight ?? 0.0) != (_lastStableWeight ?? 0.0)) {
@@ -1770,12 +1846,12 @@ void _handleWeightConditions() {
   final currentWeight = _applyZeroThreshold(rawWeight);
   final bagWeight = widget.taringWeight.abs();
   
-  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   print('rawWeight = $rawWeight kg');
   print('currentWeight = $currentWeight kg');
   print('totalWeight = $_totalWeight kg');
   print('bagWeight = $bagWeight kg');
-  print('taringWeight = ${widget.taringWeight} kg');
+  print('taringWeight = ${widget.taringWeight} kg');*/
   
   // ========================================
   // IMPORTANT: Understanding tared weights
@@ -1789,8 +1865,8 @@ void _handleWeightConditions() {
   final expectedWeightWithBag = _totalWeight; // Bag is tared (invisible to scale)
   final expectedWeightWithoutBag = _totalWeight - bagWeight; // Bag removed = negative offset
   
-  print('expectedWithBag (tared) = $expectedWeightWithBag kg');
-  print('expectedWithoutBag = $expectedWeightWithoutBag kg');
+  //print('expectedWithBag (tared) = $expectedWeightWithBag kg');
+  //print('expectedWithoutBag = $expectedWeightWithoutBag kg');
   
   // ========================================
   // 1. BAG REMOVAL DETECTION
@@ -1804,9 +1880,9 @@ void _handleWeightConditions() {
   final bagWeightMatchCount = _isWeightUnique(bagWeight);
   final bagWeightMatchesProduct = bagWeightMatchCount > 0;
   
-  print('bagRemovedWeight = $bagRemovedWeight kg');
-  print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
-  print('bagWeightMatchCount = $bagWeightMatchCount');
+  //print('bagRemovedWeight = $bagRemovedWeight kg');
+  //print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
+  //print('bagWeightMatchCount = $bagWeightMatchCount');
   
   // ✅ CONDITION: Weight matches "bag removed" state AND bag weight doesn't match any product
   if (weightMatchesBagRemoved &&
@@ -1951,34 +2027,34 @@ void _cancelUnscannedTimer() {
   _unscannedProductTimer = null;
   _lastWeightIncreaseTime = null;
 }
-void _showUnscannedProductDialog() async{
+void _showUnscannedProductDialog() async {
   if (!mounted) return;
-  
-  if (mounted) {
-    try {
-        final response = await http
-            .get(Uri.parse('http://localhost:8001/led/yellow/on'))
-            .timeout(Duration(milliseconds: 500));
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/yellow/on'))
+        .timeout(Duration(milliseconds: 500));
 
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          print('🔴 LED ON: $data');                                       
-        }
-      } catch (e) {
-        print('❌ Error turning ON LED: $e');
-      }
-    setState((){
-      _isUnscannedProductDialogShowing = true;
-      _expectedWeight = _totalWeight;
-    });
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('🔴 LED ON: $data');                                       
+    }
+  } catch (e) {
+    print('❌ Error turning ON LED: $e');
   }
+  
+  if (!mounted || _isDisposed) return; // ✅ Safety check
+  
+  setState(() {
+    _isUnscannedProductDialogShowing = true;
+    _expectedWeight = _totalWeight;
+  });
 
   print('⚠️ Unscanned product detected');
 
   _unscannedOverlay?.remove();
   _unscannedOverlay = OverlayEntry(
     builder: (context) => _UnscannedProductPanel(
-      imageData: _currentFrame1,
+      cameraStream: _camera1Controller.stream,
       onClose: () {
         _dismissUnscannedProductDialog();
       },
@@ -3660,7 +3736,12 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
           try {
       
-            final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2'));
+            final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2')).timeout(
+              Duration(seconds: 10),
+              onTimeout: () {
+                throw TimeoutException('Backend not responding');
+              },
+            );
             if (_isDisposed || !mounted) return;
             if (response.statusCode == 200) {
               final data = json.decode(response.body);
@@ -5123,8 +5204,13 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                 widget.resetInactivityTimer?.call();
                //log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
                 
-                final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2'));
-                if (response.statusCode == 200) {
+                final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2')).timeout(
+                    Duration(seconds: 10),
+                    onTimeout: () {
+                      throw TimeoutException('Backend not responding');
+                    },
+                  );
+                  if (response.statusCode == 200) {
                   final data = json.decode(response.body);
                   if (data.containsKey('weight')) {
                     final newCurrentWeight = double.parse(data['weight']?.toStringAsFixed(3) ?? '0.0');
@@ -5241,14 +5327,12 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    Text(
-                                      mainglobals.weightUnitCode == 2 
-                                        ? WeightConverter.formatWeight(double.parse(expectedWeight.toStringAsFixed(3)))
-                                        : '${expectedWeight.toStringAsFixed(3)} kg',
-                                      style: TextStyle(
-                                        fontSize: 28,
-                                        color: Colors.black87,
-                                        fontWeight: FontWeight.bold,
+                                    RepaintBoundary(
+                                      child: WeightDisplay(
+                                        weightStream: _weightController.stream,
+                                        decimalPlaces: 3,
+                                        showUnit: true,
+                                        style: const TextStyle(fontSize: 28, color: Colors.black87, fontWeight: FontWeight.bold),
                                       ),
                                     ),
                                   ],
@@ -5273,14 +5357,23 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    Text(
-                                      mainglobals.weightUnitCode == 2 
-                                        ? WeightConverter.formatWeight(double.parse(currentWeight.toStringAsFixed(3)))
-                                        : '${currentWeight.toStringAsFixed(3)} kg',
-                                      style: TextStyle(
-                                        fontSize: 28,
-                                        color: Colors.black87,
-                                        fontWeight: FontWeight.bold,
+                                    RepaintBoundary(
+                                      child: StreamBuilder<double>(
+                                        stream: _weightController.stream,
+                                        initialData: _currentWeight ?? 0.0,
+                                        builder: (context, snapshot) {
+                                          final weight = snapshot.data ?? 0.0;
+                                          return Text(
+                                            mainglobals.weightUnitCode == 2 
+                                              ? WeightConverter.formatWeight(double.parse(weight.toStringAsFixed(3)))
+                                              : '${weight.toStringAsFixed(3)} kg',
+                                            style: const TextStyle(
+                                              fontSize: 28,
+                                              color: Colors.black87,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ],
@@ -5305,14 +5398,30 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    Text(
-                                      mainglobals.weightUnitCode == 2 
-                                        ? WeightConverter.formatWeight(double.parse(weightDifference.toStringAsFixed(3)))
-                                        : '${weightDifference.toStringAsFixed(3)} kg',
-                                      style: TextStyle(
-                                        fontSize: 28,
-                                        color: getWeightDifferenceColor(),
-                                        fontWeight: FontWeight.bold,
+                                    RepaintBoundary(
+                                      child: StreamBuilder<double>(
+                                        stream: _weightController.stream,
+                                        initialData: _currentWeight ?? 0.0,
+                                        builder: (context, snapshot) {
+                                          final currentWeight = snapshot.data ?? 0.0;
+                                          final weightDifference = currentWeight - _totalWeight;
+                                          
+                                          Color getColor() {
+                                            if (weightDifference.abs() <= 0.002) return Colors.green.shade700;
+                                            return Colors.orange.shade700;
+                                          }
+                                          
+                                          return Text(
+                                            mainglobals.weightUnitCode == 2 
+                                              ? WeightConverter.formatWeight(double.parse(weightDifference.toStringAsFixed(3)))
+                                              : '${weightDifference.toStringAsFixed(3)} kg',
+                                            style: TextStyle(
+                                              fontSize: 28,
+                                              color: getColor(),
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ],
@@ -7863,7 +7972,7 @@ void _showCustomerLoginSuccess(String customerName) {
     SnackBar(
       content: Row(
         children: [
-          Icon(Icons.check_circle, color: Colors.white, size: 24),
+          const Icon(Icons.check_circle, color: Colors.white, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -7998,191 +8107,423 @@ void _calculateTotal_for_profile() async{
 }
 Future<void> _cleanupExistingCameraProcesses() async {
   try {
-    final result = await Process.run('killall', ['libcamera-vid']);
+    final result = await Process.run('killall', ['-9', 'libcamera-vid']); // Use -9 for force kill
     if (result.exitCode == 0) {
-     //log.log(AppLocalizations.of(context)?.translate('killed_existing_libcamera_processes') ?? 'Killed existing libcamera-vid processes on page entry', level: LogLevel.info);
       await Future.delayed(const Duration(seconds: 2));
-    } else {
-     //log.log(AppLocalizations.of(context)?.translate('no_existing_libcamera_processes') ?? 'No existing libcamera-vid processes found', level: LogLevel.info);
+    }
+    
+    // Verify processes are actually dead
+    final checkResult = await Process.run('pgrep', ['-f', 'libcamera-vid']);
+    if (checkResult.exitCode == 0) {
+      // Still running, force kill by PID
+      final pids = checkResult.stdout.toString().trim().split('\n');
+      for (var pid in pids) {
+        await Process.run('kill', ['-9', pid]);
+      }
+      await Future.delayed(const Duration(seconds: 1));
     }
   } catch (e) {
-   //log.log(AppLocalizations.of(context)?.translate('error_cleaning_up_processes') ?? 'Error when cleaning up existing processes: $e', level: LogLevel.error);
+    //print('Error cleaning up processes: $e');
   }
 }
+
 
 // Helper method for camera availability check
 Future<bool> _isCameraAvailable(int cameraIndex) async {
   try {
     final result = await Process.run('libcamera-hello', [
       '--list-cameras'
-    ]);
+    ]).timeout(Duration(seconds: 5)); // Add timeout!
     
     if (result.exitCode != 0) {
       return false;
     }
     
     final output = result.stdout.toString();
-    // Check if camera index exists in the output
     return output.contains('$cameraIndex :') || 
           output.contains('[$cameraIndex]') ||
           output.contains('Camera $cameraIndex');
   } catch (e) {
-   //log.log(AppLocalizations.of(context)?.translate('error_checking_camera_availability') ?? 'Error checking camera availability: $e', level: LogLevel.error);
+    print('Error checking camera availability: $e');
     return false;
   }
 }
-
-Future<void> _startUdpStream() async {
-  try {
-    // Bind socket for Camera 1 (port 8080)
-    _udpSocket1 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8080);
-   //log.log(AppLocalizations.of(context)?.translate('udp_socket_camera1_bound') ?? 'UDP socket for Camera 1 bound to 0.0.0.0:8080', level: LogLevel.info);
-
-    // Bind socket for Camera 2 (port 8081)
-    _udpSocket2 = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 8081);
-   //log.log(AppLocalizations.of(context)?.translate('udp_socket_camera2_bound') ?? 'UDP socket for Camera 2 bound to 0.0.0.0:8081', level: LogLevel.info);
-
-    // Start both cameras simultaneously like your original code
-    await Future.wait([
-      _startCamera(0, isCamera1: true), // Camera 1
-      _startCamera(1, isCamera1: false), // Camera 2
-    ]);
-
-    // Camera 1 socket listener
-    _udpSocket1!.listen((event) {
-      if (event == RawSocketEvent.read) {
-        Datagram? dg = _udpSocket1!.receive();
-        if (dg != null) {
-          List<int> buffer = dg.data;
-          int start = -1;
-          int end = -1;
-          for (int i = 0; i < buffer.length - 1; i++) {
-            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) start = i;
-            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
-              end = i + 2;
-              break;
-            }
-          }
-          if (start != -1 && end != -1 && end > start) {
-            final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-            setState(() {
-              _currentFrame1 = frame;
-            });
-          }
-        }
+// ==================== DEBUG COUNTERS ====================
+  int _frameCount1 = 0;
+  int _frameCount2 = 0;
+  int _uiUpdateCount = 0;
+// ✅ SOLUTION: Fixed-rate UI update (independent of camera FPS)
+  // ==================== FIXED-RATE UI UPDATE (10 FPS) ====================
+  void _startFrameUpdateTimer() {
+  _frameUpdateTimer = Timer.periodic(
+    const Duration(milliseconds: 200), // ← Reduced from 100ms to 200ms (5 FPS is enough)
+    (_) {
+      if (!mounted) return;
+      
+      // ✅ Send to streams instead of setState!
+      if (_latestFrame1 != null) {
+        _camera1Controller.add(_latestFrame1);
       }
-    });
-
-    // Camera 2 socket listener
-    _udpSocket2!.listen((event) {
-      if (event == RawSocketEvent.read) {
-        Datagram? dg = _udpSocket2!.receive();
-        if (dg != null) {
-          List<int> buffer = dg.data;
-          int start = -1;
-          int end = -1;
-          for (int i = 0; i < buffer.length - 1; i++) {
-            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD8) start = i;
-            if (buffer[i] == 0xFF && buffer[i + 1] == 0xD9) {
-              end = i + 2;
-              break;
+      
+      if (_latestFrame2 != null) {
+        _camera2Controller.add(_latestFrame2);
+      }
+    },
+  );
+}
+Future<void> _startUdpStream() async {
+    try {
+      print('🔌 Starting UDP stream...');
+      
+      // Clean up existing
+      await _cancelSocketSubscriptions();
+      await _cleanupExistingCameraProcesses();
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      // Bind sockets
+      _udpSocket1 = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        8080,
+        reuseAddress: true,
+        reusePort: true,
+      );
+      print('✅ Socket 1 bound to port 8080');
+      
+      _udpSocket2 = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        8081,
+        reuseAddress: true,
+        reusePort: true,
+      );
+      print('✅ Socket 2 bound to port 8081');
+      
+      // Start cameras FIRST
+      await _startCamera(0, isCamera1: true);
+      await Future.delayed(const Duration(seconds: 2));
+      await _startCamera(1, isCamera1: false); // Uncomment for Camera 2
+      
+      // NOW start listening
+      print('👂 Starting socket listeners...');
+      
+      _socketSubscription1 = _udpSocket1!.listen(
+        (event) {
+          if (event == RawSocketEvent.read) {
+            final dg = _udpSocket1!.receive();
+            if (dg != null) {
+              _processIncomingFrame(dg.data, isCamera1: true);
             }
           }
-          if (start != -1 && end != -1 && end > start) {
-            final Uint8List frame = Uint8List.fromList(buffer.sublist(start, end));
-            setState(() {
-              _currentFrame2 = frame;
-            });
-          } else {
-           //log.log(AppLocalizations.of(context)?.translate('no_complete_jpeg_frame_camera2') ?? 'No complete JPEG frame found for Camera 2 (size: ${buffer.length}, start: $start, end: $end)', level: LogLevel.warning);
+        },
+        onError: (e) => print('❌ Socket 1 error: $e'),
+        cancelOnError: false,
+      );
+      
+      _socketSubscription2 = _udpSocket2!.listen(
+        (event) {
+          if (event == RawSocketEvent.read) {
+            final dg = _udpSocket2!.receive();
+            if (dg != null) {
+              _processIncomingFrame(dg.data, isCamera1: false);
+            }
+          }
+        },
+        onError: (e) => print('❌ Socket 2 error: $e'),
+        cancelOnError: false,
+      );
+      
+      setState(() => _isStreaming = true);
+      print('✅ UDP streaming active');
+      
+    } catch (e, trace) {
+      print('❌ UDP stream error: $e\n$trace');
+      setState(() => _isStreaming = false);
+    }
+  }
+  // ==================== PROCESS INCOMING FRAMES (NO setState!) ====================
+  void _processIncomingFrame(List<int> buffer, {required bool isCamera1}) {
+    try {
+      // Extract JPEG from UDP packet
+      final jpegFrame = _extractJpegFromBuffer(buffer);
+      
+      if (jpegFrame != null && jpegFrame.isNotEmpty) {
+        // Store in buffer - timer will pick it up
+        if (isCamera1) {
+          _latestFrame1 = jpegFrame;
+          _frameCount1++;
+          if (_frameCount1 % 60 == 0) {
+            print('📦 Camera 1: $_frameCount1 frames received (${jpegFrame.length} bytes)');
           }
         } else {
-         //log.log(AppLocalizations.of(context)?.translate('received_null_datagram_camera2') ?? 'Received null datagram for Camera 2', level: LogLevel.warning);
+          _latestFrame2 = jpegFrame;
+          _frameCount2++;
+          if (_frameCount2 % 60 == 0) {
+            print('📦 Camera 2: $_frameCount2 frames received (${jpegFrame.length} bytes)');
+          }
         }
       }
-    });
-
-    setState(() => _isStreaming = true);
-  } catch (e) {
-   //log.log(AppLocalizations.of(context)?.translate('udp_streaming_error') ?? 'UDP streaming error: $e', level: LogLevel.error);
-    setState(() => _isStreaming = false);
+    } catch (e) {
+      // Silently ignore corrupted frames
+    }
   }
-}
+  
+  // ==================== EXTRACT JPEG FROM UDP BUFFER ====================
+  Uint8List? _extractJpegFromBuffer(List<int> buffer) {
+    int start = -1;
+    int end = -1;
+    
+    // Find JPEG markers (0xFFD8 = start, 0xFFD9 = end)
+    for (int i = 0; i < buffer.length - 1; i++) {
+      if (buffer[i] == 0xFF) {
+        if (buffer[i + 1] == 0xD8 && start == -1) {
+          start = i;
+        } else if (buffer[i + 1] == 0xD9 && start != -1) {
+          end = i + 2;
+          break;
+        }
+      }
+    }
+    
+    // Validate
+    if (start != -1 && end != -1 && end > start && (end - start) > 100) {
+      return Uint8List.fromList(buffer.sublist(start, end));
+    }
+    
+    return null;
+  }
+  // ✅ Extract and store frame (NO setState)
+  void _storeFrame(List<int> buffer, {required bool isCamera1}) {
+    try {
+      final frame = _extractJpegFrameFast(buffer);
+      
+      if (frame != null && frame.isNotEmpty) {
+        // Just store - the timer will pick it up
+        if (isCamera1) {
+          _latestFrame1 = frame;
+        } else {
+          _latestFrame2 = frame;
+        }
+      }
+    } catch (e) {
+      // Ignore frame errors
+    }
+  }
+  
+  // ✅ Fast JPEG extraction (keep your existing code)
+  Uint8List? _extractJpegFrameFast(List<int> buffer) {
+    int start = -1;
+    int end = -1;
+    
+    for (int i = 0; i < buffer.length - 1; i++) {
+      if (buffer[i] == 0xFF) {
+        if (buffer[i + 1] == 0xD8 && start == -1) {
+          start = i;
+        } else if (buffer[i + 1] == 0xD9 && start != -1) {
+          end = i + 2;
+          break;
+        }
+      }
+    }
+    
+    if (start != -1 && end != -1 && end > start && (end - start) > 100) {
+      return Uint8List.fromList(buffer.sublist(start, end));
+    }
+    
+    return null;
+  }
+// OPTIMIZED frame processing - runs in main thread but fast
 
-Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
+
+// Process camera data with frame rate limiting
+
+// Cancel socket subscriptions
+Future<void> _cancelSocketSubscriptions() async {
+    _socketSubscription1?.cancel();
+    _socketSubscription2?.cancel();
+    _udpSocket1?.close();
+    _udpSocket2?.close();
+    _socketSubscription1 = null;
+    _socketSubscription2 = null;
+    _udpSocket1 = null;
+    _udpSocket2 = null;
+  }
+
+// Process JPEG frame extraction in background
+
+// Static function for compute (runs in isolate)
+static Uint8List? _extractJpegFrame(List<int> buffer) {
+  int start = -1;
+  int end = -1;
+  
+  // Optimized search
+  for (int i = 0; i < buffer.length - 1; i++) {
+    if (buffer[i] == 0xFF) {
+      if (buffer[i + 1] == 0xD8 && start == -1) {
+        start = i;
+      } else if (buffer[i + 1] == 0xD9 && start != -1) {
+        end = i + 2;
+        break; // Found both markers
+      }
+    }
+  }
+  
+  if (start != -1 && end != -1 && end > start) {
+    return Uint8List.fromList(buffer.sublist(start, end));
+  }
+  
+  return null;
+}
+// Throttled UI update
+
+// Watchdog to detect hung cameras
+void _startCameraWatchdog() {
+  _cameraWatchdog?.cancel();
+  _cameraWatchdog = Timer.periodic(Duration(seconds: 15), (timer) {
+    if (!mounted) {
+      timer.cancel();
+      return;
+    }
+    
+    final now = DateTime.now();
+    
+    // Check Camera 1
+    if (now.difference(_lastFrameReceived1).inSeconds > 20) {
+      //print('⚠️ Camera 1 frozen - restarting');
+      _restartCamera(0, isCamera1: true);
+    }
+    
+    // Check Camera 2
+    if (now.difference(_lastFrameReceived2).inSeconds > 20) {
+      //print('⚠️ Camera 2 frozen - restarting');
+      _restartCamera(1, isCamera1: false);
+    }
+  });
+}
+// Restart frozen camera
+Future<void> _restartCamera(int cameraIndex, {required bool isCamera1}) async {
+  //print('🔄 Restarting camera $cameraIndex');
+  
   try {
-    // Stop the existing process for the respective camera
-    if (isCamera1 && _libcameraProcess1 != null) {
-      _libcameraProcess1!.kill(ProcessSignal.sigkill);
-     //log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera1_stopped') ?? 'Previous libcamera-vid for Camera 1 stopped', level: LogLevel.info);
-      await Future.delayed(const Duration(seconds: 2));
-      _libcameraProcess1 = null;
-    } else if (!isCamera1 && _libcameraProcess2 != null) {
-      _libcameraProcess2!.kill(ProcessSignal.sigkill);
-     //log.log(AppLocalizations.of(context)?.translate('previous_libcamera_camera2_stopped') ?? 'Previous libcamera-vid for Camera 2 stopped', level: LogLevel.info);
-      await Future.delayed(const Duration(seconds: 2));
-      _libcameraProcess2 = null;
-    }
-
-    // Check for lingering processes
-    final psResult = await Process.run('pgrep', ['-f', 'libcamera-vid']);
-    if (psResult.exitCode == 0) {
-     //log.log(AppLocalizations.of(context)?.translate('found_lingering_libcamera_process') ?? 'Found lingering libcamera-vid process, killing it', level: LogLevel.info);
-      await Process.run('killall', ['libcamera-vid']);
-      await Future.delayed(const Duration(seconds: 2));
-    }
-
-    // Start libcamera-vid for the specified camera
-    final process = await Process.start(
-    'libcamera-vid',
-    [
-      '-t', '0',
-      '--width', '480',      // ✅ Reduced from 640
-      '--height', '360',     // ✅ Reduced from 460
-      '--framerate', '12',   // ✅ Reduced from 15
-      '--codec', 'mjpeg',
-      '--camera', cameraIndex.toString(),
-      '--nopreview',
-      '--denoise', 'off',    // ✅ Disable GPU-heavy processing
-      '--awb', 'auto',
-      '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
-    ],
-  );
-
-    // Assign the process to the correct camera
+    // Kill process
+    final process = isCamera1 ? _libcameraProcess1 : _libcameraProcess2;
+    process?.kill(ProcessSignal.sigkill);
+    
+    await Future.delayed(Duration(seconds: 2));
+    
+    // Restart
+    await _startCamera(cameraIndex, isCamera1: isCamera1);
+    
+    // Reset timers
+    final now = DateTime.now();
     if (isCamera1) {
-      _libcameraProcess1 = process;
+      _lastFrameTime1 = now;
+      _lastFrameReceived1 = now;
     } else {
-      _libcameraProcess2 = process;
+      _lastFrameTime2 = now;
+      _lastFrameReceived2 = now;
     }
-
-    // Log process output
-    process.stdout.transform(utf8.decoder).listen((data) {
-     //log.log(AppLocalizations.of(context)?.translate('libcamera_output') ?? 'libcamera-vid output (Camera $cameraIndex): $data', level: LogLevel.debug);
-    });
-
-    process.stderr.transform(utf8.decoder).listen((data) {
-     //log.log(AppLocalizations.of(context)?.translate('libcamera_error') ?? 'libcamera-vid error (Camera $cameraIndex): $data', level: LogLevel.error);
-    });
-
-   //log.log(AppLocalizations.of(context)?.translate('started_libcamera_camera') ?? 'Started libcamera-vid for Camera $cameraIndex', level: LogLevel.info);
+    
+    //print('✅ Camera $cameraIndex restarted');
   } catch (e) {
-   //log.log(AppLocalizations.of(context)?.translate('error_starting_libcamera_camera') ?? 'Error starting libcamera-vid for Camera $cameraIndex: $e', level: LogLevel.error);
+    //print('❌ Failed to restart camera $cameraIndex: $e');
   }
 }
-
-void stopStream() {
+// ==================== START CAMERA PROCESS ====================
+  Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
+    try {
+      print('🎥 Starting camera $cameraIndex...');
+      
+      final process = await Process.start(
+        'libcamera-vid',
+        [
+          '-t', '0',
+          '--width', '480',
+          '--height', '360',
+          '--framerate', '15',
+          '--codec', 'mjpeg',
+          '--camera', cameraIndex.toString(),
+          '--nopreview',
+          '--denoise', 'off',
+          '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
+        ],
+      );
+      
+      if (isCamera1) {
+        _libcameraProcess1 = process;
+      } else {
+        _libcameraProcess2 = process;
+      }
+      
+      // Monitor stderr for errors
+      process.stderr.transform(utf8.decoder).listen((data) {
+        if (data.contains('ERROR') || data.contains('error')) {
+          print('⚠️ Camera $cameraIndex: $data');
+        }
+      });
+      
+      print('✅ Camera $cameraIndex started (PID: ${process.pid})');
+      
+    } catch (e) {
+      print('❌ Camera $cameraIndex error: $e');
+    }
+  }
+// Add this to test if frames are being received
+void _debugFrameStatus() {
+  Timer.periodic(Duration(seconds: 2), (timer) {
+    if (!mounted) {
+      timer.cancel();
+      return;
+    }
+    
+    final now = DateTime.now();
+    final diff1 = now.difference(_lastFrameReceived1).inSeconds;
+    final diff2 = now.difference(_lastFrameReceived2).inSeconds;
+    
+    print('📊 Frame Status:');
+    print('  Camera 1: ${_currentFrame1 != null ? "✅ ${_currentFrame1!.length} bytes" : "❌ NULL"} (last: ${diff1}s ago)');
+    print('  Camera 2: ${_currentFrame2 != null ? "✅ ${_currentFrame2!.length} bytes" : "❌ NULL"} (last: ${diff2}s ago)');
+    print('  Socket 1: ${_udpSocket1 != null ? "✅" : "❌"}');
+    print('  Socket 2: ${_udpSocket2 != null ? "✅" : "❌"}');
+    print('  Process 1: ${_libcameraProcess1 != null ? "✅" : "❌"}');
+    print('  Process 2: ${_libcameraProcess2 != null ? "✅" : "❌"}');
+  });
+}
+void stopStream() async {
+  print('🛑 Stopping camera streams...');
+  
+  // Cancel watchdog
+  _cameraWatchdog?.cancel();
+  _cameraWatchdog = null;
+  
+  // Cancel subscriptions
+  await _cancelSocketSubscriptions();
+  
+  // Kill processes
   _libcameraProcess1?.kill(ProcessSignal.sigkill);
   _libcameraProcess2?.kill(ProcessSignal.sigkill);
+  
+  await Future.delayed(Duration(milliseconds: 500));
+  
+  _libcameraProcess1 = null;
+  _libcameraProcess2 = null;
+  
+  // Close sockets
   _udpSocket1?.close();
   _udpSocket2?.close();
-  setState(() => _isStreaming = false);
+  _udpSocket1 = null;
+  _udpSocket2 = null;
+  
+  if (mounted) {
+    setState(() => _isStreaming = false);
+  }
+  
+  print('✅ Streams stopped');
 }
 
+
 // Add these as class variables at the top of your class
-List<StreamSubscription?> _errorSubscriptions = List.generate(7, (_) => null);
-  List<StreamSubscription?> _playingSubscriptions = List.generate(7, (_) => null);
-  List<StreamSubscription?> _completedSubscriptions = List.generate(7, (_) => null);
+List<StreamSubscription?> _errorSubscriptions = List.generate(4, (_) => null);
+  List<StreamSubscription?> _playingSubscriptions = List.generate(4, (_) => null);
+  List<StreamSubscription?> _completedSubscriptions = List.generate(4, (_) => null);
 ///  Timer? _sliderTimer;
   
   // ✅ ADD: Simple periodic check
@@ -8319,7 +8660,7 @@ Future<void> _loadSliderMedia() async {
      //log.log(AppLocalizations.of(context)?.translate('directory_does_not_exist') ?? 'Directory does not exist: ${directory.path}', level: LogLevel.warning);
       if (mounted) {
         setState(() {
-          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
+          _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
         });
       }
       return;
@@ -8345,14 +8686,14 @@ Future<void> _loadSliderMedia() async {
    //log.log(AppLocalizations.of(context)?.translate('found_media_files') ?? 'Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
 
     if (media.isEmpty) {
-      media = List.generate(7, (_) => {'path': '', 'isVideo': false});
-    } else if (media.length < 7) {
-      final needed = 7 - media.length;
+      media = List.generate(4, (_) => {'path': '', 'isVideo': false});
+    } else if (media.length < 4) {
+      final needed = 4 - media.length;
       for (int i = 0; i < needed; i++) {
         media.add(media[i % media.length]);
       }
-    } else if (media.length > 7) {
-      media = media.sublist(0, 7);
+    } else if (media.length > 4) {
+      media = media.sublist(0, 4);
     }
 
     // Stop existing timer first
@@ -8375,11 +8716,11 @@ Future<void> _loadSliderMedia() async {
     if (!mounted) return;
 
     // Reset everything
-    _videoPlayers = List.generate(7, (_) => null);
-    _videoControllers = List.generate(7, (_) => null);
-    _errorSubscriptions = List.generate(7, (_) => null);
-    _playingSubscriptions = List.generate(7, (_) => null);
-    _completedSubscriptions = List.generate(7, (_) => null);
+    _videoPlayers = List.generate(4, (_) => null);
+    _videoControllers = List.generate(4, (_) => null);
+    _errorSubscriptions = List.generate(4, (_) => null);
+    _playingSubscriptions = List.generate(4, (_) => null);
+    _completedSubscriptions = List.generate(4, (_) => null);
 
     // Initialize video players
     for (int i = 0; i < media.length; i++) {
@@ -8483,9 +8824,9 @@ Future<void> _loadSliderMedia() async {
     if (mounted) {
       try {
         setState(() {
-          _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-          _videoPlayers = List.generate(7, (_) => null);
-          _videoControllers = List.generate(7, (_) => null);
+          _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
+          _videoPlayers = List.generate(4, (_) => null);
+          _videoControllers = List.generate(4, (_) => null);
         });
       } catch (e) {
         // Silently handle setState errors in error handler
@@ -8842,7 +9183,12 @@ Future<void> _fetchBeaconData() async {
   });
 
   try {
-    final response = await http.get(Uri.parse(apiUrl));
+    final response = await http.get(Uri.parse(apiUrl)).timeout(
+    Duration(seconds: 10),
+    onTimeout: () {
+      throw TimeoutException('Backend not responding');
+    },
+  );
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       
@@ -9055,7 +9401,7 @@ Widget _buildNutritionRowImproved(
 
 // When creating video controllers, try these settings:
 // Correct initialization for media_kit
-Future<void> _initializeVideoController(String videoPath, int index) async {
+/*Future<void> _initializeVideoController(String videoPath, int index) async {
   try {
     // Create Player instance
     final player = Player();
@@ -9083,7 +9429,7 @@ Future<void> _initializeVideoController(String videoPath, int index) async {
   } catch (e) {
     print(AppLocalizations.of(context)?.translate('error_initializing_video_controller') ?? 'Error initializing video controller: $e');
   }
-}
+}*/
 
 Widget _buildSpecialOffersSlider() {
   return RepaintBoundary( // 🔧 ADD THIS WRAPPER
@@ -9177,7 +9523,7 @@ Widget _buildSpecialOffersSlider() {
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return const Center(
-                        child: Icon(Icons.broken_image, size: 40),
+                        child: const Icon(Icons.broken_image, size: 40),
                       );
                     },
                   ),
@@ -9392,7 +9738,12 @@ Future<Map<String, double>?> fetchCartPosition() async {
     final url = 'http://localhost:8001/cart-position-smooth';
     print(AppLocalizations.of(context)?.translate('making_request_to') ?? '🌐 Making request to: $url');
     
-    final response = await http.get(Uri.parse(url));
+    final response = await http.get(Uri.parse(url)).timeout(
+    Duration(seconds: 10),
+    onTimeout: () {
+      throw TimeoutException('Backend not responding');
+    },
+  );
     
     if (_isDisposed || !mounted) return null;
     
@@ -9501,6 +9852,7 @@ void _showMapPopupDialog(Map<String, dynamic> product) {
     _fetchAndUpdateCartPosition();
     _positionUpdateTimer?.cancel();
     _positionUpdateTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+
       _fetchAndUpdateCartPosition();
     });
   });
@@ -9658,7 +10010,12 @@ double _convertY(double yMeters) {
 
 Future<void> _fetchStoreLayout1() async {
   try {
-    final response = await http.get(Uri.parse('http://localhost:8001/store-layout'));
+    final response = await http.get(Uri.parse('http://localhost:8001/store-layout')).timeout(
+    Duration(seconds: 10),
+    onTimeout: () {
+      throw TimeoutException('Backend not responding');
+    },
+  );
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       setState(() {
@@ -10622,6 +10979,16 @@ Widget _buildStyledIconButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _weightController.close();
+  _camera1Controller.close();
+  _camera2Controller.close();
+  _frameUpdateTimer?.cancel();
+  _socketSubscription1?.cancel();
+  _socketSubscription2?.cancel();
+  _udpSocket1?.close();
+  _udpSocket2?.close();
+  _libcameraProcess1?.kill(ProcessSignal.sigkill);
+  _libcameraProcess2?.kill(ProcessSignal.sigkill);
   _isLoadingMap = false;
   _mediaUpdateCheckTimer?.cancel();
   _isNavigating = true;
@@ -10663,27 +11030,13 @@ void dispose() {
     _videoControllers.clear();
 
     _isDisposed = true;
-   
-    if (_libcameraProcess != null) {
-      _libcameraProcess!.kill(ProcessSignal.sigkill);
-      _libcameraProcess = null;
-    }
-     // Clean up camera processes
-    _libcameraProcess1?.kill(ProcessSignal.sigkill);
-    _libcameraProcess2?.kill(ProcessSignal.sigkill);
-
-    try {
-      Process.runSync('killall', ['libcamera-vid']);
-    } catch (e) {
-     //log.log('Error during killall: $e', level: LogLevel.error);
-    }
-
+  
     // Close sockets
     _udpSocket?.close();
-    _udpSocket1?.close();
-    _udpSocket2?.close();
     _switchTimer?.cancel();
     _timer?.cancel();
+    _closeAllDialogs(); 
+    stopStream();
     super.dispose();
   }
 
@@ -12166,7 +12519,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   final image = "$appDir/drovver/images/products/${product['barcode']}.png";
 
   // ⭐ FIXED TIMER - Always updates for stability checking
-  Timer? dialogUpdateTimer;
+  /*Timer? dialogUpdateTimer;
   dialogUpdateTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
     if (!isDialogMounted) {
       timer.cancel();
@@ -12175,29 +12528,20 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
     
     // Always trigger rebuild to allow stability checking
     dialogSetState?.call(() {});
-  });
+  });*/
 
   showDialog(
     context: context,
     barrierDismissible: true,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setState) {
-        dialogSetState = setState;
+    builder: (dialogContext) => StreamBuilder<double>(
+      stream: _weightController.stream, // ← Listen to weight changes
+      builder: (context, snapshot) {
+        // Calculate everything here without dialogSetState
+        final valueofweight = (_currentWeight ?? 0.0) - (_totalWeight);
+        double quantityOrWeight = max(0.0, valueofweight);
+        if (quantityOrWeight <= 0.005) quantityOrWeight = 0.000;
         
-        // ⭐ MOVE isStable DECLARATION HERE
-        bool isStable = false;
-        
-        // Calculate weight
-        final valueofweight;
-        
-        
-        valueofweight= (_currentWeight ?? 0.0) - (_totalWeight);
-        
-        double quantityOrWeight = max(0.0,valueofweight);
-        if(quantityOrWeight<=0.005) quantityOrWeight=0.000;
-        
-        // ⭐ USE STABILITY CHECK METHOD
-        isStable = _checkWeightStability(quantityOrWeight);
+        bool isStable = _checkWeightStability(quantityOrWeight);
         
         double totalPrice;
         if (!isPerEach) {
@@ -12274,7 +12618,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
                                     () => setState(() => _showDetails = true),
                                     () {
                                       isDialogMounted = false;
-                                      dialogUpdateTimer?.cancel();
+                                     // dialogUpdateTimer?.cancel();
                                       //_startWeightPolling();
                                       Navigator.pop(dialogContext);
                                     },
@@ -12300,7 +12644,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
                                       
                                       _addProduct(productToAdd, product);
                                       isDialogMounted = false;
-                                      dialogUpdateTimer?.cancel();
+                                     // dialogUpdateTimer?.cancel();
                                       Navigator.pop(dialogContext);
                                       Navigator.pop(dialogContext);
                                       _barcodeFocusNode.requestFocus();
@@ -12326,7 +12670,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   ).whenComplete(() {
     _showpluweighting = false;
     isDialogMounted = false;
-    dialogUpdateTimer?.cancel();
+    //dialogUpdateTimer?.cancel();
     _weightReadings.clear();
     _firstStableTime = null;
   });
@@ -12460,14 +12804,29 @@ Widget _buildMainViewPlu(
                               ],
                             ),
                           ] else ...[
-                            Text(
-                                '${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '✓' : ''}',
-                                style: TextStyle(
-                                  fontSize: 50,
-                                  fontWeight: FontWeight.bold,
-                                  color: isStable ? Colors.green.shade700 : Colors.red.shade900,
+                            RepaintBoundary(
+                                child: StreamBuilder<double>(
+                                  stream: _weightController.stream,
+                                  initialData: _currentWeight ?? 0.0,
+                                  builder: (context, snapshot) {
+                                    final currentWeight = snapshot.data ?? 0.0;
+                                    final valueofweight = currentWeight - _totalWeight;
+                                    double quantityOrWeight = max(0.0, valueofweight);
+                                    if (quantityOrWeight <= 0.005) quantityOrWeight = 0.000;
+                                    
+                                    bool isStable = _checkWeightStability(quantityOrWeight);
+                                    
+                                    return Text(
+                                      '${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '✓' : ''}',
+                                      style: TextStyle(
+                                        fontSize: 50,
+                                        fontWeight: FontWeight.bold,
+                                        color: isStable ? Colors.green.shade700 : Colors.red.shade900,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    );
+                                  },
                                 ),
-                                textAlign: TextAlign.center,
                               ),
                             if (!useLoadCell) ...[
                               const SizedBox(height: 16),
@@ -13560,6 +13919,12 @@ void _handleGoHome() async {
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
+  //print('🔨 BUILD TRIGGERED by: ${StackTrace.current.toString().split('\n').take(5).join('\n')}');
+   _buildCount++;
+    if (_buildCount % 100 == 0) {
+      print('⚠️ ${widget.runtimeType} built $_buildCount times!');
+      print(StackTrace.current); // Shows what's triggering the rebuild
+    }
   return LayoutBuilder(
     builder: (context, constraints) {
       if (!_isLayoutComplete) { 
@@ -13707,6 +14072,9 @@ Widget build(BuildContext context) {
                                 
                                 final response = await http.get(Uri.parse(url)).timeout(
                                   const Duration(milliseconds: 500),
+                                  onTimeout: () {
+                                      throw TimeoutException('Backend not responding');
+                                    },
                                 );
                                 
                                 print('✅ Response: ${response.statusCode} - ${response.body}');
@@ -14249,22 +14617,14 @@ Widget build(BuildContext context) {
                                                   // Main camera (Camera 1)
                                                   ClipRRect(
                                                     borderRadius: BorderRadius.circular(8.0),
-                                                    child: _currentFrame1 != null
-                                                        ? Image.memory(
-                                                            _currentFrame1!,
-                                                            gaplessPlayback: true,
-                                                            width: double.infinity,
-                                                            height: double.infinity,
-                                                            fit: BoxFit.cover,
-                                                          )
-                                                        : _isStreaming
-                                                            ? const Center(child: CircularProgressIndicator())
-                                                            : Center(
-                                                                child: Text(
-                                                                  AppLocalizations.of(context)?.translate('no_stream_available_camera_1') ?? 'No stream available (Camera 1)',
-                                                                  style: TextStyle(color: Colors.white),
-                                                                ),
-                                                              ),
+                                                   child: RepaintBoundary( // ← Prevents parent widget repaints
+                                                      child: CameraView(
+                                                        frameStream: _camera1Controller.stream,
+                                                        borderRadius: BorderRadius.circular(8),
+                                                        fit: BoxFit.cover,
+                                                        noStreamMessage: AppLocalizations.of(context)?.translate('no_stream_available_camera_1') ?? 'No stream available (Camera 1)',
+                                                      ),
+                                                    ),
                                                   ),
                                                   // Picture in Picture (Camera 2)
                                                  /* Positioned(
@@ -14361,7 +14721,7 @@ void _showMapLayoutDialog() {
 
   showDialog(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     builder: (BuildContext dialogContext) {
       return StatefulBuilder(
         builder: (context, setDialogState) {
@@ -14781,28 +15141,20 @@ Widget _buildDateTimeWidget() {
 // Helper method to build camera preview button - matching button size
 Widget _buildCameraPreviewButton() {
   return Container(
-    height: 83, // Match typical button height
-    width: 158,  // Adjust width to maintain aspect ratio
+    height: 83,
+    width: 158,
     decoration: BoxDecoration(
       color: Colors.black.withOpacity(0.4),
       borderRadius: BorderRadius.circular(8),
       border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
     ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: _currentFrame2 != null
-          ? Image.memory(
-              _currentFrame2!,
-              gaplessPlayback: true,
-              fit: BoxFit.cover,
-            )
-          : Center(
-              child: Icon(
-                Icons.videocam,
-                color: Colors.white.withOpacity(0.7),
-                size: 24,
-              ),
-            ),
+    child: RepaintBoundary(
+      child: CameraView(
+        frameStream: _camera2Controller.stream,
+        borderRadius: BorderRadius.circular(6),
+        fit: BoxFit.cover,
+        noStreamMessage: '', // Empty string to show icon instead
+      ),
     ),
   );
 }
@@ -16906,10 +17258,10 @@ class EnhancedNavigationPathPainter extends CustomPainter {
 }
 
 class _UnscannedProductPanel extends StatefulWidget {
-  final Uint8List? imageData;
+  final Stream<Uint8List?>? cameraStream;
   final VoidCallback onClose;
 
-  const _UnscannedProductPanel({this.imageData, required this.onClose});
+  const _UnscannedProductPanel({ this.cameraStream, required this.onClose});
 
   @override
   _UnscannedProductPanelState createState() => _UnscannedProductPanelState();
@@ -16944,7 +17296,6 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
 
   @override
   Widget build(BuildContext context) {
-
     final screenWidth = MediaQuery.of(context).size.width;
     final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 650.0; // Narrow width
     return Material(
@@ -17039,36 +17390,43 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
                                   ],
                                 ),
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10), // Slightly less than container to fit border
-                                  child: widget.imageData != null
-                                      ? Image.memory(
-                                          widget.imageData!,
-                                          width: panelWidth - 32, // Fit within padding
-                                          height: 400, // Larger height
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (context, error, stackTrace) => Container(
-                                            width: panelWidth - 32,
-                                            height: 400,
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: SizedBox(
+                                    width: panelWidth - 32,
+                                    height: 400,
+                                    child: widget.cameraStream != null
+                                        ? RepaintBoundary(
+                                            child: CameraView(
+                                              frameStream: widget.cameraStream!,
+                                              fit: BoxFit.cover,
+                                              noStreamMessage: AppLocalizations.of(context)
+                                                  ?.translate('no_camera_feed') ?? 
+                                                  'No camera feed',
+                                            ),
+                                          )
+                                        : Container(
                                             color: Colors.grey[200],
                                             child: Center(
-                                              child: Text(
-                                                AppLocalizations.of(context)?.translate('failed_to_load_image') ?? 'Failed to load image',
-                                                style: const TextStyle(color: Colors.red),
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  const Icon(
+                                                    Icons.videocam_off,
+                                                    size: 60,
+                                                    color: Colors.grey,
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        ?.translate('no_camera_available') ?? 
+                                                        'No camera available',
+                                                    style: const TextStyle(color: Colors.grey),
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ),
-                                        )
-                                      : Container(
-                                          width: panelWidth - 32,
-                                          height: 400,
-                                          color: Colors.grey[200],
-                                          child: Center(
-                                            child: Text(
-                                              AppLocalizations.of(context)?.translate('no_image_available_camera') ?? 'No image available from Camera 1',
-                                              style: const TextStyle(color: Colors.grey),
-                                            ),
-                                          ),
-                                        ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -17088,30 +17446,36 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with Sin
 }
 
 class _IncorrectProductPanel extends StatefulWidget {
-  final Uint8List? imageData;
+  final Stream<Uint8List?>? cameraStream; // ✅ Changed from Uint8List? to Stream
   final VoidCallback onClose;
-  final Map<String,dynamic> product;
+  final Map<String, dynamic> product;
 
-  const _IncorrectProductPanel({required this.product, this.imageData, required this.onClose});
+  const _IncorrectProductPanel({
+    required this.product, 
+    this.cameraStream, // ✅ Changed parameter
+    required this.onClose
+  });
 
   @override
   _IncorrectProductPanelState createState() => _IncorrectProductPanelState();
 }
 
-class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with SingleTickerProviderStateMixin {
+class _IncorrectProductPanelState extends State<_IncorrectProductPanel> 
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Offset> _slideAnimation;
 
   @override
   void initState() {
     super.initState();
+    
     _controller = AnimationController(
       duration: const Duration(milliseconds: 5000),
       vsync: this,
     );
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(1.0, 0.0), // Start off-screen (right)
-      end: const Offset(0.0, 0.0), // End on-screen
+      begin: const Offset(1.0, 0.0),
+      end: const Offset(0.0, 0.0),
     ).animate(CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOut,
@@ -17135,13 +17499,14 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
       color: Colors.transparent,
       child: Stack(
         children: [
-                    // Semi-transparent background
+          // Semi-transparent background
           GestureDetector(
             onTap: () {}, // Non-dismissible by background tap
             child: Container(
               color: Colors.black.withOpacity(0.4),
             ),
           ),
+          
           // Full-height sliding panel
           SlideTransition(
             position: _slideAnimation,
@@ -17150,13 +17515,15 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
               child: Container(
                 width: panelWidth,
                 height: double.infinity,
-                decoration:  BoxDecoration(
-                  color: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: ThemeManager.instance.getColor(
+                    'dialog.removal.container.background.gradient.startColor'
+                  ),
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(16),
                     bottomLeft: Radius.circular(16),
                   ),
-                  boxShadow: [
+                  boxShadow: const [
                     BoxShadow(
                       color: Colors.black26,
                       blurRadius: 10,
@@ -17175,15 +17542,15 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                         children: [
                           Row(
                             children: [
-                              //const Icon(Icons.warning, color: Colors.red, size: 24),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  AppLocalizations.of(context)?.translate('incorrect_product') ?? 'Incorrect Product',
+                                  AppLocalizations.of(context)?.translate('incorrect_product') ?? 
+                                  'Incorrect Product',
                                   style: const TextStyle(
                                     fontSize: 35,
                                     fontWeight: FontWeight.bold,
-                                    color:Colors.white,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ),
@@ -17192,23 +17559,27 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                         ],
                       ),
                     ),
+                    
                     // Content
                     Expanded(
                       child: SingleChildScrollView(
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0, 
+                            vertical: 8.0
+                          ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center, // Center all content
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Text(
                                 AppLocalizations.of(context)?.translate('incorrect_product_message') ?? 
                                 'The scanned product does not match the expected weight. Please remove the incorrect item.',
-                                style: const TextStyle(color:Colors.white,fontSize: 25),
+                                style: const TextStyle(color: Colors.white, fontSize: 25),
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 16),
                               
-                              // Scanned product image (from camera)
+                              // ✅ MODIFIED: Live camera feed using CameraView
                               Container(
                                 decoration: BoxDecoration(
                                   border: Border.all(
@@ -17226,39 +17597,47 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
-                                  child: widget.imageData != null
-                                      ? Image.memory(
-                                          widget.imageData!,
-                                          width: panelWidth - 32,
-                                          height: 400,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (context, error, stackTrace) => Container(
-                                            width: panelWidth - 32,
-                                            height: 400,
+                                  child: SizedBox(
+                                    width: panelWidth - 32,
+                                    height: 400,
+                                    child: widget.cameraStream != null
+                                        ? RepaintBoundary(
+                                            child: CameraView(
+                                              frameStream: widget.cameraStream!,
+                                              fit: BoxFit.cover,
+                                              noStreamMessage: AppLocalizations.of(context)
+                                                  ?.translate('no_camera_feed') ?? 
+                                                  'No camera feed',
+                                            ),
+                                          )
+                                        : Container(
                                             color: Colors.grey[200],
                                             child: Center(
-                                              child: Text(
-                                                AppLocalizations.of(context)?.translate('failed_to_load_image') ?? 'Failed to load image',
-                                                style: const TextStyle(color: Colors.red),
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  const Icon(
+                                                    Icons.videocam_off,
+                                                    size: 60,
+                                                    color: Colors.grey,
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        ?.translate('no_camera_available') ?? 
+                                                        'No camera available',
+                                                    style: const TextStyle(color: Colors.grey),
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ),
-                                        )
-                                      : Container(
-                                          width: panelWidth - 32,
-                                          height: 400,
-                                          color: Colors.grey[200],
-                                          child: Center(
-                                            child: Text(
-                                              AppLocalizations.of(context)?.translate('no_image_available_camera') ?? 'No image available from Camera',
-                                              style: const TextStyle(color: Colors.grey),
-                                            ),
-                                          ),
-                                        ),
+                                  ),
                                 ),
                               ),
                               
                               const SizedBox(height: 20),
+                              
                               // Incorrect product indicator
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -17266,7 +17645,8 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                   const Icon(Icons.arrow_upward, color: Colors.red, size: 24),
                                   const SizedBox(width: 8),
                                   Text(
-                                    AppLocalizations.of(context)?.translate('this_is_incorrect_product') ?? 'This is the incorrect product',
+                                    AppLocalizations.of(context)?.translate('this_is_incorrect_product') ?? 
+                                    'This is the incorrect product',
                                     style: const TextStyle(
                                       fontSize: 16,
                                       color: Colors.red,
@@ -17279,20 +17659,24 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                               
                               // Expected product section
                               Text(
-                                AppLocalizations.of(context)?.translate('expected_product') ?? 'Expected Product:',
+                                AppLocalizations.of(context)?.translate('expected_product') ?? 
+                                'Expected Product:',
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
+                                  color: Colors.white,
                                 ),
                               ),
                               const SizedBox(height: 10),
                               
                               // Product name
                               Text(
-                                widget.product['name'] ?? (AppLocalizations.of(context)?.translate('product_name') ?? 'Product Name'),
+                                widget.product['name'] ?? 
+                                (AppLocalizations.of(context)?.translate('product_name') ?? 'Product Name'),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
+                                  color: Colors.white,
                                 ),
                                 textAlign: TextAlign.center,
                               ),
@@ -17324,7 +17708,9 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                         Icons.image, 
                                         size: 50, 
                                         color: Colors.grey,
-                                        semanticLabel: AppLocalizations.of(context)?.translate('product_image_placeholder') ?? 'Product Image Placeholder',
+                                        semanticLabel: AppLocalizations.of(context)
+                                            ?.translate('product_image_placeholder') ?? 
+                                            'Product Image Placeholder',
                                       )
                                     : null,
                               ),
@@ -17337,7 +17723,10 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                 children: [
                                   if (widget.product['price'] != widget.product['finalPrice'])
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, 
+                                        vertical: 6
+                                      ),
                                       decoration: BoxDecoration(
                                         color: Colors.red.shade50,
                                         borderRadius: BorderRadius.circular(16),
@@ -17349,12 +17738,17 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                           decoration: TextDecoration.lineThrough,
                                           color: Colors.red.shade700,
                                         ),
-                                        semanticsLabel: '${AppLocalizations.of(context)?.translate('original_price') ?? 'Original price'} \$${(widget.product['price'] ?? 0.0).toStringAsFixed(2)}',
+                                        semanticsLabel: 
+                                            '${AppLocalizations.of(context)?.translate('original_price') ?? 'Original price'} \$${(widget.product['price'] ?? 0.0).toStringAsFixed(2)}',
                                       ),
                                     ),
-                                  if (widget.product['price'] != widget.product['finalPrice']) const SizedBox(width: 8),
+                                  if (widget.product['price'] != widget.product['finalPrice']) 
+                                    const SizedBox(width: 8),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, 
+                                      vertical: 6
+                                    ),
                                     decoration: BoxDecoration(
                                       color: Colors.green.shade50,
                                       borderRadius: BorderRadius.circular(16),
@@ -17366,7 +17760,8 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel> with Sin
                                         fontWeight: FontWeight.bold,
                                         color: Colors.green.shade700,
                                       ),
-                                      semanticsLabel: '${AppLocalizations.of(context)?.translate('final_price') ?? 'Final price'} \$${(widget.product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
+                                      semanticsLabel: 
+                                          '${AppLocalizations.of(context)?.translate('final_price') ?? 'Final price'} \$${(widget.product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
                                     ),
                                   ),
                                 ],
@@ -18046,3 +18441,4 @@ class BasketWithWeight extends StatelessWidget {
     );
   }
 }
+
