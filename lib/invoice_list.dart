@@ -241,14 +241,14 @@ double productWeightReal=0.0;
   // Add these class-level variables
   StreamSubscription? _socketSubscription1;
   StreamSubscription? _socketSubscription2;
-  Timer? _frameRateLimiter1;
-  Timer? _frameRateLimiter2;
-  Uint8List? _pendingFrame1;
-  Uint8List? _pendingFrame2;
+  //Timer? _frameRateLimiter1;
+  //Timer? _frameRateLimiter2;
+  //Uint8List? _pendingFrame1;
+  //Uint8List? _pendingFrame2;
   DateTime _lastFrameTime1 = DateTime.now();
   DateTime _lastFrameTime2 = DateTime.now();
-  bool _isProcessingFrame1 = false;
-  bool _isProcessingFrame2 = false;
+  //bool _isProcessingFrame1 = false;
+  //bool _isProcessingFrame2 = false;
    // ===== ADD THESE NEW VARIABLES ====
   
   // Camera watchdog
@@ -1508,7 +1508,7 @@ void _handleProductAccepted(Map<String, dynamic> product) {
   _barcodeFocusNode.requestFocus();
   stabilityHistorySize=1;
 }
-
+bool _isYellowLedOn = false;
 void _showIncorrectProductDialog(Map<String, dynamic> product) async{
   
   try {
@@ -1518,21 +1518,27 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
 
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          print('🔴 LED ON: $data');                                       
+          print('🔴 LED ON: $data'); 
+          if (mounted && !_isDisposed) {
+            setState(() {
+              _isYellowLedOn = true;
+            });
+          }                                      
         }
       } catch (e) {
         print('❌ Error turning ON LED: $e');
       }
       if (!mounted || _isDisposed) return; // ✅ Safety check after async
-  setState(() {
-    _isIncorrectProductDialogShowing = true;
-  });
+      final Uint8List? snapshot = _latestFrame1; // Get current frame
+      setState(() {
+        _isIncorrectProductDialogShowing = true;
+      });
    
   _incorrectOverlay?.remove();
   _incorrectOverlay = OverlayEntry(
     builder: (context) => _IncorrectProductPanel(
       product: product,
-      cameraStream: _camera1Controller.stream,
+      cameraSnapshot: snapshot,
       onClose: () {
         if (_isDisposed || !mounted) return;
         _closeIncorrectProductDialog();
@@ -2036,13 +2042,19 @@ void _showUnscannedProductDialog() async {
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      print('🔴 LED ON: $data');                                       
+      print('🔴 LED ON: $data');  
+      if (mounted && !_isDisposed) {
+            setState(() {
+              _isYellowLedOn = true;
+            }); 
+      }                                     
     }
   } catch (e) {
     print('❌ Error turning ON LED: $e');
   }
   
   if (!mounted || _isDisposed) return; // ✅ Safety check
+  final Uint8List? snapshot = _latestFrame1; // Get current frame
   
   setState(() {
     _isUnscannedProductDialogShowing = true;
@@ -2054,7 +2066,7 @@ void _showUnscannedProductDialog() async {
   _unscannedOverlay?.remove();
   _unscannedOverlay = OverlayEntry(
     builder: (context) => _UnscannedProductPanel(
-      cameraStream: _camera1Controller.stream,
+      cameraSnapshot: snapshot,
       onClose: () {
         _dismissUnscannedProductDialog();
       },
@@ -2105,7 +2117,12 @@ void _dismissUnscannedProductDialog() async{
 
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          print('🔴 LED ON: $data');                                       
+          print('🔴 LED ON: $data');   
+          if (mounted && !_isDisposed) {
+            setState(() {
+              _isYellowLedOn = false;
+            });   
+          }                                 
         }
       } catch (e) {
         print('❌ Error turning ON LED: $e');
@@ -2133,7 +2150,12 @@ void _dismissIncorrectProductDialog() async{
 
         if (response.statusCode == 200) {
           final data = json.decode(response.body);
-          print('🔴 LED OFF: $data');                                       
+          print('🔴 LED OFF: $data'); 
+          if (mounted && !_isDisposed) {
+            setState(() {
+              _isYellowLedOn = false;
+            });
+          }                                       
         }
       } catch (e) {
         print('❌ Error turning OFF LED: $e');
@@ -13960,7 +13982,9 @@ Widget build(BuildContext context) {
           }
         },
         behavior: HitTestBehavior.opaque,
-        child: Scaffold(
+        child: Stack(
+        children: [
+          Scaffold(
           key: _scaffoldKey,
           body: SafeArea(
             child: Column(
@@ -14684,7 +14708,32 @@ Widget build(BuildContext context) {
               ],
             ),
           ),
-        ),
+         ),
+         // ✅ Red light frame overlay
+        if (_isHelpActive)
+          IgnorePointer(
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 5000),
+              opacity: 1.0,
+              child: CustomPaint(
+                painter: RedGlowPainter(),
+                child: Container(),
+              ),
+            ),
+          ),
+           if (_isYellowLedOn)
+          IgnorePointer(
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 5000),
+              opacity: 1.0,
+              child: CustomPaint(
+                painter: YellowGlowPainter(),
+                child: Container(),
+              ),
+            ),
+          ),
+        ],
+       ),
       );
     },
   );
@@ -17258,209 +17307,19 @@ class EnhancedNavigationPathPainter extends CustomPainter {
 }
 
 class _UnscannedProductPanel extends StatefulWidget {
-  final Stream<Uint8List?>? cameraStream;
+  final Uint8List? cameraSnapshot; // ✅ Changed from Stream to single image
   final VoidCallback onClose;
 
-  const _UnscannedProductPanel({ this.cameraStream, required this.onClose});
+  const _UnscannedProductPanel({
+    this.cameraSnapshot, // ✅ Single frame snapshot
+    required this.onClose
+  });
 
   @override
   _UnscannedProductPanelState createState() => _UnscannedProductPanelState();
 }
 
-class _UnscannedProductPanelState extends State<_UnscannedProductPanel> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<Offset> _slideAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 5000),
-      vsync: this,
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(1.0, 0.0), // Start off-screen (right)
-      end: const Offset(0.0, 0.0), // End on-screen
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOut,
-    ));
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 650.0; // Narrow width
-    return Material(
-      color: Colors.transparent,
-      child: Stack(
-        children: [
-          // Semi-transparent background
-          GestureDetector(
-            onTap: () {}, // Non-dismissible by background tap
-            child: Container(
-              color: Colors.black.withOpacity(0.4),
-            ),
-          ),
-          // Full-height sliding panel
-          SlideTransition(
-            position: _slideAnimation,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                width: panelWidth,
-                height: double.infinity, // Full height
-                decoration:  BoxDecoration(
-                  color: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 10,
-                      offset: Offset(-2, 0),
-                    ),
-                  ],
-                ),
-                
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              //const Icon(Icons.warning, color: Colors.red, size: 24),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  AppLocalizations.of(context)?.translate('unscanned_product') ?? 'Unscanned Product',
-                                  style: const TextStyle(
-                                    fontSize: 35,
-                                    fontWeight: FontWeight.bold,
-                                    color:Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppLocalizations.of(context)?.translate('unscanned_product_message') ?? 
-                                'You cannot place an item in the basket without scanning it. Please remove all unscanned items.',
-                                style: const TextStyle(color:Colors.white,fontSize: 30),
-                              ),
-                              const SizedBox(height: 40),
-                              Container(
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: Colors.grey[700]!, // Border color
-                                    width: 2.0,
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.3),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: SizedBox(
-                                    width: panelWidth - 32,
-                                    height: 400,
-                                    child: widget.cameraStream != null
-                                        ? RepaintBoundary(
-                                            child: CameraView(
-                                              frameStream: widget.cameraStream!,
-                                              fit: BoxFit.cover,
-                                              noStreamMessage: AppLocalizations.of(context)
-                                                  ?.translate('no_camera_feed') ?? 
-                                                  'No camera feed',
-                                            ),
-                                          )
-                                        : Container(
-                                            color: Colors.grey[200],
-                                            child: Center(
-                                              child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                children: [
-                                                  const Icon(
-                                                    Icons.videocam_off,
-                                                    size: 60,
-                                                    color: Colors.grey,
-                                                  ),
-                                                  const SizedBox(height: 10),
-                                                  Text(
-                                                    AppLocalizations.of(context)
-                                                        ?.translate('no_camera_available') ?? 
-                                                        'No camera available',
-                                                    style: const TextStyle(color: Colors.grey),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IncorrectProductPanel extends StatefulWidget {
-  final Stream<Uint8List?>? cameraStream; // ✅ Changed from Uint8List? to Stream
-  final VoidCallback onClose;
-  final Map<String, dynamic> product;
-
-  const _IncorrectProductPanel({
-    required this.product, 
-    this.cameraStream, // ✅ Changed parameter
-    required this.onClose
-  });
-
-  @override
-  _IncorrectProductPanelState createState() => _IncorrectProductPanelState();
-}
-
-class _IncorrectProductPanelState extends State<_IncorrectProductPanel> 
+class _UnscannedProductPanelState extends State<_UnscannedProductPanel> 
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Offset> _slideAnimation;
@@ -17468,9 +17327,8 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
   @override
   void initState() {
     super.initState();
-    
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 5000),
+      duration: const Duration(milliseconds: 500), // ✅ Fixed from 5000ms
       vsync: this,
     );
     _slideAnimation = Tween<Offset>(
@@ -17491,10 +17349,9 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
 
   @override
   Widget build(BuildContext context) {
-    final image = widget.product['image'];
     final screenWidth = MediaQuery.of(context).size.width;
     final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 650.0;
-
+    
     return Material(
       color: Colors.transparent,
       child: Stack(
@@ -17540,21 +17397,222 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('unscanned_product') ?? 
+                              'Unscanned Product',
+                              style: const TextStyle(
+                                fontSize: 35,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    // Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0, 
+                            vertical: 8.0
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  AppLocalizations.of(context)?.translate('incorrect_product') ?? 
-                                  'Incorrect Product',
-                                  style: const TextStyle(
-                                    fontSize: 35,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                              Text(
+                                AppLocalizations.of(context)?.translate('unscanned_product_message') ?? 
+                                'You cannot place an item in the basket without scanning it. Please remove all unscanned items.',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 30
+                                ),
+                              ),
+                              const SizedBox(height: 40),
+                              
+                              // ✅ MODIFIED: Static snapshot instead of live stream
+                              Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.grey[700]!,
+                                    width: 2.0,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: SizedBox(
+                                    width: panelWidth - 32,
+                                    height: 400,
+                                    child: widget.cameraSnapshot != null
+                                        ? Image.memory(
+                                            widget.cameraSnapshot!,
+                                            fit: BoxFit.cover,
+                                            gaplessPlayback: true, // ✅ Smooth rendering
+                                            errorBuilder: (context, error, stackTrace) {
+                                              return _buildNoFeedWidget(context);
+                                            },
+                                          )
+                                        : _buildNoFeedWidget(context),
                                   ),
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ✅ Helper widget for "no feed" state
+  Widget _buildNoFeedWidget(BuildContext context) {
+    return Container(
+      color: Colors.grey[200],
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.videocam_off,
+              size: 60,
+              color: Colors.grey,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              AppLocalizations.of(context)?.translate('no_camera_available') ?? 
+              'No camera available',
+              style: const TextStyle(color: Colors.grey),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IncorrectProductPanel extends StatefulWidget {
+  final Uint8List? cameraSnapshot; // ✅ Changed from Stream to single image
+  final VoidCallback onClose;
+  final Map<String, dynamic> product;
+
+  const _IncorrectProductPanel({
+    required this.product, 
+    this.cameraSnapshot, // ✅ Single frame snapshot
+    required this.onClose
+  });
+
+  @override
+  _IncorrectProductPanelState createState() => _IncorrectProductPanelState();
+}
+
+class _IncorrectProductPanelState extends State<_IncorrectProductPanel> 
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 500), // ✅ Fixed from 5000ms
+      vsync: this,
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(1.0, 0.0),
+      end: const Offset(0.0, 0.0),
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    ));
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = widget.product['image'];
+    final screenWidth = MediaQuery.of(context).size.width;
+    final panelWidth = screenWidth < 400 ? screenWidth * 0.5 : 650.0;
+
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        children: [
+          // Semi-transparent background
+          GestureDetector(
+            onTap: () {}, 
+            child: Container(
+              color: Colors.black.withOpacity(0.4),
+            ),
+          ),
+          
+          // Full-height sliding panel
+          SlideTransition(
+            position: _slideAnimation,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: panelWidth,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  color: ThemeManager.instance.getColor(
+                    'dialog.removal.container.background.gradient.startColor'
+                  ),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 10,
+                      offset: Offset(-2, 0),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('incorrect_product') ?? 
+                              'Incorrect Product',
+                              style: const TextStyle(
+                                fontSize: 35,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -17579,7 +17637,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                               ),
                               const SizedBox(height: 16),
                               
-                              // ✅ MODIFIED: Live camera feed using CameraView
+                              // ✅ MODIFIED: Static snapshot instead of live stream
                               Container(
                                 decoration: BoxDecoration(
                                   border: Border.all(
@@ -17600,38 +17658,16 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                                   child: SizedBox(
                                     width: panelWidth - 32,
                                     height: 400,
-                                    child: widget.cameraStream != null
-                                        ? RepaintBoundary(
-                                            child: CameraView(
-                                              frameStream: widget.cameraStream!,
-                                              fit: BoxFit.cover,
-                                              noStreamMessage: AppLocalizations.of(context)
-                                                  ?.translate('no_camera_feed') ?? 
-                                                  'No camera feed',
-                                            ),
+                                    child: widget.cameraSnapshot != null
+                                        ? Image.memory(
+                                            widget.cameraSnapshot!,
+                                            fit: BoxFit.cover,
+                                            gaplessPlayback: true, // ✅ Smooth rendering
+                                            errorBuilder: (context, error, stackTrace) {
+                                              return _buildNoFeedWidget(context);
+                                            },
                                           )
-                                        : Container(
-                                            color: Colors.grey[200],
-                                            child: Center(
-                                              child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                children: [
-                                                  const Icon(
-                                                    Icons.videocam_off,
-                                                    size: 60,
-                                                    color: Colors.grey,
-                                                  ),
-                                                  const SizedBox(height: 10),
-                                                  Text(
-                                                    AppLocalizations.of(context)
-                                                        ?.translate('no_camera_available') ?? 
-                                                        'No camera available',
-                                                    style: const TextStyle(color: Colors.grey),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
+                                        : _buildNoFeedWidget(context),
                                   ),
                                 ),
                               ),
@@ -17708,9 +17744,6 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                                         Icons.image, 
                                         size: 50, 
                                         color: Colors.grey,
-                                        semanticLabel: AppLocalizations.of(context)
-                                            ?.translate('product_image_placeholder') ?? 
-                                            'Product Image Placeholder',
                                       )
                                     : null,
                               ),
@@ -17738,8 +17771,6 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                                           decoration: TextDecoration.lineThrough,
                                           color: Colors.red.shade700,
                                         ),
-                                        semanticsLabel: 
-                                            '${AppLocalizations.of(context)?.translate('original_price') ?? 'Original price'} \$${(widget.product['price'] ?? 0.0).toStringAsFixed(2)}',
                                       ),
                                     ),
                                   if (widget.product['price'] != widget.product['finalPrice']) 
@@ -17760,8 +17791,6 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                                         fontWeight: FontWeight.bold,
                                         color: Colors.green.shade700,
                                       ),
-                                      semanticsLabel: 
-                                          '${AppLocalizations.of(context)?.translate('final_price') ?? 'Final price'} \$${(widget.product['finalPrice'] ?? 0.0).toStringAsFixed(2)}',
                                     ),
                                   ),
                                 ],
@@ -17777,6 +17806,31 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ✅ Helper widget for "no feed" state
+  Widget _buildNoFeedWidget(BuildContext context) {
+    return Container(
+      color: Colors.grey[200],
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.videocam_off,
+              size: 60,
+              color: Colors.grey,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              AppLocalizations.of(context)?.translate('no_camera_available') ?? 
+              'No camera available',
+              style: const TextStyle(color: Colors.grey),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -18441,4 +18495,307 @@ class BasketWithWeight extends StatelessWidget {
     );
   }
 }
-
+class RedGlowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const glowWidth = 30.0;
+    
+    // Top glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, glowWidth),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.red.withOpacity(0.8),
+            Colors.red.withOpacity(0.5),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, glowWidth)),
+    );
+    
+    // Bottom glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - glowWidth, size.width, glowWidth),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            Colors.red.withOpacity(0.8),
+            Colors.red.withOpacity(0.5),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, size.height - glowWidth, size.width, glowWidth)),
+    );
+    
+    // Left glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, glowWidth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.red.withOpacity(0.8),
+            Colors.red.withOpacity(0.5),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, glowWidth, size.height)),
+    );
+    
+    // Right glow
+    canvas.drawRect(
+      Rect.fromLTWH(size.width - glowWidth, 0, glowWidth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+          colors: [
+            Colors.red.withOpacity(0.8),
+            Colors.red.withOpacity(0.5),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(size.width - glowWidth, 0, glowWidth, size.height)),
+    );
+    
+    // Soft corner blending with radial gradients
+    final cornerRadius = glowWidth * 1.5; // Larger radius for softer corners
+    
+    // Top-Left Corner
+    final topLeftRect = Rect.fromLTWH(0, 0, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      topLeftRect,
+      Paint()
+        ..blendMode = BlendMode.screen // Blend mode for smooth mixing
+        ..shader = RadialGradient(
+          center: Alignment.topLeft,
+          radius: 1.0,
+          colors: [
+            Colors.red.withOpacity(0.6),
+            Colors.red.withOpacity(0.4),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(topLeftRect),
+    );
+    
+    // Top-Right Corner
+    final topRightRect = Rect.fromLTWH(size.width - cornerRadius, 0, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      topRightRect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: Alignment.topRight,
+          radius: 1.0,
+          colors: [
+            Colors.red.withOpacity(0.6),
+            Colors.red.withOpacity(0.4),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(topRightRect),
+    );
+    
+    // Bottom-Left Corner
+    final bottomLeftRect = Rect.fromLTWH(0, size.height - cornerRadius, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      bottomLeftRect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: Alignment.bottomLeft,
+          radius: 1.0,
+          colors: [
+            Colors.red.withOpacity(0.6),
+            Colors.red.withOpacity(0.4),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(bottomLeftRect),
+    );
+    
+    // Bottom-Right Corner
+    final bottomRightRect = Rect.fromLTWH(size.width - cornerRadius, size.height - cornerRadius, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      bottomRightRect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: Alignment.bottomRight,
+          radius: 1.0,
+          colors: [
+            Colors.red.withOpacity(0.6),
+            Colors.red.withOpacity(0.4),
+            Colors.red.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(bottomRightRect),
+    );
+  }
+  
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+class YellowGlowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const glowWidth = 30.0;
+    
+    // Top glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, glowWidth),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.yellow.withOpacity(0.8),
+            Colors.yellow.withOpacity(0.5),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, glowWidth)),
+    );
+    
+    // Bottom glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - glowWidth, size.width, glowWidth),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            Colors.yellow.withOpacity(0.8),
+            Colors.yellow.withOpacity(0.5),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, size.height - glowWidth, size.width, glowWidth)),
+    );
+    
+    // Left glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, glowWidth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.yellow.withOpacity(0.8),
+            Colors.yellow.withOpacity(0.5),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, glowWidth, size.height)),
+    );
+    
+    // Right glow
+    canvas.drawRect(
+      Rect.fromLTWH(size.width - glowWidth, 0, glowWidth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+          colors: [
+            Colors.yellow.withOpacity(0.8),
+            Colors.yellow.withOpacity(0.5),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(size.width - glowWidth, 0, glowWidth, size.height)),
+    );
+    
+    // Soft corner blending with radial gradients
+    final cornerRadius = glowWidth * 1.5; // Larger radius for softer corners
+    
+    // Top-Left Corner
+    final topLeftRect = Rect.fromLTWH(0, 0, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      topLeftRect,
+      Paint()
+        ..blendMode = BlendMode.screen // Blend mode for smooth mixing
+        ..shader = RadialGradient(
+          center: Alignment.topLeft,
+          radius: 1.0,
+          colors: [
+            Colors.yellow.withOpacity(0.6),
+            Colors.yellow.withOpacity(0.4),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(topLeftRect),
+    );
+    
+    // Top-Right Corner
+    final topRightRect = Rect.fromLTWH(size.width - cornerRadius, 0, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      topRightRect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: Alignment.topRight,
+          radius: 1.0,
+          colors: [
+            Colors.yellow.withOpacity(0.6),
+            Colors.yellow.withOpacity(0.4),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(topRightRect),
+    );
+    
+    // Bottom-Left Corner
+    final bottomLeftRect = Rect.fromLTWH(0, size.height - cornerRadius, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      bottomLeftRect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: Alignment.bottomLeft,
+          radius: 1.0,
+          colors: [
+            Colors.yellow.withOpacity(0.6),
+            Colors.yellow.withOpacity(0.4),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(bottomLeftRect),
+    );
+    
+    // Bottom-Right Corner
+    final bottomRightRect = Rect.fromLTWH(size.width - cornerRadius, size.height - cornerRadius, cornerRadius, cornerRadius);
+    canvas.drawRect(
+      bottomRightRect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: Alignment.bottomRight,
+          radius: 1.0,
+          colors: [
+            Colors.yellow.withOpacity(0.6),
+            Colors.yellow.withOpacity(0.4),
+            Colors.yellow.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(bottomRightRect),
+    );
+  }
+  
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

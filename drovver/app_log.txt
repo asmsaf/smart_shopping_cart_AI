@@ -593375,3 +593375,57 @@ or code: 1
 2025-12-28 00:42:37.495607 - LogLevel.info: Checking for internet connection...
 2025-12-28 00:42:59.385817 - LogLevel.info: Connectivity check: true
 2025-12-28 00:42:59.782018 - LogLevel.info: Internet connection available
+2025-12-29 17:15:26.237603 - LogLevel.info: Starting database migration...
+2025-12-29 17:15:26.343560 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-29 17:15:28.239728 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-29 17:15:29.024938 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-29 17:15:29.715105 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-29 17:15:29.740523 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-29 17:15:30.697273 - LogLevel.info: Checking for internet connection...
+2025-12-29 17:15:31.331275 - LogLevel.info: Connectivity check: true
+2025-12-29 17:15:31.396851 - LogLevel.info: Internet connection available
+2025-12-29 17:15:34.126327 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-29 17:15:50.942875 - LogLevel.info: Network connected and internet available
+wifi
+2025-12-29 17:16:11.225934 - LogLevel.info: Connectivity check: true
+2025-12-29 17:16:11.597745 - LogLevel.info: Connectivity check: true
+2025-12-29 17:18:54.948875 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-29 17:18:59.559858 - LogLevel.info: ✅ Store info fetched successfully for code: 1
+2025-12-29 17:19:00.485316 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-29 17:19:00.526032 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-29 17:19:00.527034 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-29 17:22:42.497150 - LogLevel.info: Starting database migration...
+2025-12-29 17:22:42.533234 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-29 17:22:44.476638 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-29 17:22:45.295131 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-29 17:22:46.187936 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-29 17:22:46.214468 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-29 17:22:47.432767 - LogLevel.info: Checking for internet connection...
+2025-12-29 17:22:48.196592 - LogLevel.info: Connectivity check: true
+2025-12-29 17:22:48.278991 - LogLevel.info: Internet connection available
+2025-12-29 17:22:51.573802 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-29 17:22:53.295112 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-29 17:22:53.856858 - LogLevel.info: Network connected and internet available
+2025-12-29 17:22:55.104702 - LogLevel.info: Connectivity check: true
+2025-12-29 17:22:55.167774 - LogLevel.info: Connectivity check: true
+2025-12-29 17:25:53.264935 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-29 17:25:58.876259 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-29 17:25:58.947214 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-29 17:25:58.989551 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-29 17:25:58.998474 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-29 17:28:52.051134 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-29 17:28:52.626509 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-29 17:28:53.436273 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-29 17:28:53.437970 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-29 17:28:53.439813 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-29 17:31:52.885270 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-29 17:31:53.660003 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-29 17:31:54.702371 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-29 17:31:55.375353 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
