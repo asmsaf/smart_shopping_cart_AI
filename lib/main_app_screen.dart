@@ -3,13 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as path;
 import 'localization.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:math' as math;
 import 'full_screen_media.dart';
-import 'invoice_list.dart';
-//import 'setting.dart';
 import 'package:smart_shopping_cart/logging_service.dart';
 import 'api_service.dart';
 import 'version_manager.dart';
@@ -18,16 +15,11 @@ import 'network_connectivity_service.dart';
 import 'database_helper.dart';
 import 'package:country_flags/country_flags.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'map_screen.dart';
 import 'package:smart_shopping_cart/bluetooth_service.dart';
-import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
 import 'them_manager.dart';
 import 'connectivity_service.dart';
-import 'package:path/path.dart' as path;
-import 'main.dart' as mainglobals;
-import 'dart:math';
-import 'weight_converter.dart';
 import 'wifi_setting.dart';
+
 Map<String, dynamic>? customerInfo;
 
 class MainAppScreen extends StatefulWidget {
@@ -86,57 +78,162 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   int _tareAttempt = 0;
   double taredWeight=0.0;
   bool _isRemovalDialogShowing = false; // ADD THIS LINE
+  bool _isDialogOpen = false; 
+  bool _initialLoadComplete = false;
+
 @override
   bool get wantKeepAlive => true; // ✅ Keep alive
  @override
-void initState() {
-  super.initState();
+  void initState() {
+    super.initState();
+    
+    widget.connectivityService.addConnectionRestoredListener(_onConnectionRestored);
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _isDisposed) return;
+      
+      await _performInitialLoad();
+    });
+    
+    _bluetoothService.startCartTracking();
+    
+    _networkMonitor = NetworkConnectivityService(
+      apiService: widget.apiService,
+      onNetworkAvailable: _handleNetworkAvailable,
+    );
+    _networkMonitor.startMonitoring();
+    
+    _fetchBatteryLevel();
+    _startInactivityTimer();
+    widget.onBecameActive(_onReturnFromInvoice);
+  }
   
-  // NEW: Register callback for when connection is restored
-  widget.connectivityService.addConnectionRestoredListener(_onConnectionRestored);
-  
-  WidgetsBinding.instance.addPostFrameCallback((_) async {
-    widget.connectivityService.updateContext(context);
-    if (mounted && !_isDisposed) {
-      _resetInactivityTimer?.call();
-      _focusInputField();
-      await _preloadAudioFiles();
-      await _loadStoreLogo();
+  // ✅ NEW: Centralized initial load method
+  Future<void> _performInitialLoad() async {
+    if (_initialLoadComplete) {
+      print('⏭️ Initial load already complete, skipping');
+      return;
     }
-  });
+    
+    print('🚀 Performing initial load...');
+    
+    widget.connectivityService.updateContext(context);
+    
+    // LED control - independent
+    _turnOnBlueLED();
+    
+    // Reset timer
+    _resetInactivityTimer?.call();
+    
+    // Focus input
+    try {
+      _focusInputField();
+    } catch (e) {
+      print('❌ Error focusing input: $e');
+    }
+    
+    // Preload audio
+    try {
+      await _preloadAudioFiles();
+      print('✅ Audio preloaded');
+    } catch (e) {
+      print('❌ Error preloading audio: $e');
+    }
+    
+    // Load store logo - CRITICAL
+    try {
+      await _loadStoreLogo();
+      print('✅ Store logo loaded');
+    } catch (e) {
+      print('❌ Error loading store logo: $e');
+    }
+    
+    _initialLoadComplete = true;
+    print('✅ Initial load complete');
+  }
   
-  _bluetoothService.startCartTracking();
-  
-  _networkMonitor = NetworkConnectivityService(
-    apiService: widget.apiService,
-    onNetworkAvailable: _handleNetworkAvailable,
-  );
-  _networkMonitor.startMonitoring();
-  
-  _fetchBatteryLevel();
+  void _turnOnBlueLED() async {
+    try {
+      final response = await http
+        .get(Uri.parse('http://localhost:8001/led/blue/on'))
+        .timeout(Duration(milliseconds: 500));
 
-  _startInactivityTimer();
-  widget.onBecameActive(_onReturnFromInvoice);
-  //_startFlaskServer();
-}
-
-@override
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        print('🔵 LED ON: $data');
+      }
+    } catch (e) {
+      print('❌ Error turning ON LED: $e');
+    }
+  }
+  
+  @override
   void didUpdateWidget(MainAppScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     
     print('🔄 MainAppScreen didUpdateWidget called');
     print('   Old isActive: ${oldWidget.isActive}');
     print('   New isActive: ${widget.isActive}');
+    print('   _initialLoadComplete: $_initialLoadComplete');
     
-    // ✅ Re-register callback if it changed
+    // Re-register callback if it changed
     if (oldWidget.onBecameActive != widget.onBecameActive) {
       widget.onBecameActive(_onReturnFromInvoice);
     }
     
-    /*if (!oldWidget.isActive && widget.isActive) {
-      print('🏠 MainAppScreen became ACTIVE via didUpdateWidget');
-      _onReturnFromInvoice();
-    }*/
+    // ✅ Handle becoming active
+    if (!oldWidget.isActive && widget.isActive) {
+      print('🏠 MainAppScreen became ACTIVE');
+      _onScreenBecameActive();
+    }
+    
+    // Handle becoming inactive
+    if (oldWidget.isActive && !widget.isActive) {
+      print('🏠 MainAppScreen became INACTIVE');
+      _onScreenBecameInactive();
+    }
+  }
+  
+  void _onScreenBecameActive() async {
+    print('📱 _onScreenBecameActive called');
+    
+    _focusInputField();
+    
+    // ✅ Always try to load logo when becoming active
+    try {
+      await _loadStoreLogo();
+      print('✅ Store logo loaded in _onScreenBecameActive');
+    } catch (e) {
+      print('❌ Error loading store logo in _onScreenBecameActive: $e');
+    }
+    
+    // ✅ If initial load wasn't complete, do it now
+    if (!_initialLoadComplete) {
+      print('🔄 Initial load not complete, performing now...');
+      await _performInitialLoad();
+    }
+  }
+   void _onScreenBecameInactive() {
+     
+     _closeAllDialogs();
+   }
+   void _closeAllDialogs() {
+    print('🚪 Closing all dialogs and overlays...');
+    
+    if (!mounted) return;
+    
+    try {
+      // 1. Close any showDialog dialogs by popping until we can't anymore
+      int popCount = 0;
+      while (Navigator.of(context).canPop() && popCount < 10) {
+        Navigator.of(context).pop();
+        popCount++;
+        print('   Popped dialog #$popCount');
+      }
+      
+    } catch (e) {
+      print('❌ Error closing dialogs: $e');
+    }
   }
   // ✅ Called automatically when returning from invoice
 Future<void> _onReturnFromInvoice() async {
@@ -212,16 +309,7 @@ void _onConnectionRestored() {
 }
 
 
-Future<double> _getCurrentWeight() async {
-  final response = await http.get(
-    Uri.parse('http://localhost:8001/weight?address=2'),
-  );
-  if (response.statusCode == 200) {
-    final data = json.decode(response.body);
-    return data['weight'] ?? 0.0;
-  }
-  return 0.0;
-}
+
 // NEW METHOD: Reset scale by asking user to remove bag
 Future<void> _resetScaleWithUserPrompt() async {
   try {
@@ -230,7 +318,18 @@ Future<void> _resetScaleWithUserPrompt() async {
     
     // Step 1: Ask user to remove bag
     bool? shouldRemove = await _showRemoveBagDialog();
-    
+    try {
+        final response = await http
+          .get(Uri.parse('http://localhost:8001/led/blue/on'))
+          .timeout(Duration(milliseconds: 500));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        print('🔴 LED ON: $data');                                       
+      }
+    } catch (e) {
+      print('❌ Error turning ON LED: $e');
+    }
     print('   User response: $shouldRemove');
     
     if (shouldRemove != true) {
@@ -251,7 +350,7 @@ Future<void> _resetScaleWithUserPrompt() async {
     print('⏳ Waiting for user to remove bag...');
     await Future.delayed(Duration(seconds: 2));
 
-    const serverUrl = 'http://localhost:8001/tare?address=2';
+    const serverUrl = 'http://localhost:8001/tare';
     
     print('📡 Sending tare request to: $serverUrl');
     
@@ -503,7 +602,7 @@ Future<bool?> _showRemoveBagDialog() async{
   });
 
   try {
-    const serverUrl = 'http://localhost:8001/tare?address=2';
+    const serverUrl = 'http://localhost:8001/tare';
 
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       setState(() {
@@ -571,39 +670,69 @@ Future<bool?> _showRemoveBagDialog() async{
     }
   }
 }
-  Future<void> _loadStoreLogo() async {
-    // Add connectivity check for loading store logo
-    if (!widget.connectivityService.ensureConnectivity()) {
-      return; // Block operation if no internet
-    }
-
-    try {
-      final db = await dbHelper.database;
-      final result = await db.rawQuery('''
-        SELECT s.logoFileName 
-        FROM tblStore s
-        JOIN tblStoreCart sc ON s.storeCode = sc.storeCode
-        WHERE sc.cartCode = ?
-      ''', [globals.cartSerialNumber]);
+Future<void> _loadStoreLogo() async {
+  // ✅ REMOVED connectivity check - this loads from LOCAL storage, not internet!
+  // The logo file is already downloaded and stored locally
+  
+  print('🖼️ _loadStoreLogo() called');
+  
+  try {
+    final db = await dbHelper.database;
+    final result = await db.rawQuery('''
+      SELECT s.logoFileName 
+      FROM tblStore s
+      JOIN tblStoreCart sc ON s.storeCode = sc.storeCode
+      WHERE sc.cartCode = ?
+    ''', [globals.cartSerialNumber]);
+    
+    print('   Query result: $result');
+    print('   Cart serial number: ${globals.cartSerialNumber}');
+    
+    if (result.isNotEmpty) {
+      final logoFileName = result.first['logoFileName'] as String?;
+      print('   Logo filename from DB: $logoFileName');
       
-      if (result.isNotEmpty && mounted) {
-        final logoFileName = result.first['logoFileName'] as String?;
-        if (logoFileName != null && logoFileName.isNotEmpty) {
-           final appDir = Directory(Directory.current.path);
-          final String appDirPath = appDir.path;
-          final logoPath = '$appDirPath/drovver/images/$logoFileName';
-          //final logoPath = '$appDir/drovver/1.png';
-          if (await File(logoPath).exists()) {
-            setState(() {
-              _storeLogoPath = logoPath;
-            });
+      if (logoFileName != null && logoFileName.isNotEmpty) {
+        final appDir = Directory(Directory.current.path);
+        final String appDirPath = appDir.path;
+        final logoPath = '$appDirPath/drovver/images/$logoFileName';
+        
+        print('   Looking for logo at: $logoPath');
+        
+        if (await File(logoPath).exists()) {
+          print('   ✅ Logo file exists!');
+          setState(() {
+            _storeLogoPath = logoPath;
+          });
+          print('   ✅ Logo path set: $_storeLogoPath');
+        } else {
+          print('   ❌ Logo file NOT found at: $logoPath');
+          
+          // ✅ Try to list available files in directory for debugging
+          final imagesDir = Directory('$appDirPath/drovver/images');
+          if (await imagesDir.exists()) {
+            final files = await imagesDir.list().toList();
+            print('   Available files in images directory:');
+            for (var file in files) {
+              print('      - ${file.path}');
+            }
+          } else {
+            print('   ❌ Images directory does not exist: ${imagesDir.path}');
           }
         }
+      } else {
+        print('   ⚠️ Logo filename is null or empty');
       }
-    } catch (e) {
-     //log.log('Error loading store logo: $e', level: LogLevel.error);
+    } else {
+      print('   ⚠️ No result from DB or widget not mounted');
+      print('   Result isEmpty: ${result.isEmpty}');
+      print('   mounted: $mounted');
     }
+  } catch (e, stackTrace) {
+    print('❌ Error loading store logo: $e');
+    print('   Stack trace: $stackTrace');
   }
+}
 
   Future<void> _preloadAudioFiles() async {
     try {
@@ -678,9 +807,9 @@ Future<bool?> _showRemoveBagDialog() async{
         );
       }
     }
-  void _onInputSubmitted(String input) async {
-  if (_isProcessingScan || input.trim().isEmpty) {
-    print('⏭️ Skipping input: processing=$_isProcessingScan, empty=${input.trim().isEmpty}');
+ void _onInputSubmitted(String input) async {
+  if (_isProcessingScan || _isDialogOpen || input.trim().isEmpty) {
+    _inputController.clear();
     return;
   }
   
@@ -689,41 +818,38 @@ Future<bool?> _showRemoveBagDialog() async{
   _isProcessingScan = true;
   _lastInput = input;
   _inputController.clear();
-  
- //log.log('Processing input: $input', level: LogLevel.debug);
 
   try {
-    // Check if it's a manager barcode FIRST (local database - no internet needed)
-    final isManager = await dbHelper.isManagerBarcode(input.trim());
+    final cleanInput = input.trim();
     
-    if (isManager) {
-      print('👨‍💼 Manager barcode detected!');
+    // ✅ Check if it's a manager barcode FIRST (starts with 999)
+    if (cleanInput.startsWith('999')) {
+      print('🔍 Checking manager barcode...');
+      final isManager = await dbHelper.isManagerBarcode(cleanInput);
       
-      // Verify it's for the correct store
-      final manager = await dbHelper.getManagerByBarcode(input.trim());
-      
-      if (manager != null) {
-        final int managerCode = manager['code'] ?? 0;
-       //log.log('Manager barcode detected for store: ${mainglobals.storeCode}',               level: LogLevel.info);
+      if (isManager) {
+        print('👨‍💼 Manager barcode detected!');
+        final manager = await dbHelper.getManagerByBarcode(cleanInput);
+        
+        if (manager != null) {
+          final int managerCode = manager['code'] ?? 0;
+          if(managerCode == 1) {
+            await _showManagerSettingsDialog();
+          }
+        } else {
+          _playAudio('error_audio');
+          _showMessage(
+            AppLocalizations.of(context)?.translate('unauthorized_manager') ?? 
+            'Unauthorized manager barcode',
+            isError: true,
+          );
+        }
         _isProcessingScan = false;
-        if(managerCode == 1)
-          _showManagerSettingsDialog();
-        return;
-      } else {
-       //log.log('Manager barcode detected but not for this store',               level: LogLevel.warning);
-        _playAudio('error_audio');
-        _showMessage(
-          AppLocalizations.of(context)?.translate('unauthorized_manager') ?? 
-          'Unauthorized manager barcode',
-          isError: true,
-        );
-        _isProcessingScan = false;
-        _focusInputField();
-        return;
+        return;  // ✅ Exit early for manager barcodes
       }
     }
 
-    // ✅ NOW check connectivity for customer lookup (requires server)
+    // ✅ Check connectivity for customer lookup
     print('🔍 Checking connection for customer lookup...');
     bool hasConnection = await widget.connectivityService.quickCheck();
     
@@ -742,28 +868,38 @@ Future<bool?> _showRemoveBagDialog() async{
 
     print('✅ Connection available, proceeding with customer lookup');
     
-    // Proceed with customer lookup
-    final cleanInput = input.trim().replaceAll(RegExp(r'[^0-9]'), '');
-    final bool isPhoneNumber = cleanInput.length == 10;
-    //final isPhone = _isPhoneNumber(input);
-   final customer = await widget.apiService.fetchCustomer(
-    cellNo: isPhoneNumber ? cleanInput : null,
-    loyaltyCode: !isPhoneNumber ? cleanInput : null,
-  );
+    final cleanedInput = cleanInput.replaceAll(RegExp(r'[^0-9]'), '');
+    final bool isPhoneNumber = cleanedInput.length == 10;
+    
+    // ✅ Try exact match first
+    var customer = await widget.apiService.fetchCustomer(
+      cellNo: isPhoneNumber ? cleanedInput : null,
+      loyaltyCode: !isPhoneNumber ? cleanedInput : null,
+    );
+    
+    // ✅ If no exact match and it's a loyalty code (not phone), try partial match
+    if (customer == null && !isPhoneNumber && cleanedInput.length >= 4) {
+      print('⚠️ Exact match failed, trying partial/fuzzy match...');
+      customer = await _findCustomerByPartialLoyalty(cleanedInput);
+    }
     
     if (customer != null && mounted) {
       customerInfo = customer;
       _isProcessingScan = false;
       _navigateToInvoiceList();
-     //log.log('Customer found: $customer', level: LogLevel.info);
     } else {
       _playAudio('customer_not_found_audio');
-      _showMessage(
-        AppLocalizations.of(context)?.translate('customer_not_found') ?? 
-        'Customer not found',
-        isError: false,
-      );
-     //log.log('Customer not found for input: $input', level: LogLevel.warning);
+      
+      // ✅ Show retry option for short/incomplete scans
+      if (!isPhoneNumber && cleanedInput.length < 8) {
+        await _showRetryDialog(cleanedInput);
+      } else {
+        _showMessage(
+          AppLocalizations.of(context)?.translate('customer_not_found') ?? 
+          'Customer not found',
+          isError: false,
+        );
+      }
     }
   } catch (e) {
     _playAudio('error_audio');
@@ -771,12 +907,211 @@ Future<bool?> _showRemoveBagDialog() async{
       AppLocalizations.of(context)?.translate('error') ?? 'Error: $e',
       isError: true,
     );
-   //log.log('Error fetching customer for input $input: $e', level: LogLevel.error);
+    print('❌ Error: $e');
   } finally {
     _isProcessingScan = false;
-    _focusInputField();
-    print('✅ Input processing complete');
+    if (!_isDialogOpen) {
+      _focusInputField();
+    }
   }
+}
+
+// ✅ Helper: Find customer by partial loyalty code
+Future<Map<String, dynamic>?> _findCustomerByPartialLoyalty(String partialCode) async {
+  try {
+    // Try with leading zeros (common barcode issue)
+    if (partialCode.length < 13) {
+      final paddedCode = partialCode.padLeft(13, '0');
+      var customer = await widget.apiService.fetchCustomer(loyaltyCode: paddedCode);
+      if (customer != null) {
+        print('✅ Found with padding: $paddedCode');
+        return customer;
+      }
+    }
+    
+    // Try searching similar codes (requires API support)
+    var customers = await widget.apiService.searchCustomersByLoyaltyPattern(partialCode,globals.storeCode!);
+    
+    if (customers != null && customers.isNotEmpty) {
+      if (customers.length == 1) {
+        print('✅ Found single match');
+        return customers[0];
+      } else {
+        print('⚠️ Multiple matches found: ${customers.length}');
+        return await _showCustomerSelectionDialog(customers);
+      }
+    }
+    
+    return null;
+  } catch (e) {
+    print('❌ Error in partial search: $e');
+    return null;
+  }
+}
+
+// ✅ Dialog: Retry incomplete scan
+Future<void> _showRetryDialog(String scannedCode) async {
+  if (!mounted) return;
+  
+  _isDialogOpen = true;
+  
+  return showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: Text(
+          AppLocalizations.of(context)?.translate('incomplete_scan') ?? 
+          'Incomplete Scan',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.qr_code_scanner, color: Colors.orange, size: 48),
+            SizedBox(height: 16),
+            Text(
+              AppLocalizations.of(context)?.translate('scan_incomplete_message') ?? 
+              'The barcode may not have scanned completely.\nPlease try again.',
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 12),
+            Container(
+              padding: EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.grey[200],
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                'Scanned: $scannedCode',
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _isDialogOpen = false;
+              _focusInputField(); // ✅ Return to scanning
+            },
+            child: Text(AppLocalizations.of(context)?.translate('retry') ?? 'Scan Again'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _isDialogOpen = false;
+              _showManualEntryDialog(); // ✅ Manual input option
+            },
+            child: Text(AppLocalizations.of(context)?.translate('manual_entry') ?? 'Enter Manually'),
+          ),
+        ],
+      );
+    },
+  ).then((_) {
+    _isDialogOpen = false;
+  });
+}
+
+// ✅ Dialog: Select from multiple matches
+Future<Map<String, dynamic>?> _showCustomerSelectionDialog(List<Map<String, dynamic>> customers) async {
+  if (!mounted) return null;
+  
+  _isDialogOpen = true;
+  
+  return showDialog<Map<String, dynamic>>(
+    context: context,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: Text('Multiple Customers Found'),
+        content: Container(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: customers.length,
+            itemBuilder: (context, index) {
+              final customer = customers[index];
+              return Card(
+                child: ListTile(
+                  title: Text(customer['name'] ?? 'Unknown'),
+                  subtitle: Text(
+                    'Loyalty: ${customer['loyaltyCode']}\n'
+                    'Phone: ${customer['cellNo'] ?? 'N/A'}',
+                  ),
+                  onTap: () => Navigator.of(context).pop(customer),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(null),
+            child: Text('Cancel'),
+          ),
+        ],
+      );
+    },
+  ).then((result) {
+    _isDialogOpen = false;
+    return result;
+  });
+}
+
+// ✅ Dialog: Manual entry
+Future<void> _showManualEntryDialog() async {
+  if (!mounted) return;
+  
+  _isDialogOpen = true;
+  final TextEditingController manualController = TextEditingController();
+  
+  return showDialog(
+    context: context,
+    builder: (BuildContext context) {
+      return AlertDialog(
+        title: Text('Enter Loyalty Code or Phone'),
+        content: TextField(
+          controller: manualController,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'Loyalty Code / Phone Number',
+            hintText: 'Enter manually',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _isDialogOpen = false;
+              _focusInputField();
+            },
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final input = manualController.text.trim();
+              Navigator.of(context).pop();
+              _isDialogOpen = false;
+              if (input.isNotEmpty) {
+                _onInputSubmitted(input);
+              } else {
+                _focusInputField();
+              }
+            },
+            child: Text('Submit'),
+          ),
+        ],
+      );
+    },
+  ).then((_) {
+    _isDialogOpen = false;
+    manualController.dispose();
+  });
 }
 
 void _showMessage(String message, {bool isError = false}) {
@@ -902,248 +1237,235 @@ void _showMessage(String message, {bool isError = false}) {
     },
   );
 }
-void _showManagerSettingsDialog() {
+Future<void> _showManagerSettingsDialog() async {
   if (_isDisposed || !mounted) {
-    /*log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 
-            'Manager settings dialog not shown: widget disposed', level: LogLevel.info);*/
     return;
   }
+
+  // ✅ SOLUTION 3: Set all protective measures
+  _isDialogOpen = true;
+  _inputFocusNode.unfocus();
+  _inputController.clear();
 
   setState(() {
     _isRemovalDialogShowing = true;
   });
 
-  /*log.log(AppLocalizations.of(context)?.translate('showing_manager_settings_dialog') ?? 
-          'Showing manager settings dialog', level: LogLevel.info);*/
-  
-  showGeneralDialog(
-    context: context,
-    barrierDismissible: false,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 500),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return ScaleTransition(
-        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          ),
-        ),
-        child: FadeTransition(
-          opacity: animation,
-          child: child,
-        ),
-      );
-    },
-    pageBuilder: (context, animation, secondaryAnimation) {
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 650,
-            minWidth: 600,
-          ),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-              ],
+  try {
+    await showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 500),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return ScaleTransition(
+          scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+            CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
             ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
           ),
-          padding: const EdgeInsets.all(20),
-          child: Stack(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-                  
-                  // Header
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8, bottom: 20),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.settings,
-                            color: Colors.white,
-                            size: 32,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Text(
-                          AppLocalizations.of(context)?.translate('manager_settings') ?? 'Manager Settings',
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  // Settings options container
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.95),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        // WiFi Settings
-                        _buildSettingOption(
-                          icon: Icons.wifi,
-                          iconColor: Colors.blue.shade600,
-                          title: AppLocalizations.of(context)?.translate('wifi_settings') ?? 'WiFi Settings',
-                          subtitle: AppLocalizations.of(context)?.translate('configure_network_connection') ?? 
-                                  'Configure network connection',
-                          onTap: () {
-                            _resetInactivityTimer();
-                            if (_isDisposed || !mounted) return;
-                            
-                            setState(() {
-                              _isRemovalDialogShowing = false;
-                            });
-                            
-                            Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => WifiSettingPage(),
-                              ),
-                              );
-                            // Reinitialize after closing
-                            Future.delayed(Duration(milliseconds: 300), () {
-                              if (mounted && !_isDisposed) {
-                                _focusInputField();
-                              }
-                            });
-                            
-                            /*log.log(
-                              AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 
-                              'Manager settings dialog closed', 
-                              level: LogLevel.info
-                            );*/
-                          },
-                        ),
-                       /* const SizedBox(height: 12),
-                        
-                        // Calibration
-                        _buildSettingOption(
-                          icon: Icons.balance,
-                          iconColor: Colors.orange.shade600,
-                          title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
-                          subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 
-                                  'Calibrate weight scale',
-                          onTap: () {
-                            _resetInactivityTimer();
-                            Navigator.pop(context); // Close manager settings
-                            
-                            // Show calibration dialog after brief delay
-                            Future.delayed(Duration(milliseconds: 300), () {
-                              if (mounted && !_isDisposed) {
-                                _showLoadcellCalibrationDialog();
-                              }
-                            });
-                          },
-                        ),*/
-                        
-                        const SizedBox(height: 12),
-                        
-                        // Reboot System
-                        _buildSettingOption(
-                          icon: Icons.restart_alt,
-                          iconColor: Colors.red.shade600,
-                          title: AppLocalizations.of(context)?.translate('reboot_system') ?? 'Reboot System',
-                          subtitle: AppLocalizations.of(context)?.translate('restart_the_application') ?? 
-                                   'Restart the application',
-                          onTap: () {
-                            _resetInactivityTimer();
-                            _showRebootConfirmationDialog(context);
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 10),
+          child: FadeTransition(
+            opacity: animation,
+            child: child,
+          ),
+        );
+      },
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            constraints: const BoxConstraints(
+              maxWidth: 650,
+              minWidth: 600,
+            ),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
                 ],
               ),
-              
-              // Close button
-              Positioned(
-                top: 0,
-                right: 0,
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () {
-                      _resetInactivityTimer();
-                      if (_isDisposed || !mounted) return;
-                      setState(() {
-                        _isRemovalDialogShowing = false;
-                      });
-                      _focusInputField();
-                      Navigator.pop(context);
-                      /*log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 
-                             'Manager settings dialog closed', level: LogLevel.info);*/
-                    },
-                    borderRadius: BorderRadius.circular(30),
-                    child: Container(
-                      width: 55,
-                      height: 55,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.25),
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.4),
-                          width: 2,
-                        ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, bottom: 20),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.settings,
+                              color: Colors.white,
+                              size: 32,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Text(
+                            AppLocalizations.of(context)?.translate('manager_settings') ?? 'Manager Settings',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 35,
+                    ),
+                    
+                    // Settings options container
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          // WiFi Settings
+                          _buildSettingOption(
+                            icon: Icons.wifi,
+                            iconColor: Colors.blue.shade600,
+                            title: AppLocalizations.of(context)?.translate('wifi_settings') ?? 'WiFi Settings',
+                            subtitle: AppLocalizations.of(context)?.translate('configure_network_connection') ?? 
+                                    'Configure network connection',
+                            onTap: () async {
+                              _resetInactivityTimer();
+                              if (_isDisposed || !mounted) return;
+                              
+                              setState(() {
+                                _isRemovalDialogShowing = false;
+                              });
+                              
+                              Navigator.pop(context);
+                              
+                              // Navigate to WiFi settings
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => WifiSettingPage(),
+                                ),
+                              );
+                              
+                              // ✅ After returning from WiFi settings, reset flags
+                              if (mounted && !_isDisposed) {
+                                _isDialogOpen = false;
+                                _inputController.clear();
+                                await Future.delayed(Duration(milliseconds: 100));
+                                _focusInputField();
+                              }
+                            },
+                          ),
+                          
+                          const SizedBox(height: 12),
+                          
+                          // Reboot System
+                          _buildSettingOption(
+                            icon: Icons.restart_alt,
+                            iconColor: Colors.red.shade600,
+                            title: AppLocalizations.of(context)?.translate('reboot_system') ?? 'Reboot System',
+                            subtitle: AppLocalizations.of(context)?.translate('restart_the_application') ?? 
+                                     'Restart the application',
+                            onTap: () {
+                              _resetInactivityTimer();
+                              _showRebootConfirmationDialog(context);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 10),
+                  ],
+                ),
+                
+                // Close button
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        _resetInactivityTimer();
+                        if (_isDisposed || !mounted) return;
+                        
+                        setState(() {
+                          _isRemovalDialogShowing = false;
+                        });
+                        
+                        Navigator.pop(context);
+                      },
+                      borderRadius: BorderRadius.circular(30),
+                      child: Container(
+                        width: 55,
+                        height: 55,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.25),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.4),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 35,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  } finally {
+    // ✅ SOLUTION 3: Reset all protective measures after dialog closes
+    if (mounted && !_isDisposed) {
+      _isDialogOpen = false;
+      _isRemovalDialogShowing = false;
+      _inputController.clear();
+      await Future.delayed(Duration(milliseconds: 100));
+      _focusInputField();
+    }
+  }
 }
 void _showVersionDialog() async{
   // Get app version - you'll need to add package_info_plus to your pubspec.yaml
@@ -1675,900 +1997,7 @@ Future<void> rebootSystem() async {
       print('Error during reboot: $e');
     }
   }
-  // Add these state variables to your class (at the top of _InvoiceListState)
-/*bool _isCalibrating = false;
-String _calibrationStatus = '';
-bool _initializationComplete = false;
-Set<int> _calibratedWeights = {}; // Track which weights have been calibrated
 
-// Add this map to store weight commands
-final Map<int, Map<String, String>> _weightCommands = {
-  1: {
-    'setWeight': '05830003E873',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  2: {
-    'setWeight': '05830007d05F',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  5: {
-    'setWeight': '058300138823',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  10: {
-    'setWeight': '0583002710BF',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  20: {
-    'setWeight': '0583004E20F6',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-};
-
-void _showLoadcellCalibrationDialog() {
-  if (_isDisposed || !mounted) {
-   //log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
-    return;
-  }
-
-  // Reset calibration state
-  _isCalibrating = false;
-  _calibrationStatus = '';
-  _initializationComplete = false;
-  _calibratedWeights.clear(); // Clear calibrated weights
-
-  showGeneralDialog(
-    context: context,
-    barrierDismissible: false,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: ThemeManager.instance.getColor('dialog.removal.container.barrierColor').withOpacity(0.5),
-    transitionDuration: const Duration(milliseconds: 500),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return ScaleTransition(
-        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-        ),
-        child: FadeTransition(opacity: animation, child: child),
-      );
-    },
-    pageBuilder: (context, animation, secondaryAnimation) {
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: WillPopScope(
-          onWillPop: () async => false,
-          child: StatefulBuilder(
-            builder: (dialogContext, setDialogState) {
-              bool allWeightsCalibrated = _calibratedWeights.length == 5;
-              
-              return Container(
-                constraints: BoxConstraints(maxWidth: 900, minWidth: 700),
-                padding: const EdgeInsets.all(30),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
-                      blurRadius: 15,
-                      spreadRadius: 3,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.settings_backup_restore,
-                          color: ThemeManager.instance.getColor('dialog.removal.mainTitle.icon.color'),
-                          size: 50.0,
-                        ),
-                        const SizedBox(width: 20),
-                        Expanded(
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('loadcell_calibration') ?? 'Loadcell Calibration',
-                            style: TextStyle(
-                              fontSize: 45,
-                              fontWeight: FontWeight.bold,
-                              color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    
-                    // Progress indicator
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: allWeightsCalibrated ? Colors.green.withOpacity(0.2) : Colors.amber.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: allWeightsCalibrated ? Colors.green.shade600 : Colors.amber.shade600,
-                          width: 2,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            allWeightsCalibrated ? Icons.check_circle : Icons.info_outline,
-                            color: allWeightsCalibrated ? Colors.green.shade600 : Colors.amber.shade700,
-                            size: 40,
-                          ),
-                          const SizedBox(width: 15),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  allWeightsCalibrated 
-                                    ? (AppLocalizations.of(context)?.translate('all_weights_calibrated') ?? 'All Weights Calibrated!')
-                                    : (AppLocalizations.of(context)?.translate('calibration_progress') ?? 'Calibration Progress'),
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: allWeightsCalibrated ? Colors.green.shade900 : Colors.amber.shade900,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  '${_calibratedWeights.length} of 5 weights calibrated',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Progress percentage
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: allWeightsCalibrated ? Colors.green.shade600 : Colors.amber.shade600,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${(_calibratedWeights.length / 5 * 100).toInt()}%',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    
-                    // Status indicator
-                    if (_isCalibrating || _calibrationStatus.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        margin: const EdgeInsets.only(bottom: 25),
-                        decoration: BoxDecoration(
-                          color: _initializationComplete ? Colors.green.withOpacity(0.2) : Colors.blue.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _initializationComplete ? Colors.green.shade600 : Colors.blue.shade600,
-                            width: 2,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            if (_isCalibrating)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: SizedBox(
-                                  width: 35,
-                                  height: 35,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 3,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      _initializationComplete ? Colors.green.shade600 : Colors.blue.shade600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (!_isCalibrating && _initializationComplete)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: Icon(Icons.check_circle, color: Colors.green.shade600, size: 40),
-                              ),
-                            Expanded(
-                              child: Text(
-                                _calibrationStatus,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  color: _initializationComplete ? Colors.green.shade900 : Colors.blue.shade900,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    
-                    // Calibration Steps
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            // Automatic initialization section
-                            Container(
-                              padding: const EdgeInsets.all(20),
-                              margin: const EdgeInsets.only(bottom: 25),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.blue.shade600, width: 2),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.autorenew, color: Colors.blue.shade600, size: 35),
-                                      const SizedBox(width: 15),
-                                      Text(
-                                        AppLocalizations.of(context)?.translate('automatic_initialization') ?? 'Automatic Initialization',
-                                        style: TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.blue.shade900,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 15),
-                                  Text(
-                                    AppLocalizations.of(context)?.translate('initialization_steps_info') ?? 'Click Start to run automatic initialization steps',
-                                    style: TextStyle(fontSize: 18, color: Colors.grey.shade700, height: 1.4),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  _buildAutoStep('1. Set Range (50kg)', '058100C35099'),
-                                  _buildAutoStep('2. Set Division Value', '058200000188'),
-                                  const SizedBox(height: 20),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: ElevatedButton.icon(
-                                      icon: Icon(Icons.play_arrow, size: 30),
-                                      label: Text(
-                                        AppLocalizations.of(context)?.translate('start_initialization') ?? 'Start Initialization',
-                                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.blue.shade600,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        elevation: 3,
-                                      ),
-                                      onPressed: _initializationComplete || _isCalibrating
-                                          ? null
-                                          : () async {
-                                              await _runInitializationSteps(setDialogState);
-                                            },
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Weight calibration section - ALL WEIGHTS
-                            Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.green.shade600, width: 2),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.fitness_center, color: Colors.green.shade600, size: 35),
-                                      const SizedBox(width: 15),
-                                      Expanded(
-                                        child: Text(
-                                          AppLocalizations.of(context)?.translate('weight_calibration') ?? 'Weight Calibration (All Weights Required)',
-                                          style: TextStyle(
-                                            fontSize: 28,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.green.shade900,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 15),
-                                  Text(
-                                    AppLocalizations.of(context)?.translate('all_weights_info') ?? 'Start with EMPTY basket. System will wait for weight detection, then stabilize for 10s before calibration.',
-                                    style: TextStyle(fontSize: 18, color: Colors.grey.shade700, height: 1.4),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  
-                                  // 1kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 1),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 2kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 2),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 5kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 5),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 10kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 10),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 20kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 20),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    
-                    // Action Buttons
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Warning if not all weights calibrated
-                        if (!allWeightsCalibrated)
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Icon(Icons.warning_amber, color: Colors.orange.shade700, size: 30),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    AppLocalizations.of(context)?.translate('calibration_incomplete_warning') ?? 
-                                      'Calibrate all weights for best accuracy',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      color: Colors.orange.shade700,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(width: 20),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: allWeightsCalibrated ? Colors.green.shade600 : Colors.grey.shade600,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            elevation: 2,
-                          ),
-                          onPressed: () {
-                            if (!allWeightsCalibrated) {
-                              // Show confirmation dialog
-                              showDialog(
-                                context: dialogContext,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(
-                                    AppLocalizations.of(context)?.translate('incomplete_calibration') ?? 'Incomplete Calibration',
-                                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                                  ),
-                                  content: Text(
-                                    AppLocalizations.of(context)?.translate('incomplete_calibration_message') ?? 
-                                      'You have only calibrated ${_calibratedWeights.length} of 5 weights. For maximum accuracy, it is recommended to calibrate all weights. Are you sure you want to close?',
-                                    style: TextStyle(fontSize: 18),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: Text(
-                                        AppLocalizations.of(context)?.translate('continue_calibrating') ?? 'Continue Calibrating',
-                                        style: TextStyle(fontSize: 18),
-                                      ),
-                                    ),
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        Navigator.pop(ctx);
-                                        Navigator.pop(dialogContext);
-                                        //_barcodeFocusNode.requestFocus();
-                                        /*log.log(
-                                          AppLocalizations.of(context)?.translate('calibration_closed_incomplete') ?? 
-                                            'Calibration closed with ${_calibratedWeights.length}/5 weights calibrated',
-                                          level: LogLevel.warning,
-                                        );*/
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.orange.shade600,
-                                      ),
-                                      child: Text(
-                                        AppLocalizations.of(context)?.translate('close_anyway') ?? 'Close Anyway',
-                                        style: TextStyle(fontSize: 18),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            } else {
-                              Navigator.pop(dialogContext);
-                              //_barcodeFocusNode.requestFocus();
-                              /*log.log(
-                                AppLocalizations.of(context)?.translate('calibration_completed') ?? 'Calibration completed successfully with all weights',
-                                level: LogLevel.info,
-                              );*/
-                            }
-                          },
-                          child: Text(
-                            allWeightsCalibrated 
-                              ? (AppLocalizations.of(context)?.translate('complete') ?? 'Complete')
-                              : (AppLocalizations.of(context)?.translate('close') ?? 'Close'),
-                            style: TextStyle(
-                              color: Colors.white, 
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      );
-    },
-  );
-}*/
-
-/*Widget _buildWeightCalibrationStep(BuildContext dialogContext, StateSetter setDialogState, int weight) {
-  bool isCalibrated = _calibratedWeights.contains(weight);
-  
-  return Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: isCalibrated ? Colors.green.shade50 : Colors.white,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(
-        color: isCalibrated ? Colors.green.shade600 : Colors.grey.shade300,
-        width: isCalibrated ? 2 : 1,
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: isCalibrated ? Colors.green.shade600 : Colors.grey.shade400,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              child: Center(
-                child: isCalibrated
-                    ? Icon(Icons.check, color: Colors.white, size: 30)
-                    : Icon(Icons.fitness_center, color: Colors.white, size: 28),
-              ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Calibrate with ${weight}kg Weight',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      if (isCalibrated) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade600,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Calibrated ✓',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Start with EMPTY basket. System will wait for weight, stabilize 10s, then calibrate.',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey.shade600,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  // Show the process steps
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Step 1: Set Weight (EMPTY basket) → ${_weightCommands[weight]!['setWeight']}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                        Text(
-                          'Step 2: No Load (EMPTY basket) → ${_weightCommands[weight]!['noLoad']}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                        Text(
-                          'Step 3: 🔍 Waiting for ANY weight detection...',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.blue.shade700,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Step 4: ⏱️ Wait 10 seconds for stabilization...',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.orange.shade700,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Step 5: Calibrate → ${_weightCommands[weight]!['calibrate']}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 15),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            icon: Icon(isCalibrated ? Icons.refresh : Icons.play_arrow, size: 28),
-            label: Text(
-              isCalibrated 
-                ? (AppLocalizations.of(context)?.translate('recalibrate') ?? 'Re-Calibrate ${weight}kg')
-                : (AppLocalizations.of(context)?.translate('calibrate') ?? 'Start Calibration (Basket Empty)'),
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isCalibrated ? Colors.blue.shade600 : Colors.green.shade600,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 18),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              elevation: 2,
-            ),
-            onPressed: _initializationComplete && !_isCalibrating
-                ? () async {
-                    await _sendWeightCalibrationCommand(weight, setDialogState);
-                  }
-                : null,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildAutoStep(String title, String command) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
-      children: [
-        Icon(Icons.check_circle_outline, color: Colors.blue.shade700, size: 28),
-        const SizedBox(width: 15),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 20,
-              color: Colors.grey.shade800,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        Text(
-          command,
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey.shade600,
-            fontFamily: 'monospace',
-          ),
-        ),
-      ],
-    ),
-  );
-}*/
-
-/*Future<void> _runInitializationSteps(StateSetter setDialogState) async {
-  if (_isCalibrating) return;
-  
-  setDialogState(() {
-    _isCalibrating = true;
-    _calibrationStatus = 'Initializing scale... Step 1 of 2';
-  });
-
-  try {
-    // Step 1: Set Range
-    setDialogState(() {
-      _calibrationStatus = 'Step 1/2: Setting range (50kg)...';
-    });
-    await _sendCalibrationCommand('058100138821', 'range', setDialogState);
-    await Future.delayed(Duration(milliseconds: 800));
-
-    // Step 2: Set Division Value
-    setDialogState(() {
-      _calibrationStatus = 'Step 2/2: Setting division value...';
-    });
-    await _sendCalibrationCommand('058200000188', 'division', setDialogState);
-    await Future.delayed(Duration(milliseconds: 800));
-
-    // Step 3: Zero the Scale - REMOVED
-
-    setDialogState(() {
-      _initializationComplete = true;
-      _isCalibrating = false;
-      _calibrationStatus = '✓ Initialization complete! Now calibrate with all weights (1kg, 2kg, 5kg, 10kg, 20kg).';
-    });
-
-    /*log.log(
-      AppLocalizations.of(context)?.translate('initialization_complete') ?? 'Scale initialization completed successfully',
-      level: LogLevel.info,
-    );*/
-
-  } catch (e) {
-    setDialogState(() {
-      _isCalibrating = false;
-      _calibrationStatus = '✗ Initialization failed: ${e.toString()}';
-    });
-    
-    /*log.log(
-      AppLocalizations.of(context)?.translate('initialization_error') ?? 'Initialization error: $e',
-      level: LogLevel.error,
-    );*/
-  }
-}*/
-
-// Add this function to check current weight from scale
-
-/*Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
-  try {
-    _resetInactivityTimer();
-    
-    // STEP 1: Set the calibration weight (BASKET EMPTY)
-    setDialogState(() {
-      _isCalibrating = true;
-      _calibrationStatus = 'Step 1/5: Setting calibration weight to ${weight}kg (basket must be EMPTY)...';
-    });
-    
-    await _sendCalibrationCommand(
-      _weightCommands[weight]!['setWeight']!,
-      'set_weight_$weight',
-      setDialogState,
-    );
-    
-    await Future.delayed(Duration(milliseconds: 800));
-    
-    // STEP 2: Send no-load command (BASKET STILL EMPTY)
-    setDialogState(() {
-      _calibrationStatus = 'Step 2/5: Sending no-load command (basket still EMPTY)...';
-    });
-    
-    await _sendCalibrationCommand(
-      _weightCommands[weight]!['noLoad']!,
-      'noload_$weight',
-      setDialogState,
-    );
-    
-    await Future.delayed(Duration(milliseconds: 800));
-    
-    // STEP 3: Wait for ANY weight detection (not specific weight, just ANY weight > 0)
-    setDialogState(() {
-      _calibrationStatus = 'Step 3/5: 🔍 Waiting for weight to be placed... Please place ${weight}kg weight now!';
-    });
-    
-    bool weightDetected = false;
-    int maxAttempts = 120; // Wait up to 120 seconds
-    int attempts = 0;
-    double minWeightThreshold = 0.05; // Detect any weight > 50g
-    
-    while (!weightDetected && attempts < maxAttempts) {
-      try {
-        double currentWeight = await _getCurrentWeight();
-        
-        setDialogState(() {
-          _calibrationStatus = 'Step 3/5: 🔍 Current weight: ${currentWeight.toStringAsFixed(2)}kg - Waiting for weight... (${maxAttempts - attempts}s remaining)';
-        });
-        
-        // Check if ANY weight is detected (greater than threshold)
-        if (currentWeight > minWeightThreshold) {
-          weightDetected = true;
-          setDialogState(() {
-            _calibrationStatus = 'Step 3/5: ✓ Weight detected: ${currentWeight.toStringAsFixed(2)}kg!';
-          });
-          await Future.delayed(Duration(milliseconds: 500));
-        } else {
-          await Future.delayed(Duration(seconds: 1));
-          attempts++;
-        }
-      } catch (e) {
-       //log.log('Error reading weight: $e', level: LogLevel.warning);
-        await Future.delayed(Duration(seconds: 1));
-        attempts++;
-      }
-    }
-    
-    if (!weightDetected) {
-      throw Exception('Weight not detected after ${maxAttempts} seconds. Please ensure weight is placed on the scale.');
-    }
-    
-    // STEP 4: Wait 10 seconds for stabilization (AFTER any weight is detected)
-    setDialogState(() {
-      _calibrationStatus = 'Step 4/5: ⏱️ Weight detected! Waiting for stabilization...';
-    });
-    
-    for (int i = 10; i > 0; i--) {
-      double currentWeight = await _getCurrentWeight();
-      setDialogState(() {
-        _calibrationStatus = 'Step 4/5: ⏱️ Stabilizing... ${i}s remaining (Current: ${currentWeight.toStringAsFixed(2)}kg)';
-      });
-      await Future.delayed(Duration(seconds: 1));
-    }
-    
-    // STEP 5: Send calibrate command (WITH WEIGHT IN BASKET, AFTER STABILIZATION)
-    setDialogState(() {
-      _calibrationStatus = 'Step 5/5: Calibrating with weight...';
-    });
-    
-    await _sendCalibrationCommand(
-      _weightCommands[weight]!['calibrate']!,
-      'calibrate_$weight',
-      setDialogState,
-    );
-    
-    // Mark as calibrated
-    setDialogState(() {
-      _calibratedWeights.add(weight);
-      _isCalibrating = false;
-      _calibrationStatus = '✓ ${weight}kg calibration complete! Remove weight and proceed to next. (${_calibratedWeights.length}/5 weights done)';
-    });
-    
-    if (mounted) {
-      _showMessage('${weight}kg weight calibrated successfully! Remove weight. ${5 - _calibratedWeights.length} weights remaining.');
-      
-    }
-    
-    /*log.log(
-      '${weight}kg weight calibrated successfully. Progress: ${_calibratedWeights.length}/5',
-      level: LogLevel.info,
-    );*/
-
-  } catch (e) {
-    setDialogState(() {
-      _isCalibrating = false;
-      _calibrationStatus = '✗ ${weight}kg calibration failed: ${e.toString()}';
-    });
-    
-    if (mounted) {
-      _showMessage( 'Failed to calibrate ${weight}kg: $e');
-      
-    }
-    
-   //log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
-  }
-}*/
-
-/*Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter setDialogState) async {
-  try {
-   _resetInactivityTimer();
-    
-    final response = await http.post(
-      Uri.parse('http://localhost:8003/calibrate'),
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({
-        'command': command,
-        'step': stepKey,
-      }),
-    ).timeout(const Duration(seconds: 10));
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      /*log.log(
-        AppLocalizations.of(context)?.translate('calibration_step_success') ?? 'Calibration step completed: $stepKey',
-        level: LogLevel.info,
-      );*/
-    } else {
-      throw Exception('Calibration failed: ${response.statusCode}');
-    }
-  } catch (e) {
-    /*log.log(
-      AppLocalizations.of(context)?.translate('calibration_error') ?? 'Error: $e',
-      level: LogLevel.error,
-    );*/
-    rethrow;
-  }
-}*/
-  /*Future<void> setBluetooth_Advertising_Data() async {
-  try {
-    
-      // Run a Python script on the Raspberry Pi to start advertising
-      final appDir = Directory.current.path;
-      final pythonScript = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
-      
-      if (await pythonScript.exists()) {
-        Process.run('python3', [pythonScript.path]);
-      ////log.log('Started advertising for cart $cartId', level: LogLevel.info);
-      }
-      
-    } catch (e) {
-     //log.log('Error starting cart advertising: $e', level: LogLevel.error);
-    }
-  }*/
-  
   bool _isScaleTared = false; // Track if scale is currently tared
   void _navigateToInvoiceList() async {
   bool isLoadingDialogShowing = false;
@@ -3192,28 +2621,6 @@ Widget _buildIconButton({
     child: Container(
       height: 60,
       width: 60,
-      /*decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.25),
-            Colors.white.withOpacity(0.1),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(3, 3),
-          ),
-        ],
-        border: Border.all(
-          color: Colors.white.withOpacity(0.2),
-          width: 1,
-        ),
-      ),*/
       child: Center(
         child: Icon(
           icon,
@@ -3292,77 +2699,6 @@ Widget _buildLargeHelpButton({
     ),
   );
 }
-
-
-    Widget _buildStaticButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) {
-    return GestureDetector(
-      onTap: () {
-       
-        // Volume control is local, so no connectivity check needed
-        onPressed();
-      },
-      child: Container(
-        height: 300, // Increased from 200
-        width: double.infinity, // Ensure full width
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withOpacity(0.3),
-              Colors.white.withOpacity(0.1),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.3),
-              blurRadius: 15,
-              offset: const Offset(5, 5),
-            ),
-            BoxShadow(
-              color: Colors.white.withOpacity(0.1),
-              blurRadius: 15,
-              offset: const Offset(-5, -5),
-            ),
-          ],
-          border: Border.all(
-            color: Colors.white.withOpacity(0.2),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              color: Colors.white,
-              size: 150, // Increased from 64
-            ),
-            const SizedBox(height: 10), // Increased spacing
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 28, // Increased from 24
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildRightPanel() {
   return GestureDetector(
@@ -3676,21 +3012,6 @@ Widget _buildLargeHelpButton({
 // Add this method for login functionality
 void _loginWithPhone(String input) {
   _resetInactivityTimer();
-  
-  /*final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
-  
-  // Validate phone number (10 digits)
-  if (digitsOnly.length != 10) {
-    _showMessage(
-          AppLocalizations.of(context)?.translate('invalid_phone_number') ?? 
-          'Please enter a valid 10-digit phone number',
-        
-          isError: false,
-        );
-   
-    return;
-  }*/
-  
   // Call your login API or handle login logic
   _onInputSubmitted(input);
 }
@@ -4255,11 +3576,6 @@ void _loginWithPhone(String input) {
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 locale: locale,
-                /*home: MainAppScreen(
-                  apiService: widget.apiService, 
-                  versionManager: widget.versionManager,
-                  connectivityService: widget.connectivityService,
-                ),*/
               ),
             ),
             (route) => false,
@@ -4312,10 +3628,6 @@ void _loginWithPhone(String input) {
               _buildRightPanel(),
             ],
           ),
-          
-          // Add connectivity status indicator at the top
-          
-          
         ],
       ),
     ),

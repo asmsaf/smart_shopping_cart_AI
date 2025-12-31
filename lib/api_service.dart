@@ -1221,6 +1221,29 @@ Future<bool> sendWeightMeasurement({
       return null;
     }
   }
+  Future<List<Map<String, dynamic>>?> searchCustomersByLoyaltyPattern(String partialCode, int storeCode) async {
+  try {
+    final response = await http.post(
+      Uri.parse('$baseUrl/search_customers_pattern.php'),
+      body: jsonEncode({
+        'store_code': storeCode,
+        'pattern': partialCode,
+      }),
+      headers: {'Content-Type': 'application/json'},
+    ).timeout(Duration(seconds: 10));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data['success'] == true) {
+        return List<Map<String, dynamic>>.from(data['customers'] ?? []);
+      }
+    }
+    return null;
+  } catch (e) {
+    print('Error searching pattern: $e');
+    return null;
+  }
+}
   Future<void> syncManagers(String cartSerialNumber) async {
     try {
       // Skip syncing if in offline mode

@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'connectivity_service.dart';
 import 'dart:math' as math;
+import 'wifi_setting.dart';
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
@@ -741,25 +742,26 @@ void _startContinuousFocus() {
                                 _isManagerDialogShowing = false;
                               });
                               Navigator.pop(context);
-                              _startContinuousFocus();
-                             //log.log('WiFi settings selected from SplashScreen', level: LogLevel.info);
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          
-                          _buildSettingOption(
-                            icon: Icons.balance,
-                            iconColor: Colors.orange.shade600,
-                            title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
-                            subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 
-                                    'Calibrate weight scale',
-                            onTap: () {
-                              Navigator.pop(context);
-                              setState(() {
-                                _isManagerDialogShowing = false;
-                              });
-                              _startContinuousFocus();
-                             //log.log('Calibration selected from SplashScreen', level: LogLevel.info);
+                               // ✅ Push WiFi settings and wait for result
+                              final result =  Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => WifiSettingPage(),
+                                ),
+                              );
+                             // ✅ If WiFi connected successfully, re-run initialization
+                              if (result == true && mounted) {
+                                print('📶 WiFi connected, re-initializing app...');
+                                // Reset navigation flag to allow re-navigation
+                                _navigationAttempted = false;
+                                _initialSyncCompleted = false;
+                                
+                                // Re-run initialization
+                                _initializeApp();
+                              } else {
+                                // Just restart focus if cancelled
+                                _startContinuousFocus();
+                              }
                             },
                           ),
                           
@@ -1235,7 +1237,7 @@ Future<void> _zeroLoadCell() async {
   }
   
   try {
-    const serverUrl = 'http://localhost:8001/zero-calibration?address=2';
+    const serverUrl = 'http://localhost:8001/zero-calibration';
     
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       if (mounted) {
@@ -1360,28 +1362,6 @@ Future<void> _zeroLoadCell() async {
     await _loadLogo();  // Just loads already-downloaded logo
     await _checkCartStatus();
     await _initializeDatabase();  // Syncs products/categories only
-     try {
-      /* await http
-            .get(Uri.parse('http://localhost:8001/led/green/off'))
-            .timeout(Duration(milliseconds: 500));
-       // await http
-       //     .get(Uri.parse('http://localhost:8001/led/blue/off'))
-       //     .timeout(Duration(milliseconds: 500));
-         await http
-            .get(Uri.parse('http://localhost:8001/led/red/off'))
-            .timeout(Duration(milliseconds: 500));*/
-      
-         final response = await http
-            .get(Uri.parse('http://localhost:8001/led/blue/on'))
-            .timeout(Duration(milliseconds: 500));
-
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          print('🔴 LED ON: $data');                                       
-        }
-      } catch (e) {
-        print('❌ Error turning ON LED: $e');
-      }
     await Future.delayed(Duration(seconds: 1));
     
     if (mounted) {
@@ -1819,8 +1799,7 @@ void _navigateToMainAppScreenIfReady() {
     _focusTimer?.cancel();
     _navigationRetryTimer?.cancel();
 
-    Navigator.pushReplacement(
-      context,
+    Navigator.of(context).pushAndRemoveUntil(
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => RootScreen(
           apiService: apiService,
@@ -1829,6 +1808,7 @@ void _navigateToMainAppScreenIfReady() {
         ),
         transitionDuration: Duration.zero,
       ),
+      (Route<dynamic> route) => false,  // ✅ Remove ALL routes from stack
     );
   } else {
     print('⏳ Not ready to navigate yet');

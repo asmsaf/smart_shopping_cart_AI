@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:async/async.dart'; // Add this import
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -12,26 +11,19 @@ import 'dart:ui' as ui;
 import 'logging_service.dart';
 import 'package:http/http.dart' as http;
 import 'custom_numeric_keyboard.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'api_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:smart_shopping_cart/custom_just_numeric_keyboard.dart';
-import 'package:numberpicker/numberpicker.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'localization.dart';
 import 'main_app_screen.dart' as globals;
 import 'main.dart' as mainglobals;
 import 'them_manager.dart';
 import 'camera_view.dart';
 import 'weight_display.dart';
-import 'checkout_page.dart';
 import 'weight_converter.dart';
 import 'dart:math';
-import 'dart:math' as math;
 import 'wifi_setting.dart';
-import 'package:path/path.dart' as path;
 import 'widgets/store_layout_widget.dart';
-import 'dart:isolate';
 import 'package:flutter/foundation.dart'; // For compute()
 
 
@@ -83,7 +75,6 @@ class InvoiceList extends StatefulWidget {
 }
 
 class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
-  Process? _libcameraProcess;
   
   bool _isHelpActive = false;  // ✅ Add this
   bool _isStreaming = false;
@@ -91,14 +82,12 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   final List<Map<String, dynamic>> _products = [];
   bool _isNegativeWeightDialogShowing = false;
   OverlayEntry? _negativeWeightOverlay;
-  
   List<Map<String, dynamic>> _offerProducts = [];
   double _total = 0.0;
   int cameraSwitchTime = 8;
-double productWeightReal=0.0;
+  double productWeightReal=0.0;
   Timer? _switchTimer;
   bool _isDisposed = false;
-  final _disposeLock = Object(); // For synchronization
   bool _isLayoutComplete = false;
   final GlobalKey _scaffoldKey = GlobalKey();
   double _taxAmount = 0.0;
@@ -112,7 +101,6 @@ double productWeightReal=0.0;
   bool _showMapPopup = false;
   Map<String, dynamic>? _currentScannedProduct;
   Map<String, dynamic>? _currentMapProduct;
-  Timer? _popupTimer;
   double _discountAmount = 0.0;
   double totalPricePluBeforeDiscount=0.0;
   late AnimationController _popupAnimationController;
@@ -127,13 +115,8 @@ double productWeightReal=0.0;
   int _currentPage = 0;
   List<Player?> _videoPlayers = [];
   List<VideoController?> _videoControllers = [];
-
-  // Map-related variables
-  Future<ui.Image?>? _floorPlanFuture;
-
   StreamSubscription<Map<String, CartPosition>>? _positionSubscription;
   Timer? _positionUpdateTimer;
-
   final LoggingService log = LoggingService();
   List<dynamic> beacons = [];
   double cartX = 0.0;
@@ -147,26 +130,16 @@ double productWeightReal=0.0;
   bool isRequesting = false;
   // Timer for periodic updates
   Timer? _timer;
-  // Add these properties to your class
-  final List<double> _recentXValues = [];
-  final List<double> _recentYValues = [];
-  final int _filterWindow = 5; // Size of the moving average window
-  final double _minimumMovementThreshold = 0.5; // Meters
   bool _showOfferPopup = false;
   Map<String, dynamic>? _currentOfferProduct;
   Timer? _proximityCheckTimer;
   final Set<int> _dismissedOfferIds = {};
-  List<List<int>> _obstaclesGrid = [];
   List<Offset> _navigationPath = [];
   bool _isLoadingPath = false;
   double _routeDistance = 0.0;
-  ui.Image? _floorPlanImage;
-  double? _currentWeight;
-  
+  double? _currentWeight;  
    // Polling interval for fetching weight (in milliseconds)
- 
   Map<String, dynamic>? _currentProduct;
-
   double _totalWeight = 0.0; // Total weight of all products in the basket
   // Weight polling logic
   Timer? _weightPollingTimer;
@@ -192,19 +165,12 @@ double productWeightReal=0.0;
   bool _isLoyaltyScanMode = false;
   double couponPriceOrigin = 0.0;
   final FocusNode _dialogBarcodeFocusNode = FocusNode();
-  int _productsPendingRemovalKey = 0;
   double diffrenceWeightTolerance=0.0;
   List<Map<String, dynamic>> _candidates = [];
   // Enhanced position smoothing variables
   List<Map<String, double>> _positionHistory = [];
   static const int _maxHistorySize = 8;
-  static const double _maxJumpDistance = 3.5; // meters
   static const double _outlierThreshold = 5.0; // meters
-  DateTime _lastPositionUpdate = DateTime.now();
-  
-  // Velocity-based smoothing
-  List<Map<String, double>> _velocityHistory = [];
-  static const int _maxVelocityHistory = 3;
   // Add these variables to your widget class
   
   bool _showDebugGrid = false; // Toggle for debug grid
@@ -227,7 +193,6 @@ double productWeightReal=0.0;
   Map<String, dynamic>? _productBeingValidated; // Store product being validated
   // Zero threshold - treat readings within ±5g as zero
   static const double _zeroThreshold = 0.003;
-
   // Tolerance for weight comparisons
   static const double _weightTolerance = 0.005;
   // Map layout state variables
@@ -241,16 +206,9 @@ double productWeightReal=0.0;
   // Add these class-level variables
   StreamSubscription? _socketSubscription1;
   StreamSubscription? _socketSubscription2;
-  //Timer? _frameRateLimiter1;
-  //Timer? _frameRateLimiter2;
-  //Uint8List? _pendingFrame1;
-  //Uint8List? _pendingFrame2;
   DateTime _lastFrameTime1 = DateTime.now();
   DateTime _lastFrameTime2 = DateTime.now();
-  //bool _isProcessingFrame1 = false;
-  //bool _isProcessingFrame2 = false;
    // ===== ADD THESE NEW VARIABLES ====
-  
   // Camera watchdog
   Timer? _cameraWatchdog;
   DateTime _lastFrameReceived1 = DateTime.now();
@@ -336,30 +294,6 @@ double productWeightReal=0.0;
         _focusBarcodeField();
       }
     });
-
-    //_loadMapImage();
-    //_fetchBeaconData();
-    
-   // Set up periodic updates with a more resilient approach
-    /*_timer = Timer.periodic(Duration(seconds: updateInterval), (timer) {
-      // Only request if not already requesting
-      if (!mounted || _isDisposed) {
-        timer.cancel();
-        return;
-      }
-      if (!isRequesting) {
-        _updateCartPosition();
-      } else {
-        //print(AppLocalizations.of(context)?.translate('skipping_request_in_progress') ?? "Skipping request - previous request still in progress");
-      }
-    });*/
-    // Start proximity check timer
- /* _proximityCheckTimer = Timer.periodic(Duration(milliseconds: 500), (timer) {
-    if (!_isDisposed && mounted) {
-      //log.log('Checking advertisement proximity', level: LogLevel.debug);
-      _checkAdvertisementProximity();
-    }
-  });*/
   _searchController.addListener(_onSearchChanged);
 
 // Listen to navigation updates
@@ -444,6 +378,7 @@ double productWeightReal=0.0;
       _calculateTotal();
       _calculateTotalWeight();
       _updateTotal();
+      _focusBarcodeField();
       //_calculateTotal();
       // Reset any other state variables you have
       // _scannedBarcodes.clear(); // if you have this
@@ -466,6 +401,7 @@ double productWeightReal=0.0;
     }
     // Reset navigation flag (only if not handling return from checkout)
     if (!_isHandlingReturnFromCheckout) {
+      _focusBarcodeField();
       _isNavigating = false;
       _isWeightPollingPaused = false;
       
@@ -939,29 +875,13 @@ int _isWeightUnique(double weight) {
   int stabilityHistorySize = 1;  
    int _weightPollingGeneration = 0;
   int _weightValidationGeneration = 0;
-  
   // Update your _startWeightValidation method to integrate with the server validation
-bool _isRestartingPolling = false;
-
-// At the top of your class, replace fixed tolerance:
-static const double _minAbsoluteTolerance = 0.015; // 15g minimum
-static const double _percentageTolerance = 0.03;   // 3% of expected weight
-static const double _stabilityThreshold = 0.003;   // 3g for stability (increased)
-static const int _minStabilityReadings = 5;        // More readings for confidence
-double _calculateAllowedTolerance(double expectedWeight) {
-  // Use the LARGER of percentage-based or minimum absolute tolerance
-  final percentageBased = expectedWeight * _percentageTolerance;
-  final tolerance = max(_minAbsoluteTolerance, percentageBased);
-  
- /*log.log(
-    '📏 Tolerance for ${expectedWeight.toStringAsFixed(3)}kg: ±${tolerance.toStringAsFixed(3)}kg',
-    level: LogLevel.debug
-  );*/
-  
-  return tolerance;
-}
-Timer? _incorrectProductTimer;
-static const Duration _incorrectProductDelay = Duration(milliseconds: 1200); // NEW
+  bool _isRestartingPolling = false;
+  // At the top of your class, replace fixed tolerance:
+  static const double _minAbsoluteTolerance = 0.015; // 15g minimum
+  static const double _percentageTolerance = 0.03;   // 3% of expected weight    // More readings for confidence
+  Timer? _incorrectProductTimer;
+  static const Duration _incorrectProductDelay = Duration(milliseconds: 1200); // NEW
 void _startWeightValidation(Map<String, dynamic> product) {
   stabilityHistorySize=3;
   if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
@@ -1634,7 +1554,7 @@ void _startWeightPolling() {
 
       try {
         final response = await http
-          .get(Uri.parse('http://localhost:8001/weight?address=2'))
+          .get(Uri.parse('http://localhost:8001/weight'))
           .timeout(const Duration(milliseconds: 1000));
         
         // ✅ CHECK GENERATION AFTER ASYNC OPERATION
@@ -3758,7 +3678,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
           try {
       
-            final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2')).timeout(
+            final response = await http.get(Uri.parse('http://localhost:8001/weight')).timeout(
               Duration(seconds: 10),
               onTimeout: () {
                 throw TimeoutException('Backend not responding');
@@ -4215,915 +4135,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
 }
-// Add these state variables to your class (at the top of _InvoiceListState)
-/*bool _isCalibrating = false;
-String _calibrationStatus = '';
-bool _initializationComplete = false;
-Set<int> _calibratedWeights = {}; // Track which weights have been calibrated
 
-// Add this map to store weight commands
-final Map<int, Map<String, String>> _weightCommands = {
-  1: {
-    'setWeight': '05830003E873',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  2: {
-    'setWeight': '05830007d05F',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  5: {
-    'setWeight': '058300138823',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  10: {
-    'setWeight': '0583002710BF',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-  20: {
-    'setWeight': '0583004E20F6',
-    'noLoad': '05A7000000AC',
-    'calibrate': '05A1000000A6',
-  },
-};*/
-
-/*void _showLoadcellCalibrationDialog() {
-  if (_isDisposed || !mounted) {
-   //log.log(AppLocalizations.of(context)?.translate('calibration_dialog_not_shown') ?? 'Calibration dialog not shown: widget disposed', level: LogLevel.info);
-    return;
-  }
-
-  // Reset calibration state
-  _isCalibrating = false;
-  _calibrationStatus = '';
-  _initializationComplete = false;
-  _calibratedWeights.clear(); // Clear calibrated weights
-
-  showGeneralDialog(
-    context: context,
-    barrierDismissible: false,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: ThemeManager.instance.getColor('dialog.removal.container.barrierColor').withOpacity(0.5),
-    transitionDuration: const Duration(milliseconds: 500),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return ScaleTransition(
-        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-        ),
-        child: FadeTransition(opacity: animation, child: child),
-      );
-    },
-    pageBuilder: (context, animation, secondaryAnimation) {
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: WillPopScope(
-          onWillPop: () async => false,
-          child: StatefulBuilder(
-            builder: (dialogContext, setDialogState) {
-              bool allWeightsCalibrated = _calibratedWeights.length == 5;
-              
-              return Container(
-                constraints: BoxConstraints(maxWidth: 900, minWidth: 700),
-                padding: const EdgeInsets.all(30),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ThemeManager.instance.getColor('dialog.removal.container.boxShadow.color'),
-                      blurRadius: 15,
-                      spreadRadius: 3,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.settings_backup_restore,
-                          color: ThemeManager.instance.getColor('dialog.removal.mainTitle.icon.color'),
-                          size: 50.0,
-                        ),
-                        const SizedBox(width: 20),
-                        Expanded(
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('loadcell_calibration') ?? 'Loadcell Calibration',
-                            style: TextStyle(
-                              fontSize: 45,
-                              fontWeight: FontWeight.bold,
-                              color: ThemeManager.instance.getColor('dialog.removal.mainTitle.color'),
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    
-                    // Progress indicator
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: allWeightsCalibrated ? Colors.green.withOpacity(0.2) : Colors.amber.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: allWeightsCalibrated ? Colors.green.shade600 : Colors.amber.shade600,
-                          width: 2,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            allWeightsCalibrated ? Icons.check_circle : Icons.info_outline,
-                            color: allWeightsCalibrated ? Colors.green.shade600 : Colors.amber.shade700,
-                            size: 40,
-                          ),
-                          const SizedBox(width: 15),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  allWeightsCalibrated 
-                                    ? (AppLocalizations.of(context)?.translate('all_weights_calibrated') ?? 'All Weights Calibrated!')
-                                    : (AppLocalizations.of(context)?.translate('calibration_progress') ?? 'Calibration Progress'),
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: allWeightsCalibrated ? Colors.green.shade900 : Colors.amber.shade900,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  '${_calibratedWeights.length} of 5 weights calibrated',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Progress percentage
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: allWeightsCalibrated ? Colors.green.shade600 : Colors.amber.shade600,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${(_calibratedWeights.length / 5 * 100).toInt()}%',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    
-                    // Status indicator
-                    if (_isCalibrating || _calibrationStatus.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        margin: const EdgeInsets.only(bottom: 25),
-                        decoration: BoxDecoration(
-                          color: _initializationComplete ? Colors.green.withOpacity(0.2) : Colors.blue.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _initializationComplete ? Colors.green.shade600 : Colors.blue.shade600,
-                            width: 2,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            if (_isCalibrating)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: SizedBox(
-                                  width: 35,
-                                  height: 35,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 3,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      _initializationComplete ? Colors.green.shade600 : Colors.blue.shade600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (!_isCalibrating && _initializationComplete)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 20),
-                                child: Icon(Icons.check_circle, color: Colors.green.shade600, size: 40),
-                              ),
-                            Expanded(
-                              child: Text(
-                                _calibrationStatus,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  color: _initializationComplete ? Colors.green.shade900 : Colors.blue.shade900,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    
-                    // Calibration Steps
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            // Automatic initialization section
-                            Container(
-                              padding: const EdgeInsets.all(20),
-                              margin: const EdgeInsets.only(bottom: 25),
-                              decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.blue.shade600, width: 2),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.autorenew, color: Colors.blue.shade600, size: 35),
-                                      const SizedBox(width: 15),
-                                      Text(
-                                        AppLocalizations.of(context)?.translate('automatic_initialization') ?? 'Automatic Initialization',
-                                        style: TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.blue.shade900,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 15),
-                                  Text(
-                                    AppLocalizations.of(context)?.translate('initialization_steps_info') ?? 'Click Start to run automatic initialization steps',
-                                    style: TextStyle(fontSize: 18, color: Colors.grey.shade700, height: 1.4),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  _buildAutoStep('1. Set Range (50kg)', '058100C35099'),
-                                  _buildAutoStep('2. Set Division Value', '058200000188'),
-                                  const SizedBox(height: 20),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: ElevatedButton.icon(
-                                      icon: Icon(Icons.play_arrow, size: 30),
-                                      label: Text(
-                                        AppLocalizations.of(context)?.translate('start_initialization') ?? 'Start Initialization',
-                                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.blue.shade600,
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        elevation: 3,
-                                      ),
-                                      onPressed: _initializationComplete || _isCalibrating
-                                          ? null
-                                          : () async {
-                                              await _runInitializationSteps(setDialogState);
-                                            },
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Weight calibration section - ALL WEIGHTS
-                            Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.green.shade600, width: 2),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(Icons.fitness_center, color: Colors.green.shade600, size: 35),
-                                      const SizedBox(width: 15),
-                                      Expanded(
-                                        child: Text(
-                                          AppLocalizations.of(context)?.translate('weight_calibration') ?? 'Weight Calibration (All Weights Required)',
-                                          style: TextStyle(
-                                            fontSize: 28,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.green.shade900,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 15),
-                                  Text(
-                                    AppLocalizations.of(context)?.translate('all_weights_info') ?? 'Start with EMPTY basket. System will wait for weight detection, then stabilize for 10s before calibration.',
-                                    style: TextStyle(fontSize: 18, color: Colors.grey.shade700, height: 1.4),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  
-                                  // 1kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 1),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 2kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 2),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 5kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 5),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 10kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 10),
-                                  const SizedBox(height: 15),
-                                  
-                                  // 20kg
-                                  _buildWeightCalibrationStep(dialogContext, setDialogState, 20),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    
-                    // Action Buttons
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Warning if not all weights calibrated
-                        if (!allWeightsCalibrated)
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Icon(Icons.warning_amber, color: Colors.orange.shade700, size: 30),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    AppLocalizations.of(context)?.translate('calibration_incomplete_warning') ?? 
-                                      'Calibrate all weights for best accuracy',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      color: Colors.orange.shade700,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(width: 20),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: allWeightsCalibrated ? Colors.green.shade600 : Colors.grey.shade600,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 18),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            elevation: 2,
-                          ),
-                          onPressed: () {
-                            if (!allWeightsCalibrated) {
-                              // Show confirmation dialog
-                              showDialog(
-                                context: dialogContext,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text(
-                                    AppLocalizations.of(context)?.translate('incomplete_calibration') ?? 'Incomplete Calibration',
-                                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                                  ),
-                                  content: Text(
-                                    AppLocalizations.of(context)?.translate('incomplete_calibration_message') ?? 
-                                      'You have only calibrated ${_calibratedWeights.length} of 5 weights. For maximum accuracy, it is recommended to calibrate all weights. Are you sure you want to close?',
-                                    style: TextStyle(fontSize: 18),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: Text(
-                                        AppLocalizations.of(context)?.translate('continue_calibrating') ?? 'Continue Calibrating',
-                                        style: TextStyle(fontSize: 18),
-                                      ),
-                                    ),
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        Navigator.pop(ctx);
-                                        Navigator.pop(dialogContext);
-                                        if (_isDisposed || !mounted) return;
-                                        setState(() {
-                                          _isRemovalDialogShowing = false;
-                                        });
-                                                          //_startWeightPolling();
-                                        _barcodeFocusNode.requestFocus();
-                                        /*log.log(
-                                          AppLocalizations.of(context)?.translate('calibration_closed_incomplete') ?? 
-                                            'Calibration closed with ${_calibratedWeights.length}/5 weights calibrated',
-                                          level: LogLevel.warning,
-                                        );*/
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.orange.shade600,
-                                      ),
-                                      child: Text(
-                                        AppLocalizations.of(context)?.translate('close_anyway') ?? 'Close Anyway',
-                                        style: TextStyle(fontSize: 18),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            } else {
-                              Navigator.pop(dialogContext);
-                             // _startWeightPolling();
-                             if (_isDisposed || !mounted) return;
-                              setState(() {
-                                _isRemovalDialogShowing = false;
-                              });
-                              _barcodeFocusNode.requestFocus();
-                              /*log.log(
-                                AppLocalizations.of(context)?.translate('calibration_completed') ?? 'Calibration completed successfully with all weights',
-                                level: LogLevel.info,
-                              );*/
-                            }
-                          },
-                          child: Text(
-                            allWeightsCalibrated 
-                              ? (AppLocalizations.of(context)?.translate('complete') ?? 'Complete')
-                              : (AppLocalizations.of(context)?.translate('close') ?? 'Close'),
-                            style: TextStyle(
-                              color: Colors.white, 
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      );
-    },
-  );
-}*/
-
-/*Widget _buildWeightCalibrationStep(BuildContext dialogContext, StateSetter setDialogState, int weight) {
-  bool isCalibrated = _calibratedWeights.contains(weight);
-  
-  return Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: isCalibrated ? Colors.green.shade50 : Colors.white,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(
-        color: isCalibrated ? Colors.green.shade600 : Colors.grey.shade300,
-        width: isCalibrated ? 2 : 1,
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: isCalibrated ? Colors.green.shade600 : Colors.grey.shade400,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              child: Center(
-                child: isCalibrated
-                    ? Icon(Icons.check, color: Colors.white, size: 30)
-                    : Icon(Icons.fitness_center, color: Colors.white, size: 28),
-              ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Calibrate with ${weight}kg Weight',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      if (isCalibrated) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade600,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Calibrated ✓',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Start with EMPTY basket. System will wait for weight, stabilize 10s, then calibrate.',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: Colors.grey.shade600,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  // Show the process steps
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Step 1: Set Weight (EMPTY basket) → ${_weightCommands[weight]!['setWeight']}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                        Text(
-                          'Step 2: No Load (EMPTY basket) → ${_weightCommands[weight]!['noLoad']}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                        Text(
-                          'Step 3: 🔍 Waiting for ANY weight detection...',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.blue.shade700,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Step 4: ⏱️ Wait 10 seconds for stabilization...',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.orange.shade700,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Step 5: Calibrate → ${_weightCommands[weight]!['calibrate']}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade700,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 15),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            icon: Icon(isCalibrated ? Icons.refresh : Icons.play_arrow, size: 28),
-            label: Text(
-              isCalibrated 
-                ? (AppLocalizations.of(context)?.translate('recalibrate') ?? 'Re-Calibrate ${weight}kg')
-                : (AppLocalizations.of(context)?.translate('calibrate') ?? 'Start Calibration (Basket Empty)'),
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isCalibrated ? Colors.blue.shade600 : Colors.green.shade600,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 18),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              elevation: 2,
-            ),
-            onPressed: _initializationComplete && !_isCalibrating
-                ? () async {
-                    await _sendWeightCalibrationCommand(weight, setDialogState);
-                  }
-                : null,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildAutoStep(String title, String command) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
-      children: [
-        Icon(Icons.check_circle_outline, color: Colors.blue.shade700, size: 28),
-        const SizedBox(width: 15),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: 20,
-              color: Colors.grey.shade800,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        Text(
-          command,
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey.shade600,
-            fontFamily: 'monospace',
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Future<void> _runInitializationSteps(StateSetter setDialogState) async {
-  if (_isCalibrating) return;
-  
-  setDialogState(() {
-    _isCalibrating = true;
-    _calibrationStatus = 'Initializing scale... Step 1 of 2';
-  });
-
-  try {
-    // Step 1: Set Range
-    setDialogState(() {
-      _calibrationStatus = 'Step 1/2: Setting range (50kg)...';
-    });
-    await _sendCalibrationCommand('058100138821', 'range', setDialogState);
-    await Future.delayed(Duration(milliseconds: 800));
-
-    // Step 2: Set Division Value
-    setDialogState(() {
-      _calibrationStatus = 'Step 2/2: Setting division value...';
-    });
-    await _sendCalibrationCommand('058200000188', 'division', setDialogState);
-    await Future.delayed(Duration(milliseconds: 800));
-
-    // Step 3: Zero the Scale - REMOVED
-
-    setDialogState(() {
-      _initializationComplete = true;
-      _isCalibrating = false;
-      _calibrationStatus = '✓ Initialization complete! Now calibrate with all weights (1kg, 2kg, 5kg, 10kg, 20kg).';
-    });
-
-    /*log.log(
-      AppLocalizations.of(context)?.translate('initialization_complete') ?? 'Scale initialization completed successfully',
-      level: LogLevel.info,
-    );*/
-
-  } catch (e) {
-    setDialogState(() {
-      _isCalibrating = false;
-      _calibrationStatus = '✗ Initialization failed: ${e.toString()}';
-    });
-    
-    /*log.log(
-      AppLocalizations.of(context)?.translate('initialization_error') ?? 'Initialization error: $e',
-      level: LogLevel.error,
-    );*/
-  }
-}*/
-
-// Add this function to check current weight from scale
-/*Future<double> _getCurrentWeight() async {
-  try {
-    final response = await http.get(
-      Uri.parse('http://localhost:8001/weight'),
-    ).timeout(const Duration(seconds: 5));
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      // Assuming the response has a 'weight' field with the current weight in kg
-      return (data['weight'] ?? 0.0).toDouble();
-    } else {
-      throw Exception('Failed to get weight: ${response.statusCode}');
-    }
-  } catch (e) {
-   //log.log('Error getting current weight: $e', level: LogLevel.error);
-    rethrow;
-  }
-}
-*/
-/*Future<void> _sendWeightCalibrationCommand(int weight, StateSetter setDialogState) async {
-  try {
-    widget.resetInactivityTimer?.call();
-    
-    // STEP 1: Set the calibration weight (BASKET EMPTY)
-    setDialogState(() {
-      _isCalibrating = true;
-      _calibrationStatus = 'Step 1/5: Setting calibration weight to ${weight}kg (basket must be EMPTY)...';
-    });
-    
-    await _sendCalibrationCommand(
-      _weightCommands[weight]!['setWeight']!,
-      'set_weight_$weight',
-      setDialogState,
-    );
-    
-    await Future.delayed(Duration(milliseconds: 800));
-    
-    // STEP 2: Send no-load command (BASKET STILL EMPTY)
-    setDialogState(() {
-      _calibrationStatus = 'Step 2/5: Sending no-load command (basket still EMPTY)...';
-    });
-    
-    await _sendCalibrationCommand(
-      _weightCommands[weight]!['noLoad']!,
-      'noload_$weight',
-      setDialogState,
-    );
-    
-    await Future.delayed(Duration(milliseconds: 800));
-    
-    // STEP 3: Wait for ANY weight detection (not specific weight, just ANY weight > 0)
-    setDialogState(() {
-      _calibrationStatus = 'Step 3/5: 🔍 Waiting for weight to be placed... Please place ${weight}kg weight now!';
-    });
-    
-    bool weightDetected = false;
-    int maxAttempts = 120; // Wait up to 120 seconds
-    int attempts = 0;
-    double minWeightThreshold = 0.05; // Detect any weight > 50g
-    
-    while (!weightDetected && attempts < maxAttempts) {
-      try {
-        double currentWeight = await _getCurrentWeight();
-        
-        setDialogState(() {
-          _calibrationStatus = 'Step 3/5: 🔍 Current weight: ${currentWeight.toStringAsFixed(2)}kg - Waiting for weight... (${maxAttempts - attempts}s remaining)';
-        });
-        
-        // Check if ANY weight is detected (greater than threshold)
-        if (currentWeight > minWeightThreshold) {
-          weightDetected = true;
-          setDialogState(() {
-            _calibrationStatus = 'Step 3/5: ✓ Weight detected: ${currentWeight.toStringAsFixed(2)}kg!';
-          });
-          await Future.delayed(Duration(milliseconds: 500));
-        } else {
-          await Future.delayed(Duration(seconds: 1));
-          attempts++;
-        }
-      } catch (e) {
-       //log.log('Error reading weight: $e', level: LogLevel.warning);
-        await Future.delayed(Duration(seconds: 1));
-        attempts++;
-      }
-    }
-    
-    if (!weightDetected) {
-      throw Exception('Weight not detected after ${maxAttempts} seconds. Please ensure weight is placed on the scale.');
-    }
-    
-    // STEP 4: Wait 10 seconds for stabilization (AFTER any weight is detected)
-    setDialogState(() {
-      _calibrationStatus = 'Step 4/5: ⏱️ Weight detected! Waiting for stabilization...';
-    });
-    
-    for (int i = 10; i > 0; i--) {
-      double currentWeight = await _getCurrentWeight();
-      setDialogState(() {
-        _calibrationStatus = 'Step 4/5: ⏱️ Stabilizing... ${i}s remaining (Current: ${currentWeight.toStringAsFixed(2)}kg)';
-      });
-      await Future.delayed(Duration(seconds: 1));
-    }
-    
-    // STEP 5: Send calibrate command (WITH WEIGHT IN BASKET, AFTER STABILIZATION)
-    setDialogState(() {
-      _calibrationStatus = 'Step 5/5: Calibrating with weight...';
-    });
-    
-    await _sendCalibrationCommand(
-      _weightCommands[weight]!['calibrate']!,
-      'calibrate_$weight',
-      setDialogState,
-    );
-    
-    // Mark as calibrated
-    setDialogState(() {
-      _calibratedWeights.add(weight);
-      _isCalibrating = false;
-      _calibrationStatus = '✓ ${weight}kg calibration complete! Remove weight and proceed to next. (${_calibratedWeights.length}/5 weights done)';
-    });
-    
-    if (mounted) {
-       _showMessage(
-            '${weight}kg weight calibrated successfully! Remove weight. ${5 - _calibratedWeights.length} weights remaining.', isError: false,
-            );
-     
-    }
-    
-   /*log.log(
-      '${weight}kg weight calibrated successfully. Progress: ${_calibratedWeights.length}/5',
-      level: LogLevel.info,
-    );*/
-
-  } catch (e) {
-    setDialogState(() {
-      _isCalibrating = false;
-      _calibrationStatus = '✗ ${weight}kg calibration failed: ${e.toString()}';
-    });
-    
-    if (mounted) {
-       _showMessage(
-            'Failed to calibrate ${weight}kg: $e', isError: false,
-            );
-      
-    }
-    
-   //log.log('Error calibrating ${weight}kg: $e', level: LogLevel.error);
-  }
-}
-
-Future<void> _sendCalibrationCommand(String command, String stepKey, StateSetter setDialogState) async {
-  try {
-    widget.resetInactivityTimer?.call();
-    
-    final response = await http.post(
-      Uri.parse('http://localhost:8001/calibrate'),
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({
-        'command': command,
-        'step': stepKey,
-      }),
-    ).timeout(const Duration(seconds: 10));
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      /*log.log(
-        AppLocalizations.of(context)?.translate('calibration_step_success') ?? 'Calibration step completed: $stepKey',
-        level: LogLevel.info,
-      );*/
-    } else {
-      throw Exception('Calibration failed: ${response.statusCode}');
-    }
-  } catch (e) {
-    /*log.log(
-      AppLocalizations.of(context)?.translate('calibration_error') ?? 'Error: $e',
-      level: LogLevel.error,
-    );*/
-    rethrow;
-  }
-}*/
 void _showManagerOverrideDialog() async {  // ← Make it async
   if (_isDisposed || !mounted) {
    //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
@@ -5226,7 +4238,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                 widget.resetInactivityTimer?.call();
                //log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
                 
-                final response = await http.get(Uri.parse('http://localhost:8001/weight?address=2')).timeout(
+                final response = await http.get(Uri.parse('http://localhost:8001/weight')).timeout(
                     Duration(seconds: 10),
                     onTimeout: () {
                       throw TimeoutException('Backend not responding');
@@ -6922,37 +5934,9 @@ Future<void> rebootSystem() async {
                           ),
                           textAlign: TextAlign.center,
                         ),
-                      ),
-                      
-                      
+                      ),  
                     ],
                   ),
-                  
-                  /*Positioned(
-                    top: 0,
-                    right: 0,
-                    child: GestureDetector(
-                      onTap: () {
-                        widget.resetInactivityTimer?.call();
-                        Navigator.pop(context);
-                        _focusBarcodeField();
-                      },
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(35),
-                          border: Border.all(color: Colors.white.withOpacity(0.3)),
-                        ),
-                        child: const Icon(
-                          Icons.close,
-                          color: Colors.white,
-                          size: 45,
-                        ),
-                      ),
-                    ),
-                  ),*/
                 ],
               ),
             ),
@@ -7087,32 +6071,6 @@ Future<void> rebootSystem() async {
                       
                     ],
                   ),
-                  
-                  /*Positioned(
-                    top: 0,
-                    right: 0,
-                    child: GestureDetector(
-                      onTap: () {
-                        widget.resetInactivityTimer?.call();
-                        Navigator.pop(context);
-                        _focusBarcodeField();
-                      },
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(35),
-                          border: Border.all(color: Colors.white.withOpacity(0.3)),
-                        ),
-                        child: const Icon(
-                          Icons.close,
-                          color: Colors.white,
-                          size: 45,
-                        ),
-                      ),
-                    ),
-                  ),*/
                 ],
               ),
             ),
@@ -7823,18 +6781,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
     ),
   );
 }
-/*void _stopWeightPolling() {
-  _weightPollingTimer?.cancel();
-  _weightPollingTimer = null;
-  
-  if (_isDisposed || !mounted) return;
-  
-  setState(() {
-    _isWeightPollingPaused = true;
-  });
-  
- //log.log('Weight polling stopped', level: LogLevel.info);
-}*/
+
 void _handleCheckout() async {
     print('💳 Navigating to checkout');
     
@@ -7983,41 +6930,6 @@ Future<void> _triggerCustomerLoginFromCheckout() async {
     }
   }
 }
-// ✅ Add this method to show success message
-void _showCustomerLoginSuccess(String customerName) {
-  if (!mounted) return;
-   /*_showMessage(
-      AppLocalizations.of(context)?.translate('welcome') ?? 'Welcome, $customerName!',
-      isError: false,
-    );*/
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Row(
-        children: [
-          const Icon(Icons.check_circle, color: Colors.white, size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              '${AppLocalizations.of(context)?.translate('welcome') ?? 'Welcome'}, $customerName!',
-              style: const TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-      backgroundColor:
-                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-      duration: const Duration(milliseconds: 1500),
-      behavior: SnackBarBehavior.floating,
-      margin: const EdgeInsets.all(20),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-    ),
-  );
-}
 
  double subtotal = 0;
  double taxFromDatabase=0.0;
@@ -8149,31 +7061,9 @@ Future<void> _cleanupExistingCameraProcesses() async {
   }
 }
 
-
-// Helper method for camera availability check
-Future<bool> _isCameraAvailable(int cameraIndex) async {
-  try {
-    final result = await Process.run('libcamera-hello', [
-      '--list-cameras'
-    ]).timeout(Duration(seconds: 5)); // Add timeout!
-    
-    if (result.exitCode != 0) {
-      return false;
-    }
-    
-    final output = result.stdout.toString();
-    return output.contains('$cameraIndex :') || 
-          output.contains('[$cameraIndex]') ||
-          output.contains('Camera $cameraIndex');
-  } catch (e) {
-    print('Error checking camera availability: $e');
-    return false;
-  }
-}
 // ==================== DEBUG COUNTERS ====================
   int _frameCount1 = 0;
   int _frameCount2 = 0;
-  int _uiUpdateCount = 0;
 // ✅ SOLUTION: Fixed-rate UI update (independent of camera FPS)
   // ==================== FIXED-RATE UI UPDATE (10 FPS) ====================
   void _startFrameUpdateTimer() {
@@ -8312,24 +7202,6 @@ Future<void> _startUdpStream() async {
     
     return null;
   }
-  // ✅ Extract and store frame (NO setState)
-  void _storeFrame(List<int> buffer, {required bool isCamera1}) {
-    try {
-      final frame = _extractJpegFrameFast(buffer);
-      
-      if (frame != null && frame.isNotEmpty) {
-        // Just store - the timer will pick it up
-        if (isCamera1) {
-          _latestFrame1 = frame;
-        } else {
-          _latestFrame2 = frame;
-        }
-      }
-    } catch (e) {
-      // Ignore frame errors
-    }
-  }
-  
   // ✅ Fast JPEG extraction (keep your existing code)
   Uint8List? _extractJpegFrameFast(List<int> buffer) {
     int start = -1;
@@ -8352,11 +7224,6 @@ Future<void> _startUdpStream() async {
     
     return null;
   }
-// OPTIMIZED frame processing - runs in main thread but fast
-
-
-// Process camera data with frame rate limiting
-
 // Cancel socket subscriptions
 Future<void> _cancelSocketSubscriptions() async {
     _socketSubscription1?.cancel();
@@ -8369,86 +7236,6 @@ Future<void> _cancelSocketSubscriptions() async {
     _udpSocket2 = null;
   }
 
-// Process JPEG frame extraction in background
-
-// Static function for compute (runs in isolate)
-static Uint8List? _extractJpegFrame(List<int> buffer) {
-  int start = -1;
-  int end = -1;
-  
-  // Optimized search
-  for (int i = 0; i < buffer.length - 1; i++) {
-    if (buffer[i] == 0xFF) {
-      if (buffer[i + 1] == 0xD8 && start == -1) {
-        start = i;
-      } else if (buffer[i + 1] == 0xD9 && start != -1) {
-        end = i + 2;
-        break; // Found both markers
-      }
-    }
-  }
-  
-  if (start != -1 && end != -1 && end > start) {
-    return Uint8List.fromList(buffer.sublist(start, end));
-  }
-  
-  return null;
-}
-// Throttled UI update
-
-// Watchdog to detect hung cameras
-void _startCameraWatchdog() {
-  _cameraWatchdog?.cancel();
-  _cameraWatchdog = Timer.periodic(Duration(seconds: 15), (timer) {
-    if (!mounted) {
-      timer.cancel();
-      return;
-    }
-    
-    final now = DateTime.now();
-    
-    // Check Camera 1
-    if (now.difference(_lastFrameReceived1).inSeconds > 20) {
-      //print('⚠️ Camera 1 frozen - restarting');
-      _restartCamera(0, isCamera1: true);
-    }
-    
-    // Check Camera 2
-    if (now.difference(_lastFrameReceived2).inSeconds > 20) {
-      //print('⚠️ Camera 2 frozen - restarting');
-      _restartCamera(1, isCamera1: false);
-    }
-  });
-}
-// Restart frozen camera
-Future<void> _restartCamera(int cameraIndex, {required bool isCamera1}) async {
-  //print('🔄 Restarting camera $cameraIndex');
-  
-  try {
-    // Kill process
-    final process = isCamera1 ? _libcameraProcess1 : _libcameraProcess2;
-    process?.kill(ProcessSignal.sigkill);
-    
-    await Future.delayed(Duration(seconds: 2));
-    
-    // Restart
-    await _startCamera(cameraIndex, isCamera1: isCamera1);
-    
-    // Reset timers
-    final now = DateTime.now();
-    if (isCamera1) {
-      _lastFrameTime1 = now;
-      _lastFrameReceived1 = now;
-    } else {
-      _lastFrameTime2 = now;
-      _lastFrameReceived2 = now;
-    }
-    
-    //print('✅ Camera $cameraIndex restarted');
-  } catch (e) {
-    //print('❌ Failed to restart camera $cameraIndex: $e');
-  }
-}
 // ==================== START CAMERA PROCESS ====================
   Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     try {
@@ -8488,27 +7275,7 @@ Future<void> _restartCamera(int cameraIndex, {required bool isCamera1}) async {
       print('❌ Camera $cameraIndex error: $e');
     }
   }
-// Add this to test if frames are being received
-void _debugFrameStatus() {
-  Timer.periodic(Duration(seconds: 2), (timer) {
-    if (!mounted) {
-      timer.cancel();
-      return;
-    }
-    
-    final now = DateTime.now();
-    final diff1 = now.difference(_lastFrameReceived1).inSeconds;
-    final diff2 = now.difference(_lastFrameReceived2).inSeconds;
-    
-    print('📊 Frame Status:');
-    print('  Camera 1: ${_currentFrame1 != null ? "✅ ${_currentFrame1!.length} bytes" : "❌ NULL"} (last: ${diff1}s ago)');
-    print('  Camera 2: ${_currentFrame2 != null ? "✅ ${_currentFrame2!.length} bytes" : "❌ NULL"} (last: ${diff2}s ago)');
-    print('  Socket 1: ${_udpSocket1 != null ? "✅" : "❌"}');
-    print('  Socket 2: ${_udpSocket2 != null ? "✅" : "❌"}');
-    print('  Process 1: ${_libcameraProcess1 != null ? "✅" : "❌"}');
-    print('  Process 2: ${_libcameraProcess2 != null ? "✅" : "❌"}');
-  });
-}
+
 void stopStream() async {
   print('🛑 Stopping camera streams...');
   
@@ -8540,10 +7307,8 @@ void stopStream() async {
   
   print('✅ Streams stopped');
 }
-
-
 // Add these as class variables at the top of your class
-List<StreamSubscription?> _errorSubscriptions = List.generate(4, (_) => null);
+  List<StreamSubscription?> _errorSubscriptions = List.generate(4, (_) => null);
   List<StreamSubscription?> _playingSubscriptions = List.generate(4, (_) => null);
   List<StreamSubscription?> _completedSubscriptions = List.generate(4, (_) => null);
 ///  Timer? _sliderTimer;
@@ -8919,51 +7684,6 @@ void _startSliderTimer() {
   });
 }
 
-/*void _startSliderTimer() {
-  if (!mounted) return;
-
-  _sliderTimer?.cancel();
-
-  for (int i = 0; i < _videoPlayers.length; i++) {
-    final player = _videoPlayers[i];
-    if (player != null) {
-      try {
-        if (i == _currentPage && _sliderMedia[i]['isVideo']) {
-          player.play();
-        } else {
-          player.pause();
-        }
-      } catch (e, stackTrace) {
-       //log.log(AppLocalizations.of(context)?.translate('error_controlling_player') ?? 'Error controlling player for video ${_sliderMedia[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-      }
-    }
-  }
-
-  _sliderTimer = Timer(const Duration(seconds: 10), () {
-    if (!mounted) return;
-    _advanceSlider();
-  });
-}*/
-
-void _advanceSlider() {
-  if (_isDisposed || !mounted || _pageController == null) return;
-  try {
-    setState(() {
-      _currentPage = (_currentPage + 1) % 6;
-      //log.log(AppLocalizations.of(context)?.translate('advancing_to_page') ?? 'Advancing to page $_currentPage', level: LogLevel.debug);
-    });
-    _pageController!.animateToPage(
-      _currentPage,
-      duration: const Duration(milliseconds: 1000),
-      curve: Curves.easeInOut,
-    ).then((_) {
-      _startSliderTimer();
-    });
-  } catch (e, stackTrace) {
-   //log.log(AppLocalizations.of(context)?.translate('error_advancing_slider') ?? 'Error advancing slider: $e\nStack trace: $stackTrace', level: LogLevel.error);
-  }
-}
-
 Future<void> _initializeInvoice() async {
   if (!_invoiceInitialized) {
     await dbHelper.createInvoiceTable();
@@ -9322,48 +8042,6 @@ void _updateCartPositionFromAPI(Map<String, dynamic> data) {
   }
 }
 
-Future<void> _updateCartPosition() async {
-  /*if (_isDisposed || !mounted) return;
-
-  try {
-    // Fetch distances from the Python backend
-    final response = await http.get(Uri.parse('http://localhost/beacons'));
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      final beaconDistances = data['beacon_distances'];
-
-      // Determine the closest beacon
-      String closestBeaconId = '';
-      double closestDistance = double.infinity;
-
-      beaconDistances.forEach((beaconId, distance) {
-        if (distance < closestDistance) {
-          closestDistance = distance;
-          closestBeaconId = beaconId;
-        }
-      });
-
-      if (closestBeaconId.isNotEmpty) {
-        // Get the position of the closest beacon
-        final beaconPosition = await _getBeaconPosition(closestBeaconId);
-        if (beaconPosition != null) {
-          setState(() {
-            cartX = beaconPosition['x']!;
-            cartY = beaconPosition['y']!;
-          });
-          print('Updated cart position to beacon: $closestBeaconId at (${cartX.toStringAsFixed(2)}, ${cartY.toStringAsFixed(2)})');
-        }
-      }
-    } else {
-      print('Failed to fetch beacon distances: ${response.statusCode}');
-    }
-  } catch (e) {
-    print('Error updating cart position: $e');
-  }*/
-}
-
-
-
 Widget _buildNutritionRowImproved(
     String label, String value, IconData icon, Color iconColor, {bool isLast = false}) {
   return Container(
@@ -9420,38 +8098,6 @@ Widget _buildNutritionRowImproved(
     ),
   );
 }
-
-// When creating video controllers, try these settings:
-// Correct initialization for media_kit
-/*Future<void> _initializeVideoController(String videoPath, int index) async {
-  try {
-    // Create Player instance
-    final player = Player();
-    
-    // Create VideoController
-    final controller = VideoController(player);
-    
-    // Configure player settings to fix dark/negative video
-    await player.setAudioTrack(AudioTrack.no()); // Disable audio if not needed
-    await player.setVideoTrack(VideoTrack.auto());
-    
-    // Try these settings to fix video rendering issues:
-    await player.setPlaylistMode(PlaylistMode.none);
-    await player.setRate(1.0);
-    
-    // Open the video file
-    await player.open(Media(videoPath));
-    
-    _videoPlayers[index] = player;
-    _videoControllers[index] = controller;
-    
-    if (mounted) {
-      setState(() {});
-    }
-  } catch (e) {
-    print(AppLocalizations.of(context)?.translate('error_initializing_video_controller') ?? 'Error initializing video controller: $e');
-  }
-}*/
 
 Widget _buildSpecialOffersSlider() {
   return RepaintBoundary( // 🔧 ADD THIS WRAPPER
@@ -10966,38 +9612,6 @@ Widget _buildStyledButton({
     ),
   );
 }
-
-// Helper method for styled icon buttons
-Widget _buildStyledIconButton({
-  required VoidCallback onPressed,
-  required IconData icon,
-  required Color color,
-  required String tooltip,
-}) {
-  return Container(
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(12),
-      boxShadow: [
-        BoxShadow(
-          color: color.withOpacity(0.4),
-          blurRadius: 8,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: IconButton(
-      onPressed: onPressed,
-      icon: Icon(
-        icon,
-        color: Colors.white,
-        size: 24,
-      ),
-      padding: const EdgeInsets.all(12),
-    ),
-  );
-}
-
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
@@ -12409,8 +11023,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
     }
   });
 }
-// Weight stability tracking
-// Weight stability tracking - IMPROVED CONSTANTS
+
 List<double> _weightReadings = [];
 static const int _requiredStableReadings = 8; // Increased from 3 to 8
 static const double _stabilityTolerance = 0.002; // Reduced from 0.005 to 0.002 (2g)
@@ -12529,7 +11142,6 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
     finalPrice = product['price'] - (product['discountPrice'] ?? 0.0 + product['couponPrice'] ?? 0.0 + product['loyaltyPrice'] ?? 0.0);
   }
 
-  StateSetter? dialogSetState;
   bool isDialogMounted = true;
   bool _showDetails = false;
 
@@ -12539,19 +11151,6 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
 
   final appDir = Directory.current.path;
   final image = "$appDir/drovver/images/products/${product['barcode']}.png";
-
-  // ⭐ FIXED TIMER - Always updates for stability checking
-  /*Timer? dialogUpdateTimer;
-  dialogUpdateTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
-    if (!isDialogMounted) {
-      timer.cancel();
-      return;
-    }
-    
-    // Always trigger rebuild to allow stability checking
-    dialogSetState?.call(() {});
-  });*/
-
   showDialog(
     context: context,
     barrierDismissible: true,
@@ -13374,15 +11973,11 @@ Widget _buildInfoRow(String label, String value) {
     ],
   );
 }
-
-
 void _showCustomerInfoDialog() {
   if (globals.customerInfo == null) return;
   showCustomCustomerInfoDialog(context,widget.resetInactivityTimer);
   
 }
-
-
 Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool checkfix) async {
   final cellNoController = TextEditingController();
   final cellNoFocusNode = FocusNode();
@@ -13462,7 +12057,6 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
     _focusDialogInputField();
   }
 }
-
   // Trigger barcode scanning
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (mounted) {
@@ -13908,10 +12502,7 @@ void _handleGoHome() async {
     try {
       // Reset LEDs
       try {
-        await http
-          .get(Uri.parse('http://localhost:8001/led/blue/on'))
-          .timeout(Duration(milliseconds: 500));
-        
+       
         await http
           .get(Uri.parse('http://localhost:8001/led/red/off'))
           .timeout(Duration(milliseconds: 1000));
@@ -13941,12 +12532,6 @@ void _handleGoHome() async {
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
-  //print('🔨 BUILD TRIGGERED by: ${StackTrace.current.toString().split('\n').take(5).join('\n')}');
-   _buildCount++;
-    if (_buildCount % 100 == 0) {
-      print('⚠️ ${widget.runtimeType} built $_buildCount times!');
-      print(StackTrace.current); // Shows what's triggering the rebuild
-    }
   return LayoutBuilder(
     builder: (context, constraints) {
       if (!_isLayoutComplete) { 
@@ -16852,57 +15437,6 @@ Future<Map<String, dynamic>> loadStoreLayout() async {
   return data;
 }
 
-/*class StoreLayoutWidget1 extends StatefulWidget {
-  @override
-  _StoreLayoutWidgetState createState() => _StoreLayoutWidgetState();
-}
-
-class _StoreLayoutWidgetState extends State<StoreLayoutWidget1> {
-  Map<String, dynamic>? storeLayout;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    final data = await loadStoreLayout();
-    setState(() {
-      storeLayout = data;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (storeLayout == null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text(
-              AppLocalizations.of(context)?.translate('loading_store_layout') ?? 'Loading store layout...',
-              style: const TextStyle(fontSize: 16),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Use storeLayout['aisles'] and storeLayout['walkways'] as needed
-    return Container(
-      // Your layout code here
-      child: Center(
-        child: Text(
-          AppLocalizations.of(context)?.translate('store_layout_loaded') ?? 'Store layout loaded successfully',
-        ),
-      ),
-    );
-  }
-}*/
-
 class StoreLayoutPainter extends CustomPainter {
   final List<dynamic> aisles;
   final double storeWidthMeters;
@@ -18291,66 +16825,7 @@ class _LocalizedNavigationWidgetState extends State<LocalizedNavigationWidget> {
     );
   }
 }
-class _NegativeWeightPanel extends StatelessWidget {
-  final double currentWeight;
-  final VoidCallback onClose;
 
-  const _NegativeWeightPanel({
-    Key? key,
-    required this.currentWeight,
-    required this.onClose,
-  }) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-      elevation: 0,
-      child: Container(
-        constraints: const BoxConstraints(
-          maxWidth: 650,
-          minWidth: 600,
-        ),
-      
-        
-        child: Stack(
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-            
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color:ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                    borderRadius: BorderRadius.circular(12),
-                    //border: Border.all(color: Colors.grey.shade300, width: 2),
-                  ),
-                  child: Column(
-                    children: [    
-                      Text(
-                        AppLocalizations.of(context)?.translate('return_items_message') ?? 
-                        'Please return all items you removed from the shopping cart before shopping.',
-                        style: const TextStyle(
-                          fontSize: 25,
-                          color: Colors.white,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),  
-                    ],
-                  ),
-                ),
-              ],
-            ),     
-           
-          ],
-        ),
-      ),
-    );
-  }
-}
 class AnimatedFilledBasketIcon extends StatelessWidget {
   final double fillPercentage;
   final double size;

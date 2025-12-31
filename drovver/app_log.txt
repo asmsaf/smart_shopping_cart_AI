@@ -593429,3 +593429,59 @@ or code: 1
 or code: 1
 2025-12-29 17:31:54.702371 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
 2025-12-29 17:31:55.375353 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-31 17:15:38.998181 - LogLevel.info: Starting database migration...
+2025-12-31 17:15:39.036930 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-31 17:16:39.374784 - LogLevel.info: Starting database migration...
+2025-12-31 17:16:39.440818 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-31 17:16:39.779642 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-31 17:16:40.000143 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-31 17:16:40.059583 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-31 17:16:41.588887 - LogLevel.info: Checking for internet connection...
+2025-12-31 17:16:42.467544 - LogLevel.info: Connectivity check: false
+2025-12-31 17:16:42.596139 - LogLevel.info: Starting connectivity monitoring
+g dialog and waiting...
+2025-12-31 17:16:42.675589 - LogLevel.info: Connectivity changed: false
+2025-12-31 17:17:20.092335 - LogLevel.info: Connection completer resolved
+ng
+2025-12-31 17:17:21.836297 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-31 17:17:22.507829 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-31 17:18:24.581367 - LogLevel.info: Network connected and internet available
+2025-12-31 17:20:27.185524 - LogLevel.info: 📡 Fetching store info for code: 1
+2025-12-31 17:20:27.807362 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2025-12-31 17:20:27.853418 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2025-12-31 17:20:27.867722 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-31 17:20:27.874572 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2025-12-31 17:29:43.686683 - LogLevel.info: Starting database migration...
+2025-12-31 17:29:43.761697 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-31 17:29:43.998937 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-31 17:29:44.217989 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-31 17:29:44.288114 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-31 17:29:45.605318 - LogLevel.info: Checking for internet connection...
+2025-12-31 17:29:46.526394 - LogLevel.info: Connectivity check: false
+2025-12-31 17:29:46.720612 - LogLevel.info: Starting connectivity monitoring
+g dialog and waiting...
+2025-12-31 17:29:46.886325 - LogLevel.info: Connectivity changed: false
+2025-12-31 17:30:26.262714 - LogLevel.info: Internet connection restored
+
+ng
+2025-12-31 17:30:28.101373 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2025-12-31 17:30:35.751054 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2025-12-31 17:31:07.385508 - LogLevel.info: Network connected and internet available
+2025-12-31 17:31:20.372392 - LogLevel.info: Connectivity check: true
+2025-12-31 17:31:20.514195 - LogLevel.info: Connectivity check: true
+2025-12-31 17:31:40.813853 - LogLevel.info: Starting database migration...
+2025-12-31 17:31:40.885954 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2025-12-31 17:31:43.046984 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2025-12-31 17:31:43.893971 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2025-12-31 17:31:44.946712 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2025-12-31 17:31:45.009113 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2025-12-31 17:31:48.164347 - LogLevel.info: Checking for internet connection...
+2025-12-31 17:31:49.483114 - LogLevel.info: Connectivity check: true
+2025-12-31 17:31:49.816107 - LogLevel.info: Internet connection available
+2025-12-31 17:31:52.912906 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}

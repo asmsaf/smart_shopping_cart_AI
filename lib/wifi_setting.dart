@@ -94,12 +94,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
       final result = await Process.run('nmcli', ['dev', 'wifi', 'connect', ssid, 'password', password]);
       if (result.exitCode == 0) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(AppLocalizations.of(context)?.translate('connectedto') ?? 'Connected to $ssid'),
-              backgroundColor: Colors.green.shade600,
-            ),
-          );
+  
           setState(() {
             _currentSSID = ssid;
             _passwordController.clear();
@@ -107,29 +102,17 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
             isKeyboardVisible = false;
           });
           FocusScope.of(context).unfocus();
+
+
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${(AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}', ssid)} ${AppLocalizations.of(context)?.translate('incorrectpassword') ?? 'Incorrect password'}',
-              ),
-              backgroundColor: Colors.red.shade600,
-            ),
-          );
+          
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${(AppLocalizations.of(context)?.translate('failedtoconnect') ?? 'Failed to connect to {ssid}:').replaceAll('{ssid}', ssid)} $e',
-            ),
-            backgroundColor: Colors.red.shade600,
-          ),
-        );
+        
       }
     }
   }
@@ -150,10 +133,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
             // Background
             Container(
               decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('images/SplashBackground.png'),
-                  fit: BoxFit.cover,
-                ),
+               
               ),
             ),
             Container(
@@ -183,7 +163,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                       children: [
                         IconButton(
                           icon: const Icon(Icons.arrow_back, color: Colors.white, size: 32),
-                          onPressed: () => Navigator.of(context).pop(),
+                          onPressed: () => Navigator.of(context).pop(false),
                         ),
                         const SizedBox(width: 12),
                         Icon(
