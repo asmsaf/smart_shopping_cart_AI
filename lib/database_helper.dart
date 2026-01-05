@@ -999,7 +999,7 @@ Future<void> insertOrUpdateInfoStore(int storeCode, Map<String, dynamic> storeDa
           'w8': product['w8'] ?? 0,
           'w9': product['w9'] ?? 0,
           'w10': product['w10'] ?? 0,
-          
+          'categories' : product['categories'] ?? 0,
         };
       } else {
        //log.log('No product found for barcode: $barcode', level: LogLevel.info);

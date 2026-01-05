@@ -188,7 +188,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   Timer? weightPollingTimer;
   bool _showpluweighting=false;
   bool _isNonPluPopupOpen = false;
-   double _basketFillPercentage = 0.0;
+  double _basketFillPercentage = 0.0;
   double? _expectedProductWeight; // Store expected weight for validation
   Map<String, dynamic>? _productBeingValidated; // Store product being validated
   // Zero threshold - treat readings within ±5g as zero
@@ -225,6 +225,9 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
  
 
   final List<OverlayEntry> _activeOverlays = [];
+  bool _ageVerified = false;
+  bool _hasWineProducts = false;
+
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
@@ -360,21 +363,78 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     _closeAllDialogs();
     // Stop all ongoing operations
     _stopWeightPolling();
-    _weightPollingGeneration++;
-    _weightValidationGeneration++;
+   // _weightPollingGeneration++;
+   // _weightValidationGeneration++;
     
     // Clear all data
     setState(() {
       _products.clear();
+      _isHelpActive = false;  // ✅ Add this
+      _isStreaming = false;
+      _isNegativeWeightDialogShowing = false;
+      _offerProducts.clear();
       _total = 0.0;
-      
+      cameraSwitchTime = 8;
+      productWeightReal=0.0;
+      _isDisposed = false;
+      _isLayoutComplete = false;
       _taxAmount = 0.0;
+      _originalPrice=0.0;
+      _isScanning = false;
+      _currentInvoiceCode = '';
+      _invoiceInitialized = false;
+      _showProductPopup = false;
+      _showMapPopup = false;
       _discountAmount = 0.0;
-      _originalPrice = 0.0;
-      _isNavigating = false;
-      _isWeightPollingPaused = false;
-      _isHandlingReturnFromCheckout = false;
-      _totalWeight=0.0;
+      totalPricePluBeforeDiscount=0.0;
+     _sliderMedia.clear();
+     _currentPage = 0;
+     _videoPlayers.clear();
+     _videoControllers.clear();
+     beacons.clear();
+     cartX = 0.0;
+     cartY = 0.0;
+     isLoading = true;
+     errorMessage = '';
+     isRequesting = false;
+     _showOfferPopup = false; 
+     _navigationPath.clear();
+     _isLoadingPath = false;
+     _routeDistance = 0.0;
+     _currentWeight=0.0;   
+     _totalWeight = 0.0; 
+     _isIncorrectProductDialogShowing = false;
+     _isProductRemovalDialogShowing = false;
+     _productsPendingRemoval.clear();
+     _productsPendingRemovalOriginally.clear();
+     _productsPendingRemovalLast.clear();
+     _searchResults.clear();
+     _isSearchDialogOpen = false;
+     _showKeyboard = false;
+     _isValidating = false; // Add this to _InvoiceListState class
+     _isLoyaltyScanMode = false;
+     couponPriceOrigin = 0.0; 
+     diffrenceWeightTolerance=0.0;
+     _candidates.clear();
+     _positionHistory.clear();
+     _showDebugGrid = false; // Toggle for debug grid
+     _isNavigating = false;
+     _routeProgress = 0.0;
+     _currentWaypointIndex = 0;
+     _storeLayout;
+     _isRouteInfoExpanded = false;
+     _showpluweighting=false;
+     _isNonPluPopupOpen = false;
+     _basketFillPercentage = 0.0;
+     _expectedProductWeight=0.0; // Store expected weight for validation
+     _storeWidth = 0.0;
+     _storeHeight = 0.0;
+     _obstacles.clear();
+     _isLoadingMap = false;
+     _isHandlingReturnFromCheckout = false;
+     _activeOverlays.clear();
+     _ageVerified = false;
+     _hasWineProducts = false;
       _calculateTotal();
       _calculateTotalWeight();
       _updateTotal();
@@ -3927,6 +3987,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         setState(() {
           
           _products.removeAt(index);
+          
          //_updateTotal();
         });
        //log.log('Removed product completely: ${productToRemove['name']}');
@@ -3947,7 +4008,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   // Recalculate total
   _calculateTotalWeight();
   _updateTotal();
-  
+  _checkForWineProducts(); // Add this line
  //log.log('Product removal completed', level: LogLevel.info);
 }
 
@@ -4106,6 +4167,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           'couponPriceOrigin':  couponPriceOrigin ,
           'barcodeCoupon':product['barcodeCoupon'],
           'totalPricePluBeforeDiscount':totalPricePluBeforeDiscount,
+          'categories' : product['categories'],
         });
         
       }
@@ -4118,8 +4180,9 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         _calculateTotal();
         //_stopWeightPolling();
 
-        //_startWeightPolling();
-        _updateShoppingListStatus();
+       _updateShoppingListStatus();
+       _checkForWineProducts(); // Add this line
+
     });
 
     try {
@@ -4135,7 +4198,26 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
 }
-
+void _checkForWineProducts() {
+  bool hasWine = false;
+  for (var product in _products) {
+    final categories = product['categories'];
+    if (categories != null && categories == 10) {
+      hasWine = true;
+      break;
+    }
+  }
+  
+  if (mounted) {
+    setState(() {
+      _hasWineProducts = hasWine;
+      // Reset verification if no wine products in cart
+      if (!hasWine) {
+        _ageVerified = false;
+      }
+    });
+  }
+}
 void _showManagerOverrideDialog() async {  // ← Make it async
   if (_isDisposed || !mounted) {
    //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
@@ -4807,6 +4889,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                             _products.removeAt(index);
                                                                             _calculateTotalWeight();
                                                                             _updateTotal();
+                                                                            _checkForWineProducts(); // Add this line
                                                                            //log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                           });
                                                                         });
@@ -5047,6 +5130,60 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
+                                // Age Verification button (only show if wine products in cart)
+                                if (_hasWineProducts)
+                                  SizedBox(
+                                    height: 70,
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: _ageVerified ? Colors.green.shade600 : Colors.orange.shade600,
+                                        padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        elevation: 5,
+                                      ),
+                                      icon: Icon(
+                                        _ageVerified ? Icons.verified_user : Icons.warning,
+                                        color: Colors.white,
+                                        size: 32,
+                                      ),
+                                      label: Text(
+                                        _ageVerified 
+                                          ? (AppLocalizations.of(context)?.translate('age_verified') ?? 'Age Verified ✓')
+                                          : (AppLocalizations.of(context)?.translate('age_verification') ?? 'Age Verification'),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      onPressed: _ageVerified ? null : () {
+                                        widget.resetInactivityTimer?.call();
+                                        setState(() {
+                                          setDialogState(() {
+                                            _ageVerified = true;
+                                          });
+                                        });
+                                        //log.log(AppLocalizations.of(context)?.translate('age_verified_success') ?? 'Age verified for wine purchase', level: LogLevel.info);
+                                        
+                                        // Show success message
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              AppLocalizations.of(context)?.translate('age_verification_success') ?? 'Age verification successful. You can now proceed to checkout.',
+                                              style: const TextStyle(fontSize: 18),
+                                            ),
+                                            backgroundColor: Colors.green.shade600,
+                                            duration: const Duration(seconds: 2),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                
+                                const Spacer(),
+                                
                                 // Confirm button
                                 SizedBox(
                                   height: 70,
@@ -5059,7 +5196,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       ),
                                       elevation: 5,
                                     ),
-                                    onPressed: () async{
+                                    onPressed: () async {
                                       widget.resetInactivityTimer?.call();
                                       if (_isDisposed || !mounted) return;
                                       bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
@@ -5068,7 +5205,6 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                         _isProductRemovalDialogShowing = false;
                                       });
                                       _barcodeFocusNode.requestFocus();
-                                      //_currentWeight=_totalWeight;
                                       _startWeightPolling();
                                       
                                       Navigator.pop(dialogContext);
@@ -5079,18 +5215,14 @@ void _showManagerOverrideDialog() async {  // ← Make it async
 
                                         if (response.statusCode == 200) {
                                           final data = json.decode(response.body);
-                                          print('🔴 LED ON: $data');                                       
+                                          print('🔴 LED OFF: $data');                                       
                                         }
                                       } catch (e) {
-                                        print('❌ Error turning ON LED: $e');
+                                        print('❌ Error turning OFF LED: $e');
                                       }
                                       if (wasRemovalDialogShowing && Navigator.canPop(context)) {
                                         Navigator.pop(context);
-                                       //log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_removal_dismissed') ?? 'Manager override dialog confirmed, removal dialog dismissed', level: LogLevel.info);
-                                      } else {
-                                       //log.log(AppLocalizations.of(context)?.translate('manager_override_confirmed_no_removal') ?? 'Manager override dialog confirmed, no removal dialog to dismiss', level: LogLevel.info);
                                       }
-                                     //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_confirmed') ?? 'Manager override dialog confirmed', level: LogLevel.info);
                                     },
                                     child: const Text(
                                       'Confirm',
@@ -7163,13 +7295,13 @@ Future<void> _startUdpStream() async {
           _latestFrame1 = jpegFrame;
           _frameCount1++;
           if (_frameCount1 % 60 == 0) {
-            print('📦 Camera 1: $_frameCount1 frames received (${jpegFrame.length} bytes)');
+            //print('📦 Camera 1: $_frameCount1 frames received (${jpegFrame.length} bytes)');
           }
         } else {
           _latestFrame2 = jpegFrame;
           _frameCount2++;
           if (_frameCount2 % 60 == 0) {
-            print('📦 Camera 2: $_frameCount2 frames received (${jpegFrame.length} bytes)');
+            //print('📦 Camera 2: $_frameCount2 frames received (${jpegFrame.length} bytes)');
           }
         }
       }
@@ -7246,7 +7378,7 @@ Future<void> _cancelSocketSubscriptions() async {
         [
           '-t', '0',
           '--width', '480',
-          '--height', '360',
+          '--height', '348',
           '--framerate', '15',
           '--codec', 'mjpeg',
           '--camera', cameraIndex.toString(),
@@ -13181,7 +13313,7 @@ Widget build(BuildContext context) {
                                                     Expanded(
                                                       child: ElevatedButton(
                                                         style: ElevatedButton.styleFrom(
-                                                          backgroundColor: (_totalWeight >= 40.0 || _products.isEmpty) 
+                                                          backgroundColor: (_totalWeight >= 40.0 || _products.isEmpty || (_hasWineProducts && !_ageVerified)) 
                                                               ? Colors.grey
                                                               : Colors.blue,
                                                           padding: const EdgeInsets.symmetric(vertical: 15),
@@ -13189,12 +13321,25 @@ Widget build(BuildContext context) {
                                                             borderRadius: BorderRadius.circular(8),
                                                           ),
                                                         ),
-                                                        onPressed: (_totalWeight >= 40.0 || _products.isEmpty) 
+                                                        onPressed: (_totalWeight >= 40.0 || _products.isEmpty || (_hasWineProducts && !_ageVerified)) 
                                                             ? null 
                                                             : _handleCheckout,
-                                                        child: Text(
-                                                          AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
-                                                          style: const TextStyle(fontSize: 30, color: Colors.white),
+                                                          child: Column(
+                                                          mainAxisSize: MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                              AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
+                                                              style: const TextStyle(fontSize: 30, color: Colors.white),
+                                                            ),
+                                                            if (_hasWineProducts && !_ageVerified)
+                                                              Padding(
+                                                                padding: const EdgeInsets.only(top: 4),
+                                                                child: Text(
+                                                                  AppLocalizations.of(context)?.translate('age_verification_required') ?? 'Age Verification Required',
+                                                                  style: const TextStyle(fontSize: 20, color: Colors.black87),
+                                                                ),
+                                                              ),
+                                                          ],
                                                         ),
                                                       ),
                                                     ),

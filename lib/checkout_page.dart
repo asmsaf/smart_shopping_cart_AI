@@ -22,6 +22,7 @@ class CheckoutPage extends StatefulWidget {
   final VoidCallback? resetInactivityTimer;
   final void Function({bool? triggerLogin}) onNavigateBack; // ✅ Updated
   final VoidCallback onNavigateToMain; // ✅ ADD THIS
+  
   final bool isActive; // ✅ ADD THIS
   
 
@@ -81,6 +82,7 @@ class _CheckoutPageState extends State<CheckoutPage>
        // ✅ ADD THIS
     });
   }
+  
   ///////////////////////////////////////////weight/////////////////////////////////////////////
  void _startWeightMonitoring() {
   if (_paymentCompleted) {
@@ -132,10 +134,29 @@ Future<void> _fetchInitialWeight() async {
     print('❌ Error fetching initial weight: $e');
   }
 }
-
+// ✅ ADD this method in _CheckoutPageState
+void _cleanupAfterCompletion() {
+  print('🧹 _cleanupAfterCompletion called');
+  
+  // Stop weight monitoring
+  _stopWeightMonitoring();
+  
+  // Reset payment completed flag
+  if (mounted) {
+    setState(() {
+      _paymentCompleted = false;
+      _isShowingWeightWarning = false;
+    });
+  }
+  
+  // Dismiss any warnings
+  _dismissWeightWarning();
+  
+  print('✅ Cleanup complete - weight monitoring stopped, flags reset');
+}
 // ✅ Check for weight changes
 Future<void> _checkWeightChange() async {
-  if (_paymentCompleted || !mounted || _initialWeight == null) {
+  if (!mounted || _initialWeight == null) {
     return;
   }
   
@@ -161,30 +182,77 @@ Future<void> _checkWeightChange() async {
         
         if (isStable) {
           final avgWeight = _weightHistory.reduce((a, b) => a + b) / _weightHistory.length;
-          final weightIncrease = avgWeight - _initialWeight!;
+          final weightChange = avgWeight - _initialWeight!;
           
           setState(() {
             _currentWeight = avgWeight;
           });
           
-          // ✅ Check if weight increased significantly
-          if (weightIncrease > _weightTolerance && !_isShowingWeightWarning) {
-            print('⚠️ Weight increase detected: ${weightIncrease.toStringAsFixed(3)} kg');
-            _showProductAddedWarning();
-          }
-          // ✅ Check if weight returned to normal (product removed)
-          else if (weightIncrease.abs() <= _weightTolerance && _isShowingWeightWarning) {
-            print('✅ Weight normalized - product removed');
-            _dismissWeightWarning();
+          if (!_paymentCompleted) {
+            // ✅ BEFORE PAYMENT: Block BOTH add AND remove
+            if (weightChange.abs() > _weightTolerance && !_isShowingWeightWarning ) {
+              print('⚠️ Weight change detected (before payment): ${weightChange.toStringAsFixed(3)} kg');
+              _showProductChangeWarning(isIncrease: weightChange > 0);
+            } else if (weightChange.abs() <= _weightTolerance && _isShowingWeightWarning) {
+              print('✅ Weight normalized');
+              _dismissWeightWarning();
+            }
+          } else {
+            // ✅ AFTER PAYMENT: ONLY check if weight INCREASED (adding products)
+            // DO NOT show warning for decreases - user is removing items (allowed)
+            if (weightChange > _weightTolerance) {
+              // Weight is HIGHER than payment baseline → User trying to ADD
+              if (!_isShowingWeightWarning) {
+                print('⚠️ User trying to ADD product after payment: ${weightChange.toStringAsFixed(3)} kg');
+                _showProductAddedAfterPaymentWarning();
+              }
+            } else if (weightChange < -_weightTolerance) {
+              // ✅ Weight DECREASED - user is removing items (ALLOWED)
+              // Update baseline to new lower weight as user removes items
+              if (_isShowingWeightWarning) {
+                print('✅ Product removed - dismissing warning');
+                _dismissWeightWarning();
+              }
+              // ✅ IMPORTANT: Update baseline to track ongoing removal
+              _initialWeight = avgWeight;
+              print('📊 Updated baseline weight to: ${_initialWeight!.toStringAsFixed(3)} kg (item removed)');
+            } else {
+              // Weight is stable around baseline
+              if (_isShowingWeightWarning) {
+                _dismissWeightWarning();
+              }
+            }
           }
         }
       }
     }
   } catch (e) {
-    // Silent fail - don't spam console
+    // Silent fail
   }
 }
-
+// ✅ NEW: Warning for adding products AFTER payment
+void _showProductAddedAfterPaymentWarning() async {
+  if (_isShowingWeightWarning || !mounted) return;
+  
+  setState(() {
+    _isShowingWeightWarning = true;
+  });
+  
+  // Turn on yellow LED
+  try {
+    await http.get(Uri.parse('http://localhost:8001/led/yellow/on'))
+        .timeout(const Duration(milliseconds: 500));
+  } catch (e) {
+    print('❌ Error turning on LED: $e');
+  }
+  
+  if (!mounted) return;
+  
+  String message = AppLocalizations.of(context)?.translate('cannot_add_after_payment') ??
+      'Payment completed!\n\nYou cannot add new products.\n\nPlease remove the item.';
+  
+  _showMessage(message, isError: true);
+}
 // ✅ Check if weight readings are stable
 bool _isWeightStable() {
   if (_weightHistory.length < _stabilityReadings) return false;
@@ -198,8 +266,8 @@ bool _isWeightStable() {
   return maxDiff < 0.003; // 3g stability threshold
 }
 
-// ✅ Show warning using overlay (dismissible + auto-dismiss on weight removal)
-void _showProductAddedWarning() async {
+// ✅ REPLACE _showProductAddedWarning with this:
+void _showProductChangeWarning({required bool isIncrease}) async {
   if (_isShowingWeightWarning || !mounted || _paymentCompleted) return;
   
   setState(() {
@@ -216,14 +284,44 @@ void _showProductAddedWarning() async {
   
   if (!mounted) return;
   
-  // Show warning using the styled message dialog
-  _showMessage(
-    AppLocalizations.of(context)?.translate('cannot_add_product_in_checkout') ??
-    'You cannot add products during checkout!\n\nPlease remove the item and go back to the shopping screen.',
-    isError: true,
-  );
+  String message;
+  if (isIncrease) {
+    message = AppLocalizations.of(context)?.translate('cannot_add_product_in_checkout') ??
+        'You cannot add products during checkout!\n\nPlease remove the item and go back to the shopping screen.';
+     _showMessage(message, isError: true);    
+  } else {
+    
+    message = AppLocalizations.of(context)?.translate('cannot_remove_product_in_checkout') ??
+        'You cannot remove products during checkout!\n\nPlease return the item to complete checkout.';
+     _showMessage(message, isError: true);
+  }
+  
+ 
 }
 
+// ✅ NEW: Warning for adding products AFTER payment
+/*void _showProductAddedAfterPaymentWarning() async {
+  if (_isShowingWeightWarning || !mounted) return;
+  
+  setState(() {
+    _isShowingWeightWarning = true;
+  });
+  
+  // Turn on yellow LED
+  try {
+    await http.get(Uri.parse('http://localhost:8001/led/yellow/on'))
+        .timeout(const Duration(milliseconds: 500));
+  } catch (e) {
+    print('❌ Error turning on LED: $e');
+  }
+  
+  if (!mounted) return;
+  
+  String message = AppLocalizations.of(context)?.translate('cannot_add_after_payment') ??
+      'Payment completed!\n\nYou cannot add new products.\nPlease remove the item and click Done.';
+  
+  _showMessage(message, isError: true);
+}*/
 // ✅ Dismiss warning when weight returns to normal
 void _dismissWeightWarning() async {
   if (!_isShowingWeightWarning || !mounted) return;
@@ -424,19 +522,15 @@ void _showMessage(String message, {bool isError = false}) {
   }
 
   // ✅ ADD: Called when screen becomes hidden
-  void _onScreenBecameInactive() {
-    
-    print('⏸️ CheckoutPage screen deactivated');
-    
-    // ✅ Only stop monitoring if payment hasn't been completed
-    // (If payment completed, monitoring is already stopped permanently)
-    if (!_paymentCompleted) {
-      _stopWeightMonitoring();
-    }
-    
-    _closeAllDialogs();
-    _couponFocusNode.unfocus();
-  }
+ void _onScreenBecameInactive() {
+  print('⏸️ CheckoutPage screen deactivated');
+  
+  // ✅ DON'T stop weight monitoring - let it continue running in background
+  // This allows monitoring to continue even when EmailReceiptPage is shown
+  
+  _closeAllDialogs();
+  _couponFocusNode.unfocus();
+}
   // ✅ ADD: Reset checkout state when navigating away
 void _resetCheckoutState() {
   print('🔄 Resetting checkout state');
@@ -877,6 +971,9 @@ void _initializeCheckout() {
   void _processPayment() {
   widget.resetInactivityTimer?.call();
   
+  print('🔵 _processPayment called');
+  print('🔵 Creating PaymentPanel with onPaymentComplete callback');
+  
   showDialog(
     context: context,
     barrierDismissible: false,
@@ -889,45 +986,36 @@ void _initializeCheckout() {
       cartItems: widget.products,
       customerInfo: widget.customerInfo,
       onNavigateToMain: widget.onNavigateToMain,
+      onCleanupCheckout: _cleanupAfterCompletion,
       onClose: () {
+        print('🔵 PaymentPanel onClose called');
         Navigator.pop(context);
         widget.resetInactivityTimer?.call();
         
-        // ✅ Restart weight monitoring if payment was canceled (not completed)
         if (mounted && widget.isActive && !_paymentCompleted) {
           print('💳 Payment canceled - restarting weight monitoring');
           _startWeightMonitoring();
         }
-        
-        //log.log('Payment cancelled by user', level: LogLevel.info);
       },
       onPaymentComplete: () async {
-        // ✅ Set payment completed flag FIRST
+        print('🎯🎯🎯 onPaymentComplete CALLBACK CALLED IN CHECKOUTPAGE 🎯🎯🎯');
+        
         if (mounted) {
           setState(() {
             _paymentCompleted = true;
           });
+          print('✅✅✅ _paymentCompleted set to TRUE ✅✅✅');
+          print('📊 Current weight baseline: ${_initialWeight?.toStringAsFixed(3)} kg');
+        } else {
+          print('❌ CheckoutPage not mounted - cannot set _paymentCompleted');
         }
-        
-        // ✅ Permanently stop weight monitoring
-        _stopWeightMonitoring();
-        
-        print('✅ Payment completed - weight monitoring permanently stopped');
-        
-        Navigator.pop(context); // Close payment panel
-        _showPaymentSuccessDialog();
       },
     ),
   ).then((_) {
-    // ✅ ONLY restart weight monitoring if:
-    // 1. Widget is still mounted
-    // 2. Screen is active
-    // 3. Payment was NOT completed (user closed dialog another way)
+    print('🔵 PaymentPanel dialog closed');
     if (mounted && widget.isActive && !_paymentCompleted) {
-      print('💳 Payment dialog closed - restarting weight monitoring');
+      print('💳 Payment dialog closed without completion - restarting weight monitoring');
       _startWeightMonitoring();
-    } else if (_paymentCompleted) {
-      print('✅ Payment completed - NOT restarting weight monitoring');
     }
   });
 }
@@ -1016,7 +1104,8 @@ void _showPaymentSuccessDialog() async {
               ),
               const SizedBox(height: 15),
               Text(
-                AppLocalizations.of(context)?.translate('thank_you') ?? 'Thank you for your purchase!',
+                AppLocalizations.of(context)?.translate('remove_all_items_to_continue') ?? 
+                'Please remove all items and your bag from the scale to continue',
                 style: TextStyle(
                   fontSize: 22,
                   color: Colors.white.withOpacity(0.95),
@@ -1057,10 +1146,10 @@ void _showPaymentSuccessDialog() async {
                     // Close success dialog
                     Navigator.pop(context);
                     
-                    // ✅ Navigate to main - this should trigger InvoiceList reset
-                    widget.onNavigateToMain();
+                    // ✅ Navigate to email receipt page
+                    //_navigateToCashReceiptPage();
                     
-                    print('✅ Navigating to main after successful payment');
+                    print('✅ Proceeding to receipt page - weight monitoring continues');
                   },
                   child: Text(
                     AppLocalizations.of(context)?.translate('ok') ?? 'OK',
@@ -2199,6 +2288,7 @@ class PaymentPanel extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback? onPaymentComplete;
   final VoidCallback onNavigateToMain; // ✅ ADD THIS
+  final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
 
   const PaymentPanel({
     super.key,
@@ -2212,6 +2302,7 @@ class PaymentPanel extends StatefulWidget {
     required this.onClose,
     this.onPaymentComplete,
     required this.onNavigateToMain, // ✅ ADD THIS
+    this.onCleanupCheckout, // ✅ ADD THIS
   });
 
   @override
@@ -2392,33 +2483,48 @@ void didChangeDependencies() {
   }
 
   void _onQRCodeScanned(Map<String, dynamic> scanResult) {
+  if (!mounted) return;
+
+  print('💵 _onQRCodeScanned started');
+
+  setState(() {
+    _isProcessingPayment = true;
+    _statusMessage = AppLocalizations.of(context)
+            ?.translate('qr_scanned_processing') ??
+        'QR code scanned! Processing cash payment...';
+  });
+
+  Timer(const Duration(seconds: 2), () {
     if (!mounted) return;
 
+    print('💵 Cash payment processing complete');
+
     setState(() {
-      _isProcessingPayment = true;
+      _isProcessingPayment = false;
+      _paymentSuccessful = true;
       _statusMessage = AppLocalizations.of(context)
-              ?.translate('qr_scanned_processing') ??
-          'QR code scanned! Processing cash payment...';
+              ?.translate('payment_successful') ??
+          'Payment Successful!';
     });
 
-    Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
+    // ✅ Call onPaymentComplete callback
+    print('🟢 About to call widget.onPaymentComplete');
+    if (widget.onPaymentComplete != null) {
+      print('🟢 widget.onPaymentComplete is NOT NULL - calling it now');
+      widget.onPaymentComplete!();
+      print('🟢 widget.onPaymentComplete called successfully');
+    } else {
+      print('🔴 ERROR: widget.onPaymentComplete is NULL!');
+    }
 
-      setState(() {
-        _isProcessingPayment = false;
-        _paymentSuccessful = true;
-        _statusMessage = AppLocalizations.of(context)
-                ?.translate('payment_successful') ??
-            'Payment Successful!';
-      });
-
-      _redirectTimer = Timer(const Duration(seconds: 3), () {
-        if (mounted) {
-          _navigateToCashReceiptPage();
-        }
-      });
+    _redirectTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) {
+        print('💵 Navigating to cash receipt page');
+        _navigateToCashReceiptPage();
+      }
     });
-  }
+  });
+}
   void _completeCashPayment() {
     if (!mounted) return;
 
@@ -2454,6 +2560,9 @@ void didChangeDependencies() {
   final referenceNumber = _generateReferenceNumber();
   final paymentDateTime = DateTime.now();
 
+  // ✅ Turn on green LED before navigating
+  _turnOnGreenLED();
+
   Navigator.pushReplacement(
     context,
     MaterialPageRoute(
@@ -2477,7 +2586,8 @@ void didChangeDependencies() {
         customerInfo: widget.customerInfo,
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
-        onNavigateToMain: widget.onNavigateToMain, // ✅ ADD THIS
+        onNavigateToMain: widget.onNavigateToMain,
+        onCleanupCheckout: widget.onCleanupCheckout, // ✅ ADD THIS
       ),
     ),
   );
@@ -2656,17 +2766,67 @@ void didChangeDependencies() {
   }
 
   void _processCreditCardPayment(Map<String, dynamic> cardData) {
+  if (!mounted) return;
+
+  print('💳 _processCreditCardPayment started');
+
+  setState(() {
+    _isProcessingPayment = true;
+    _statusMessage =
+        AppLocalizations.of(context)?.translate('processing_credit_payment') ??
+            'Processing credit card payment...';
+  });
+
+  Timer(const Duration(seconds: 2), () {
     if (!mounted) return;
 
+    print('💳 Credit payment processing complete');
+
     setState(() {
-      _isProcessingPayment = true;
+      _isProcessingPayment = false;
+      _paymentSuccessful = true;
       _statusMessage =
-          AppLocalizations.of(context)?.translate('processing_credit_payment') ??
-              'Processing credit card payment...';
+          AppLocalizations.of(context)?.translate('payment_successful') ??
+              'Payment Successful!';
     });
 
-    Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
+    // ✅ Call onPaymentComplete callback
+    print('🟢 About to call widget.onPaymentComplete');
+    if (widget.onPaymentComplete != null) {
+      print('🟢 widget.onPaymentComplete is NOT NULL - calling it now');
+      widget.onPaymentComplete!();
+      print('🟢 widget.onPaymentComplete called successfully');
+    } else {
+      print('🔴 ERROR: widget.onPaymentComplete is NULL!');
+    }
+
+    _redirectTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        print('💳 Navigating to email page');
+        _navigateToEmailPage(cardData, isCredit: true);
+      }
+    });
+  });
+}
+
+  void _processDebitCardPayment(Map<String, dynamic> cardData, String pin) {
+  if (!mounted) return;
+
+  print('💳 _processDebitCardPayment started');
+
+  setState(() {
+    _isProcessingPayment = true;
+    _showPinInput = false;
+    _statusMessage =
+        AppLocalizations.of(context)?.translate('verifying_pin_processing') ??
+            'Verifying PIN and processing payment...';
+  });
+
+  Timer(const Duration(seconds: 2), () {
+    if (!mounted) return;
+
+    if (pin.length == 4) {
+      print('💳 Debit payment processing complete');
 
       setState(() {
         _isProcessingPayment = false;
@@ -2676,60 +2836,43 @@ void didChangeDependencies() {
                 'Payment Successful!';
       });
 
+      // ✅ Call onPaymentComplete callback
+      print('🟢 About to call widget.onPaymentComplete');
+      if (widget.onPaymentComplete != null) {
+        print('🟢 widget.onPaymentComplete is NOT NULL - calling it now');
+        widget.onPaymentComplete!();
+        print('🟢 widget.onPaymentComplete called successfully');
+      } else {
+        print('🔴 ERROR: widget.onPaymentComplete is NULL!');
+      }
+
       _redirectTimer = Timer(const Duration(seconds: 5), () {
         if (mounted) {
-          _navigateToEmailPage(cardData, isCredit: true);
+          print('💳 Navigating to email page');
+          _navigateToEmailPage(cardData, isCredit: false);
         }
       });
-    });
-  }
-
-  void _processDebitCardPayment(Map<String, dynamic> cardData, String pin) {
-    if (!mounted) return;
-
-    setState(() {
-      _isProcessingPayment = true;
-      _showPinInput = false;
-      _statusMessage =
-          AppLocalizations.of(context)?.translate('verifying_pin_processing') ??
-              'Verifying PIN and processing payment...';
-    });
-
-    Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
-
-      if (pin.length == 4) {
-        setState(() {
-          _isProcessingPayment = false;
-          _paymentSuccessful = true;
-          _statusMessage =
-              AppLocalizations.of(context)?.translate('payment_successful') ??
-                  'Payment Successful!';
-        });
-
-        _redirectTimer = Timer(const Duration(seconds: 5), () {
-          if (mounted) {
-            _navigateToEmailPage(cardData, isCredit: false);
-          }
-        });
-      } else {
-        setState(() {
-          _isProcessingPayment = false;
-          _statusMessage =
-              AppLocalizations.of(context)?.translate('invalid_pin_try_again') ??
-                  'Invalid PIN. Please try again.';
-          _showPinInput = true;
-          _pinInput = '';
-        });
-      }
-    });
-  }
+    } else {
+      setState(() {
+        _isProcessingPayment = false;
+        _statusMessage =
+            AppLocalizations.of(context)?.translate('invalid_pin_try_again') ??
+                'Invalid PIN. Please try again.';
+        _showPinInput = true;
+        _pinInput = '';
+      });
+    }
+  });
+}
 
   void _navigateToEmailPage(Map<String, dynamic> cardData, {required bool isCredit}) {
   if (!mounted) return;
 
   final referenceNumber = _generateReferenceNumber();
   final paymentDateTime = DateTime.now();
+
+  // ✅ Turn on green LED before navigating
+  _turnOnGreenLED();
 
   Navigator.pushReplacement(
     context,
@@ -2746,10 +2889,26 @@ void didChangeDependencies() {
         customerInfo: widget.customerInfo,
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
-        onNavigateToMain: widget.onNavigateToMain, // ✅ ADD THIS
+        onNavigateToMain: widget.onNavigateToMain,
+        onCleanupCheckout: widget.onCleanupCheckout, // ✅ ADD THIS
       ),
     ),
   );
+}
+// ✅ ADD this method to PaymentPanel class
+Future<void> _turnOnGreenLED() async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/green/on'))
+        .timeout(Duration(milliseconds: 500));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('🟢 Green LED ON: $data');
+    }
+  } catch (e) {
+    print('❌ Error turning ON green LED: $e');
+  }
 }
 
 String _generateReferenceNumber() {
@@ -3931,7 +4090,6 @@ Widget _buildReceiptLine(String label, String value,
   }
 }
   Widget _buildSuccessSection() {
-    _turnOnLED();
     return Container(
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
@@ -4019,6 +4177,7 @@ class EmailReceiptPage extends StatefulWidget {
   final String? referenceNumber;
   final DateTime paymentDateTime;
   final VoidCallback onNavigateToMain;
+  final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
 
   const EmailReceiptPage({
     Key? key,
@@ -4034,6 +4193,7 @@ class EmailReceiptPage extends StatefulWidget {
     this.referenceNumber,
     required this.paymentDateTime,
     required this.onNavigateToMain, // ✅ ADD THIS
+    this.onCleanupCheckout, // ✅ ADD THIS
   }) : super(key: key);
 
   @override
@@ -4045,13 +4205,18 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   bool _isSendingEmail = false;
   bool _emailSent = false;
   String _statusMessage = '';
+// ✅ Simple weight checking for Done button
+  Timer? _weightCheckTimer;
+  double? _currentWeight;
+  bool _allItemsRemoved = false;
 
   final String _apiBaseUrl = 'http://localhost:8001';
   final LoggingService log = LoggingService();
-
+ // _paymentCompleted=true;
   @override
   void dispose() {
     _emailController.dispose();
+     _weightCheckTimer?.cancel();  // ✅ ADD
     super.dispose();
   }
   @override
@@ -4063,7 +4228,168 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     if (customerEmail.isNotEmpty) {
       _emailController.text = customerEmail;
     }
+    // ✅ ADD: Start monitoring weight for removal
+    _startWeightMonitoring_after_peyment();
   }
+  // ✅ ADD THIS METHOD - Called by EmailReceiptPage after payment
+
+  // ✅ NEW: Monitor weight to check if all items removed
+void _startWeightMonitoring_after_peyment() {
+  _weightCheckTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      
+      try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/weight'))
+            .timeout(const Duration(milliseconds: 1000));
+        
+        if (response.statusCode == 200 && mounted) {
+          final data = json.decode(response.body);
+          final weight = (data['weight'] as num?)?.toDouble() ?? 0.0;
+          
+          setState(() {
+            _currentWeight = weight;
+            // ✅ All items removed if weight < 50g
+            _allItemsRemoved = weight < 0.005;
+          });
+          
+          print('⚖️ Current weight: ${weight.toStringAsFixed(3)} kg - All removed: $_allItemsRemoved');
+        }
+      } catch (e) {
+        // Silent fail
+      }
+    });
+  }
+
+
+// ✅ NEW: Show warning if items not removed
+void _showRemoveItemsWarning() {
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withOpacity(0.4),
+    builder: (context) => Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.45,
+        padding: const EdgeInsets.all(30),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.red.shade700, Colors.red.shade900],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.red.withOpacity(0.4),
+              blurRadius: 25,
+              offset: const Offset(0, 10),
+            ),
+          ],
+          border: Border.all(
+            color: Colors.white.withOpacity(0.2),
+            width: 2,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.3),
+                  width: 2,
+                ),
+              ),
+              child: const Icon(
+                Icons.warning_outlined,
+                color: Colors.white,
+                size: 50,
+              ),
+            ),
+            const SizedBox(height: 25),
+            Text(
+              AppLocalizations.of(context)?.translate('remove_all_items') ??
+              'Please Remove All Items',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 15),
+            Text(
+              AppLocalizations.of(context)?.translate('remove_items_and_bag') ??
+              'Please remove all products AND your bag from the scale before continuing.',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.scale, color: Colors.white, size: 24),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${AppLocalizations.of(context)?.translate('current_weight') ?? 'Current Weight'}: ${(_currentWeight ?? 0).toStringAsFixed(3)} kg',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 30),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.red.shade700,
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 5,
+                ),
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
   bool _isValidEmail(String email) {
     return RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email);
   }
@@ -4425,6 +4751,60 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     );
   }
 
+  // ✅ NEW: Validate weight before allowing "Done"
+void _handleDoneButton() async {
+  if (!_allItemsRemoved) {
+    _showRemoveItemsWarning();
+    return;
+  }
+  // ✅ FIRST: Call cleanup to stop CheckoutPage monitoring
+  if (widget.onCleanupCheckout != null) {
+    print('🧹 Calling onCleanupCheckout to stop weight monitoring');
+    widget.onCleanupCheckout!();
+  }
+  print('✅ Done button pressed - all items removed - navigating to MainApp');
+  
+  // Stop local weight checking
+  _weightCheckTimer?.cancel();
+  
+  // Turn off green LED
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/green/off'))
+        .timeout(Duration(milliseconds: 500));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('🔴 Green LED OFF: $data');
+    }
+  } catch (e) {
+    print('❌ Error turning OFF green LED: $e');
+  }
+  
+  // Close all navigation dialogs
+  Navigator.of(context).popUntil((route) => route.isFirst);
+  
+  await Future.delayed(Duration(milliseconds: 100));
+  
+  // Turn on blue LED
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/blue/on'))
+        .timeout(Duration(milliseconds: 500));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('🔵 Blue LED ON: $data');
+    }
+  } catch (e) {
+    print('❌ Error turning ON blue LED: $e');
+  }
+  
+  // ✅ This will trigger reset which stops CheckoutPage monitoring
+  widget.onNavigateToMain();
+  
+  print('✅ Navigation to MainApp triggered');
+}
   @override
   Widget build(BuildContext context) {
     final currencyFormat = NumberFormat.currency(symbol: '\$');
@@ -4867,57 +5247,21 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
                                           child: SizedBox(
                                             height: 80,
                                             child: ElevatedButton.icon(
-                                              onPressed: () async {
-                                                print('✅ Done button pressed - navigating to MainApp');
-                                                
-                                                // Turn off green LED
-                                                try {
-                                                  final response = await http
-                                                      .get(Uri.parse('http://localhost:8001/led/green/off'))
-                                                      .timeout(Duration(milliseconds: 500));
-
-                                                  if (response.statusCode == 200) {
-                                                    final data = json.decode(response.body);
-                                                    print('🔴 Green LED OFF: $data');                                       
-                                                  }
-                                                } catch (e) {
-                                                  print('❌ Error turning OFF green LED: $e');
-                                                }
-                                                
-                                                // Close all navigation dialogs (pop to root IndexedStack)
-                                                Navigator.of(context).popUntil((route) => route.isFirst);
-                                                
-                                                // Small delay to ensure navigation completes
-                                                await Future.delayed(Duration(milliseconds: 100));
-                                                
-                                                // Turn on blue LED
-                                                try {
-                                                  final response = await http
-                                                      .get(Uri.parse('http://localhost:8001/led/blue/on'))
-                                                      .timeout(Duration(milliseconds: 500));
-
-                                                  if (response.statusCode == 200) {
-                                                    final data = json.decode(response.body);
-                                                    print('🔵 Blue LED ON: $data');                                       
-                                                  }
-                                                } catch (e) {
-                                                  print('❌ Error turning ON blue LED: $e');
-                                                }
-                                                
-                                                // ✅ CALL THE CALLBACK - This triggers scale reset dialog
-                                                widget.onNavigateToMain();
-                                                
-                                                print('✅ Navigation to MainApp triggered');
-                                              },
+                                              onPressed: _handleDoneButton, 
                                               style: ElevatedButton.styleFrom(
-                                                backgroundColor: Colors.green.shade600,
+                                                backgroundColor: _allItemsRemoved   // ✅ CHANGED: Visual feedback
+                                                    ? Colors.green.shade600 
+                                                    : Colors.grey.shade400,
                                                 foregroundColor: Colors.white,
                                                 shape: RoundedRectangleBorder(
                                                   borderRadius: BorderRadius.circular(12),
                                                 ),
                                                 elevation: 3,
                                               ),
-                                              icon: const Icon(Icons.shopping_cart, size: 28),
+                                              icon: Icon(
+                                                _allItemsRemoved ? Icons.shopping_cart : Icons.warning,  // ✅ CHANGED
+                                                size: 28,
+                                              ),
                                               label: Text(
                                                 AppLocalizations.of(context)?.translate('done') ?? 'Done',
                                                 style: const TextStyle(

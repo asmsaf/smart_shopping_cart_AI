@@ -31,16 +31,19 @@ class MainAppScreen extends StatefulWidget {
     BluetoothService? bluetoothService,
     Locale? currentLocale,
     double taringWeight,
-    
+    VoidCallback? onPaymentCompleted,
   }) onNavigateToInvoice;
   final bool isActive; // ✅ Know when screen is active
   final void Function(VoidCallback) onBecameActive; // ✅ Add this
+  final Function(Locale) onLocaleChange; // ✅ ADD THIS
+
   const MainAppScreen({
     required this.apiService,
     required this.versionManager,
     required this.connectivityService,
     required this.onNavigateToInvoice,
     required this.onBecameActive, // ✅ Add this
+    required this.onLocaleChange, // ✅ ADD THIS
     this.isActive = true,
     super.key,
   });
@@ -48,7 +51,18 @@ class MainAppScreen extends StatefulWidget {
   @override
   _MainAppScreenState createState() => _MainAppScreenState();
 }
-
+extension BuildContextExtensions on BuildContext {
+  T? findRootAncestorStateOfType<T extends State<StatefulWidget>>() {
+    T? result;
+    visitAncestorElements((element) {
+      if (element is StatefulElement && element.state is T) {
+        result = element.state as T;
+      }
+      return true; // Continue visiting ancestors
+    });
+    return result;
+  }
+}
 class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   final BluetoothService _bluetoothService = BluetoothService();
   final AudioPlayer _audioPlayer = AudioPlayer();
@@ -59,15 +73,15 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   int batteryPercentage = 100;
   String currentTime = '';
   Locale _currentLocale = Locale('en', '');
-  late Timer _timer;
+  Timer? _timer;
   
   Timer? _inactivityTimer;
   bool _debugTimerActive = false;
   bool _isServerReady = false;
   Process? _serverProcess;
-  double _currentVolume = 50.0;
+  double _currentVolume = 70.0;
   bool _isMuted = false;
-  double _lastNonZeroVolume = 50.0;
+  double _lastNonZeroVolume = 70.0;
   final FocusNode _inputFocusNode = FocusNode();
   final TextEditingController _inputController = TextEditingController();
   Timer? _debounceTimer;
@@ -80,6 +94,8 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   bool _isRemovalDialogShowing = false; // ADD THIS LINE
   bool _isDialogOpen = false; 
   bool _initialLoadComplete = false;
+  bool _justCompletedPayment = false; // ✅ ADD THIS+
+  bool _isInitialVolumeSet = false;
 
 @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -93,6 +109,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       if (!mounted || _isDisposed) return;
       
       await _performInitialLoad();
+      // ✅ ADD THIS: Set initial volume to 70%
+      await _setVolume(70.0);
+      setState(() {
+        _isInitialVolumeSet = true;
+      });
     });
     
     _bluetoothService.startCartTracking();
@@ -237,13 +258,31 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
   // ✅ Called automatically when returning from invoice
 Future<void> _onReturnFromInvoice() async {
-    print('🔙 _onReturnFromInvoice() called');
-    print('   Current _isScaleTared: $_isScaleTared');
-    print('   Current taredWeight: $taredWeight');
+  print('🔙 _onReturnFromInvoice() called');
+  print('   Current _isScaleTared: $_isScaleTared');
+  print('   Current taredWeight: $taredWeight');
+  print('   _justCompletedPayment: $_justCompletedPayment'); // ✅ ADD THIS
+  
+  // ✅ If returning from completed payment, skip reset dialog
+  if (_justCompletedPayment) {
+    print('✅ Returning from completed payment - skipping bag removal dialog');
     
-    // CRITICAL: Reset the scale when returning
-    await _reinitializeAfterNavigation();
+    // Reset states
+    setState(() {
+      _isScaleTared = false;
+      taredWeight = 0.0;
+      _justCompletedPayment = false; // ✅ Reset flag
+    });
+    
+    // Just refocus and restart timer
+    _focusInputField();
+    _resetInactivityTimer();
+    return; // ✅ EXIT EARLY - no dialog!
   }
+  
+  // ✅ Normal return (user pressed back) - show reset dialog
+  await _reinitializeAfterNavigation();
+}
 /// Called when internet connection is restored after being lost
 void _onConnectionRestored() {
  //log.log('🔄 Connection restored in MainAppScreen, refreshing UI state', level: LogLevel.info);
@@ -675,7 +714,7 @@ Future<void> _loadStoreLogo() async {
   // The logo file is already downloaded and stored locally
   
   print('🖼️ _loadStoreLogo() called');
-  
+
   try {
     final db = await dbHelper.database;
     final result = await db.rawQuery('''
@@ -892,7 +931,11 @@ Future<void> _loadStoreLogo() async {
       
       // ✅ Show retry option for short/incomplete scans
       if (!isPhoneNumber && cleanedInput.length < 8) {
-        await _showRetryDialog(cleanedInput);
+         _showMessage(
+          AppLocalizations.of(context)?.translate('customer_not_found') ?? 
+          'Customer not found',
+          isError: false,
+        );
       } else {
         _showMessage(
           AppLocalizations.of(context)?.translate('customer_not_found') ?? 
@@ -949,72 +992,7 @@ Future<Map<String, dynamic>?> _findCustomerByPartialLoyalty(String partialCode) 
   }
 }
 
-// ✅ Dialog: Retry incomplete scan
-Future<void> _showRetryDialog(String scannedCode) async {
-  if (!mounted) return;
-  
-  _isDialogOpen = true;
-  
-  return showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (BuildContext context) {
-      return AlertDialog(
-        title: Text(
-          AppLocalizations.of(context)?.translate('incomplete_scan') ?? 
-          'Incomplete Scan',
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.qr_code_scanner, color: Colors.orange, size: 48),
-            SizedBox(height: 16),
-            Text(
-              AppLocalizations.of(context)?.translate('scan_incomplete_message') ?? 
-              'The barcode may not have scanned completely.\nPlease try again.',
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 12),
-            Container(
-              padding: EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                'Scanned: $scannedCode',
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _isDialogOpen = false;
-              _focusInputField(); // ✅ Return to scanning
-            },
-            child: Text(AppLocalizations.of(context)?.translate('retry') ?? 'Scan Again'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _isDialogOpen = false;
-              _showManualEntryDialog(); // ✅ Manual input option
-            },
-            child: Text(AppLocalizations.of(context)?.translate('manual_entry') ?? 'Enter Manually'),
-          ),
-        ],
-      );
-    },
-  ).then((_) {
-    _isDialogOpen = false;
-  });
-}
+
 
 // ✅ Dialog: Select from multiple matches
 Future<Map<String, dynamic>?> _showCustomerSelectionDialog(List<Map<String, dynamic>> customers) async {
@@ -2052,6 +2030,10 @@ Future<void> rebootSystem() async {
       bluetoothService: _bluetoothService,
       currentLocale: currentLocale,
       taringWeight: taredWeight,
+      onPaymentCompleted: () {
+        // This gets called when payment is done
+        
+      },
     );
     
     print('✅ Switched to InvoiceList');
@@ -3109,35 +3091,41 @@ void _loginWithPhone(String input) {
     }
   }
 
-  Future<void> _setVolume(double volume) async {
-    try {
-      final volumePercentage = volume.round().toString();
-      await Process.run(
-        'amixer',
-        ['-D', 'pulse', 'sset', 'Master', '$volumePercentage%'],
-        runInShell: true,
-      );
-      setState(() {
-        _currentVolume = volume;
-        _isMuted = volume == 0.0;
-        if (volume > 0.0) _lastNonZeroVolume = volume;
-      });
+  Future<void> _setVolume(double volume, {bool playSound = true}) async { // ✅ Add parameter
+  try {
+    final volumePercentage = volume.round().toString();
+    await Process.run(
+      'amixer',
+      ['-D', 'pulse', 'sset', 'Master', '$volumePercentage%'],
+      runInShell: true,
+    );
+    
+    setState(() {
+      _currentVolume = volume;
+      _isMuted = volume == 0.0;
+      if (volume > 0.0) _lastNonZeroVolume = volume;
+    });
+    
+    // ✅ FIXED: Only play ding if it's a manual change AND volume > 0
+    if (playSound && volume > 0 && _isInitialVolumeSet) {
+      _playAudio('bell_test_audio');
+    }
     } catch (e) {
       print('Error setting volume: $e');
     }
   }
 
   Future<void> _toggleMute() async {
-    try {
-      if (_isMuted) {
-        await _setVolume(_lastNonZeroVolume);
-      } else {
-        await _setVolume(0.0);
-      }
-    } catch (e) {
-      print('Error toggling mute: $e');
+  try {
+    if (_isMuted) {
+      await _setVolume(_lastNonZeroVolume); // ✅ Will play sound (default playSound=true)
+    } else {
+      await _setVolume(0.0, playSound: false); // ✅ Don't play sound when muting
     }
+  } catch (e) {
+    print('Error toggling mute: $e');
   }
+}
 
   bool _isPlayingAudio = false;
 
@@ -3168,7 +3156,7 @@ void _loginWithPhone(String input) {
       
       await _audioPlayer.setPlayerMode(PlayerMode.mediaPlayer);
       await _audioPlayer.setSource(DeviceFileSource(fullPath));
-      await Future.delayed(const Duration(milliseconds: 1000));
+      await Future.delayed(const Duration(milliseconds: 200));
       
       Duration? duration;
       try {
@@ -3178,7 +3166,7 @@ void _loginWithPhone(String input) {
       } catch (e) {
          print('Could not get duration: $e');
        //log.log('Could not get duration: $e', level: LogLevel.debug);
-        duration = const Duration(seconds: 3);
+        duration = const Duration(milliseconds: 500);
       }
       
       await _audioPlayer.resume();
@@ -3188,7 +3176,7 @@ void _loginWithPhone(String input) {
       if (duration != null) {
         await Future.delayed(duration + const Duration(milliseconds: 500));
       } else {
-        await Future.delayed(const Duration(seconds: 3));
+        await Future.delayed(const Duration(milliseconds: 500));
       }
       print('Audio should be completed now');
      //log.log('Audio should be completed now', level: LogLevel.info);
@@ -3203,84 +3191,99 @@ void _loginWithPhone(String input) {
 
   // Enhanced Volume Slider - Center Screen with Black Background (Remove close button)
   void _showVolumeSlider(BuildContext context) {
-    _resetInactivityTimer();
-    showDialog(
-      context: context,
-      barrierColor: Colors.black54,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+  _resetInactivityTimer();
+  
+  // ✅ ADD: Track if slider is being actively dragged
+  bool _isDragging = false;
+  
+  showDialog(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 550,
+          height: 325,
+          padding: const EdgeInsets.all(30),
+          child: StatefulBuilder(
+            builder: (BuildContext context, void Function(void Function()) setState) {
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)?.translate('volume_control') ?? 'Volume Control',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  GestureDetector(
+                    onTap: () {
+                      _toggleMute();
+                      setState(() {});
+                      if (mounted) this.setState(() {});
+                    },
+                    child: Icon(
+                      _isMuted ? Icons.volume_off : Icons.volume_up,
+                      color: Colors.white,
+                      size: 60,
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  Slider(
+                    value: _currentVolume,
+                    min: 0.0,
+                    max: 100.0,
+                    divisions: 20,
+                    label: '${_currentVolume.round()}%',
+                    activeColor: Colors.white,
+                    inactiveColor: Colors.grey.shade600,
+                    thumbColor: Colors.white,
+                    
+                    // ✅ When user starts dragging
+                    onChangeStart: (value) {
+                      _isDragging = true;
+                    },
+                    
+                    // ✅ While dragging - just update UI, no sound
+                    onChanged: (value) {
+                      setState(() {
+                        _currentVolume = value;
+                        _isMuted = value == 0.0;
+                      });
+                      if (mounted) this.setState(() {});
+                    },
+                    
+                    // ✅ When user releases - apply volume and play ding
+                    onChangeEnd: (value) {
+                      _isDragging = false;
+                      _setVolume(value); // This will play the ding sound
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    '${_currentVolume.round()}%',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-          child: Container(
-            width: 550,
-            height: 325, // Reduced height since no close button
-            padding: const EdgeInsets.all(30),
-            child: StatefulBuilder(
-              builder: (BuildContext context, void Function(void Function()) setState) {
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)?.translate('volume_control') ?? 'Volume Control',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    GestureDetector(
-                      onTap: () {
-                        _toggleMute();
-                        setState(() {});
-                        if (mounted) this.setState(() {});
-                      },
-                      child: Icon(
-                        _isMuted ? Icons.volume_off : Icons.volume_up,
-                        color: Colors.white,
-                        size: 60,
-                      ),
-                    ),
-                    const SizedBox(height: 30),
-                    Slider(
-                      value: _currentVolume,
-                      min: 0.0,
-                      max: 100.0,
-                      divisions: 100,
-                      label: '${_currentVolume.round()}%',
-                      activeColor: Colors.white,
-                      inactiveColor: Colors.grey.shade600,
-                      thumbColor: Colors.white,
-                      onChanged: (value) {
-                        setState(() {
-                          _currentVolume = value;
-                          _isMuted = value == 0.0;
-                        });
-                        _setVolume(value);
-                        if (mounted) this.setState(() {});
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      '${_currentVolume.round()}%',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    // Removed close button
-                  ],
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 
   // Add this helper method to get native language names
   String _getNativeLanguageName(String countryCode) {
@@ -3416,7 +3419,7 @@ void _loginWithPhone(String input) {
     _inputFocusNode.dispose();
     _isDisposed = true;
     _audioPlayer.dispose();
-    _timer.cancel();
+    _timer?.cancel();
     
     _inactivityTimer?.cancel();
     _networkMonitor.stopMonitoring();
@@ -3550,43 +3553,42 @@ void _loginWithPhone(String input) {
   }
 
   void _changeLanguage(Locale locale) async {
-    // Add connectivity check for language change
-    if (!widget.connectivityService.ensureConnectivity()) {
-      return; // Block operation if no internet
+  if (!mounted) return;
+  
+  print('═══════════════════════════════════════');
+  print('🌐 CHANGING LANGUAGE');
+  print('   From: ${_currentLocale.languageCode}');
+  print('   To: ${locale.languageCode}');
+  print('═══════════════════════════════════════');
+  
+  // Update local state
+  setState(() {
+    _currentLocale = locale;
+  });
+  print('✅ Local state updated');
+  
+  // ✅ Use the callback instead of searching for MyApp state
+  try {
+    print('📞 Calling onLocaleChange callback');
+    widget.onLocaleChange(locale);
+    print('✅ Callback executed');
+    
+    // Wait for rebuild
+    await Future.delayed(Duration(milliseconds: 300));
+    
+    // Force local rebuild
+    if (mounted) {
+      setState(() {});
+      print('✅ Local rebuild triggered');
     }
-
-    if (!mounted) return;
-    setState(() => _currentLocale = locale);
-    try {
-      final appState = context.findAncestorStateOfType<_MyAppState>();
-      if (appState != null) {
-        appState.setLocale(locale);
-      } else {
-       //log.log("Could not find MyApp state to update locale", level: LogLevel.warning);
-        final supportedLocales = await _fetchSupportedLocales();
-        if (mounted) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (context) => MaterialApp(
-                supportedLocales: supportedLocales,
-                localizationsDelegates: [
-                  AppLocalizations.delegate,
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
-                locale: locale,
-              ),
-            ),
-            (route) => false,
-          );
-        }
-      }
-    } catch (e) {
-     //log.log('Error changing language: $e', level: LogLevel.error);
-    }
+    
+    print('═══════════════════════════════════════');
+    print('✅ LANGUAGE CHANGE COMPLETE');
+    print('═══════════════════════════════════════');
+  } catch (e) {
+    print('❌ Error calling onLocaleChange: $e');
   }
-
+}
   String getCountryCode(String code) {
     switch (code.toLowerCase()) {
       case 'en':

@@ -813,6 +813,10 @@
   "bag_removed":"BAG REMOVED",
   "auto_close_message":"This will close automatically...",
   "wait":"WAITING",
-  "addProduct_audio": "audio/addProduct.mp3"
+  "addProduct_audio": "audio/addProduct.mp3",
+  "age_verification_required":"Age Verification Required",
+  "age_verification":"Age Verification",
+  "age_verified":"Age Verified ✓",
+  "bell_test_audio": "audio/bell_test.mp3"
 }
 

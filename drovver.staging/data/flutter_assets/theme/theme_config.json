@@ -1,0 +1,248 @@
+{
+  "dialog": {
+    "removal": {
+      "container": {
+        "background": {
+          "gradient": {
+            "startColor": "#1976D2",
+            "endColor": "#0D47A1"
+          },
+          "opacity": 0.1,
+          "barrierColor": "#000000"
+        },
+        "borderRadius": 20.0,
+        "boxShadow": {
+          "color": "#00000033",
+          "blurRadius": 10.0,
+          "spreadRadius": 2.0
+        }
+      },
+      "partialDialog": {
+        "background": "#FFFFFF",
+        "fontSize": 15,
+        "fontWeight": "normal"
+      },
+      "mainTitle": {
+        "fontSize": 30.0,
+        "color": "#FFFFFF",
+        "fontWeight": "bold",
+        "letterSpacing": 1.2,
+        "icon": {
+          "color": "#FFFFFF",
+          "size": 30.0
+        }
+      },
+      "sections": {
+        "header": {
+          "fontSize": 16.0,
+          "color": "#FFFFFF",
+          "fontWeight": "bold",
+          "letterSpacing": 0.8
+        },
+        "background": {
+          "color": "#FFFFFF",
+          "opacity": 0.1
+        },
+        "borderRadius": 12.0,
+        "noItemsText": {
+          "fontSize": 14.0,
+          "color": "#FFFFFF",
+          "fontWeight": "bold"
+        },
+        "noItemsTextRight": {
+          "fontSize": 16.0,
+          "color": "#FF0000",
+          "fontWeight": "bold"
+        },
+        "removal_message": {
+          "fontSize": 17.0,
+          "color": "#FFFFFF",
+          "fontWeight": "bold"
+        }
+      },
+      "productCard": {
+        "background": "#FFFFFF",
+        "borderRadius": 10.0,
+        "elevation": 2.0,
+        "name": {
+          "fontSize": 14.0,
+          "color": "#00000DE",
+          "fontWeight": "normal"
+        },
+        "price": {
+          "regular": {
+            "fontSize": 13.0,
+            "color": "#000000"
+          },
+          "strikethrough": {
+            "fontSize": 12.0,
+            "color": "#FF0000"
+          }
+        },
+        "quantity": {
+          "fontSize": 13.0,
+          "color": "#000000",
+          "fontWeight": "normal"
+        },
+        "total": {
+          "fontSize": 14.0,
+          "color": "#000000",
+          "fontWeight": "bold"
+        },
+        "tax": {
+          "fontSize": 12.0,
+          "color": "#757575"
+        },
+        "pluIndicator": {
+          "fontSize": 12.0,
+          "color": "#757575"
+        },
+        "placeholder": {
+          "background": "#E0E0E0",
+          "fontSize": 24.0,
+          "color": "#000000"
+        },
+        "quantityManager": {
+          "fontSize": 15.0,
+          "color": "#FFFFFF",
+          "fontWeight": "normal"
+        },
+        "weightDifferenceManagerTitle": {
+          "fontSize": 15.0,
+          "color": "#FFFFFF",
+          "fontWeight": "normal"
+        },
+        "weightDifferenceManager": {
+          "success":{
+            "color": "#4CAF50"
+          },
+          "error": {
+            "color": "#FF0000"
+          },
+          "fontSize": 15.0,
+          "fontWeight": "normal"
+        },
+        "weight": {
+          "fontSize": 13.0,
+          "color": "#000000",
+          "fontWeight": "normal",
+          "name": {
+            "color": "#000000"
+          }
+        }
+      },
+      "combinationCard": {
+        "background": "#E3F2FD",
+        "name": {
+          "fontSize": 14.0,
+          "color": "#0D47A1",
+          "fontWeight": "bold"
+        },
+        "indicator": {
+          "fontSize": 12.0,
+          "color": "#2196F3",
+          "fontStyle": "italic"
+        },
+        "icon": {
+          "background": "#90CAF9",
+          "color": "#1976D2",
+          "size": 24.0
+        }
+      },
+      "barcodeInput": {
+        "label": {
+          "fontSize": 14.0,
+          "color": "#FFFFFF"
+        },
+        "hint": {
+          "fontSize": 14.0,
+          "color": "#FFFFFF"
+        },
+        "text": {
+          "fontSize": 14.0,
+          "color": "#FFFFFF"
+        },
+        "background": {
+          "color": "#FFFFFF",
+          "opacity": 0.1
+        },
+        "borderRadius": 12.0,
+        "icon": {
+          "color": "#FFFFFF",
+          "size": 24.0
+        }
+      },
+      "buttons": {
+        "cancel": {
+          "fontSize": 16.0,
+          "color": "#FFFFFF",
+          "fontWeight": "w600"
+        },
+        "remove": {
+          "enabled": {
+            "background": "#FF2196F3",
+            "textColor": "#FFFFFF",
+            "fontSize": 16.0,
+            "fontWeight": "w600"
+          },
+          "disabled": {
+            "background": "#FFFFFF4D",
+            "textColor": "#0D47A14D"
+          },
+          "borderRadius": 8.0,
+          "shadowColor": "#000000"
+        },
+        "refresh":{
+          "icon":{
+            "color":"#FFFFFF",
+            "size":24.0
+          }  
+        },
+        "add": {
+          "color": "#4CAF50",
+          "size": 24.0
+        }
+      }
+    }
+  },
+   "ProductInfoPopup":{
+    "container":{
+      "left":{
+        "image":{
+          "borderRadius":12.0,
+          "icon":{
+            "size":80,
+            "color":"#808080"
+          }
+        },
+        "arrowicon":{
+          "color":"#1E88E5",
+          "size":60
+        },
+        "shoppingcart":{
+          "color":"#1E88E5",
+          "size":100
+        }
+      },
+      "separate":
+      {
+        "background":{
+          "color":"#E0E0E0"
+        }
+      },
+      "mainTitle":{
+        "color":"#FFFFFF",
+        "fontWeight": "bold",
+        "fontSize":50
+      },  
+      "productCard":{
+        "elevation":8.0,
+        "borderRadius":16
+      },
+      "background":{
+          "color":"#000000",
+          "opacity":0.6
+      }
+    }
+  }
+}

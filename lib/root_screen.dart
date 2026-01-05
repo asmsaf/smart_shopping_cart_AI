@@ -11,11 +11,13 @@ class RootScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
   final ConnectivityService connectivityService;
+  final Function(Locale) onLocaleChange; // ✅ ADD THIS
 
   const RootScreen({
     required this.apiService,
     required this.versionManager,
     required this.connectivityService,
+    required this.onLocaleChange, // ✅ ADD THIS
     super.key,
   });
 
@@ -57,6 +59,7 @@ class _RootScreenState extends State<RootScreen> {
     BluetoothService? bluetoothService,
     Locale? currentLocale,
     double taringWeight = 0.0,
+    VoidCallback? onPaymentCompleted, // ✅ ADD THIS
   }) {
     print('📄 Switching to InvoiceList');
     if (mounted) {
@@ -165,6 +168,7 @@ class _RootScreenState extends State<RootScreen> {
             onBecameActive: (callback) { // ✅ Add this parameter
               _onMainAppBecameActive = callback;
             },
+            onLocaleChange: widget.onLocaleChange,
           ),
           
           // 1 - Invoice List Screen

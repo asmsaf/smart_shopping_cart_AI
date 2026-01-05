@@ -188,8 +188,8 @@ Future<bool> initializeDatabase() async {
         
         if (language.isNotEmpty) {
           final langDesc = language.first['countryCodeDomain'] as String;
-          final locale = Locale(langDesc);
-          MyApp._instance?._state?.setLocale(locale);
+          //final locale = Locale(langDesc);
+          //MyApp._instance?._state?.setLocale(locale);
         }
       }
      
@@ -262,7 +262,7 @@ Future<bool> initializeDatabase() async {
 class MyApp extends StatefulWidget {
   const MyApp({Key? key}) : super(key: key);
   static MyApp? _instance;  // Add this to keep track of the instance
-  _MyAppState? get _state => _instance?._state;
+
   
   @override
   _MyAppState createState() {
@@ -278,16 +278,24 @@ class _MyAppState extends State<MyApp> {
  // late NetworkConnectivityService _networkService;
    final ConnectivityService _connectivityService = ConnectivityService();
   bool _isLocaleLoaded = false; // Add this field
-  late Future<List<Locale>> _supportedLocalesFuture; // Store the future for supported locales
-
+  late Future<List<Locale>> _supportedLocalesFuture; // Store the future for supported locales 
   void setLocale(Locale locale) {
-    if (mounted) {
-      setState(() {
-        _locale = locale;
-      });
+    print('═══════════════════════════════════════');
+    print('📞 _MyAppState.setLocale CALLED');
+    print('   Current: ${_locale.languageCode}');
+    print('   New: ${locale.languageCode}');
+    print('═══════════════════════════════════════');
+    
+    if (!mounted) {
+      print('❌ State not mounted, cannot update');
+      return;
     }
+    
+    setState(() {
+      _locale = locale;
+      print('✅ Locale updated to: ${_locale.languageCode}');
+    });
   }
-  @override
 @override
 void initState() {
   super.initState();
@@ -387,6 +395,8 @@ Future<List<Locale>> _getSupportedLocales() async {
       final supportedLocales = snapshot.data ?? [const Locale('en', ''), const Locale('es', ''), const Locale('de', ''), const Locale('ch', ''),
       const Locale('fr', ''), const Locale('tr', ''), const Locale('gr', ''), const Locale('ar', ''), const Locale('it', '')];
     return MaterialApp(
+          //key: ValueKey(_locale.languageCode), // ✅ This forces rebuild
+        
           scrollBehavior: const MaterialScrollBehavior().copyWith(
             dragDevices: {
               PointerDeviceKind.touch,
@@ -404,7 +414,17 @@ Future<List<Locale>> _getSupportedLocales() async {
             GlobalCupertinoLocalizations.delegate,
           ],
           locale: _locale,
-          home: _isLocaleLoaded ? SplashScreen(connectivityService: _connectivityService) : Scaffold(
+          localeResolutionCallback: (deviceLocale, supportedLocs) {
+            print('🔍 Locale resolution - returning: $_locale');
+            return _locale;
+          },
+          
+          // ✅ Use builder instead of home to preserve navigation
+          builder: (context, child) {
+            return child ?? SizedBox.shrink();
+          },
+
+          home: _isLocaleLoaded ? SplashScreen(connectivityService: _connectivityService,onLocaleChange: setLocale,) : Scaffold(
             body: Center(child: CircularProgressIndicator()),
           ),
           
@@ -488,7 +508,8 @@ class ConnectivityNavigatorObserver extends NavigatorObserver {
 }
 class SplashScreen extends StatefulWidget {
   final ConnectivityService connectivityService;
-  const SplashScreen({Key? key, required this.connectivityService}) : super(key: key);
+  final Function(Locale) onLocaleChange; // ✅ ADD THIS
+  const SplashScreen({Key? key, required this.connectivityService, required this.onLocaleChange}) : super(key: key);
   
 
   @override
@@ -1805,6 +1826,7 @@ void _navigateToMainAppScreenIfReady() {
           apiService: apiService,
           versionManager: versionManager,
           connectivityService: widget.connectivityService,
+          onLocaleChange: widget.onLocaleChange,
         ),
         transitionDuration: Duration.zero,
       ),
