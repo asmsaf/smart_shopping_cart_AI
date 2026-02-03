@@ -11,7 +11,7 @@ import 'localization.dart';
 import 'them_manager.dart';
 import 'dart:math';  // Add this for Random
 import 'package:qr_flutter/qr_flutter.dart';
-
+bool completeCheckout=false;
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
   final double total;
@@ -70,17 +70,18 @@ class _CheckoutPageState extends State<CheckoutPage>
   static const int _stabilityReadings = 3;
   List<double> _weightHistory = [];
   OverlayEntry? _weightWarningOverlay; // ✅ NEW: For dismissible overlay
+  
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
   void initState() {
     super.initState();
-    _calculateTotals();
+    /*_calculateTotals();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focusCouponField();
        // ✅ ADD THIS
-    });
+    });*/
   }
   
   ///////////////////////////////////////////weight/////////////////////////////////////////////
@@ -99,7 +100,7 @@ class _CheckoutPageState extends State<CheckoutPage>
   
   // Start periodic monitoring
   _weightMonitorTimer = Timer.periodic(
-    const Duration(milliseconds: 500),
+    const Duration(milliseconds: 1200),
     (_) => _checkWeightChange(),
   );
 }
@@ -476,6 +477,7 @@ void _showMessage(String message, {bool isError = false}) {
     },
   );
 }
+
 ///////////////////////////////////////////////////////////////////////////////////////////////
   // ✅ Detect when customer info changes
   @override
@@ -511,7 +513,11 @@ void _showMessage(String message, {bool isError = false}) {
     }
     
     _initializeCheckout();
-    
+    _calculateTotals();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _focusCouponField();
+       // ✅ ADD THIS
+    });
     // ✅ Only start monitoring if payment not completed
     if (!_paymentCompleted) {
       print('▶️ Starting weight monitoring (payment not completed)');
@@ -524,7 +530,7 @@ void _showMessage(String message, {bool isError = false}) {
   // ✅ ADD: Called when screen becomes hidden
  void _onScreenBecameInactive() {
   print('⏸️ CheckoutPage screen deactivated');
-  
+  _stopWeightMonitoring();
   // ✅ DON'T stop weight monitoring - let it continue running in background
   // This allows monitoring to continue even when EmailReceiptPage is shown
   
@@ -4209,8 +4215,10 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   Timer? _weightCheckTimer;
   double? _currentWeight;
   bool _allItemsRemoved = false;
-
+  bool _hasHandledDone = false; // New flag to prevent multiple calls
+  
   final String _apiBaseUrl = 'http://localhost:8001';
+  final String _apiBaseUrlServer = 'http://api.aptinet.com:3002';
   final LoggingService log = LoggingService();
  // _paymentCompleted=true;
   @override
@@ -4257,6 +4265,12 @@ void _startWeightMonitoring_after_peyment() {
           });
           
           print('⚖️ Current weight: ${weight.toStringAsFixed(3)} kg - All removed: $_allItemsRemoved');
+          
+          // Automatic handle done when items removed
+          if (_allItemsRemoved && !_hasHandledDone) {
+            _hasHandledDone = true;
+            _handleDoneButton();
+          }
         }
       } catch (e) {
         // Silent fail
@@ -4655,6 +4669,39 @@ void _showRemoveItemsWarning() {
     }
   }
 
+  // New: Print Receipt method
+  Future<void> _printReceipt() async {
+    setState(() {
+      _statusMessage = 'Printing receipt...';
+    });
+
+    try {
+      final receiptData = _buildReceiptData();
+
+      final response = await http.post(
+        Uri.parse('$_apiBaseUrl/payment/print-receipt'), // Assuming this endpoint exists
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(receiptData),
+      );
+
+      final result = json.decode(response.body);
+
+      if (response.statusCode == 200 && result['success'] == true) {
+        setState(() {
+          _statusMessage = 'Receipt printed successfully';
+        });
+      } else {
+        setState(() {
+          _statusMessage = result['message'] ?? 'Failed to print receipt';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _statusMessage = 'Error: $e';
+      });
+    }
+  }
+
   void _onEmailKeyPressed(String key) {
     setState(() {
       _emailController.text = _emailController.text + key;
@@ -4750,22 +4797,178 @@ void _showRemoveItemsWarning() {
       ),
     );
   }
-
-  // ✅ NEW: Validate weight before allowing "Done"
-void _handleDoneButton() async {
-  if (!_allItemsRemoved) {
-    _showRemoveItemsWarning();
-    return;
+    bool _isZeroing = false;
+  int _zeroAttempt = 0;
+Future<void> _zeroLoadCell() async {
+  const int maxRetries = 25;
+  const Duration timeout = Duration(seconds: 5);
+  
+  if (mounted) {
+    setState(() {
+      _isZeroing = true;
+      _zeroAttempt = 0;
+    });
   }
-  // ✅ FIRST: Call cleanup to stop CheckoutPage monitoring
-  if (widget.onCleanupCheckout != null) {
-    print('🧹 Calling onCleanupCheckout to stop weight monitoring');
-    widget.onCleanupCheckout!();
+  
+  try {
+    const serverUrl = 'http://localhost:8001/zero-calibration';
+    
+    for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      if (mounted) {
+        setState(() {
+          _zeroAttempt = attempt;
+        });
+      }
+      
+      try {
+       //log.log('🔄 Zero calibration attempt $attempt/$maxRetries', level: LogLevel.info);
+       //log.log('   URL: $serverUrl', level: LogLevel.debug);
+        
+        final response = await http.post(
+          Uri.parse(serverUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ).timeout(timeout);
+        
+       print('   Response status: ${response.statusCode}');
+       print('   Response body: ${response.body}');
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          
+          bool isSuccess = (data['success'] == true);
+          
+          if (isSuccess) {
+            if (mounted) {
+              setState(() {
+                _isZeroing = false;
+              });
+            }
+            
+            final message = data['message'] ?? 'Zero calibration successful';
+           //log.log('✅ Zero calibration successful!', level: LogLevel.info);
+            
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(message),
+                  backgroundColor: Colors.green,
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            }
+            
+            return;
+          } else {
+            final error = data['error'] ?? 'Unknown error';
+           //log.log('❌ Zero calibration failed: $error', level: LogLevel.warning);
+            
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Zero failed: $error'),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+            }
+          }
+        } else {
+         //log.log('❌ HTTP ${response.statusCode}: ${response.body}',                level: LogLevel.warning);
+        }
+        
+      } on TimeoutException catch (e) {
+       //log.log('⏱️ Timeout on attempt $attempt: $e', level: LogLevel.warning);
+      } on SocketException catch (e) {
+       //log.log('🔌 Network error on attempt $attempt: $e', level: LogLevel.error);
+       //log.log('   Check if server is running and accessible', level: LogLevel.error);
+      } catch (e) {
+       //log.log('💥 Exception on attempt $attempt: $e', level: LogLevel.error);
+      }
+      
+      if (attempt < maxRetries) {
+        final delay = Duration(milliseconds: 1000 * attempt);
+       //log.log('⏳ Waiting ${delay.inSeconds}s before retry...',                level: LogLevel.info);
+        await Future.delayed(delay);
+      }
+    }
+    
+   //log.log('🚫 Zero calibration failed after $maxRetries attempts', level: LogLevel.error);
+    
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Zero calibration failed after $maxRetries attempts'),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
+    
+    throw Exception('Zero calibration failed after $maxRetries attempts');
+    
+  } catch (e) {
+   //log.log('💀 Fatal zero calibration error: $e', level: LogLevel.error);
+    // Don't rethrow to prevent app crash
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isZeroing = false;
+        _zeroAttempt = 0;
+      });
+    }
+  }
+}
+  // ✅ NEW: Validate weight before allowing "Done"
+  void _handleDoneButton() async {
+    if (!_allItemsRemoved) {
+      _showRemoveItemsWarning();
+      return;
+    }
+    // ✅ FIRST: Call cleanup to stop CheckoutPage monitoring
+    if (widget.onCleanupCheckout != null) {
+      print('🧹 Calling onCleanupCheckout to stop weight monitoring');
+      widget.onCleanupCheckout!();
   }
   print('✅ Done button pressed - all items removed - navigating to MainApp');
   
   // Stop local weight checking
+   _zeroLoadCell();
   _weightCheckTimer?.cancel();
+  completeCheckout=true;
+ // ✅ Show loading overlay to prevent seeing CheckoutPage
+  if (mounted) {
+    /*showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black87,
+      builder: (context) => WillPopScope(
+        onWillPop: () async => false,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                strokeWidth: 3,
+              ),
+              SizedBox(height: 20),
+              Text(
+                AppLocalizations.of(context)?.translate('returning_to_shop') ?? 
+                'Returning to new shop...',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 45,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );*/
+  }
   
   // Turn off green LED
   try {
@@ -4781,11 +4984,6 @@ void _handleDoneButton() async {
     print('❌ Error turning OFF green LED: $e');
   }
   
-  // Close all navigation dialogs
-  Navigator.of(context).popUntil((route) => route.isFirst);
-  
-  await Future.delayed(Duration(milliseconds: 100));
-  
   // Turn on blue LED
   try {
     final response = await http
@@ -4800,10 +4998,32 @@ void _handleDoneButton() async {
     print('❌ Error turning ON blue LED: $e');
   }
   
-  // ✅ This will trigger reset which stops CheckoutPage monitoring
+  // ✅ Small delay for LEDs to switch
+  await Future.delayed(Duration(milliseconds: 100));
+  
+  // ✅ Call cleanup to stop CheckoutPage monitoring
+  if (widget.onCleanupCheckout != null) {
+    print('🧹 Calling onCleanupCheckout to stop weight monitoring');
+    widget.onCleanupCheckout!();
+  }
+  
+  // ✅ Close loading dialog if still mounted
+  if (mounted && Navigator.of(context).canPop()) {
+    Navigator.of(context).pop(); // Close loading dialog
+  }
+  
+  // ✅ Pop all routes back to first (MainApp screen)
+  if (mounted) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+  
+  // ✅ Small delay to ensure clean navigation
+  await Future.delayed(Duration(milliseconds: 50));
+  
+  // ✅ Trigger reset in MainApp
   widget.onNavigateToMain();
   
-  print('✅ Navigation to MainApp triggered');
+  print('✅ Navigation to MainApp completed');
 }
   @override
   Widget build(BuildContext context) {
@@ -5100,7 +5320,7 @@ void _handleDoneButton() async {
 
                             const SizedBox(width: 20),
 
-                            // Right: Order summary
+                            // Right: Survey instead of order summary
                             Expanded(
                               flex: 3,
                               child: Column(
@@ -5111,66 +5331,37 @@ void _handleDoneButton() async {
                                       decoration: BoxDecoration(
                                         color: Colors.grey.shade50,
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                            color: Colors.grey.shade300,
-                                            width: 2),
+                                        border: Border.all(color: Colors.grey.shade300, width: 2),
                                       ),
                                       child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            '${AppLocalizations.of(context)?.translate('items_purchased') ?? 'Items Purchased'} (${widget.cartItems.length})',
+                                            AppLocalizations.of(context)?.translate('rate_your_experience') ?? 'Rate Your Experience',
                                             style: const TextStyle(
                                               fontSize: 26,
                                               fontWeight: FontWeight.bold,
                                               color: Colors.black87,
                                             ),
                                           ),
-                                          const SizedBox(height: 16),
-                                          Expanded(
-                                            child: ListView.builder(
-                                              itemCount:
-                                                  widget.cartItems.length,
-                                              itemBuilder: (context, index) {
-                                                final item =
-                                                    widget.cartItems[index];
-                                                return _buildItemCard(
-                                                    item, currencyFormat);
-                                              },
-                                            ),
-                                          ),
-                                          const Divider(
-                                              thickness: 2, height: 24),
+                                          const SizedBox(height: 180),
+                                          // Survey icons
                                           Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.spaceBetween,
+                                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                             children: [
-                                              Text(
-                                                '${AppLocalizations.of(context)?.translate('total') ?? 'Total'}:',
-                                                style: const TextStyle(
-                                                  fontSize: 26,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                              Text(
-                                                currencyFormat
-                                                    .format(widget.totalAmount),
-                                                style: TextStyle(
-                                                  fontSize: 30,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.green.shade700,
-                                                ),
-                                              ),
+                                              _buildSurveyOption(Icons.sentiment_very_satisfied, Colors.green, 'EXCELLENT'),
+                                              _buildSurveyOption(Icons.sentiment_satisfied, Colors.lightGreen, 'VERY GOOD'),
+                                              _buildSurveyOption(Icons.sentiment_neutral, Colors.yellow, 'GOOD'),
+                                              _buildSurveyOption(Icons.sentiment_dissatisfied, Colors.orange, 'NOT GOOD'),
+                                              _buildSurveyOption(Icons.sentiment_very_dissatisfied, Colors.red, 'BAD'),
                                             ],
                                           ),
+                                         
                                         ],
                                       ),
                                     ),
                                   ),
-
                                   const SizedBox(height: 20),
-
                                   // Action buttons
                                   Row(
                                     children: [
@@ -5239,39 +5430,32 @@ void _handleDoneButton() async {
                                           ),
                                         ),
                                       ),
-
                                       const SizedBox(width: 20),
-
-                                      // Done/Continue Shopping button
-                                        Expanded(
-                                          child: SizedBox(
-                                            height: 80,
-                                            child: ElevatedButton.icon(
-                                              onPressed: _handleDoneButton, 
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: _allItemsRemoved   // ✅ CHANGED: Visual feedback
-                                                    ? Colors.green.shade600 
-                                                    : Colors.grey.shade400,
-                                                foregroundColor: Colors.white,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(12),
-                                                ),
-                                                elevation: 3,
+                                      // Print Receipt button
+                                      Expanded(
+                                        child: SizedBox(
+                                          height: 80,
+                                          child: ElevatedButton.icon(
+                                            onPressed: _printReceipt,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.blue.shade600,
+                                              foregroundColor: Colors.white,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
                                               ),
-                                              icon: Icon(
-                                                _allItemsRemoved ? Icons.shopping_cart : Icons.warning,  // ✅ CHANGED
-                                                size: 28,
-                                              ),
-                                              label: Text(
-                                                AppLocalizations.of(context)?.translate('done') ?? 'Done',
-                                                style: const TextStyle(
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
+                                              elevation: 3,
+                                            ),
+                                            icon: Icon(Icons.print, size: 28),
+                                            label: Text(
+                                              AppLocalizations.of(context)?.translate('print_receipt') ?? 'Print Receipt',
+                                              style: const TextStyle(
+                                                fontSize: 22,
+                                                fontWeight: FontWeight.bold,
                                               ),
                                             ),
                                           ),
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ],
@@ -5292,6 +5476,186 @@ void _handleDoneButton() async {
       ),
     );
   }
+
+  // New: Build survey option widget
+  Widget _buildSurveyOption(IconData icon, Color color, String label) {
+    return GestureDetector(
+      onTap: () async{
+
+        final receiptNumber = widget.referenceNumber; // or use widget.referenceNumber if you have it
+        final rating = label; // "Excellent", "Very Good", "Good", "Not Good", "Bad"
+
+        // Optional: visual feedback
+        
+        _showMessage_surgry('THANK YOU FOR YOUR FEEDBACK: $rating, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART',isError: false, secondsVariable: 10);
+        // Send to backend
+        await _submitRating(receiptNumber!, rating);
+      },
+      child: Column(
+        children: [
+          Icon(icon, size: 170, color: color),
+          const SizedBox(height: 8),
+          Text(label, style: TextStyle(fontSize: 22, color: color)),
+        ],
+      ),
+    );
+  }
+  Future<void> _submitRating(String receiptNumber, String rating) async {
+  try {
+    final payload = {
+      'receipt_number': receiptNumber,
+      'rating': rating,
+      'rated_at': DateTime.now().toUtc().toIso8601String(),
+      // Optional extra fields you might want:
+      // 'total_amount': widget.totalAmount,
+      // 'payment_method': _getPaymentInfo()['method'],
+      // 'customer_email': _emailController.text.trim(),
+    };
+
+    final response = await http.post(
+     Uri.parse('$_apiBaseUrlServer/api/submit-rating'), // ← change to your real endpoint
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: json.encode(payload),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      print('Rating saved successfully: $rating for receipt $receiptNumber');
+      // Optional: show success message or disable survey
+    } else {
+      print('Failed to save rating: ${response.statusCode} ${response.body}');
+      // Optional: show error to user
+      
+    }
+  } catch (e) {
+    print('Error submitting rating: $e');
+  }
+}
+  void _showMessage_surgry(String message, {bool isError = false,int secondsVariable=3}) {
+  if (!mounted) return;
+  
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withOpacity(0.4),
+    transitionDuration: const Duration(milliseconds: 300),
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, -0.3),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutBack,
+        )),
+        child: FadeTransition(
+          opacity: animation,
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (context, animation, secondaryAnimation) {
+      // Auto dismiss after 3 seconds
+      Future.delayed(Duration(seconds: secondsVariable), () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
+      
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          width: MediaQuery.of(context).size.width * 0.45,
+          padding: const EdgeInsets.all(30),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isError
+                  ? [Colors.red.shade700, Colors.red.shade900]
+                  : [
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                    ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: [
+              BoxShadow(
+                color: isError 
+                    ? Colors.red.withOpacity(0.4)
+                    : Colors.black.withOpacity(0.3),
+                blurRadius: 25,
+                offset: const Offset(0, 10),
+              ),
+            ],
+            border: Border.all(
+              color: Colors.white.withOpacity(0.2),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.3),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  isError ? Icons.error_outline : Icons.info_outline,
+                  color: Colors.white,
+                  size: 50,
+                ),
+              ),
+              
+              const SizedBox(height: 25),
+              
+              // Message
+              Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 20),
+              
+              // Auto-dismiss indicator
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('tap_to_dismiss') ?? 
+                  'Tap anywhere to dismiss',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 }
 
 // ==================== EMAIL KEYBOARD WIDGET ====================

@@ -1733,4 +1733,37 @@ Future<void> syncSpecialOffers() async {
       return null;
     }
   }
+  // New method for submitting rating
+  Future<bool> submitRating(String receiptNumber, String rating) async {
+    try {
+      final payload = {
+        'receipt_number': receiptNumber,
+        'rating': rating,
+        'rated_at': DateTime.now().toIso8601String(),
+      };
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/api/submit-rating'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          log.log('Rating submitted successfully', level: LogLevel.info);
+          return true;
+        } else {
+          log.log('Failed to submit rating: ${data['message']}', level: LogLevel.error);
+          return false;
+        }
+      } else {
+        log.log('Server error: ${response.statusCode}', level: LogLevel.error);
+        return false;
+      }
+    } catch (e) {
+      log.log('Error submitting rating: $e', level: LogLevel.error);
+      return false;
+    }
+  }
 }

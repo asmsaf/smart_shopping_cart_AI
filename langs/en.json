@@ -817,6 +817,8 @@
   "age_verification_required":"Age Verification Required",
   "age_verification":"Age Verification",
   "age_verified":"Age Verified ✓",
-  "bell_test_audio": "audio/bell_test.mp3"
+  "bell_test_audio": "audio/bell_test.mp3",
+  "rate_your_experience":"Rate Your Experience",
+  "print_receipt":"Print Receipt"
 }
 

@@ -141,7 +141,11 @@ class _RootScreenState extends State<RootScreen> {
       });
     }
   }
-
+  @override
+  void dispose() {
+    // Usually not much here, but if you add more listeners/timers later → clean them
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     return WillPopScope(

@@ -19,6 +19,7 @@ import 'package:smart_shopping_cart/bluetooth_service.dart';
 import 'them_manager.dart';
 import 'connectivity_service.dart';
 import 'wifi_setting.dart';
+import 'checkout_page.dart' as checkout;
 
 Map<String, dynamic>? customerInfo;
 
@@ -117,7 +118,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     });
     
     _bluetoothService.startCartTracking();
-    
+    _turnOnBlueLED();
     _networkMonitor = NetworkConnectivityService(
       apiService: widget.apiService,
       onNetworkAvailable: _handleNetworkAvailable,
@@ -261,27 +262,28 @@ Future<void> _onReturnFromInvoice() async {
   print('🔙 _onReturnFromInvoice() called');
   print('   Current _isScaleTared: $_isScaleTared');
   print('   Current taredWeight: $taredWeight');
-  print('   _justCompletedPayment: $_justCompletedPayment'); // ✅ ADD THIS
-  
-  // ✅ If returning from completed payment, skip reset dialog
-  if (_justCompletedPayment) {
+  print('   completeCheckout: ${checkout.completeCheckout}'); // Debug log
+
+  if (checkout.completeCheckout) {
     print('✅ Returning from completed payment - skipping bag removal dialog');
     
     // Reset states
     setState(() {
       _isScaleTared = false;
       taredWeight = 0.0;
-      _justCompletedPayment = false; // ✅ Reset flag
+      //checkout.completeCheckout=false;
     });
     
     // Just refocus and restart timer
     _focusInputField();
     _resetInactivityTimer();
-    return; // ✅ EXIT EARLY - no dialog!
+    
+    //checkout.completeCheckout = false; // IMPORTANT: Reset for next time
+    return; // Exit early - no dialog!
+  } else {
+    // Normal return (user pressed back) - show reset dialog
+    await _reinitializeAfterNavigation();
   }
-  
-  // ✅ Normal return (user pressed back) - show reset dialog
-  await _reinitializeAfterNavigation();
 }
 /// Called when internet connection is restored after being lost
 void _onConnectionRestored() {

@@ -73,33 +73,44 @@ class ConnectivityService {
 
   // Actually test internet connectivity
   Future<bool> _hasInternetConnection(List<ConnectivityResult> results) async {
-    if (results.contains(ConnectivityResult.none) || results.isEmpty) {
-      return false;
-    }
-
-    try {
-      final futures = [
-        InternetAddress.lookup('google.com'),
-        InternetAddress.lookup('1.1.1.1'),
-        InternetAddress.lookup('8.8.8.8'),
-      ];
-      
-      final results = await Future.wait(
-        futures.map((future) => future.timeout(Duration(seconds: 5))),
-        eagerError: false,
-      );
-      
-      for (final result in results) {
-        if (result.isNotEmpty && result[0].rawAddress.isNotEmpty) {
-          return true;
-        }
-      }
-      return false;
-    } catch (e) {
-      _log.log('Internet connectivity test failed: $e', level: LogLevel.warning);
-      return false;
-    }
+  if (results.contains(ConnectivityResult.none) || results.isEmpty) {
+    return false;
   }
+
+  // DNS-based test (using your domain)
+  final lookupFutures = [
+    InternetAddress.lookup('api.aptinet.com'),
+    InternetAddress.lookup('1.1.1.1'),
+    InternetAddress.lookup('8.8.8.8'),
+  ];
+
+  try {
+    final lookupResults = await Future.wait(
+      lookupFutures.map((future) => future.timeout(Duration(seconds: 5))),
+      eagerError: false,
+    );
+
+    bool anyLookupSuccess = lookupResults.any((result) => result.isNotEmpty && result[0].rawAddress.isNotEmpty);
+    if (anyLookupSuccess) return true;
+  } catch (_) {}
+
+  // Fallback: Test TCP connection to known external IPs (bypasses DNS)
+  final socketTests = [
+    Socket.connect('1.1.1.1', 443).timeout(Duration(seconds: 3)),  // Cloudflare HTTPS
+    Socket.connect('8.8.8.8', 443).timeout(Duration(seconds: 3)),  // Google (may work)
+    Socket.connect('9.9.9.9', 53).timeout(Duration(seconds: 3)),   // Quad9 DNS
+  ];
+
+  for (final test in socketTests) {
+    try {
+      final socket = await test;
+      socket.destroy();
+      return true;
+    } catch (_) {}
+  }
+
+  return false;
+}
 
   // Start monitoring only when waiting for connection
   void _startMonitoring() {

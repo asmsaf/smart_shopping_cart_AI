@@ -25,7 +25,7 @@ import 'dart:math';
 import 'wifi_setting.dart';
 import 'widgets/store_layout_widget.dart';
 import 'package:flutter/foundation.dart'; // For compute()
-
+import 'checkout_page.dart';
 
 
 String cartSerialNumber = "";
@@ -89,7 +89,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   Timer? _switchTimer;
   bool _isDisposed = false;
   bool _isLayoutComplete = false;
-  final GlobalKey _scaffoldKey = GlobalKey();
+  //final GlobalKey _scaffoldKey = GlobalKey();
   double _taxAmount = 0.0;
   double _originalPrice=0.0;
   bool _isScanning = false;
@@ -227,14 +227,22 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   final List<OverlayEntry> _activeOverlays = [];
   bool _ageVerified = false;
   bool _hasWineProducts = false;
+  bool _wineNotificationShown = false;
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
   void initState() {
     super.initState();
+    try {
+      WidgetsFlutterBinding.ensureInitialized();
+      MediaKit.ensureInitialized();
+    } catch (e, stackTrace) {
+     //log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
+    }
+    
     //_tareLoadCell();
-    _animationController = AnimationController(
+   /* _animationController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
     )..repeat();
@@ -323,7 +331,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     });
     // ✅ Register the reset callback
     widget.onRegisterReset(_resetInvoiceList);
-  
+  */
 }
 @override
   void didUpdateWidget(InvoiceList oldWidget) {
@@ -341,6 +349,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     // Detect when screen becomes active
     if (!oldWidget.isActive && widget.isActive) {
       print('📄 InvoiceList became ACTIVE');
+      _resetInvoiceList();
       _onScreenBecameActive();
     }
     
@@ -355,20 +364,24 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   void _resetInvoiceList() {
     print('🔄 Resetting InvoiceList - clearing all products and state');
     
-    if (!mounted || _isDisposed) {
-      print('⚠️ Cannot reset - disposed or not mounted');
-      return;
-    }
+    
     // ✅ First close all dialogs
     _closeAllDialogs();
     // Stop all ongoing operations
     _stopWeightPolling();
+
    // _weightPollingGeneration++;
    // _weightValidationGeneration++;
     
     // Clear all data
     setState(() {
-      _products.clear();
+     
+      _searchController.clear();  // Clear text if needed
+      _barcodeController.clear();
+      _frameUpdateTimer?.cancel();
+      if (completeCheckout) {
+       _products.clear();
+      }
       _isHelpActive = false;  // ✅ Add this
       _isStreaming = false;
       _isNegativeWeightDialogShowing = false;
@@ -435,15 +448,12 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
      _activeOverlays.clear();
      _ageVerified = false;
      _hasWineProducts = false;
+     _wineNotificationShown = false;
       _calculateTotal();
       _calculateTotalWeight();
       _updateTotal();
-      _focusBarcodeField();
-      //_calculateTotal();
-      // Reset any other state variables you have
-      // _scannedBarcodes.clear(); // if you have this
-      // _currentWeight = 0.0; // if you have this
-      // etc.
+      completeCheckout=false;
+      //_focusBarcodeField();
     });
     
     // Clear global customer info if needed
@@ -453,33 +463,140 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   }
   // ✅ Called when screen becomes visible
   // Called when screen becomes visible
+  
   void _onScreenBecameActive() async {
+    
     print('🔄 InvoiceList screen activated - resetting state');
     if (!widget.isActive) {
       print('⚠️ Screen not actually active, aborting activation');
       return;
     }
+    _animationController = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat();
+    
+    _popupAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 7),
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0.0, -0.5),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _popupAnimationController,
+      curve: Curves.easeInOut,
+    ));
+
+    _opacityAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _popupAnimationController,
+      curve: Curves.easeInOut,
+    ));
+
+    _scaleAnimation = Tween<double>(
+      begin: 0.8,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _popupAnimationController,
+      curve: Curves.easeOut,
+    ));
+    _startUdpStream();
+    _startFrameUpdateTimer();
+    _loadSliderMedia();
+    _fetchOfferProducts();
+    
+    
     // Reset navigation flag (only if not handling return from checkout)
     if (!_isHandlingReturnFromCheckout) {
-      _focusBarcodeField();
+      //_focusBarcodeField();
       _isNavigating = false;
       _isWeightPollingPaused = false;
       
       // Wait a moment for screen to be fully visible
       await Future.delayed(Duration(milliseconds: 300));
       
-      if (!_isDisposed && mounted && widget.isActive) {
+      if ( mounted && widget.isActive) {
         // Start weight polling
         print('▶️ Starting weight polling');
         _startWeightPolling();
+        _searchController.addListener(_onSearchChanged);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_isDisposed) {
+            _focusBarcodeField();
+          }
+        });
       }
     }
+    
+    //FocusScope.of(context).requestFocus(_barcodeFocusNode);
   }
 
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
     print('⏸️ InvoiceList screen deactivated - stopping polling');
     _stopWeightPolling();
+    //_weightController.close();
+    //_camera1Controller.close();
+    //_camera2Controller.close();
+    _frameUpdateTimer?.cancel();
+    _socketSubscription1?.cancel();
+    _socketSubscription2?.cancel();
+    _udpSocket1?.close();
+    _udpSocket2?.close();
+    _libcameraProcess1?.kill(ProcessSignal.sigkill);
+    _libcameraProcess2?.kill(ProcessSignal.sigkill);
+    _isLoadingMap = false;
+    _mediaUpdateCheckTimer?.cancel();
+    _isNavigating = true;
+    _cancelAllSubscriptions();
+    _navigationSubscription?.cancel();
+    //_animationController.dispose();
+    _pathUpdateTimer?.cancel();
+    _searchController.removeListener(_onSearchChanged);
+    //_searchController.dispose();
+    _weightPollingTimer?.cancel();
+    weightPollingTimer?.cancel();
+    _weightValidationTimer?.cancel();
+    _cancelIncorrectProductTimer(); // NEW
+    _cancelUnscannedTimer(); // NEW
+    _cancelBagRemovalTimer(); // ✅ ADD
+    _cancelBagReturnTimer();  // ✅ ADD
+    //_popupTimer?.cancel();
+    //_popupAnimationController.dispose();
+    //_barcodeController.dispose();
+    //_barcodeFocusNode.dispose();
+   // _dialogBarcodeFocusNode?.dispose();
+      _isDisposed = true;
+      _proximityCheckTimer?.cancel();
+      _positionUpdateTimer?.cancel();
+      _positionSubscription?.cancel();
+      widget.bluetoothService.stopCartTracking();
+      _sliderTimer?.cancel();
+      //_pageController?.dispose();
+      _dialogDebounceTimer?.cancel();
+
+      for (var player in _videoPlayers) {
+        try {
+          player?.dispose();
+        } catch (e) {
+        //log.log('Error disposing player: $e', level: LogLevel.error);
+        }
+      }
+      _videoPlayers.clear();
+      _videoControllers.clear();
+
+      //_isDisposed = true;
+    
+      // Close sockets
+      _udpSocket?.close();
+      _switchTimer?.cancel();
+      _timer?.cancel();
+      _closeAllDialogs(); 
+      stopStream();
     // ✅ CRITICAL: Close all dialogs and overlays
     _closeAllDialogs();
   }
@@ -526,7 +643,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   void _handleReturnFromCheckout({bool? shouldTriggerLogin}) async {
     print('🔙 _handleReturnFromCheckout called');
     print('   shouldTriggerLogin: $shouldTriggerLogin');
-    
+    _calculateTotalWeight();
     // ✅ Prevent duplicate calls
     if (_isHandlingReturnFromCheckout) {
       print('⚠️ Already handling return from checkout, skipping duplicate call');
@@ -576,7 +693,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       });
     }
   }
-void _showMessage(String message, {bool isError = false}) {
+void _showMessage(String message, {bool isError = false,int secondsVariable=3}) {
   if (!mounted) return;
   
   showGeneralDialog(
@@ -601,7 +718,7 @@ void _showMessage(String message, {bool isError = false}) {
     },
     pageBuilder: (context, animation, secondaryAnimation) {
       // Auto dismiss after 3 seconds
-      Future.delayed(const Duration(seconds: 3), () {
+      Future.delayed(Duration(seconds: secondsVariable), () {
         if (Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         }
@@ -999,6 +1116,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
     if (productAdded || _isDisposed || !mounted) {
       _cancelIncorrectProductTimer();
       timer.cancel();
+      _weightValidationTimer?.cancel();
       _weightValidationTimer = null;
       setState(() {
         _isValidating = false;
@@ -1095,6 +1213,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
 
                   
                   timer.cancel();
+                  _weightValidationTimer?.cancel();
                   _weightValidationTimer = null;
                   setState(() {
                     _isValidating = false;
@@ -1207,6 +1326,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 }
 
                 timer.cancel();
+                _weightValidationTimer?.cancel();
                 _weightValidationTimer = null;
                 setState(() {
                   _isValidating = false;
@@ -1244,6 +1364,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                 
                 if (productAdded || _isDisposed || !mounted) {
                   timer.cancel();
+                  _weightValidationTimer?.cancel();
                   _weightValidationTimer = null;
                   setState(() {
                     _isValidating = false;
@@ -1284,6 +1405,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
                   _handleProductAccepted(product);
                   
                   timer.cancel();
+                  _weightValidationTimer?.cancel();
                   _weightValidationTimer = null;
                   setState(() {
                     _isValidating = false;
@@ -1468,7 +1590,7 @@ Future<Map<String, dynamic>?> _sendWeightToServer({
 }
 
 void _handleProductAccepted(Map<String, dynamic> product) {
-  _popupAnimationController.reverse().then((_) {
+  _popupAnimationController.reverse().then((_) async{
     if (mounted && !_isDisposed) {
       setState(() {
         //_showProductPopup = false;
@@ -1478,6 +1600,24 @@ void _handleProductAccepted(Map<String, dynamic> product) {
       if (_incorrectOverlay != null) {
         _incorrectOverlay?.remove();
         _incorrectOverlay = null;
+        try {
+          final response = await http
+              .get(Uri.parse('http://localhost:8001/led/yellow/off'))
+              .timeout(Duration(milliseconds: 500));
+
+          if (response.statusCode == 200) {
+            final data = json.decode(response.body);
+            print('🔴 LED OFF: $data'); 
+            if (mounted && !_isDisposed) {
+              setState(() {
+                _isYellowLedOn = false;
+              });
+            }                                       
+          }
+        } catch (e) {
+          print('❌ Error turning OFF LED: $e');
+        }
+
       }
     }
   });
@@ -1529,7 +1669,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
   Overlay.of(context).insert(_incorrectOverlay!);
 }
 
-void _closeIncorrectProductDialog() {
+void _closeIncorrectProductDialog() async{
   if (_isDisposed || !mounted) return;
   setState(() {
     _isIncorrectProductDialogShowing = false;
@@ -1539,6 +1679,23 @@ void _closeIncorrectProductDialog() {
   if (_incorrectOverlay != null) {
     _incorrectOverlay?.remove();
     _incorrectOverlay = null;
+    try {
+          final response = await http
+              .get(Uri.parse('http://localhost:8001/led/yellow/off'))
+              .timeout(Duration(milliseconds: 500));
+
+          if (response.statusCode == 200) {
+            final data = json.decode(response.body);
+            print('🔴 LED OFF: $data'); 
+            if (mounted && !_isDisposed) {
+              setState(() {
+                _isYellowLedOn = false;
+              });
+            }                                       
+          }
+        } catch (e) {
+          print('❌ Error turning OFF LED: $e');
+        }
    //log.log('Closed incorrect product dialog', level: LogLevel.info);
   }
 }
@@ -1727,7 +1884,7 @@ void _startWeightPolling() {
 
 Duration _getPollingInterval() {
   if (_consecutiveFailures == 0) {
-    return const Duration(milliseconds: 500); // Normal speed
+    return const Duration(milliseconds: 1200); // Normal speed
   } else if (_consecutiveFailures < 3) {
     return const Duration(seconds: 1); // Slight slowdown
   } else if (_consecutiveFailures < 10) {
@@ -1832,12 +1989,12 @@ void _handleWeightConditions() {
   final currentWeight = _applyZeroThreshold(rawWeight);
   final bagWeight = widget.taringWeight.abs();
   
-  /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   print('rawWeight = $rawWeight kg');
   print('currentWeight = $currentWeight kg');
   print('totalWeight = $_totalWeight kg');
   print('bagWeight = $bagWeight kg');
-  print('taringWeight = ${widget.taringWeight} kg');*/
+  print('taringWeight = ${widget.taringWeight} kg');
   
   // ========================================
   // IMPORTANT: Understanding tared weights
@@ -1850,9 +2007,9 @@ void _handleWeightConditions() {
   
   final expectedWeightWithBag = _totalWeight; // Bag is tared (invisible to scale)
   final expectedWeightWithoutBag = _totalWeight - bagWeight; // Bag removed = negative offset
-  
-  //print('expectedWithBag (tared) = $expectedWeightWithBag kg');
-  //print('expectedWithoutBag = $expectedWeightWithoutBag kg');
+  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  print('expectedWithBag (tared) = $expectedWeightWithBag kg');
+  print('expectedWithoutBag = $expectedWeightWithoutBag kg');
   
   // ========================================
   // 1. BAG REMOVAL DETECTION
@@ -1865,10 +2022,10 @@ void _handleWeightConditions() {
   final weightMatchesBagRemoved = (rawWeight - bagRemovedWeight).abs() <= _weightTolerance;
   final bagWeightMatchCount = _isWeightUnique(bagWeight);
   final bagWeightMatchesProduct = bagWeightMatchCount > 0;
-  
-  //print('bagRemovedWeight = $bagRemovedWeight kg');
-  //print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
-  //print('bagWeightMatchCount = $bagWeightMatchCount');
+  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  print('bagRemovedWeight = $bagRemovedWeight kg');
+  print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
+  print('bagWeightMatchCount = $bagWeightMatchCount');
   
   // ✅ CONDITION: Weight matches "bag removed" state AND bag weight doesn't match any product
   if (weightMatchesBagRemoved &&
@@ -4064,6 +4221,10 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
     try {
       final id = product['id'];
+      // Check if this is a wine product being added for the first time
+      final isWineProduct = product['categories'] == 10;
+      final shouldShowWineNotification = isWineProduct && !_wineNotificationShown;
+
       setState(() {
     
       double price = product['price'] ?? 0.0;
@@ -4182,7 +4343,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
        _updateShoppingListStatus();
        _checkForWineProducts(); // Add this line
-
+      
     });
 
     try {
@@ -4190,6 +4351,11 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
      //log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
     } catch (e) {
      //log.log(AppLocalizations.of(context)?.translate('error_adding_to_invoice') ?? 'Error adding to invoice: $e', level: LogLevel.error);
+    }
+     if (shouldShowWineNotification && mounted) {
+      _wineNotificationShown = true;
+      _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
+                'You have added an age-restricted product to your cart.\n\nAge verification will be required to complete checkout.',isError: false,secondsVariable: 5);
     }
   } finally {
     couponPriceOrigin=0.0;
@@ -4214,6 +4380,7 @@ void _checkForWineProducts() {
       // Reset verification if no wine products in cart
       if (!hasWine) {
         _ageVerified = false;
+        _wineNotificationShown = false; // Reset notification flag
       }
     });
   }
@@ -4223,7 +4390,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
    //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
     return;
   }
-  
+  _calculateTotalWeight();
   _stopWeightPolling();
   
    // ✅ Clear product popup if still showing
@@ -4276,6 +4443,23 @@ void _showManagerOverrideDialog() async {  // ← Make it async
     if (_incorrectOverlay != null) {
       _incorrectOverlay?.remove();
       _incorrectOverlay = null;
+      try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/yellow/off'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED OFF: $data'); 
+          if (mounted && !_isDisposed) {
+            setState(() {
+              _isYellowLedOn = false;
+            });
+          }                                       
+        }
+      } catch (e) {
+        print('❌ Error turning OFF LED: $e');
+      }
      //log.log(AppLocalizations.of(context)?.translate('cleared_incorrect_product_dialog_manager') ?? 'Cleared incorrect product dialog via manager override', level: LogLevel.info);
     }
   }
@@ -4298,7 +4482,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
         onWillPop: () async => false,
         child: StatefulBuilder(
           builder: (dialogContext, setDialogState) {
-            final expectedWeight = _expectedWeight;
+            final expectedWeight = _totalWeight;
             final currentWeight = _currentWeight ?? 0.0;
             double weightDifference = currentWeight - expectedWeight;
             double errorWeight = diffrenceWeightTolerance;
@@ -4443,12 +4627,24 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       ),
                                     ),
                                     const SizedBox(height: 8),
+                                   
                                     RepaintBoundary(
-                                      child: WeightDisplay(
-                                        weightStream: _weightController.stream,
-                                        decimalPlaces: 3,
-                                        showUnit: true,
-                                        style: const TextStyle(fontSize: 28, color: Colors.black87, fontWeight: FontWeight.bold),
+                                      child: StreamBuilder<double>(
+                                        stream: _weightController.stream,
+                                        initialData: _currentWeight ?? 0.0,
+                                        builder: (context, snapshot) {
+                                          
+                                          return Text(
+                                            mainglobals.weightUnitCode == 2 
+                                              ? WeightConverter.formatWeight(double.parse(_totalWeight.toStringAsFixed(3)))
+                                              : '${_totalWeight.toStringAsFixed(3)} kg',
+                                            style: const TextStyle(
+                                              fontSize: 28,
+                                              color: Colors.black87,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ],
@@ -4481,8 +4677,8 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                           final weight = snapshot.data ?? 0.0;
                                           return Text(
                                             mainglobals.weightUnitCode == 2 
-                                              ? WeightConverter.formatWeight(double.parse(weight.toStringAsFixed(3)))
-                                              : '${weight.toStringAsFixed(3)} kg',
+                                              ? WeightConverter.formatWeight(double.parse(_currentWeight!.toStringAsFixed(3)))
+                                              : '${_currentWeight!.toStringAsFixed(3)} kg',
                                             style: const TextStyle(
                                               fontSize: 28,
                                               color: Colors.black87,
@@ -5210,16 +5406,23 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       Navigator.pop(dialogContext);
                                       try {
                                         final response = await http
-                                            .get(Uri.parse('http://localhost:8001/led/red/off'))
-                                            .timeout(Duration(milliseconds: 1000));
+                                            .get(Uri.parse('http://localhost:8001/led/yellow/off'))
+                                            .timeout(Duration(milliseconds: 500));
 
                                         if (response.statusCode == 200) {
                                           final data = json.decode(response.body);
-                                          print('🔴 LED OFF: $data');                                       
+                                          print('🔴 LED OFF: $data'); 
+                                          if (mounted && !_isDisposed) {
+                                            setState(() {
+                                              _isYellowLedOn = false;
+                                              _isHelpActive=false;
+                                            });
+                                          }                                       
                                         }
                                       } catch (e) {
                                         print('❌ Error turning OFF LED: $e');
                                       }
+                                      
                                       if (wasRemovalDialogShowing && Navigator.canPop(context)) {
                                         Navigator.pop(context);
                                       }
@@ -7068,7 +7271,7 @@ Future<void> _triggerCustomerLoginFromCheckout() async {
 void _calculateTotal() async{
   if (_isDisposed || !mounted) return;
 
-  double subtotal = 0;
+  subtotal = 0;
   _discountAmount = 0;
   _taxAmount = 0;
   _originalPrice=0;
@@ -7094,6 +7297,7 @@ void _calculateTotal() async{
       if(isPerEach)
       {
         _discountAmount += quantityplu * (discountPrice+couponPrice+loyaltyPrice);
+        productTotal=quantityplu*(price-discountPrice-couponPrice-loyaltyPrice);
       }else
       {
         productTotal=total;
@@ -7121,7 +7325,7 @@ void _calculateTotal() async{
 void _calculateTotal_for_profile() async{
   if (_isDisposed || !mounted) return;
 
-  double subtotal = 0;
+  subtotal = 0;
   _discountAmount = 0;
   _taxAmount = 0;
   _originalPrice=0;
@@ -7200,7 +7404,7 @@ Future<void> _cleanupExistingCameraProcesses() async {
   // ==================== FIXED-RATE UI UPDATE (10 FPS) ====================
   void _startFrameUpdateTimer() {
   _frameUpdateTimer = Timer.periodic(
-    const Duration(milliseconds: 200), // ← Reduced from 100ms to 200ms (5 FPS is enough)
+    const Duration(milliseconds: 300), // ← Reduced from 100ms to 200ms (5 FPS is enough)
     (_) {
       if (!mounted) return;
       
@@ -7449,126 +7653,7 @@ void stopStream() async {
   Timer? _mediaUpdateCheckTimer;
   int _lastMediaCount = 0;
   String _lastMediaHash = '';
-/*void _startMediaUpdateCheck() {
-    _mediaUpdateCheckTimer?.cancel();
-    
-    _mediaUpdateCheckTimer = Timer.periodic(Duration(seconds: 30), (timer) async {
-      if (!mounted || _isDisposed) {
-        timer.cancel();
-        return;
-      }
-      
-      await _checkForMediaChanges();
-    });
-  }
 
-  // ✅ SAFE: Check if media files changed
-  Future<void> _checkForMediaChanges() async {
-    if (!mounted || _isDisposed) return;
-    
-    try {
-      final appDir = Directory.current.path;
-      final directory = Directory('$appDir/drovver/images/specialOffers');
-      
-      if (!await directory.exists()) return;
-      
-      final files = await directory
-          .list()
-          .where((file) => file is File)
-          .cast<File>()
-          .toList();
-      
-      final mediaFiles = files.where((file) {
-        final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
-        return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
-      }).toList();
-      
-      final currentCount = mediaFiles.length;
-      
-      // Create hash of filenames to detect changes
-      final fileNames = mediaFiles.map((f) => path.basename(f.path)).toList()..sort();
-      final currentHash = fileNames.join('|');
-      
-      // Check if files changed
-      if (currentCount != _lastMediaCount || currentHash != _lastMediaHash) {
-        print('📂 Media changed: $_lastMediaCount→$currentCount files');
-        print('🔄 Reloading slider...');
-        
-        _lastMediaCount = currentCount;
-        _lastMediaHash = currentHash;
-        
-        // Wait a bit to ensure all files are written
-        await Future.delayed(Duration(seconds: 2));
-        
-        if (mounted && !_isDisposed) {
-          await _safeReloadMedia();
-        }
-      }
-    } catch (e) {
-      print('Error checking media changes: $e');
-    }
-  }
-
-
-  // ✅ SAFE: Reload media without crashes
-  Future<void> _safeReloadMedia() async {
-    if (!mounted || _isDisposed) return;
-    
-    try {
-      print('🔄 Starting safe media reload...');
-      
-      // Step 1: Stop everything safely
-      _sliderTimer?.cancel();
-      _sliderTimer = null;
-      
-      // Step 2: Cancel subscriptions
-      await _cancelAllSubscriptions();
-      
-      // Step 3: Dispose video players one by one
-      for (int i = 0; i < _videoPlayers.length; i++) {
-        if (_videoPlayers[i] != null) {
-          try {
-            await _videoPlayers[i]?.dispose();
-            _videoPlayers[i] = null;
-            _videoControllers[i] = null;
-          } catch (e) {
-            print('Error disposing player $i: $e');
-          }
-        }
-      }
-      
-      // Step 4: Wait a moment for cleanup
-      await Future.delayed(Duration(milliseconds: 500));
-      
-      // Step 5: Check if still mounted before proceeding
-      if (!mounted || _isDisposed) {
-        print('⚠️ Widget disposed during reload, aborting');
-        return;
-      }
-      
-      // Step 6: Reload media
-      await _loadSliderMedia();
-      
-      print('✅ Media reload complete');
-      
-    } catch (e, stackTrace) {
-      print('❌ Error during media reload: $e');
-      print('Stack trace: $stackTrace');
-      
-      // Try to recover by resetting to empty state
-      if (mounted && !_isDisposed) {
-        try {
-          setState(() {
-            _sliderMedia = List.generate(7, (_) => {'path': '', 'isVideo': false});
-            _videoPlayers = List.generate(7, (_) => null);
-            _videoControllers = List.generate(7, (_) => null);
-          });
-        } catch (e) {
-          print('Error resetting state: $e');
-        }
-      }
-    }
-  }*/
 
 Future<void> _loadSliderMedia() async {
   try {
@@ -12702,7 +12787,7 @@ Widget build(BuildContext context) {
         child: Stack(
         children: [
           Scaffold(
-          key: _scaffoldKey,
+         // key: _scaffoldKey,
           body: SafeArea(
             child: Column(
               children: [
@@ -13287,7 +13372,7 @@ Widget build(BuildContext context) {
                                                               style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
                                                             ),
                                                           Text(
-                                                            '\$${_total.toStringAsFixed(2)}',
+                                                            '\$${subtotal.toStringAsFixed(2)}',
                                                             style: const TextStyle(fontSize: 35, fontWeight: FontWeight.bold),
                                                           ),
                                                         ],
@@ -13324,21 +13409,35 @@ Widget build(BuildContext context) {
                                                         onPressed: (_totalWeight >= 40.0 || _products.isEmpty || (_hasWineProducts && !_ageVerified)) 
                                                             ? null 
                                                             : _handleCheckout,
-                                                          child: Column(
-                                                          mainAxisSize: MainAxisSize.min,
+                                                          child: Row(
+                                                          mainAxisAlignment: MainAxisAlignment.center,
                                                           children: [
-                                                            Text(
-                                                              AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
-                                                              style: const TextStyle(fontSize: 30, color: Colors.white),
-                                                            ),
                                                             if (_hasWineProducts && !_ageVerified)
                                                               Padding(
-                                                                padding: const EdgeInsets.only(top: 4),
-                                                                child: Text(
-                                                                  AppLocalizations.of(context)?.translate('age_verification_required') ?? 'Age Verification Required',
-                                                                  style: const TextStyle(fontSize: 20, color: Colors.black87),
+                                                                padding: const EdgeInsets.only(right: 10),
+                                                                child: Icon(
+                                                                  Icons.wine_bar,
+                                                                  color: Colors.black87,
+                                                                  size: 45,
                                                                 ),
                                                               ),
+                                                            Column(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                Text(
+                                                                  AppLocalizations.of(context)?.translate('checkout') ?? 'Checkout',
+                                                                  style: const TextStyle(fontSize: 30, color: Colors.white),
+                                                                ),
+                                                                if (_hasWineProducts && !_ageVerified)
+                                                                  Padding(
+                                                                    padding: const EdgeInsets.only(top: 2),
+                                                                    child: Text(
+                                                                      AppLocalizations.of(context)?.translate('age_verification_required') ?? 'Age Verification Required',
+                                                                      style: const TextStyle(fontSize: 18, color: Colors.black87),
+                                                                    ),
+                                                                  ),
+                                                              ],
+                                                            ),
                                                           ],
                                                         ),
                                                       ),
@@ -13956,7 +14055,7 @@ String _getCurrentTime() {
     hour = 12;
   }
   
-  return '${hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period';
+  return '${hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} $period';
 }
 
 Widget _buildProfileButton() {
