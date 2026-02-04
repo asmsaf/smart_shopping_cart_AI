@@ -4356,6 +4356,23 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       _wineNotificationShown = true;
       _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
                 'You have added an age-restricted product to your cart.\n\nAge verification will be required to complete checkout.',isError: false,secondsVariable: 5);
+       try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/purple/on'))
+            .timeout(Duration(milliseconds: 500));
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED ON: $data'); 
+          if (mounted && !_isDisposed) {
+           /* setState(() {
+              _isYellowLedOn = true;
+            });*/
+          }                                      
+        }
+      } catch (e) {
+        print('❌ Error turning ON LED: $e');
+      }
     }
   } finally {
     couponPriceOrigin=0.0;
@@ -5354,7 +5371,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                      onPressed: _ageVerified ? null : () {
+                                      onPressed: _ageVerified ? null : () async{
                                         widget.resetInactivityTimer?.call();
                                         setState(() {
                                           setDialogState(() {
@@ -5362,18 +5379,24 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                           });
                                         });
                                         //log.log(AppLocalizations.of(context)?.translate('age_verified_success') ?? 'Age verified for wine purchase', level: LogLevel.info);
-                                        
-                                        // Show success message
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              AppLocalizations.of(context)?.translate('age_verification_success') ?? 'Age verification successful. You can now proceed to checkout.',
-                                              style: const TextStyle(fontSize: 18),
-                                            ),
-                                            backgroundColor: Colors.green.shade600,
-                                            duration: const Duration(seconds: 2),
-                                          ),
-                                        );
+                                        try {
+                                          final response = await http
+                                              .get(Uri.parse('http://localhost:8001/led/purple/off'))
+                                              .timeout(Duration(milliseconds: 500));
+
+                                          if (response.statusCode == 200) {
+                                            final data = json.decode(response.body);
+                                            print('🔴 LED ON: $data'); 
+                                            if (mounted && !_isDisposed) {
+                                            /* setState(() {
+                                                _isYellowLedOn = true;
+                                              });*/
+                                            }                                      
+                                          }
+                                        } catch (e) {
+                                          print('❌ Error turning ON LED: $e');
+                                        }
+                                       
                                       },
                                     ),
                                   ),
@@ -13420,6 +13443,7 @@ Widget build(BuildContext context) {
                                                             if (_hasWineProducts && !_ageVerified) {
                                                               _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
                                                                  'You have added an age-restricted product to your cart.\n\nAge verification will be required to complete checkout.',isError: false,secondsVariable: 5);
+                                                              
                                                                 return;
                                                             }
                                                             _handleCheckout();

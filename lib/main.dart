@@ -1298,13 +1298,13 @@ Future<void> _zeroLoadCell() async {
            //log.log('✅ Zero calibration successful!', level: LogLevel.info);
             
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              /*ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(message),
                   backgroundColor: Colors.green,
                   duration: Duration(seconds: 2),
                 ),
-              );
+              );*/
             }
             
             return;
@@ -1313,12 +1313,12 @@ Future<void> _zeroLoadCell() async {
            //log.log('❌ Zero calibration failed: $error', level: LogLevel.warning);
             
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              /*ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Zero failed: $error'),
                   backgroundColor: Colors.orange,
                 ),
-              );
+              );*/
             }
           }
         } else {
@@ -1344,13 +1344,13 @@ Future<void> _zeroLoadCell() async {
    //log.log('🚫 Zero calibration failed after $maxRetries attempts', level: LogLevel.error);
     
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      /*ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Zero calibration failed after $maxRetries attempts'),
           backgroundColor: Colors.red,
           duration: Duration(seconds: 3),
         ),
-      );
+      );*/
     }
     
     throw Exception('Zero calibration failed after $maxRetries attempts');
@@ -1411,13 +1411,13 @@ void _showMigrationAlert(Map<String, dynamic> report) {
   print('📢 $message');
   
   // Optional: Show a brief snackbar
-  ScaffoldMessenger.of(context).showSnackBar(
+  /*ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text('Database schema updated successfully'),
       backgroundColor: Colors.blue,
       duration: Duration(seconds: 3),
     ),
-  );
+  );*/
 }
   
   

@@ -515,6 +515,29 @@ print("\n🚀 Starting Smart Shopping Cart System...")
 auto_check_and_fix_address_on_startup()
 
 #=====================LED LIGHT========================================
+@app.get("/led/purple/on")
+async def turn_on_purpel_led():
+    """Turn ON the yellow LED"""
+    try:
+        
+        relay1.on()
+        relay3.on()
+        
+        return {"success": True, "message": "purpel LED turned ON", "state": "on"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/led/purple/off")
+async def turn_off_purpel_led():
+    """Turn OFF the yellow LED"""
+    try:
+        relay1.off()
+        relay3.off()
+        return {"success": True, "message": "purpel LED turned OFF", "state": "off"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+        
 @app.get("/led/yellow/on")
 async def turn_on_yellow_led():
     """Turn ON the yellow LED"""
