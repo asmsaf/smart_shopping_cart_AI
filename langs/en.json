@@ -819,6 +819,8 @@
   "age_verified":"Age Verified ✓",
   "bell_test_audio": "audio/bell_test.mp3",
   "rate_your_experience":"Rate Your Experience",
-  "print_receipt":"Print Receipt"
+  "print_receipt":"Print Receipt",
+  "thank_you_for_shopping": "THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART",
+  "message_rating":"THANK YOU FOR YOUR FEEDBACK: {rating}, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART"
 }
 

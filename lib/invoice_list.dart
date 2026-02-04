@@ -3168,7 +3168,7 @@ void _dismissBagRemovalDialog() {
                                                                       ? (!isWeightBased
                                                                           ? ''
                                                                           : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $quantityplu')
-                                                                                                                                            : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $removeQuantity',
+                                                                          : '${AppLocalizations.of(context)?.translate('qty') ?? 'Qty'}: $removeQuantity',
                                                                     style: const TextStyle(
                                                                       fontSize: 20,
                                                                       color: Colors.black87,
@@ -13406,9 +13406,24 @@ Widget build(BuildContext context) {
                                                             borderRadius: BorderRadius.circular(8),
                                                           ),
                                                         ),
-                                                        onPressed: (_totalWeight >= 40.0 || _products.isEmpty || (_hasWineProducts && !_ageVerified)) 
-                                                            ? null 
-                                                            : _handleCheckout,
+                                                       onPressed: () {
+                                                            if (_products.isEmpty) {
+                                                              // optional: show "Cart is empty"
+                                                              return;
+                                                            }
+                                                            
+                                                            if (_totalWeight >= 40.0) {
+                                                              // optional: show "Basket too heavy"
+                                                              return;
+                                                            }
+                                                            
+                                                            if (_hasWineProducts && !_ageVerified) {
+                                                              _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
+                                                                 'You have added an age-restricted product to your cart.\n\nAge verification will be required to complete checkout.',isError: false,secondsVariable: 5);
+                                                                return;
+                                                            }
+                                                            _handleCheckout();
+                                                          },
                                                           child: Row(
                                                           mainAxisAlignment: MainAxisAlignment.center,
                                                           children: [

@@ -4671,7 +4671,7 @@ void _showRemoveItemsWarning() {
 
   // New: Print Receipt method
   Future<void> _printReceipt() async {
-    setState(() {
+    /*setState(() {
       _statusMessage = 'Printing receipt...';
     });
 
@@ -4699,7 +4699,7 @@ void _showRemoveItemsWarning() {
       setState(() {
         _statusMessage = 'Error: $e';
       });
-    }
+    }*/
   }
 
   void _onEmailKeyPressed(String key) {
@@ -5349,14 +5349,56 @@ Future<void> _zeroLoadCell() async {
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                             children: [
-                                              _buildSurveyOption(Icons.sentiment_very_satisfied, Colors.green, 'EXCELLENT'),
-                                              _buildSurveyOption(Icons.sentiment_satisfied, Colors.lightGreen, 'VERY GOOD'),
-                                              _buildSurveyOption(Icons.sentiment_neutral, Colors.yellow, 'GOOD'),
-                                              _buildSurveyOption(Icons.sentiment_dissatisfied, Colors.orange, 'NOT GOOD'),
-                                              _buildSurveyOption(Icons.sentiment_very_dissatisfied, Colors.red, 'BAD'),
+                                              _buildSurveyOption(
+                                                icon: Icons.sentiment_very_dissatisfied,
+                                                color: Colors.red,
+                                                label: 'BAD',
+                                                isSelected: _selectedRating == 'BAD',
+                                              ),
+                                              _buildSurveyOption(
+                                                icon: Icons.sentiment_dissatisfied,
+                                                color: Colors.orange,
+                                                label: 'NOT GOOD',
+                                                isSelected: _selectedRating == 'NOT GOOD',
+                                              ),
+                                              _buildSurveyOption(
+                                                icon: Icons.sentiment_neutral,
+                                                color: Colors.yellow,
+                                                label: 'GOOD',
+                                                isSelected: _selectedRating == 'GOOD',
+                                              ),
+                                              _buildSurveyOption(
+                                                icon: Icons.sentiment_satisfied,
+                                                color: Colors.lightGreen,
+                                                label: 'VERY GOOD',
+                                                isSelected: _selectedRating == 'VERY GOOD',
+                                              ),
+                                              _buildSurveyOption(
+                                                icon: Icons.sentiment_very_satisfied,
+                                                color: Colors.green,
+                                                label: 'EXCELLENT',
+                                                isSelected: _selectedRating == 'EXCELLENT',
+                                              ),
                                             ],
                                           ),
-                                         
+                                        const SizedBox(height: 20),
+                                        const Divider(thickness: 2, height: 24),
+
+                                        // Optional: show selected feedback
+                                        if (_selectedRating != null)
+                                          Center(
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(top: 16),
+                                              child: Text(
+                                                'You selected: $_selectedRating',
+                                                style: TextStyle(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: _getColorForRating(_selectedRating!),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -5456,6 +5498,35 @@ Future<void> _zeroLoadCell() async {
                                           ),
                                         ),
                                       ),
+                                      const SizedBox(width: 20),
+                                      // Print Receipt button
+                                      Expanded(
+                                        child: SizedBox(
+                                          height: 80,
+                                          child: ElevatedButton.icon(
+                                            onPressed:() {
+                                              _showMessage_surgry(AppLocalizations.of(context)?.translate('thank_you_for_shopping') ?? 
+                                                'THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART',isError: false, secondsVariable: 10);
+                                              },  
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.blue.shade600,
+                                              foregroundColor: Colors.white,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                              elevation: 3,
+                                            ),
+                                            
+                                            label: Text(
+                                              AppLocalizations.of(context)?.translate('finish') ?? 'Finish',
+                                              style: const TextStyle(
+                                                fontSize: 22,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ],
@@ -5476,31 +5547,79 @@ Future<void> _zeroLoadCell() async {
       ),
     );
   }
-
+  String? _selectedRating;
+  Color _getColorForRating(String rating) {
+  switch (rating) {
+    case 'EXCELLENT':
+      return Colors.green;
+    case 'VERY GOOD':
+      return Colors.lightGreen;
+    case 'GOOD':
+      return Colors.yellow.shade800;
+    case 'NOT GOOD':
+      return Colors.orange;
+    case 'BAD':
+      return Colors.red;
+    default:
+      return Colors.grey;
+  }
+}
   // New: Build survey option widget
-  Widget _buildSurveyOption(IconData icon, Color color, String label) {
+  Widget _buildSurveyOption({
+    required IconData icon,
+    required Color color,
+    required String label,
+    required bool isSelected,
+  }) {
+    // Define sizes and opacity based on selection
+    final double iconSize = isSelected ? 140 : 120;
+    final double opacity = isSelected ? 1.0 : 0.4;
+    final Color effectiveColor = isSelected ? color : Colors.grey;
+
     return GestureDetector(
-      onTap: () async{
+      onTap: () async {
+        setState(() {
+          _selectedRating = label; // Update selected state
+        });
+        // Send to server (use the exact string expected by backend)
+        final receiptNumber = widget.referenceNumber;  // or your real receipt number
+        final success = await _submitRating(receiptNumber!, label);
 
-        final receiptNumber = widget.referenceNumber; // or use widget.referenceNumber if you have it
-        final rating = label; // "Excellent", "Very Good", "Good", "Not Good", "Bad"
-
-        // Optional: visual feedback
-        
-        _showMessage_surgry('THANK YOU FOR YOUR FEEDBACK: $rating, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART',isError: false, secondsVariable: 10);
-        // Send to backend
-        await _submitRating(receiptNumber!, rating);
+        if (success) {
+          _showMessage_surgry(AppLocalizations.of(context)?.translate('message_rating') ?.replaceAll('{rating}', label) ?? 'THANK YOU FOR YOUR FEEDBACK: $label, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART',isError: false, secondsVariable: 10);
+        }
       },
-      child: Column(
-        children: [
-          Icon(icon, size: 170, color: color),
-          const SizedBox(height: 8),
-          Text(label, style: TextStyle(fontSize: 22, color: color)),
-        ],
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 300),
+        opacity: opacity,
+        child: Column(
+          children: [
+            AnimatedScale(
+              scale: isSelected ? 1.15 : 1.0,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                icon,
+                size: iconSize,
+                color: effectiveColor,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: isSelected ? 24 : 22,
+                color: effectiveColor,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
       ),
     );
-  }
-  Future<void> _submitRating(String receiptNumber, String rating) async {
+}
+  
+  Future<bool> _submitRating(String receiptNumber, String rating) async {
   try {
     final payload = {
       'receipt_number': receiptNumber,
@@ -5523,14 +5642,16 @@ Future<void> _zeroLoadCell() async {
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       print('Rating saved successfully: $rating for receipt $receiptNumber');
+      return true;
       // Optional: show success message or disable survey
     } else {
       print('Failed to save rating: ${response.statusCode} ${response.body}');
       // Optional: show error to user
-      
+      return false;
     }
   } catch (e) {
     print('Error submitting rating: $e');
+    return false;
   }
 }
   void _showMessage_surgry(String message, {bool isError = false,int secondsVariable=3}) {
