@@ -236,9 +236,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
   }
    void _onScreenBecameInactive() {
-     
-     _closeAllDialogs();
-   }
+    print("Deactivating main screen → killing inactivity timer");
+    _inactivityTimer?.cancel();
+    _inactivityTimer = null;
+    setState(() => _debugTimerActive = false);
+  }
    void _closeAllDialogs() {
     print('🚪 Closing all dialogs and overlays...');
     
@@ -444,7 +446,7 @@ Future<void> _resetScaleWithUserPrompt() async {
   }
 }
 Future<bool?> _showRemoveBagDialog() async{
-  
+  _playAudio('remove_bag_title_audio');
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -3194,7 +3196,7 @@ void _loginWithPhone(String input) {
   // Enhanced Volume Slider - Center Screen with Black Background (Remove close button)
   void _showVolumeSlider(BuildContext context) {
   _resetInactivityTimer();
-  
+  _playAudio('volume_control_audio');
   // ✅ ADD: Track if slider is being actively dragged
   bool _isDragging = false;
   
@@ -3319,11 +3321,12 @@ void _loginWithPhone(String input) {
 
   // Enhanced Language Menu - Center Screen with Black Background (Reduced height)
   void _showLanguageMenu(BuildContext context) async {
+
     // Add connectivity check for language menu
     if (!widget.connectivityService.ensureConnectivity()) {
       return; // Block operation if no internet
     }
-
+    _playAudio('select_language_audio');
     _resetInactivityTimer();
     try {
       final db = await dbHelper.database;
@@ -3451,18 +3454,19 @@ void _loginWithPhone(String input) {
   }
 
   void _resetInactivityTimer() {
-    if (!mounted) {
-     //log.log('MainAppScreen is not mounted, cannot reset timer', level: LogLevel.info);
-      return;
-    }
-   //log.log('Inactivity timer reset at ${DateTime.now()} from ${widget.runtimeType}', level: LogLevel.info);
+   /* print("───────────────────────────────");
+    print("RESET called at ${DateTime.now().toIso8601String()}");
+    print("  Current timer active? ${_inactivityTimer?.isActive ?? false}");*/
     _inactivityTimer?.cancel();
-    setState(() => _debugTimerActive = true);
+    //print("  Timer canceled");
     _startInactivityTimer();
+    /*print("  New timer started");
+    print("───────────────────────────────");*/
   }
 
   void _startInactivityTimer() async {
     // Add connectivity check for getting timer delay from server
+    _inactivityTimer?.cancel();
     int timeDelayAds = 5; // Default value
     
     if (widget.connectivityService.isConnected) {
@@ -3473,14 +3477,13 @@ void _loginWithPhone(String input) {
        //log.log('Error getting timer delay, using default: $e', level: LogLevel.warning);
       }
     }
-    
     _inactivityTimer = Timer(Duration(minutes: timeDelayAds), () {
-      if (mounted) {
-        print("Inactivity detected, showing ad at ${DateTime.now()}");
-        setState(() => _debugTimerActive = false);
+        if (!mounted) return;
+        //print("!!! INACTIVITY FIRED at ${DateTime.now().toIso8601String()} !!!");
         _fetchAndDisplayMedia();
-      }
-    });
+      });
+
+      setState(() => _debugTimerActive = true);
   }
 
   Future<void> _fetchAndDisplayMedia() async {
@@ -3492,7 +3495,7 @@ void _loginWithPhone(String input) {
     }
 
     if (!_isServerReady) {
-      //await _startFlaskServer();
+      await _startFlaskServer();
       int attempts = 0;
       while (!_isServerReady && attempts < 5) {
         await Future.delayed(const Duration(seconds: 1));
@@ -3514,6 +3517,7 @@ void _loginWithPhone(String input) {
         if (mounted) {
           await Navigator.of(context).push(
             PageRouteBuilder(
+              settings: const RouteSettings(name: 'full_screen_ad'),
               pageBuilder: (context, animation, secondaryAnimation) => FullScreenMedia(imageUrl: imageUrl),
               transitionsBuilder: (context, animation, secondaryAnimation, child) {
                 if (animation.status == AnimationStatus.forward) {
@@ -3526,7 +3530,7 @@ void _loginWithPhone(String input) {
                 }
                 return child;
               },
-              transitionDuration: const Duration(milliseconds: 3000),
+              transitionDuration: const Duration(milliseconds: 5000),
               reverseTransitionDuration: const Duration(milliseconds: 0),
             ),
           );
@@ -3617,8 +3621,16 @@ void _loginWithPhone(String input) {
       return Container();
   }
   return Listener(
-    onPointerDown: (_) => _resetInactivityTimer(),
-    onPointerMove: (_) => _resetInactivityTimer(),
+    onPointerDown: (_) {
+      if (mounted && widget.isActive) {
+        _resetInactivityTimer();
+      }
+    },
+    onPointerMove: (_) {
+      if (mounted && widget.isActive) {
+        _resetInactivityTimer();
+      }
+    },
     child: Scaffold(
       appBar: null,
       body: Stack(

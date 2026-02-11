@@ -86,9 +86,9 @@ MODBUS_REGISTERS = {
 #relay2 = OutputDevice(6)
 #relay3 = OutputDevice(5)
 
-relay1 = OutputDevice(2)
-relay2 = OutputDevice(3)
-relay3 = OutputDevice(14)
+relay1 = OutputDevice(14)
+relay2 = OutputDevice(2)
+relay3 = OutputDevice(3)
 
 
 # ==================== CHANGE DEVICE ADDRESS PERMANENTLY ====================

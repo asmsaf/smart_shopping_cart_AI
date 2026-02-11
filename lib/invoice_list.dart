@@ -381,6 +381,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       _frameUpdateTimer?.cancel();
       if (completeCheckout) {
        _products.clear();
+       _ageVerified = false;
       }
       _isHelpActive = false;  // ✅ Add this
       _isStreaming = false;
@@ -446,7 +447,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
      _isLoadingMap = false;
      _isHandlingReturnFromCheckout = false;
      _activeOverlays.clear();
-     _ageVerified = false;
+     
      _hasWineProducts = false;
      _wineNotificationShown = false;
       _calculateTotal();
@@ -457,7 +458,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     });
     
     // Clear global customer info if needed
-    globals.customerInfo = null;
+    //globals.customerInfo = null;
     
     print('✅ InvoiceList reset complete - ready for next customer');
   }
@@ -1989,12 +1990,12 @@ void _handleWeightConditions() {
   final currentWeight = _applyZeroThreshold(rawWeight);
   final bagWeight = widget.taringWeight.abs();
   
-  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   print('rawWeight = $rawWeight kg');
   print('currentWeight = $currentWeight kg');
   print('totalWeight = $_totalWeight kg');
   print('bagWeight = $bagWeight kg');
-  print('taringWeight = ${widget.taringWeight} kg');
+  print('taringWeight = ${widget.taringWeight} kg');*/
   
   // ========================================
   // IMPORTANT: Understanding tared weights
@@ -2007,9 +2008,9 @@ void _handleWeightConditions() {
   
   final expectedWeightWithBag = _totalWeight; // Bag is tared (invisible to scale)
   final expectedWeightWithoutBag = _totalWeight - bagWeight; // Bag removed = negative offset
-  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+ /* print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   print('expectedWithBag (tared) = $expectedWeightWithBag kg');
-  print('expectedWithoutBag = $expectedWeightWithoutBag kg');
+  print('expectedWithoutBag = $expectedWeightWithoutBag kg');*/
   
   // ========================================
   // 1. BAG REMOVAL DETECTION
@@ -2022,10 +2023,10 @@ void _handleWeightConditions() {
   final weightMatchesBagRemoved = (rawWeight - bagRemovedWeight).abs() <= _weightTolerance;
   final bagWeightMatchCount = _isWeightUnique(bagWeight);
   final bagWeightMatchesProduct = bagWeightMatchCount > 0;
-  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   print('bagRemovedWeight = $bagRemovedWeight kg');
   print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
-  print('bagWeightMatchCount = $bagWeightMatchCount');
+  print('bagWeightMatchCount = $bagWeightMatchCount');*/
   
   // ✅ CONDITION: Weight matches "bag removed" state AND bag weight doesn't match any product
   if (weightMatchesBagRemoved &&
@@ -2766,7 +2767,7 @@ void _dismissBagRemovalDialog() {
  //log.log('Found ${_candidates.length} candidates (including combinations)');
 
   barcodeController.clear();
-
+  _playAudio('please_remove_whole_item_audio');
   showDialog(
   context: context,
   barrierDismissible: false,
@@ -3614,7 +3615,7 @@ void _dismissBagRemovalDialog() {
                                             
                                             // **AWAIT the removal operation**
                                             await _removeScannedProducts();
-                                            
+                                            _playAudio('product_removed_audio');
                                            //log.log('Products removed successfully', level: LogLevel.info);
                                             
                                             // **Update weight baseline to current weight**
@@ -4354,8 +4355,9 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     }
      if (shouldShowWineNotification && mounted) {
       _wineNotificationShown = true;
+      _playAudio('age_verification_required_message_audio');
       _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
-                'You have added an age-restricted product to your cart.\n\nAge verification will be required to complete checkout.',isError: false,secondsVariable: 5);
+                'AGE VERIFICATION IS REQUIRED FOR THIS PRODUCT, HELP IS ON THE WAY',isError: false,secondsVariable: 5);
        try {
         final response = await http
             .get(Uri.parse('http://localhost:8001/led/purple/on'))
@@ -7400,13 +7402,13 @@ void _calculateTotal_for_profile() async{
 }
 Future<void> _cleanupExistingCameraProcesses() async {
   try {
-    final result = await Process.run('killall', ['-9', 'libcamera-vid']); // Use -9 for force kill
+    final result = await Process.run('killall', ['-9', 'rpicam-vid']); // Use -9 for force kill
     if (result.exitCode == 0) {
       await Future.delayed(const Duration(seconds: 2));
     }
     
     // Verify processes are actually dead
-    final checkResult = await Process.run('pgrep', ['-f', 'libcamera-vid']);
+    final checkResult = await Process.run('pgrep', ['-f', 'rpicam-vid']);
     if (checkResult.exitCode == 0) {
       // Still running, force kill by PID
       final pids = checkResult.stdout.toString().trim().split('\n');
@@ -7601,7 +7603,7 @@ Future<void> _cancelSocketSubscriptions() async {
       print('🎥 Starting camera $cameraIndex...');
       
       final process = await Process.start(
-        'libcamera-vid',
+        'rpicam-vid',
         [
           '-t', '0',
           '--width', '480',
@@ -13441,9 +13443,9 @@ Widget build(BuildContext context) {
                                                             }
                                                             
                                                             if (_hasWineProducts && !_ageVerified) {
+                                                              _playAudio('age_verification_required_message_audio');
                                                               _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
-                                                                 'You have added an age-restricted product to your cart.\n\nAge verification will be required to complete checkout.',isError: false,secondsVariable: 5);
-                                                              
+                                                                 'AGE VERIFICATION IS REQUIRED FOR THIS PRODUCT, HELP IS ON THE WAY.',isError: false,secondsVariable: 5); 
                                                                 return;
                                                             }
                                                             _handleCheckout();

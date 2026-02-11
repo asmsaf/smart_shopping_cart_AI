@@ -15,8 +15,12 @@ class FullScreenMedia extends StatefulWidget {
 
 class _FullScreenMediaState extends State<FullScreenMedia> {
   void _handleUserInteraction() {
-    print('FullScreenMedia: User interacted, popping back');
-    Navigator.pop(context);
+    print('User gesture detected → removing ALL ad layers');
+    
+    // Pop everything that is a full-screen ad
+    Navigator.popUntil(context, (route) {
+      return route.settings.name != 'full_screen_ad';
+    });
   }
 
   @override
@@ -27,12 +31,18 @@ class _FullScreenMediaState extends State<FullScreenMedia> {
 
   @override
   Widget build(BuildContext context) {
-    print('FullScreenMedia: Building with imageUrl: ${widget.imageUrl}');
-    return Scaffold(
+    return WillPopScope(
+      onWillPop: () async {
+        print('Hardware back pressed on ad → treating as user interaction');
+        _handleUserInteraction();
+        return false; // We already handled the pop
+      },
+    child:  Scaffold(
       backgroundColor: Colors.black.withOpacity(1.0),
       body: GestureDetector(
         onTap: _handleUserInteraction,
         onPanDown: (_) => _handleUserInteraction(),
+        onDoubleTap: _handleUserInteraction,
         child: SizedBox.expand(
           child: Center(
             child: widget.imageUrl == null
@@ -54,6 +64,7 @@ class _FullScreenMediaState extends State<FullScreenMedia> {
           ),
         ),
       ),
+     ),
     );
   }
 }

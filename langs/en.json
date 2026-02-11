@@ -146,8 +146,9 @@
   "start_shopping_as_guest": "START SHOPPING AS A GUEST",
 
   "volume_control": "Volume Control",
-  "select_language": "Select Language",
-
+  "volume_control_audio":"audio/volume_control_en.mp3",
+  "select_language": "Select your language",
+  "select_language_audio":"audio/select_language_en.mp3",
   "connected_to_server_data_synced_successfully": "Connected to server. Data synced successfully.",
 
   "no_internet_cart_blocked": "No Internet Connection - Cart Blocked",
@@ -223,6 +224,7 @@
   "redirecting_to_receipt": "Redirecting to receipt page...",
 
   "enter_email_address": "Please enter your email address",
+  "enter_email_address_audio":"audio/enter_email_address_en.mp3",
   "sending_receipt": "Sending receipt...",
   "receipt_sent_successfully": "Receipt sent to",
   "failed_to_send_email": "Failed",
@@ -298,7 +300,9 @@
   "finding_products_weight_difference": "Finding products for weight difference: {targetWeight}",
 
   "product_removed": "Product Removed",
-  "please_remove_whole_item": "Please remove the whole item one by one",
+  "product_removed_audio":"audio/product_removed_en.mp3",
+  "please_remove_whole_item": "Please remove the entire items one by one",
+  "please_remove_whole_item_audio":"audio/please_remove_whole_item_en.mp3",
   "detected_removed_products": "Detected Removed Products",
   "no_products_selected_removal": "No products selected for removal.",
   "unknown_product": "Unknown Product",
@@ -788,6 +792,7 @@
   "yes_place_bag": "Yes, Place Bag",
   "place_your_bag": "Place Your Bag",
   "place_bag_now": "Please place your bag in the cart now.",
+
   "bag_stable_info": "Make sure the bag is stable and properly positioned.",
   "ive_placed_bag": "I've Placed the Bag",
   "detecting_bag": "Detecting Bag...",
@@ -809,6 +814,7 @@
   "place_items_message": "DO YOU HAVE YOUR OWN SHOPPING BAGS OR PERSONAL ITEMS? PLEASE PLACE THEM IN THE CART NOW.",
   "continue": "CONTINUE",
   "remove_bag_title":"PLEASE REMOVE YOUR BAG",
+  "remove_bag_title_audio":"audio/remove_bag_title_en.mp3",
   "remove_bag_message":"TO CONTINUE, PLEASE TEMPORARILY REMOVE YOUR BAG FROM THE CART. YOU CAN PLACE IT BACK AFTERWARDS.",
   "bag_removed":"BAG REMOVED",
   "auto_close_message":"This will close automatically...",
@@ -820,7 +826,14 @@
   "bell_test_audio": "audio/bell_test.mp3",
   "rate_your_experience":"Rate Your Experience",
   "print_receipt":"Print Receipt",
-  "thank_you_for_shopping": "THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART",
-  "message_rating":"THANK YOU FOR YOUR FEEDBACK: {rating}, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART"
+  "thank_you_for_shopping": "THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART.",
+  "thank_you_for_shopping_audio":"audio/thank_you_for_shopping_en.mp3",
+  "message_rating":"THANK YOU FOR YOUR FEEDBACK: {rating}, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART.",
+  "message_rating_audio":"audio/message_rating_en.mp3",
+  "age_verification_required_message":"AGE VERIFICATION IS REQUIRED FOR THIS PRODUCT, HELP IS ON THE WAY.",
+  "age_verification_required_message_audio": "audio/age_verification_en.mp3",
+  "cannot_add_after_payment":"Payment completed!\n\nYou cannot add new products.\n\nPlease remove the item.",
+  "cannot_remove_product_in_checkout":"You cannot remove products during checkout!\n\nPlease return the item to complete checkout.",
+  "login_for_discounts":"Login for Discounts."
 }
 

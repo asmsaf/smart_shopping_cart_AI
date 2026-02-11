@@ -984,6 +984,7 @@ void _initializeCheckout() {
     context: context,
     barrierDismissible: false,
     builder: (context) => PaymentPanel(
+      resetInactivityTimer: widget.resetInactivityTimer,
       totalAmount: _finalTotal,
       subtotal: widget.originalPrice - (_totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount),
       taxAmount: widget.taxAmount,
@@ -1210,9 +1211,12 @@ void _showPaymentSuccessDialog() async {
     return GestureDetector(
       onTap: () {
         if (!_isDisposed && mounted) {
-          widget.resetInactivityTimer?.call();
+          if (mounted) widget.resetInactivityTimer?.call();
           _focusCouponField();
         }
+      },
+      onPanDown: (_) {
+        if (mounted) widget.resetInactivityTimer?.call();
       },
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
@@ -2295,9 +2299,11 @@ class PaymentPanel extends StatefulWidget {
   final VoidCallback? onPaymentComplete;
   final VoidCallback onNavigateToMain; // ✅ ADD THIS
   final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
+  final VoidCallback? resetInactivityTimer;
 
   const PaymentPanel({
     super.key,
+    this.resetInactivityTimer,
     required this.totalAmount,
     required this.subtotal,        // ADD THIS
     required this.taxAmount,       // ADD THIS
@@ -2884,6 +2890,7 @@ void didChangeDependencies() {
     context,
     MaterialPageRoute(
       builder: (context) => EmailReceiptPage(
+        resetInactivityTimer: widget.resetInactivityTimer,
         totalAmount: widget.totalAmount,
         subtotal: widget.subtotal,
         taxAmount: widget.taxAmount,
@@ -2950,6 +2957,18 @@ String _generateReferenceNumber() {
 
     return Material(
       color: Colors.transparent,
+      child: Listener(  // ← ADD THIS: Global listener for all pointer events
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (_) {
+        if (mounted) {
+          widget.resetInactivityTimer?.call();
+        }
+      },
+      onPointerMove: (_) {  // Optional but recommended for drags/scrolls
+        if (mounted) {
+          widget.resetInactivityTimer?.call();
+        }
+      },
       child: Stack(
         children: [
           // Background overlay
@@ -3192,6 +3211,7 @@ String _generateReferenceNumber() {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -4184,9 +4204,11 @@ class EmailReceiptPage extends StatefulWidget {
   final DateTime paymentDateTime;
   final VoidCallback onNavigateToMain;
   final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
+  final VoidCallback? resetInactivityTimer;
 
   const EmailReceiptPage({
     Key? key,
+    this.resetInactivityTimer,
     required this.totalAmount,
     required this.subtotal,
     required this.taxAmount,
@@ -4612,7 +4634,9 @@ void _showRemoveItemsWarning() {
 
   Future<void> _sendEmail() async {
     if (_emailController.text.trim().isEmpty) {
+      _playAudio('enter_email_address_audio');
       setState(() {
+        
         _statusMessage =
             AppLocalizations.of(context)?.translate('enter_email_address') ??
                 'Please enter your email address';
@@ -5027,10 +5051,22 @@ Future<void> _zeroLoadCell() async {
 }
   @override
   Widget build(BuildContext context) {
+    
     final currencyFormat = NumberFormat.currency(symbol: '\$');
     final paymentInfo = _getPaymentInfo();  // ✅ Get payment info once
 
-    return Scaffold(
+    return Listener(
+    onPointerDown: (_) {
+      if (mounted) {
+        widget.resetInactivityTimer?.call();
+      }
+    },
+    onPointerMove: (_) {
+      if (mounted ) {
+        widget.resetInactivityTimer?.call();
+      }
+    },
+    child: Scaffold(
       body: Stack(
         children: [
           // Background overlay
@@ -5505,8 +5541,9 @@ Future<void> _zeroLoadCell() async {
                                           height: 80,
                                           child: ElevatedButton.icon(
                                             onPressed:() {
+                                              _playAudio('thank_you_for_shopping_audio');
                                               _showMessage_surgry(AppLocalizations.of(context)?.translate('thank_you_for_shopping') ?? 
-                                                'THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART',isError: false, secondsVariable: 10);
+                                                'THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART');
                                               },  
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: Colors.blue.shade600,
@@ -5545,6 +5582,7 @@ Future<void> _zeroLoadCell() async {
           ),
         ],
       ),
+     ),
     );
   }
   String? _selectedRating;
@@ -5564,6 +5602,37 @@ Future<void> _zeroLoadCell() async {
       return Colors.grey;
   }
 }
+Future<void> _playAudio(String audioKey) async {
+    try {
+      
+      final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
+      if (audioFileName.isEmpty) {
+        print('No audio path for key: $audioKey');
+        return;
+      }
+      final appDir = Directory.current.path;
+      final audioDir = Directory('$appDir/drovver');
+      if (!await audioDir.exists()) {
+        await audioDir.create(recursive: true);
+      }
+      final fullPath = '${audioDir.path}/$audioFileName';
+      if (!await File(fullPath).exists()) {
+        print('Audio file not found: $fullPath');
+        return;
+      }
+      final result = await Process.run(
+        'mpg123',
+        ['-a', 'bluealsa:HCI=hci0,NAME="TSCO-TS2321",PROFILE=a2dp', fullPath],
+        runInShell: true,
+      );
+      if (result.exitCode != 0) {
+        print('Playback failed: ${result.stderr}');
+        await Process.run('paplay', [fullPath]);
+      }
+    } catch (e) {
+      print('Audio playback error: $e');
+    }
+  }
   // New: Build survey option widget
   Widget _buildSurveyOption({
     required IconData icon,
@@ -5586,7 +5655,8 @@ Future<void> _zeroLoadCell() async {
         final success = await _submitRating(receiptNumber!, label);
 
         if (success) {
-          _showMessage_surgry(AppLocalizations.of(context)?.translate('message_rating') ?.replaceAll('{rating}', label) ?? 'THANK YOU FOR YOUR FEEDBACK: $label, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART',isError: false, secondsVariable: 10);
+          _playAudio('message_rating_audio');
+          _showMessage_surgry(AppLocalizations.of(context)?.translate('message_rating') ?.replaceAll('{rating}', label) ?? 'THANK YOU FOR YOUR FEEDBACK: $label, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART');
         }
       },
       child: AnimatedOpacity(
@@ -5654,12 +5724,12 @@ Future<void> _zeroLoadCell() async {
     return false;
   }
 }
-  void _showMessage_surgry(String message, {bool isError = false,int secondsVariable=3}) {
+  void _showMessage_surgry(String message) {
   if (!mounted) return;
   
   showGeneralDialog(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.black.withOpacity(0.4),
     transitionDuration: const Duration(milliseconds: 300),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
@@ -5678,12 +5748,7 @@ Future<void> _zeroLoadCell() async {
       );
     },
     pageBuilder: (context, animation, secondaryAnimation) {
-      // Auto dismiss after 3 seconds
-      Future.delayed(Duration(seconds: secondsVariable), () {
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-      });
+      
       
       return Dialog(
         backgroundColor: Colors.transparent,
@@ -5693,9 +5758,7 @@ Future<void> _zeroLoadCell() async {
           padding: const EdgeInsets.all(30),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: isError
-                  ? [Colors.red.shade700, Colors.red.shade900]
-                  : [
+              colors: [
                       ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
                       ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
                     ],
@@ -5705,9 +5768,7 @@ Future<void> _zeroLoadCell() async {
             borderRadius: BorderRadius.circular(25),
             boxShadow: [
               BoxShadow(
-                color: isError 
-                    ? Colors.red.withOpacity(0.4)
-                    : Colors.black.withOpacity(0.3),
+                color: Colors.black.withOpacity(0.3),
                 blurRadius: 25,
                 offset: const Offset(0, 10),
               ),
@@ -5732,7 +5793,7 @@ Future<void> _zeroLoadCell() async {
                   ),
                 ),
                 child: Icon(
-                  isError ? Icons.error_outline : Icons.info_outline,
+                  Icons.info_outline,
                   color: Colors.white,
                   size: 50,
                 ),
@@ -5750,25 +5811,6 @@ Future<void> _zeroLoadCell() async {
                   height: 1.4,
                 ),
                 textAlign: TextAlign.center,
-              ),
-              
-              const SizedBox(height: 20),
-              
-              // Auto-dismiss indicator
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('tap_to_dismiss') ?? 
-                  'Tap anywhere to dismiss',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ),
               ),
             ],
           ),
