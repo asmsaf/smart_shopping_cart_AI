@@ -8843,9 +8843,9 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
         // Show success message
         if (mounted) {
 
-           _showMessage(
-           AppLocalizations.of(context)?.translate('route_calculated_distance') ?? 'Route calculated: ${_routeDistance.toStringAsFixed(1)}m', isError: false,
-       );
+           //_showMessage(
+           //AppLocalizations.of(context)?.translate('route_calculated_distance') ?? 'Route calculated: ${_routeDistance.toStringAsFixed(1)}m', isError: false,
+       //);
           
         }
 
@@ -13608,12 +13608,17 @@ Widget build(BuildContext context) {
     },
   );
 }
+
+//////////////////////////////////////////////////Map//////////////////////////////////////////////////
+bool _hasEverLoadedMap = false;     // true after first successful load
+bool _isBackgroundRefreshing = false; // true during periodic fetch, false otherwise
+
 void _showMapLayoutDialog() {
   Timer? refreshTimer;
   bool isDialogActive = true;
   final transformationController = TransformationController();
 
-  // ✅ Safe state update function
+  // Safe state update helper
   void safeSetState(StateSetter setDialogState, VoidCallback fn) {
     if (isDialogActive && mounted) {
       try {
@@ -13624,12 +13629,12 @@ void _showMapLayoutDialog() {
     }
   }
 
-  // ✅ Safe fetch with error handling
-  Future<void> safeFetchLayout(StateSetter setDialogState) async {
+  // Safe fetch with control over whether it's initial or background
+  Future<void> safeFetchLayout(StateSetter setDialogState, {bool isInitial = false}) async {
     if (!isDialogActive) return;
-    
+
     try {
-      await _fetchStoreLayout();
+      await _fetchStoreLayout(isInitial: isInitial);
       safeSetState(setDialogState, () {
         // State updated successfully
       });
@@ -13644,19 +13649,20 @@ void _showMapLayoutDialog() {
     builder: (BuildContext dialogContext) {
       return StatefulBuilder(
         builder: (context, setDialogState) {
-          // ✅ Initial load (only once)
+          // Initial setup – only once
           if (refreshTimer == null) {
-            if (_storeWidth == 0.0 && !_isLoadingMap) {
-              safeFetchLayout(setDialogState);
+            // First-time full load if we have no data yet
+            if (!_hasEverLoadedMap && _storeWidth == 0.0 && !_isLoadingMap) {
+              safeFetchLayout(setDialogState, isInitial: true);
             }
 
-            // ✅ Start auto-refresh timer
+            // Start background refresh timer (silent updates)
             refreshTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
               if (!isDialogActive || !mounted) {
                 timer.cancel();
                 return;
               }
-              safeFetchLayout(setDialogState);
+              safeFetchLayout(setDialogState, isInitial: false);
             });
           }
 
@@ -13722,7 +13728,7 @@ void _showMapLayoutDialog() {
                                 tooltip: 'Zoom In',
                                 onPressed: () {
                                   try {
-                                    final Matrix4 matrix = transformationController.value.clone();
+                                    final matrix = transformationController.value.clone();
                                     matrix.scale(1.2);
                                     transformationController.value = matrix;
                                   } catch (e) {
@@ -13736,7 +13742,7 @@ void _showMapLayoutDialog() {
                                 tooltip: 'Zoom Out',
                                 onPressed: () {
                                   try {
-                                    final Matrix4 matrix = transformationController.value.clone();
+                                    final matrix = transformationController.value.clone();
                                     matrix.scale(0.8);
                                     transformationController.value = matrix;
                                   } catch (e) {
@@ -13772,16 +13778,18 @@ void _showMapLayoutDialog() {
                       ),
                     ),
 
-                    // Map content
+                    // Map content area
                     Expanded(
-                      child: _isLoadingMap
-                          ? const Center(
+                      child: _isLoadingMap && !_hasEverLoadedMap
+                          ?  Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   CircularProgressIndicator(),
                                   SizedBox(height: 16),
-                                  Text('Loading map...', style: TextStyle(fontSize: 18)),
+                                  Text(
+                                      AppLocalizations.of(context)?.translate('loading_map') ?? 'Loading map...',
+                                     style: TextStyle(fontSize: 20)),
                                 ],
                               ),
                             )
@@ -13793,7 +13801,8 @@ void _showMapLayoutDialog() {
                                       Icon(Icons.map_outlined, size: 80, color: Colors.grey.shade400),
                                       const SizedBox(height: 16),
                                       Text(
-                                        AppLocalizations.of(context)?.translate('map_not_available') ?? 'Map not available',
+                                        AppLocalizations.of(context)?.translate('map_not_available') ??
+                                            'Map not available',
                                         style: TextStyle(fontSize: 20, color: Colors.grey.shade600),
                                       ),
                                     ],
@@ -13801,22 +13810,70 @@ void _showMapLayoutDialog() {
                                 )
                               : Container(
                                   color: Colors.grey.shade100,
-                                  child: InteractiveViewer(
-                                    transformationController: transformationController,
-                                    minScale: 0.5,
-                                    maxScale: 5.0,
-                                    boundaryMargin: const EdgeInsets.all(double.infinity),
-                                    child: StoreLayoutWidget(
-                                      storeWidth: _storeWidth,
-                                      storeHeight: _storeHeight,
-                                      obstacles: _obstacles,
-                                      currentCartPosition: _currentCartPosition,
-                                    ),
+                                  child: Stack(
+                                    children: [
+                                      InteractiveViewer(
+                                        transformationController: transformationController,
+                                        minScale: 0.5,
+                                        maxScale: 5.0,
+                                        boundaryMargin: const EdgeInsets.all(double.infinity),
+                                        child: StoreLayoutWidget(
+                                          storeWidth: _storeWidth,
+                                          storeHeight: _storeHeight,
+                                          obstacles: _obstacles,
+                                          currentCartPosition: _currentCartPosition,
+                                        ),
+                                      ),
+
+                                      // Optional: subtle background refresh indicator
+                                      if (_isBackgroundRefreshing)
+                                        Positioned(
+                                          top: 16,
+                                          right: 16,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withOpacity(0.65),
+                                              borderRadius: BorderRadius.circular(20),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black.withOpacity(0.3),
+                                                  blurRadius: 8,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child:  Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                SizedBox(
+                                                  width: 16,
+                                                  height: 16,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2.5,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                SizedBox(width: 8),
+                                                Text(
+                                                   AppLocalizations.of(context)?.translate('updating') ??
+                                                     'Updating...',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                     ),
 
-                    // Info footer
+                    // Footer info
                     if (!_isLoadingMap && _storeWidth > 0)
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -13830,17 +13887,20 @@ void _showMapLayoutDialog() {
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
                             _buildMapInfoChip(
-                              'Size',
+                              AppLocalizations.of(context)?.translate('size') ??
+                                                     'Size',
                               '${_storeWidth.toStringAsFixed(1)}m × ${_storeHeight.toStringAsFixed(1)}m',
                               Icons.straighten,
                             ),
                             _buildMapInfoChip(
-                              'Shelves',
+                              AppLocalizations.of(context)?.translate('shelves') ??
+                                                     'Shelves',
                               '${_obstacles.length}',
                               Icons.shelves,
                             ),
                             _buildMapInfoChip(
-                              'Cart',
+                              AppLocalizations.of(context)?.translate('cart') ??
+                                                     'Cart',
                               mainglobals.cartCode ?? 'Unknown',
                               Icons.shopping_cart,
                             ),
@@ -13856,7 +13916,7 @@ void _showMapLayoutDialog() {
       );
     },
   ).then((_) {
-    // ✅ Cleanup when dialog closes
+    // Cleanup
     isDialogActive = false;
     refreshTimer?.cancel();
     refreshTimer = null;
@@ -13894,61 +13954,66 @@ Widget _buildMapInfoChip(String label, String value, IconData icon) {
   );
 }
  
-Future<void> _fetchStoreLayout() async {
-  // ✅ Prevent multiple simultaneous fetches
+Future<void> _fetchStoreLayout({bool isInitial = false}) async {
+  // Prevent overlapping calls (already good)
   if (_isLoadingMap) {
     print('Already loading map, skipping...');
     return;
   }
-  
-  if (!mounted) {
-    print('Widget not mounted, skipping fetch');
-    return;
+
+  if (!mounted) return;
+
+  // Only show full loading UI on initial load
+  if (isInitial) {
+    setState(() {
+      _isLoadingMap = true;
+    });
+  } else {
+    // For background → just mark we're refreshing (optional visual hint later)
+    setState(() {
+      _isBackgroundRefreshing = true;
+    });
   }
 
-  setState(() {
-    _isLoadingMap = true;
-  });
-
   try {
-    // Get store code from globals
+    // ── your existing fetch logic ──
     final storeCode = mainglobals.storeCode ?? 1;
-    
-    // ✅ Fetch store layout with timeout
     final layoutUrl = Uri.parse('http://api.aptinet.com:3002/api/stores/$storeCode/layout');
     final layoutResponse = await http.get(layoutUrl).timeout(
       const Duration(seconds: 5),
-      onTimeout: () {
-        throw TimeoutException('Request timeout');
-      },
+      onTimeout: () => throw TimeoutException('Request timeout'),
     );
 
     if (layoutResponse.statusCode == 200) {
       final layoutData = json.decode(layoutResponse.body);
-      
-      if (!mounted) return; // ✅ Check before setState
-      
+
+      if (!mounted) return;
+
       setState(() {
-        _storeWidth = _toDouble(layoutData['store']['layoutWidth']);
+        _storeWidth  = _toDouble(layoutData['store']['layoutWidth']);
         _storeHeight = _toDouble(layoutData['store']['layoutHeight']);
-        _obstacles = List<Map<String, dynamic>>.from(layoutData['obstacles']);
+        _obstacles   = List<Map<String, dynamic>>.from(layoutData['obstacles']);
+
+        // Mark success
+        _hasEverLoadedMap = true;
+        _isLoadingMap = false;
+        _isBackgroundRefreshing = false;
       });
 
       print('✅ Layout loaded: ${_storeWidth}m × ${_storeHeight}m, ${_obstacles.length} shelves');
 
-      // ✅ Fetch cart position (non-blocking)
+      // non-blocking cart position
       _fetchCartPosition();
     } else {
-      print('❌ Failed to load layout: ${layoutResponse.statusCode}');
+      print('❌ Failed: ${layoutResponse.statusCode}');
     }
-  } on TimeoutException catch (e) {
-    print('⏱️ Layout fetch timeout: $e');
   } catch (e) {
-    print('❌ Error fetching layout: $e');
+    print('❌ Error: $e');
   } finally {
     if (mounted) {
       setState(() {
         _isLoadingMap = false;
+        _isBackgroundRefreshing = false;
       });
     }
   }

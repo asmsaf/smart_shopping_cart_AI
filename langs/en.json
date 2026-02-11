@@ -834,6 +834,14 @@
   "age_verification_required_message_audio": "audio/age_verification_en.mp3",
   "cannot_add_after_payment":"Payment completed!\n\nYou cannot add new products.\n\nPlease remove the item.",
   "cannot_remove_product_in_checkout":"You cannot remove products during checkout!\n\nPlease return the item to complete checkout.",
-  "login_for_discounts":"Login for Discounts."
+  "login_for_discounts":"Login for Discounts.",
+  "loading_map":"LOADING MAP...",
+  "map_not_available":"MAP NOT AVAILABLE",
+  "updating":"UPDATING...",
+  "size":"SIZE",
+  "shelves":"SHELVES",
+  "cart":"CART",
+  "store_map":"STORE MAP"
+
 }
 
