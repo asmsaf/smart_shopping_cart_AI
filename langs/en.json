@@ -851,7 +851,10 @@
   "selected_network":"Selected Network",
   "wifi_help_text":"Select a network and enter the password to connect",
   "failed_to_load_image_ad":"Failed to load image",
-  "tap_anywhere_to_go_back":"Tap anywhere to go back"
+  "tap_anywhere_to_go_back":"Tap anywhere to go back",
+  "customer_login_required":"Customer Login",
+  "login_for_special_pricing":"Login to access customer pricing and exclusive discounts",
+  "login":"LOGIN"
   
 }
 

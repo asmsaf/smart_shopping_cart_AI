@@ -1975,11 +1975,11 @@ Future<void> rebootSystem() async {
   bool isLoadingDialogShowing = false;
   try {
     // Quick check before proceeding
-    bool hasConnection = await widget.connectivityService.quickCheck();
-    if (!hasConnection) {
-      _showNoConnectionMessage();
-      return;
-    }
+    //bool hasConnection = await widget.connectivityService.quickCheck();
+    //if (!hasConnection) {
+    //  _showNoConnectionMessage();
+    //  return;
+    //}
 
     // Show confirmation dialog for placing personal items
     bool? shouldContinue = await _showPlaceItemsDialog();
