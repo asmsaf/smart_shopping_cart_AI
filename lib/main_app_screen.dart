@@ -237,8 +237,11 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
    void _onScreenBecameInactive() {
     print("Deactivating main screen → killing inactivity timer");
+    _weightCheckTimer?.cancel();
+    _weightCheckTimer= null;
     _inactivityTimer?.cancel();
     _inactivityTimer = null;
+    _bagRemovedNotifier.dispose();
     setState(() => _debugTimerActive = false);
   }
    void _closeAllDialogs() {
@@ -259,33 +262,40 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
       print('❌ Error closing dialogs: $e');
     }
   }
+
+
   // ✅ Called automatically when returning from invoice
 Future<void> _onReturnFromInvoice() async {
   print('🔙 _onReturnFromInvoice() called');
   print('   Current _isScaleTared: $_isScaleTared');
   print('   Current taredWeight: $taredWeight');
   print('   completeCheckout: ${checkout.completeCheckout}'); // Debug log
-
+  bool needsBagRemoval = false;
   if (checkout.completeCheckout) {
-    print('✅ Returning from completed payment - skipping bag removal dialog');
-    
-    // Reset states
-    setState(() {
-      _isScaleTared = false;
-      taredWeight = 0.0;
-      //checkout.completeCheckout=false;
-    });
-    
-    // Just refocus and restart timer
+    print('✅ Returning from COMPLETED payment → skipping bag removal');
+  } else {
+    print('🔄 Normal return (user pressed back)');
+    if (taredWeight > 0.05) {
+      needsBagRemoval = true;
+      print('⚖️ Bag was present (taredWeight = $taredWeight) → will show removal dialog');
+    } else {
+      print('⚖️ No bag was present (taredWeight ≤ 0.05) → skipping removal dialog');
+    }
+  }
+
+  if (needsBagRemoval) {
+    _startWeightMonitoring_after_invoice();
+    await _reinitializeAfterNavigation();
+  } else {
     _focusInputField();
     _resetInactivityTimer();
-    
-    //checkout.completeCheckout = false; // IMPORTANT: Reset for next time
-    return; // Exit early - no dialog!
-  } else {
-    // Normal return (user pressed back) - show reset dialog
-    await _reinitializeAfterNavigation();
   }
+  // Always reset for the next customer
+  setState(() {
+    _isScaleTared = false;
+    taredWeight = 0.0;
+    // checkout.completeCheckout = false; // uncomment if you use the global flag
+  });
 }
 /// Called when internet connection is restored after being lost
 void _onConnectionRestored() {
@@ -445,194 +455,174 @@ Future<void> _resetScaleWithUserPrompt() async {
     }
   }
 }
-Future<bool?> _showRemoveBagDialog() async{
+double _currentWeight_taring=0.0;
+
+Timer? _weightCheckTimer;
+void _startWeightMonitoring_after_invoice() {
+  _weightCheckTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      
+      try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/weight'))
+            .timeout(const Duration(milliseconds: 1000));
+        
+        if (response.statusCode == 200 && mounted) {
+          final data = json.decode(response.body);
+          final weight = (data['weight'] as num?)?.toDouble() ?? 0.0;
+          
+          setState(() {
+            _currentWeight_taring = weight+taredWeight;
+            // ✅ All items removed if weight < 50g
+            _bagRemovedNotifier.value = _currentWeight_taring < 0.005;
+          });
+          
+          //print('⚖️ Current weight: ${weight.toStringAsFixed(3)} kg - All removed: $_allItemsRemoved');
+          
+          // Automatic handle done when items removed
+         /* if (_allItemsRemoved && !_hasHandledDone) {
+            _hasHandledDone = true;
+            _handleDoneButton();
+          }*/
+        }
+      } catch (e) {
+        // Silent fail
+      }
+    });
+  }
+  final ValueNotifier<bool> _bagRemovedNotifier = ValueNotifier<bool>(false);
+Future<bool?> _showRemoveBagDialog() async {
   _playAudio('remove_bag_title_audio');
+
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black.withOpacity(0.5),
-    builder: (BuildContext context) {
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Container(
-          width: MediaQuery.of(context).size.width * 0.3,
-          padding: const EdgeInsets.all(40),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 30,
-                offset: const Offset(0, 15),
-              ),
-            ],
-            border: Border.all(
-              color: Colors.white.withOpacity(0.2),
-              width: 2,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Icon - Remove/Take out icon
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.3),
-                    width: 2,
+    builder: (BuildContext dialogContext) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: _bagRemovedNotifier,
+        builder: (context, bagRemoved, child) {
+          // Auto-close when bag is removed (safe even during build)
+          if (bagRemoved) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && Navigator.of(dialogContext).canPop()) {
+                print('✅ Bag removal DETECTED via ValueNotifier → closing dialog');
+                Navigator.of(dialogContext).pop(true);
+              }
+            });
+          }
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            child: Container(
+              width: MediaQuery.of(context).size.width * 0.3,
+              padding: const EdgeInsets.all(40),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    ThemeManager.instance
+                        .getColor('dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance
+                        .getColor('dialog.removal.container.background.gradient.endColor'),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
                   ),
-                ),
-                child: Icon(
-                  Icons.remove_shopping_cart_outlined,
-                  color: Colors.white,
-                  size: 60,
-                ),
+                ],
+                border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
               ),
-              
-              const SizedBox(height: 30),
-              
-              // Title
-              Text(
-                AppLocalizations.of(context)?.translate('remove_bag_title') ?? 
-                'Please Remove Your Bag',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
-              const SizedBox(height: 25),
-              
-              // Message
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(15),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('remove_bag_message') ?? 
-                  'To continue, please temporarily remove your bag from the cart. You can place it back afterwards.',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              
-              const SizedBox(height: 40),
-              
-              // Buttons
-              Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Cancel Button
-                  /*Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(false),
-                      child: Container(
-                        height: 65,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.white.withOpacity(0.15),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.3),
-                            width: 2,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                    ),
+                    child: const Icon(
+                      Icons.remove_shopping_cart_outlined,
+                      color: Colors.white,
+                      size: 60,
                     ),
                   ),
-                  
-                  const SizedBox(width: 20),*/
-                  
-                  // Done Button
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(true),
-                      child: Container(
-                        height: 65,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.grey.shade400,
-                              Colors.grey.shade600,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withOpacity(0.4),
-                              blurRadius: 15,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                AppLocalizations.of(context)?.translate('bag_removed') ?? 'Bag Removed',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              const Icon(
-                                Icons.check_circle,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                            ],
-                          ),
+                  const SizedBox(height: 30),
+                  Text(
+                    AppLocalizations.of(context)?.translate('remove_bag_title') ??
+                        'Please Remove Your Bag',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 25),
+                  const CircularProgressIndicator(color: Colors.white, strokeWidth: 6),
+                  const SizedBox(height: 25),
+                  Text(
+                    'System is automatically detecting when the bag is removed...',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      height: 1.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 40),
+                  // Cancel button
+                  GestureDetector(
+                    onTap: () {
+                      print('🛑 User cancelled bag removal');
+                      if (Navigator.of(dialogContext).canPop()) {
+                        Navigator.of(dialogContext).pop(false);
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        color: Colors.white.withOpacity(0.15),
+                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+                      ),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
     },
-  );
+  ).then((value) {
+    // Optional: reset notifier when dialog closes (good practice)
+    // But only if it wasn't already removed — prevents side effects
+    if (value != true) {
+      _bagRemovedNotifier.value = false;
+    }
+    return value ?? false;
+  });
 }
 
  Future<void> _tareLoadCell1() async {
@@ -2061,6 +2051,7 @@ Future<void> rebootSystem() async {
 }
 
 Future<bool?> _showPlaceItemsDialog() {
+  _playAudio('place_items_message_audio');
   return showDialog<bool>(
     context: context,
     barrierDismissible: true,
@@ -2436,7 +2427,7 @@ void _showErrorDialog(String message) {
   _resetInactivityTimer();
   
   // Quick check before proceeding
-  bool hasConnection = await widget.connectivityService.quickCheck();
+  /*bool hasConnection = await widget.connectivityService.quickCheck();
   if (!hasConnection) {
     _playAudio('error_audio');
     _showMessage(
@@ -2445,7 +2436,7 @@ void _showErrorDialog(String message) {
       isError: true,
     );
     return;
-  }
+  }*/
   
   customerInfo = null;
   _navigateToInvoiceList();
@@ -3323,9 +3314,9 @@ void _loginWithPhone(String input) {
   void _showLanguageMenu(BuildContext context) async {
 
     // Add connectivity check for language menu
-    if (!widget.connectivityService.ensureConnectivity()) {
+    /*if (!widget.connectivityService.ensureConnectivity()) {
       return; // Block operation if no internet
-    }
+    }*/
     _playAudio('select_language_audio');
     _resetInactivityTimer();
     try {
@@ -3451,100 +3442,191 @@ void _loginWithPhone(String input) {
     } catch (e) {
       print("Error fetching battery level: $e");
     }
-  }
-
-  void _resetInactivityTimer() {
-   /* print("───────────────────────────────");
-    print("RESET called at ${DateTime.now().toIso8601String()}");
-    print("  Current timer active? ${_inactivityTimer?.isActive ?? false}");*/
-    _inactivityTimer?.cancel();
-    //print("  Timer canceled");
-    _startInactivityTimer();
-    /*print("  New timer started");
-    print("───────────────────────────────");*/
-  }
+  } 
 
   void _startInactivityTimer() async {
-    // Add connectivity check for getting timer delay from server
-    _inactivityTimer?.cancel();
-    int timeDelayAds = 5; // Default value
-    
-    if (widget.connectivityService.isConnected) {
-      try {
-        int? timeDelay = await widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!);
-        timeDelayAds = timeDelay ?? 5;
-      } catch (e) {
-       //log.log('Error getting timer delay, using default: $e', level: LogLevel.warning);
-      }
-    }
-    _inactivityTimer = Timer(Duration(minutes: timeDelayAds), () {
-        if (!mounted) return;
-        //print("!!! INACTIVITY FIRED at ${DateTime.now().toIso8601String()} !!!");
-        _fetchAndDisplayMedia();
-      });
+    // Prevent creating multiple timers if already scheduled
+    if (_inactivityTimer?.isActive == true) return;
 
-      setState(() => _debugTimerActive = true);
+    int minutes = 5; // default
+
+    try {
+      // Only fetch from server if we have network
+      if (widget.connectivityService.isConnected) {
+        final delay = await widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!);
+        if (delay != null && delay > 0) minutes = delay;
+      }
+    } catch (_) {
+      // use default on error
+    }
+
+    _inactivityTimer = Timer(Duration(minutes: minutes), () async {
+      if (!mounted) return;
+
+      print("INACTIVITY FIRED → showing ad");
+
+      await _fetchAndDisplayMedia();
+
+      // IMPORTANT: only restart AFTER ad is closed
+      if (mounted) {
+        // Use addPostFrameCallback here too
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _resetInactivityTimer();
+        });
+      }
+    });
+
+    if (mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() => _debugTimerActive = true);
+        }
+      });
+    }
   }
 
-  Future<void> _fetchAndDisplayMedia() async {
-    // Add connectivity check for fetching media
-    if (!widget.connectivityService.ensureConnectivity()) {
-      // If no internet, just reset timer and don't show ads
-      _resetInactivityTimer();
+// Add this class member in _MainAppScreenState (only ONE flag needed)
+bool _adIsShowing = false;  // ← Single source of truth: true = ad is currently visible
+
+Future<void> _fetchAndDisplayMedia() async {
+  if (!mounted) return;
+
+  // Prevent starting a new fetch if ad is already showing
+  if (_adIsShowing) {
+    print("Ad fetch skipped – ad is already showing");
+    return;
+  }
+
+  // Mark that we're entering the ad-showing flow
+  _adIsShowing = true;
+  // Optional: if you have UI that shows "ad loading..." state
+  // if (mounted) setState(() {});
+
+  // Timer already reset by user action? → skip showing new ad
+  if (_inactivityTimer == null || !_inactivityTimer!.isActive) {
+    print("Ad fetch skipped – timer already reset by user interaction");
+    _adIsShowing = false;
+    return;
+  }
+
+  // Server readiness check
+  if (!_isServerReady) {
+    await _startFlaskServer();
+    int attempts = 0;
+    const maxAttempts = 5;
+    while (!_isServerReady && attempts < maxAttempts && mounted) {
+      await Future.delayed(const Duration(seconds: 1));
+      await _checkServerAvailability();
+      attempts++;
+    }
+    if (!_isServerReady) {
+      print('Server failed to start in time');
+      _cleanupAfterAdAttempt();
+      return;
+    }
+  }
+
+  final url = Uri.parse('http://localhost:5000/ads');
+
+  try {
+    final response = await http
+        .get(url)
+        .timeout(const Duration(seconds: 6));
+
+    if (!mounted) {
+      _cleanupAfterAdAttempt();
       return;
     }
 
-    if (!_isServerReady) {
-      await _startFlaskServer();
-      int attempts = 0;
-      while (!_isServerReady && attempts < 5) {
-        await Future.delayed(const Duration(seconds: 1));
-        await _checkServerAvailability();
-        attempts++;
-      }
-      if (!_isServerReady) {
-        print('Server failed to start in time');
-        _resetInactivityTimer();
-        return;
-      }
-    }
-    final url = Uri.parse('http://localhost:5000/ads');
-    try {
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final imageUrl = data['image_url'];
-        if (mounted) {
-          await Navigator.of(context).push(
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      final imageUrl = data['image_url'] as String?;
+
+      if (imageUrl != null && imageUrl.isNotEmpty) {
+        if (mounted && _inactivityTimer?.isActive == true && _adIsShowing) {
+          print("Showing full-screen ad: $imageUrl");
+          print("About to push full-screen ad route");
+
+          await Navigator.of(context, rootNavigator: true).push(
             PageRouteBuilder(
               settings: const RouteSettings(name: 'full_screen_ad'),
-              pageBuilder: (context, animation, secondaryAnimation) => FullScreenMedia(imageUrl: imageUrl),
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  FullScreenMedia(imageUrl: imageUrl),
               transitionsBuilder: (context, animation, secondaryAnimation, child) {
                 if (animation.status == AnimationStatus.forward) {
                   const begin = Offset(-1.0, 0.0);
                   const end = Offset.zero;
                   const curve = Curves.easeInOut;
-                  final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+                  final tween = Tween(begin: begin, end: end)
+                      .chain(CurveTween(curve: curve));
                   final offsetAnimation = animation.drive(tween);
                   return SlideTransition(position: offsetAnimation, child: child);
                 }
                 return child;
               },
-              transitionDuration: const Duration(milliseconds: 5000),
-              reverseTransitionDuration: const Duration(milliseconds: 0),
+              transitionDuration: const Duration(milliseconds: 1800), // slightly longer to notice
+              reverseTransitionDuration: const Duration(milliseconds: 800),
             ),
           );
-          _resetInactivityTimer();
+
+          print("Ad route popped / finished");
+        } else {
+          print("Ad push skipped – user interacted during fetch or ad already closed");
         }
       } else {
-        print('Failed to fetch ad: HTTP ${response.statusCode}');
-        _resetInactivityTimer();
+        print("No valid image_url in response");
       }
-    } catch (e) {
-      print('Error fetching ad: $e');
+    } else {
+      print('Failed to fetch ad: HTTP ${response.statusCode}');
+    }
+  } catch (e) {
+    print('Error fetching / showing ad: $e');
+  } finally {
+    _cleanupAfterAdAttempt();
+  }
+}
+
+// Clean up after attempt (success or failure)
+void _cleanupAfterAdAttempt() {
+  if (!mounted) return;
+
+  _adIsShowing = false;
+
+  // Restart inactivity timer **after** ad flow is complete
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) {
       _resetInactivityTimer();
     }
+  });
+}
+
+// Protect reset while ad is showing
+void _resetInactivityTimer() {
+  if (_adIsShowing) {
+    print("Reset skipped — ad is currently showing (user must interact with ad to close it)");
+    return;
   }
+
+  print("Resetting inactivity timer");
+  _inactivityTimer?.cancel();
+  _inactivityTimer = null;
+
+  // Only pop if we believe an ad might still be there
+  if (mounted) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _adIsShowing) return;
+      try {
+        Navigator.of(context, rootNavigator: true).popUntil((route) {
+          return route.settings.name != 'full_screen_ad';
+        });
+      } catch (e) {
+        // silent catch
+      }
+    });
+  }
+
+  _startInactivityTimer();
+}
 
   Future<List<Locale>> _fetchSupportedLocales() async {
     try {

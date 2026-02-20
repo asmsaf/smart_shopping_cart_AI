@@ -18,6 +18,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
   final TextEditingController _passwordController = TextEditingController();
   bool isKeyboardVisible = false;
   Timer? _refreshTimer;
+  bool _obscurePassword = true;
 
   final FocusNode _passwordFocusNode = FocusNode();
 
@@ -412,7 +413,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
 
                         // Right: Connection Panel
                         Expanded(
-                          flex: 2,
+                          flex: 3,
                           child: Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
@@ -494,7 +495,7 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                                   child: TextField(
                                     controller: _passwordController,
                                     focusNode: _passwordFocusNode,
-                                    obscureText: true,
+                                    obscureText: _obscurePassword,                    // ← dynamic
                                     enableInteractiveSelection: true,
                                     enabled: _selectedNetwork != null,
                                     showCursor: true,
@@ -506,9 +507,10 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                                     },
                                     decoration: InputDecoration(
                                       labelText: AppLocalizations.of(context)?.translate('password') ?? 'Password',
-                                      labelStyle: const TextStyle(fontSize: 18),
+                                      labelStyle: const TextStyle(fontSize: 22),
                                       hintText: AppLocalizations.of(context)?.translate('enterwifipassword') ?? 'Enter Wi-Fi password',
-                                      hintStyle: TextStyle(fontSize: 16, color: Colors.grey.shade400),
+                                      hintStyle: TextStyle(fontSize: 20, color: Colors.grey.shade400),
+                                      
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(10),
                                         borderSide: BorderSide(color: Colors.grey.shade300, width: 2),
@@ -524,13 +526,33 @@ class _WifiSettingPageState extends State<WifiSettingPage> {
                                           width: 2.5,
                                         ),
                                       ),
+                                      
                                       filled: true,
                                       fillColor: _selectedNetwork != null ? Colors.white : Colors.grey.shade100,
+                                      
                                       prefixIcon: Icon(
                                         Icons.lock_outline,
                                         color: _selectedNetwork != null ? Colors.blue.shade600 : Colors.grey.shade400,
-                                        size: 24,
+                                        size: 30,
                                       ),
+                                      
+                                      // ── Added suffix with show/hide toggle ──
+                                      suffixIcon: _selectedNetwork != null && _passwordController.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: Icon(
+                                                _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                                color: Colors.blue.shade700,
+                                                size: 30,
+                                              ),
+                                              onPressed: () {
+                                                setState(() {
+                                                  _obscurePassword = !_obscurePassword;
+                                                });
+                                              },
+                                              
+                                            )
+                                          : null,
+                                          
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
                                     ),
                                   ),

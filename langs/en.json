@@ -811,7 +811,8 @@
   "help_tutorial_message":"FIRST TIME? TAP HERE TO SEE HOW THE CART WORKS!",
   "attention_new_users":"Attention New Users!",
   "before_you_continue": "BEFORE YOU CONTINUE",
-  "place_items_message": "DO YOU HAVE YOUR OWN SHOPPING BAGS OR PERSONAL ITEMS? PLEASE PLACE THEM IN THE CART NOW.",
+  "place_items_message": "IF YOU HAVE YOUR OWN SHOPPING BAGS OR PERSONAL ITEMS, PLEASE PLACE THEM IN THE CART NOW.",
+  "place_items_message_audio": "audio/If-you-have-your-own-shopping-bags_en.mp3",
   "continue": "CONTINUE",
   "remove_bag_title":"PLEASE REMOVE YOUR BAG",
   "remove_bag_title_audio":"audio/remove_bag_title_en.mp3",
@@ -841,7 +842,16 @@
   "size":"SIZE",
   "shelves":"SHELVES",
   "cart":"CART",
-  "store_map":"STORE MAP"
-
+  "store_map":"STORE MAP",
+  "current_network":"Current Network",
+  "available_networks":"Available Networks",
+  "no_networks_found":"No networks found",
+  "connected":"Connected",
+  "connection_details":"Connection Details",
+  "selected_network":"Selected Network",
+  "wifi_help_text":"Select a network and enter the password to connect",
+  "failed_to_load_image_ad":"Failed to load image",
+  "tap_anywhere_to_go_back":"Tap anywhere to go back"
+  
 }
 

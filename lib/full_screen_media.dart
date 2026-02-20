@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'localization.dart';
 
 class FullScreenMedia extends StatefulWidget {
   final String? imageUrl;
@@ -50,17 +51,44 @@ class _FullScreenMediaState extends State<FullScreenMedia> {
                     valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                   )
                 : CachedNetworkImage(
-                    imageUrl: widget.imageUrl!,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => const CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                    errorWidget: (context, url, error) => const Icon(
-                      Icons.error,
-                      color: Colors.white,
-                      size: 48,
+              imageUrl: widget.imageUrl!,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+              errorWidget: (context, url, error) => GestureDetector(
+                onTap: _handleUserInteraction,
+                child: Container(
+                  color: Colors.black,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          'images/logo.png', // ← change this path
+                          //width: 120,
+                          height: 300,
+                        ),
+                        const SizedBox(height: 32),
+                        Text(AppLocalizations.of(context)?.translate('failed_to_load_image_ad') ?? 'Failed to load image',
+                          style: TextStyle(color: Colors.white70, fontSize: 18),
+                        ),
+                        const SizedBox(height: 25),
+                        Text(AppLocalizations.of(context)?.translate('tap_anywhere_to_go_back') ??  'Tap anywhere to go back',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize:40,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Icon(Icons.swipe, color: Colors.white54, size: 70),
+                      ],
                     ),
                   ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

@@ -7230,7 +7230,13 @@ Future<void> _triggerCustomerLoginFromCheckout() async {
     if (result != null) {
       setState(() {
         globals.customerInfo = result;
+        _recalculateProductPrices();
+        
+        //_updateTotal();
       });
+      //await _recalculateProductPrices();
+      await _calculateTotal_for_profile();
+      
       print('✅ Customer info updated: ${result['name']}');
       
       // ✅ Navigate back to checkout with updated info
@@ -7239,11 +7245,11 @@ Future<void> _triggerCustomerLoginFromCheckout() async {
       // Stop weight polling before going to checkout
       _stopWeightPolling();
       _isNavigating = true;
-      _weightPollingGeneration++;
-      _weightValidationGeneration++;
+      //_weightPollingGeneration++;
+      //_weightValidationGeneration++;
       
       // Calculate totals again (may have changed with customer discounts)
-      //_calculateTotals();
+      
       
       // Navigate back to checkout
       widget.onNavigateToCheckout(
@@ -7347,15 +7353,15 @@ void _calculateTotal() async{
     _total = subtotal + _taxAmount;
   });
 }
-void _calculateTotal_for_profile() async{
-  if (_isDisposed || !mounted) return;
+Future<void> _calculateTotal_for_profile() async{
+  //if (_isDisposed || !mounted) return;
 
   subtotal = 0;
   _discountAmount = 0;
   _taxAmount = 0;
   _originalPrice=0;
-  final cartSerialNumber = await dbHelper.getRaspberryPiSerial();
-  Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!) ?? {};
+  //final cartSerialNumber =  dbHelper.getRaspberryPiSerial();
+  Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(mainglobals.cartSerialNumber!) ?? {};
   final  taxFromDatabase=storeDetails['tax'];
   for (var product in _products) {
     final price = product['price'] ?? 0.0;
@@ -7601,21 +7607,32 @@ Future<void> _cancelSocketSubscriptions() async {
   Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
     try {
       print('🎥 Starting camera $cameraIndex...');
-      
-      final process = await Process.start(
-        'rpicam-vid',
-        [
-          '-t', '0',
-          '--width', '480',
-          '--height', '348',
-          '--framerate', '15',
-          '--codec', 'mjpeg',
-          '--camera', cameraIndex.toString(),
-          '--nopreview',
-          '--denoise', 'off',
-          '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
-        ],
-      );
+      final args = <String>[
+        '-t', '0',
+        '--width', '480',
+        '--height', '348',
+        '--framerate', '15',
+        '--codec', 'mjpeg',
+        '--camera', cameraIndex.toString(),
+        '--nopreview',
+        '--denoise', 'off',
+      ];
+
+      // Apply hflip ONLY for camera 1 (horizontal mirror / left-right flip)
+      if (!isCamera1) {
+        args.add('--hflip');
+        // Optional: add '--vflip' here too if you also want vertical flip for camera 1
+      }
+      // For camera 2: do nothing → no flip
+      // Or add different flags if needed, e.g.:
+      // else {
+      //   args.add('--vflip');  // example: only vertical flip for camera 2
+      // }
+
+      args.addAll([
+        '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
+      ]);
+      final process = await Process.start('rpicam-vid', args);
       
       if (isCamera1) {
         _libcameraProcess1 = process;
