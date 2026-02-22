@@ -20,6 +20,8 @@ import 'them_manager.dart';
 import 'connectivity_service.dart';
 import 'wifi_setting.dart';
 import 'checkout_page.dart' as checkout;
+import 'inactivity_service.dart';
+import 'ad_controller.dart';
 
 Map<String, dynamic>? customerInfo;
 
@@ -27,6 +29,7 @@ class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
   final VersionManager versionManager;
   final ConnectivityService connectivityService; // Add this
+  final VoidCallback? onResetInactivityTimer;
   final Function({ // ✅ Callback for navigation
     VoidCallback? resetInactivityTimer,
     BluetoothService? bluetoothService,
@@ -46,6 +49,7 @@ class MainAppScreen extends StatefulWidget {
     required this.onBecameActive, // ✅ Add this
     required this.onLocaleChange, // ✅ ADD THIS
     this.isActive = true,
+    this.onResetInactivityTimer,
     super.key,
   });
   
@@ -97,7 +101,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   bool _initialLoadComplete = false;
   bool _justCompletedPayment = false; // ✅ ADD THIS+
   bool _isInitialVolumeSet = false;
-
+  
 @override
   bool get wantKeepAlive => true; // ✅ Keep alive
  @override
@@ -190,7 +194,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
   
   @override
-  void didUpdateWidget(MainAppScreen oldWidget) {
+  void didUpdateWidget(covariant MainAppScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     
     print('🔄 MainAppScreen didUpdateWidget called');
@@ -213,6 +217,10 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     if (oldWidget.isActive && !widget.isActive) {
       print('🏠 MainAppScreen became INACTIVE');
       _onScreenBecameInactive();
+    }
+    if (oldWidget.isActive != widget.isActive && widget.isActive) {
+      print("MainAppScreen became active → (re)starting global inactivity timer");
+      _startInactivityTimer();
     }
   }
   
@@ -237,11 +245,9 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
    void _onScreenBecameInactive() {
     print("Deactivating main screen → killing inactivity timer");
-    _weightCheckTimer?.cancel();
-    _weightCheckTimer= null;
-    _inactivityTimer?.cancel();
-    _inactivityTimer = null;
+    InactivityService().stop();
     _bagRemovedNotifier.dispose();
+
     setState(() => _debugTimerActive = false);
   }
    void _closeAllDialogs() {
@@ -456,46 +462,64 @@ Future<void> _resetScaleWithUserPrompt() async {
   }
 }
 double _currentWeight_taring=0.0;
-
+bool _shouldMonitorWeightForRemoval = false;
 Timer? _weightCheckTimer;
+
 void _startWeightMonitoring_after_invoice() {
+  // ──────────────────────────────────────────────
+  // MOST IMPORTANT FIX: Re-enable monitoring every time this is called
+  // (called whenever we detect a bag needs to be removed)
+  // ──────────────────────────────────────────────
+  _shouldMonitorWeightForRemoval = true;
+
+  _weightCheckTimer?.cancel(); // Prevent overlapping timers
+
   _weightCheckTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      
-      try {
-        final response = await http
-            .get(Uri.parse('http://localhost:8001/weight'))
-            .timeout(const Duration(milliseconds: 1000));
-        
-        if (response.statusCode == 200 && mounted) {
-          final data = json.decode(response.body);
-          final weight = (data['weight'] as num?)?.toDouble() ?? 0.0;
-          
-          setState(() {
-            _currentWeight_taring = weight+taredWeight;
-            // ✅ All items removed if weight < 50g
-            _bagRemovedNotifier.value = _currentWeight_taring < 0.005;
-          });
-          
-          //print('⚖️ Current weight: ${weight.toStringAsFixed(3)} kg - All removed: $_allItemsRemoved');
-          
-          // Automatic handle done when items removed
-         /* if (_allItemsRemoved && !_hasHandledDone) {
-            _hasHandledDone = true;
-            _handleDoneButton();
-          }*/
+    if (!mounted) {
+      timer.cancel();
+      return;
+    }
+
+    // Stop polling once removal is no longer needed (dialog closed)
+    if (!_shouldMonitorWeightForRemoval) {
+      timer.cancel();
+      return;
+    }
+
+    try {
+      final response = await http
+          .get(Uri.parse('http://localhost:8001/weight'))
+          .timeout(const Duration(milliseconds: 1000));
+
+      if (response.statusCode == 200 && mounted) {
+        final data = json.decode(response.body);
+        final weight = (data['weight'] as num?)?.toDouble() ?? 0.0;
+
+        setState(() {
+          _currentWeight_taring = weight + taredWeight;
+        });
+
+        final bool nowRemoved = _currentWeight_taring < 0.005;
+
+        // Only notify when the value actually changes (optimization)
+        if (nowRemoved != _bagRemovedNotifier.value) {
+          _bagRemovedNotifier.value = nowRemoved;
+          print('Bag removal status changed → nowRemoved = $nowRemoved '
+              '(weight: ${_currentWeight_taring.toStringAsFixed(3)} kg)');
         }
-      } catch (e) {
-        // Silent fail
       }
-    });
-  }
-  final ValueNotifier<bool> _bagRemovedNotifier = ValueNotifier<bool>(false);
+    } catch (e) {
+      // Silent fail for network issues
+    }
+  });
+}
+
+final ValueNotifier<bool> _bagRemovedNotifier = ValueNotifier<bool>(false);
 Future<bool?> _showRemoveBagDialog() async {
   _playAudio('remove_bag_title_audio');
+
+  // Optional defensive reset (prevents stale 'true' value)
+  _bagRemovedNotifier.value = false;
 
   return showDialog<bool>(
     context: context,
@@ -505,11 +529,11 @@ Future<bool?> _showRemoveBagDialog() async {
       return ValueListenableBuilder<bool>(
         valueListenable: _bagRemovedNotifier,
         builder: (context, bagRemoved, child) {
-          // Auto-close when bag is removed (safe even during build)
+          // Auto-close when bag is removed
           if (bagRemoved) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && Navigator.of(dialogContext).canPop()) {
-                print('✅ Bag removal DETECTED via ValueNotifier → closing dialog');
+                print('✅ Auto-detected bag removal → closing dialog');
                 Navigator.of(dialogContext).pop(true);
               }
             });
@@ -524,10 +548,10 @@ Future<bool?> _showRemoveBagDialog() async {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    ThemeManager.instance
-                        .getColor('dialog.removal.container.background.gradient.startColor'),
-                    ThemeManager.instance
-                        .getColor('dialog.removal.container.background.gradient.endColor'),
+                    ThemeManager.instance.getColor(
+                        'dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance.getColor(
+                        'dialog.removal.container.background.gradient.endColor'),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -535,10 +559,9 @@ Future<bool?> _showRemoveBagDialog() async {
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 30,
-                    offset: const Offset(0, 15),
-                  ),
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 30,
+                      offset: const Offset(0, 15)),
                 ],
                 border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
               ),
@@ -572,42 +595,6 @@ Future<bool?> _showRemoveBagDialog() async {
                   ),
                   const SizedBox(height: 25),
                   const CircularProgressIndicator(color: Colors.white, strokeWidth: 6),
-                  const SizedBox(height: 25),
-                  Text(
-                    'System is automatically detecting when the bag is removed...',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      height: 1.4,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 40),
-                  // Cancel button
-                  GestureDetector(
-                    onTap: () {
-                      print('🛑 User cancelled bag removal');
-                      if (Navigator.of(dialogContext).canPop()) {
-                        Navigator.of(dialogContext).pop(false);
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(15),
-                        color: Colors.white.withOpacity(0.15),
-                        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-                      ),
-                      child: const Text(
-                        'Cancel',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -616,11 +603,18 @@ Future<bool?> _showRemoveBagDialog() async {
       );
     },
   ).then((value) {
-    // Optional: reset notifier when dialog closes (good practice)
-    // But only if it wasn't already removed — prevents side effects
+    // ──────────────────────────────────────────────
+    // STOP MONITORING AFTER DIALOG IS CLOSED
+    // ──────────────────────────────────────────────
+    _shouldMonitorWeightForRemoval = false;
+    _weightCheckTimer?.cancel();
+
+    // Reset notifier only if removal was not confirmed
     if (value != true) {
       _bagRemovedNotifier.value = false;
     }
+
+    print('Remove bag dialog closed (result: $value) → monitoring stopped');
     return value ?? false;
   });
 }
@@ -840,7 +834,47 @@ Future<void> _loadStoreLogo() async {
         );
       }
     }
+  Future<void> _closeAdIfShowing() async {
+    // Assuming adIsShowing is a bool field in the State class
+    if (!adIsShowing || !mounted) {
+      return;
+    }
+
+    print("Scan detected while ad is showing → closing ad first");
+
+    adIsShowing = false;
+
+    final completer = Completer<void>();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        completer.complete();
+        return;
+      }
+
+      try {
+        Navigator.of(context, rootNavigator: true).popUntil(
+          (route) => route.settings.name != 'full_screen_ad',
+        );
+        print("Ad route successfully closed before processing scan");
+      } catch (e) {
+        print("Error while closing ad: $e");
+      }
+
+      completer.complete();
+    });
+
+    await completer.future;
+
+    // Small delay helps prevent navigation glitches in some cases
+    await Future.delayed(const Duration(milliseconds: 80));
+  }
  void _onInputSubmitted(String input) async {
+  InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      await Future.delayed(const Duration(milliseconds: 80));
+    } 
   if (_isProcessingScan || _isDialogOpen || input.trim().isEmpty) {
     _inputController.clear();
     return;
@@ -2020,7 +2054,12 @@ Future<void> rebootSystem() async {
     
     // ✅ Call callback to switch screen
     widget.onNavigateToInvoice(
-      resetInactivityTimer: _resetInactivityTimer,
+      resetInactivityTimer: () {
+        // This closure captures the MainAppScreen context/state
+        if (mounted) {
+          _resetInactivityTimer();   // ← call the real one
+        }
+      },
       bluetoothService: _bluetoothService,
       currentLocale: currentLocale,
       taringWeight: taredWeight,
@@ -2028,6 +2067,7 @@ Future<void> rebootSystem() async {
         // This gets called when payment is done
         
       },
+      
     );
     
     print('✅ Switched to InvoiceList');
@@ -3408,7 +3448,7 @@ void _loginWithPhone(String input) {
 
   @override
   void dispose() {
-
+     InactivityService().stop();
      widget.connectivityService.removeConnectionRestoredListener(_onConnectionRestored);
     _debounceTimer?.cancel();
     _inputController.dispose();
@@ -3416,7 +3456,8 @@ void _loginWithPhone(String input) {
     _isDisposed = true;
     _audioPlayer.dispose();
     _timer?.cancel();
-    
+    _weightCheckTimer?.cancel();
+    _bagRemovedNotifier.dispose();
     _inactivityTimer?.cancel();
     _networkMonitor.stopMonitoring();
     _bluetoothService.stopCartTracking();
@@ -3445,71 +3486,60 @@ void _loginWithPhone(String input) {
   } 
 
   void _startInactivityTimer() async {
-    // Prevent creating multiple timers if already scheduled
-    if (_inactivityTimer?.isActive == true) return;
+    // Avoid duplicate timers
+    InactivityService().stop();
 
-    int minutes = 5; // default
+    int minutes = 5; // fallback
 
-    try {
-      // Only fetch from server if we have network
-      if (widget.connectivityService.isConnected) {
-        final delay = await widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!);
+    // Fetch real value if possible
+    if (widget.connectivityService.isConnected) {
+      widget.apiService.getStoretimeDelayAds(globals.cartSerialNumber!).then((delay) {
         if (delay != null && delay > 0) minutes = delay;
-      }
-    } catch (_) {
-      // use default on error
-    }
-
-    _inactivityTimer = Timer(Duration(minutes: minutes), () async {
-      if (!mounted) return;
-
-      print("INACTIVITY FIRED → showing ad");
-
-      await _fetchAndDisplayMedia();
-
-      // IMPORTANT: only restart AFTER ad is closed
-      if (mounted) {
-        // Use addPostFrameCallback here too
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _resetInactivityTimer();
-        });
-      }
-    });
-
-    if (mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() => _debugTimerActive = true);
-        }
+        _actuallyStartTimer(minutes);
+      }).catchError((e) {
+        print("Failed to fetch ad delay: $e → using default");
+        _actuallyStartTimer(minutes);
       });
+    } else {
+      _actuallyStartTimer(minutes);
     }
   }
+  void _actuallyStartTimer(int minutes) {
+    InactivityService().start(
+      Duration(minutes: minutes),
+      () {
+        if (mounted && !adIsShowing) {
+          print("Global inactivity timeout → showing ad from MainAppScreen");
+          _fetchAndDisplayMedia();
+        }
+      },
+    );
+  }
 
-// Add this class member in _MainAppScreenState (only ONE flag needed)
-bool _adIsShowing = false;  // ← Single source of truth: true = ad is currently visible
+OverlayEntry? _currentAdOverlay;
+bool _isFetchingAd = false; // prevents duplicate calls
 
 Future<void> _fetchAndDisplayMedia() async {
   if (!mounted) return;
 
-  // Prevent starting a new fetch if ad is already showing
-  if (_adIsShowing) {
-    print("Ad fetch skipped – ad is already showing");
+  if (adIsShowing || _isFetchingAd) {
+    print("Ad fetch skipped – already showing or fetching in progress");
     return;
   }
 
-  // Mark that we're entering the ad-showing flow
-  _adIsShowing = true;
-  // Optional: if you have UI that shows "ad loading..." state
-  // if (mounted) setState(() {});
+  _isFetchingAd = true;
+  adIsShowing = true;
 
-  // Timer already reset by user action? → skip showing new ad
-  if (_inactivityTimer == null || !_inactivityTimer!.isActive) {
-    print("Ad fetch skipped – timer already reset by user interaction");
-    _adIsShowing = false;
-    return;
+  print("Global inactivity timeout → attempting to show ad (Overlay mode)");
+
+  final wasTimerActive = InactivityService().isActive;
+  print("Timer state before fetch: isActive = $wasTimerActive");
+
+  if (!wasTimerActive) {
+    print("Timer inactive → proceeding anyway (possible reset noise)");
   }
 
-  // Server readiness check
+  // Server readiness
   if (!_isServerReady) {
     await _startFlaskServer();
     int attempts = 0;
@@ -3520,7 +3550,7 @@ Future<void> _fetchAndDisplayMedia() async {
       attempts++;
     }
     if (!_isServerReady) {
-      print('Server failed to start in time');
+      print("Server failed to become ready in time");
       _cleanupAfterAdAttempt();
       return;
     }
@@ -3533,66 +3563,69 @@ Future<void> _fetchAndDisplayMedia() async {
         .get(url)
         .timeout(const Duration(seconds: 6));
 
-    if (!mounted) {
-      _cleanupAfterAdAttempt();
+    if (!mounted) return;
+
+    if (response.statusCode != 200) {
+      print("Failed to fetch ad: HTTP ${response.statusCode}");
       return;
     }
 
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      final imageUrl = data['image_url'] as String?;
+    final data = json.decode(response.body);
+    final imageUrl = data['image_url'] as String?;
 
-      if (imageUrl != null && imageUrl.isNotEmpty) {
-        if (mounted && _inactivityTimer?.isActive == true && _adIsShowing) {
-          print("Showing full-screen ad: $imageUrl");
-          print("About to push full-screen ad route");
-
-          await Navigator.of(context, rootNavigator: true).push(
-            PageRouteBuilder(
-              settings: const RouteSettings(name: 'full_screen_ad'),
-              pageBuilder: (context, animation, secondaryAnimation) =>
-                  FullScreenMedia(imageUrl: imageUrl),
-              transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                if (animation.status == AnimationStatus.forward) {
-                  const begin = Offset(-1.0, 0.0);
-                  const end = Offset.zero;
-                  const curve = Curves.easeInOut;
-                  final tween = Tween(begin: begin, end: end)
-                      .chain(CurveTween(curve: curve));
-                  final offsetAnimation = animation.drive(tween);
-                  return SlideTransition(position: offsetAnimation, child: child);
-                }
-                return child;
-              },
-              transitionDuration: const Duration(milliseconds: 1800), // slightly longer to notice
-              reverseTransitionDuration: const Duration(milliseconds: 800),
-            ),
-          );
-
-          print("Ad route popped / finished");
-        } else {
-          print("Ad push skipped – user interacted during fetch or ad already closed");
-        }
-      } else {
-        print("No valid image_url in response");
-      }
-    } else {
-      print('Failed to fetch ad: HTTP ${response.statusCode}');
+    if (imageUrl == null || imageUrl.isEmpty) {
+      print("No valid image_url received");
+      return;
     }
+
+    print("Showing full-screen ad via Overlay: $imageUrl");
+
+    // Small delay to reduce race with recent activity
+    await Future.delayed(const Duration(milliseconds: 400));
+
+    // Final safety check
+    if (!adIsShowing || !mounted) {
+      print("Ad display cancelled – state changed during delay");
+      return;
+    }
+
+    // Create and insert OverlayEntry
+    _currentAdOverlay = OverlayEntry(
+      builder: (context) => FullScreenMedia(
+        imageUrl: imageUrl,
+        onAdShown: () {
+          print("Ad fully visible (Overlay)");
+        },
+        onAdClosed: () {
+          print("Ad closed via callback");
+          _cleanupAfterAdAttempt();
+        },
+      ),
+    );
+    showAdOverlay(_currentAdOverlay!);
+    // Insert into the current Overlay
+    Overlay.of(context).insert(_currentAdOverlay!);
+
+    print("OverlayEntry inserted successfully");
   } catch (e) {
-    print('Error fetching / showing ad: $e');
+    print("Error during ad fetch/display: $e");
   } finally {
-    _cleanupAfterAdAttempt();
+    _isFetchingAd = false;
+    // Note: adIsShowing remains true until explicitly closed
   }
 }
 
-// Clean up after attempt (success or failure)
+// Cleanup method – call this when closing the ad manually or via callback
 void _cleanupAfterAdAttempt() {
-  if (!mounted) return;
+  if (_currentAdOverlay != null) {
+    _currentAdOverlay!.remove();
+    _currentAdOverlay = null;
+  }
+  if (mounted) {
+    adIsShowing = false;
+  }
 
-  _adIsShowing = false;
-
-  // Restart inactivity timer **after** ad flow is complete
+  // Restart timer
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (mounted) {
       _resetInactivityTimer();
@@ -3602,10 +3635,7 @@ void _cleanupAfterAdAttempt() {
 
 // Protect reset while ad is showing
 void _resetInactivityTimer() {
-  if (_adIsShowing) {
-    print("Reset skipped — ad is currently showing (user must interact with ad to close it)");
-    return;
-  }
+  
 
   print("Resetting inactivity timer");
   _inactivityTimer?.cancel();
@@ -3614,7 +3644,7 @@ void _resetInactivityTimer() {
   // Only pop if we believe an ad might still be there
   if (mounted) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _adIsShowing) return;
+      if (!mounted || adIsShowing) return;
       try {
         Navigator.of(context, rootNavigator: true).popUntil((route) {
           return route.settings.name != 'full_screen_ad';
@@ -3626,6 +3656,7 @@ void _resetInactivityTimer() {
   }
 
   _startInactivityTimer();
+  widget.onResetInactivityTimer?.call();
 }
 
   Future<List<Locale>> _fetchSupportedLocales() async {

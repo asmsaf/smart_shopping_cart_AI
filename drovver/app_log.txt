@@ -595240,3 +595240,89 @@ eping: Offset(19.5, 1.0)}
 2026-02-20 05:50:41.900391 - LogLevel.info: Connectivity check: true
 2026-02-20 05:51:03.567607 - LogLevel.info: Stopped cart tracking
 2026-02-20 05:52:47.511245 - LogLevel.info: Stopped cart tracking
+2026-02-21 03:25:42.778253 - LogLevel.info: Starting database migration...
+2026-02-21 03:25:42.810919 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-02-21 03:47:03.709951 - LogLevel.info: Starting database migration...
+2026-02-21 03:47:03.746470 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-02-21 03:47:18.013346 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2026-02-21 03:47:18.048867 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2026-02-21 03:47:19.074606 - LogLevel.info: Checking for internet connection...
+2026-02-21 03:47:21.044515 - LogLevel.info: Connectivity check: true
+2026-02-21 03:47:21.167907 - LogLevel.info: Internet connection available
+2026-02-21 03:47:22.959534 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 03:47:23.349110 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-02-21 03:47:23.419020 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-02-21 03:47:28.768494 - LogLevel.info: Network connected and internet available
+2026-02-21 03:47:39.697304 - LogLevel.info: Stopped cart tracking
+2026-02-21 03:49:17.892498 - LogLevel.info: Starting database migration...
+2026-02-21 03:49:17.926933 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-02-21 03:49:29.554756 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2026-02-21 03:49:29.599315 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2026-02-21 03:49:30.583477 - LogLevel.info: Checking for internet connection...
+2026-02-21 03:49:33.642799 - LogLevel.info: Internet connection available
+2026-02-21 03:49:35.433378 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 03:49:35.842050 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-02-21 03:49:36.175002 - LogLevel.info: Connectivity check: true
+2026-02-21 03:49:36.337504 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 03:49:36.504721 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 03:49:41.155018 - LogLevel.info: Network connected and internet available
+2026-02-21 03:49:45.791138 - LogLevel.info: Stopped cart tracking
+2026-02-21 08:07:03.099903 - LogLevel.info: Starting database migration...
+2026-02-21 08:07:03.166488 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-02-21 08:07:42.140128 - LogLevel.info: Retrieved timezone: America/New_York for cart: d017ba1037980cbb
+2026-02-21 08:07:42.174010 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2026-02-21 08:07:43.331302 - LogLevel.info: Checking for internet connection...
+2026-02-21 08:07:46.020401 - LogLevel.info: Internet connection available
+2026-02-21 08:07:49.200616 - LogLevel.info: Connectivity check: true
+nectivityResult.wifi
+Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 08:07:51.280183 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 08:07:51.501894 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-02-21 08:17:24.855722 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-02-21 08:17:33.529763 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-02-21 08:17:40.106714 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-02-21 08:17:53.904749 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-02-21 08:22:19.616481 - LogLevel.info: Starting database migration...
+2026-02-21 08:22:19.694465 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-02-21 08:22:55.115405 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2026-02-21 08:22:55.165296 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2026-02-21 08:22:56.308103 - LogLevel.info: Checking for internet connection...
+2026-02-21 08:23:00.073999 - LogLevel.info: Internet connection available
+2026-02-21 08:23:02.089394 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-02-21 08:23:02.343645 - LogLevel.info: Connectivity check: true
+2026-02-21 08:23:02.693295 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 08:23:02.947127 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 08:23:25.740217 - LogLevel.info: Network connected and internet available
+2026-02-21 08:24:00.233251 - LogLevel.info: Stopped cart tracking
+2026-02-21 08:25:58.177933 - LogLevel.info: Starting database migration...
+2026-02-21 08:25:58.216570 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-02-21 08:26:35.387454 - LogLevel.info: Setting system timezone to: America/New_York
+: d017ba1037980cbb
+2026-02-21 08:26:35.434886 - LogLevel.info: ✅ Timezone set successfully to: America/New_York
+2026-02-21 08:26:36.578803 - LogLevel.info: Checking for internet connection...
+2026-02-21 08:26:39.555550 - LogLevel.info: Connectivity check: true
+2026-02-21 08:26:39.770159 - LogLevel.info: Internet connection available
+2026-02-21 08:26:41.677519 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-02-21 08:26:42.275148 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-02-21 08:26:47.722290 - LogLevel.info: Network connected and internet available
+2026-02-21 08:29:50.406638 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-02-21 08:29:57.941313 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-02-21 08:29:58.054326 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-02-21 08:29:58.060795 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-02-21 08:29:58.063566 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync

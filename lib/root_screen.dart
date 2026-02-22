@@ -42,6 +42,7 @@ class _RootScreenState extends State<RootScreen> {
   double _checkoutOriginalPrice = 0.0;
   Map<String, dynamic>? _customerInfo;
   
+  
   // ✅ Callback to notify invoice list when returning from checkout
   void Function({bool? shouldTriggerLogin})? _onReturnFromCheckout;
   VoidCallback? _onMainAppBecameActive;
@@ -177,8 +178,8 @@ class _RootScreenState extends State<RootScreen> {
           
           // 1 - Invoice List Screen
           InvoiceList(
+            
             apiService: widget.apiService,
-            resetInactivityTimer: _resetInactivityTimer,
             bluetoothService: _bluetoothService ?? BluetoothService(),
             currentlocal: _currentLocale,
             taringWeight: _taringWeight,
@@ -201,7 +202,6 @@ class _RootScreenState extends State<RootScreen> {
             discountAmount: _checkoutDiscountAmount,
             originalPrice: _checkoutOriginalPrice,
             customerInfo: _customerInfo,
-            resetInactivityTimer: _resetInactivityTimer,
             onNavigateBack: backToInvoice,
             onNavigateToMain: goToMainApp, // ✅ ADD THIS
             isActive: _currentIndex == 2, // ✅ ADD THIS

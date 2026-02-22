@@ -26,6 +26,8 @@ import 'wifi_setting.dart';
 import 'widgets/store_layout_widget.dart';
 import 'package:flutter/foundation.dart'; // For compute()
 import 'checkout_page.dart';
+import 'inactivity_service.dart';
+import 'ad_controller.dart';
 
 
 String cartSerialNumber = "";
@@ -36,7 +38,6 @@ final DatabaseHelper dbHelper = DatabaseHelper();
 
 class InvoiceList extends StatefulWidget {
   final ApiService apiService;
-  final VoidCallback? resetInactivityTimer;
   final BluetoothService bluetoothService; // Added required parameter
   final Locale currentlocal;
   final double taringWeight;
@@ -59,7 +60,6 @@ class InvoiceList extends StatefulWidget {
   const InvoiceList({
     super.key,
     required this.apiService,
-    this.resetInactivityTimer,
     required this.bluetoothService, // Make BluetoothService required
     required this.currentlocal,
     required this.taringWeight,
@@ -300,7 +300,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     _fetchOfferProducts();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && !_isDisposed) {
-        widget.resetInactivityTimer?.call();
+        InactivityService().reset();
         await dbHelper.clearUnpaidItems();
         _focusBarcodeField();
       }
@@ -970,7 +970,7 @@ int _isWeightUnique(double weight) {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -999,7 +999,7 @@ int _isWeightUnique(double weight) {
               right: 0,
               child: GestureDetector(
                 onTap: () {
-                  widget.resetInactivityTimer?.call();
+                  InactivityService().reset();
                   Navigator.pop(context);
                 },
                 child: Container(
@@ -1027,7 +1027,7 @@ int _isWeightUnique(double weight) {
 
   void _showProductInfoPopup(Map<String, dynamic> product) {
 
-    widget.resetInactivityTimer?.call();
+    InactivityService().reset();
    //log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
     if (_isDisposed || !mounted || _isValidating) return;
     setState(() {
@@ -1631,7 +1631,7 @@ void _handleProductAccepted(Map<String, dynamic> product) {
 }
 bool _isYellowLedOn = false;
 void _showIncorrectProductDialog(Map<String, dynamic> product) async{
-  
+  InactivityService().reset();
   try {
         final response = await http
             .get(Uri.parse('http://localhost:8001/led/yellow/on'))
@@ -1671,6 +1671,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
 }
 
 void _closeIncorrectProductDialog() async{
+  InactivityService().reset();
   if (_isDisposed || !mounted) return;
   setState(() {
     _isIncorrectProductDialogShowing = false;
@@ -1990,12 +1991,12 @@ void _handleWeightConditions() {
   final currentWeight = _applyZeroThreshold(rawWeight);
   final bagWeight = widget.taringWeight.abs();
   
-  /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   print('rawWeight = $rawWeight kg');
   print('currentWeight = $currentWeight kg');
   print('totalWeight = $_totalWeight kg');
   print('bagWeight = $bagWeight kg');
-  print('taringWeight = ${widget.taringWeight} kg');*/
+  print('taringWeight = ${widget.taringWeight} kg');
   
   // ========================================
   // IMPORTANT: Understanding tared weights
@@ -2033,7 +2034,11 @@ void _handleWeightConditions() {
       !bagWeightMatchesProduct &&
       bagWeight > _weightTolerance && // Bag weight must be significant
       !_anyDialogShowing()) {
-    
+    InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
     if (_bagRemovalTimer == null || !_bagRemovalTimer!.isActive) {
       print('⚠️ Potential BAG removal detected (waiting for stability...)');
       
@@ -2064,6 +2069,11 @@ void _handleWeightConditions() {
   // 2. BAG RETURN DETECTION
   // ========================================
   if (_isBagRemovalDialogShowing) {
+    InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
     // Bag returned = rawWeight returns to ~_totalWeight (back to tared state)
     final bagReturned = (rawWeight - expectedWeightWithBag).abs() <= _weightTolerance;
     
@@ -2094,6 +2104,11 @@ void _handleWeightConditions() {
   // ========================================
   if (_isUnscannedProductDialogShowing && 
       (currentWeight - _expectedWeight).abs() <= _weightTolerance) {
+    InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    }    
     _cancelUnscannedTimer();
     _dismissUnscannedProductDialog();
     return;
@@ -2112,6 +2127,11 @@ void _handleWeightConditions() {
         final correctedWeight = _currentWeight ?? 0.0;
         final stillIncreased = correctedWeight > _totalWeight + _weightTolerance;
         if (stillIncreased && !_anyDialogShowing()) {
+           InactivityService().reset();
+          if (adIsShowing) {
+            closeAdOverlay();
+            Future.delayed(const Duration(milliseconds: 80));
+          } 
           _showUnscannedProductDialog();
         }
       });
@@ -2125,6 +2145,11 @@ void _handleWeightConditions() {
   // ========================================
   if (_isIncorrectProductDialogShowing && 
       (currentWeight - _totalWeight).abs() <= _weightTolerance) {
+     InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
     _cancelUnscannedTimer();
     _dismissIncorrectProductDialog();
     return;
@@ -2138,7 +2163,11 @@ void _handleWeightConditions() {
       _totalWeight > _weightTolerance &&
       rawWeight < (_totalWeight - _weightTolerance) &&
       !weightMatchesBagRemoved) { // ✅ Exclude bag removal case
-    
+     InactivityService().reset();
+      if (adIsShowing) {
+        closeAdOverlay();
+        Future.delayed(const Duration(milliseconds: 80));
+      } 
     _cancelUnscannedTimer();
     _handleProductRemoval();
     return;
@@ -2149,6 +2178,11 @@ void _handleWeightConditions() {
   // ========================================
   if (_isProductRemovalDialogShowing && 
       rawWeight >= (_totalWeight - _weightTolerance)) {
+     InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
     _dismissProductRemovalDialog();
     return;
   }
@@ -2172,6 +2206,11 @@ void _cancelUnscannedTimer() {
   _lastWeightIncreaseTime = null;
 }
 void _showUnscannedProductDialog() async {
+   InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
   if (!mounted) return;
   try {
     final response = await http
@@ -2350,6 +2389,7 @@ String getConnectionStatus() {
   }
 }  
  void _showBagRemovalDialog() {
+  _playAudio('bag_removed_message_audio');
   if (!mounted || _isBagRemovalDialogShowing) return;
   
   final bagWeight = widget.taringWeight.abs();
@@ -2765,9 +2805,10 @@ void _dismissBagRemovalDialog() {
   });
   
  //log.log('Found ${_candidates.length} candidates (including combinations)');
-
+  
   barcodeController.clear();
-  _playAudio('please_remove_whole_item_audio');
+  //_playAudio('please_remove_whole_item_audio');
+  _playAudio('we_have_detect_item_audio');
   showDialog(
   context: context,
   barrierDismissible: false,
@@ -2872,8 +2913,9 @@ void _dismissBagRemovalDialog() {
               }
             }
           });
-
-          return Stack(
+          /*if(_productsPendingRemoval.length==0)
+            _playAudio('please_remove_whole_item_audio');*/
+           return Stack(
             children: [
                 // Background overlay
                 Container(
@@ -2925,7 +2967,7 @@ void _dismissBagRemovalDialog() {
                                   top: 0,
                                   child: GestureDetector(
                                     onTap: () {
-                                      widget.resetInactivityTimer?.call();
+                                     InactivityService().reset();
                                       setState(() {
                                         _isProductRemovalDialogShowing = false;
                                         _productsPendingRemoval.clear();
@@ -3264,7 +3306,7 @@ void _dismissBagRemovalDialog() {
                                                 keyboardType: TextInputType.none,
                                                 onChanged: (value) {
                                                   handleBarcodeInput(value, setDialogState);
-                                                  widget.resetInactivityTimer?.call();
+                                                  InactivityService().reset();
                                                 },
                                                 onSubmitted: (barcode) {
                                                  //log.log('TextField submitted barcode: $barcode');
@@ -3289,7 +3331,7 @@ void _dismissBagRemovalDialog() {
                                             alignment: Alignment.centerRight,
                                             child: TextButton.icon(
                                               onPressed: () {
-                                                widget.resetInactivityTimer?.call();
+                                                InactivityService().reset();
                                                 setDialogState(() {
                                                   _showKeyboard = !_showKeyboard;
                                                 });
@@ -3557,7 +3599,7 @@ void _dismissBagRemovalDialog() {
                                                                       size: 28,
                                                                     ),
                                                                     onPressed: () {
-                                                                      widget.resetInactivityTimer?.call();
+                                                                      InactivityService().reset();
                                                                       processCombinationSelection(candidate, setDialogState);
                                                                     },
                                                                   ),
@@ -3592,7 +3634,7 @@ void _dismissBagRemovalDialog() {
                                 child: ElevatedButton(
                                   onPressed: (_productsPendingRemoval.isNotEmpty && !_isProcessingRemoval)
                                       ? () async {
-                                          widget.resetInactivityTimer?.call();
+                                          InactivityService().reset();
                                           
                                           // **Update dialog state to show processing**
                                           setDialogState(() {
@@ -3787,7 +3829,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         Future.delayed(Duration(seconds: 3), () {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
-            widget.resetInactivityTimer?.call();  
+            InactivityService().reset();  
            _focusBarcodeField();
           }
         });
@@ -4014,7 +4056,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             Future.delayed(Duration(seconds: 3), () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
-                widget.resetInactivityTimer?.call();  
+                InactivityService().reset(); 
               _focusBarcodeField();
               }
             }); 
@@ -4098,7 +4140,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             Future.delayed(Duration(seconds: 3), () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
-                widget.resetInactivityTimer?.call();  
+                InactivityService().reset(); 
               _focusBarcodeField();
               }
             }); 
@@ -4520,7 +4562,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
             
             Future<void> refreshWeights() async {
               try {
-                widget.resetInactivityTimer?.call();
+                InactivityService().reset();
                //log.log(AppLocalizations.of(context)?.translate('refreshing_weights') ?? 'Refreshing weights...', level: LogLevel.debug);
                 
                 final response = await http.get(Uri.parse('http://localhost:8001/weight')).timeout(
@@ -5026,7 +5068,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                               onPressed: quantity <= 1
                                                                                   ? null
                                                                                   : () {
-                                                                                    widget.resetInactivityTimer?.call();
+                                                                                    InactivityService().reset();
                                                                                     setState(() {
                                                                                       setDialogState(() {
                                                                                         if (isPLU && isWeightBased) {
@@ -5060,7 +5102,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                               padding: EdgeInsets.zero,
                                                                               icon: const Icon(Icons.add, size: 20),
                                                                               onPressed: () {
-                                                                                widget.resetInactivityTimer?.call();
+                                                                                InactivityService().reset();
                                                                                 setState(() {
                                                                                   setDialogState(() {
                                                                                     if (isPLU && isWeightBased) {
@@ -5093,7 +5135,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                       padding: EdgeInsets.zero,
                                                                       icon: const Icon(Icons.delete, color: Colors.white, size: 24),
                                                                       onPressed: () {
-                                                                        widget.resetInactivityTimer?.call();
+                                                                        InactivityService().reset();
                                                                         setState(() {
                                                                           setDialogState(() {
                                                                             _productsPendingRemoval.add({
@@ -5374,7 +5416,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                         ),
                                       ),
                                       onPressed: _ageVerified ? null : () async{
-                                        widget.resetInactivityTimer?.call();
+                                        InactivityService().reset();
                                         setState(() {
                                           setDialogState(() {
                                             _ageVerified = true;
@@ -5418,7 +5460,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                       elevation: 5,
                                     ),
                                     onPressed: () async {
-                                      widget.resetInactivityTimer?.call();
+                                      InactivityService().reset();
                                       if (_isDisposed || !mounted) return;
                                       bool wasRemovalDialogShowing = _isProductRemovalDialogShowing;
                                       setState(() {
@@ -5602,7 +5644,7 @@ void _showManagerSettingsDialog() {
                           title: AppLocalizations.of(context)?.translate('wifi_settings') ?? 'WiFi Settings',
                           subtitle: AppLocalizations.of(context)?.translate('configure_network_connection') ?? 'Configure network connection',
                           onTap: () {
-                            widget.resetInactivityTimer?.call();
+                            InactivityService().reset();
                             Navigator.pop(context);
                             Navigator.push(
                               context,
@@ -5628,7 +5670,7 @@ void _showManagerSettingsDialog() {
                           title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
                           subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 'Calibrate weight scale',
                           onTap: () {
-                            widget.resetInactivityTimer?.call();
+                            InactivityService().reset();
                             Navigator.pop(context);
                             _showLoadcellCalibrationDialog();
                           },
@@ -5643,7 +5685,7 @@ void _showManagerSettingsDialog() {
                           title: AppLocalizations.of(context)?.translate('reboot_system') ?? 'Reboot System',
                           subtitle: AppLocalizations.of(context)?.translate('restart_the_application') ?? 'Restart the application',
                           onTap: () {
-                            widget.resetInactivityTimer?.call();
+                            InactivityService().reset();
                             _showRebootConfirmationDialog(context);
                           },
                         ),
@@ -5663,7 +5705,7 @@ void _showManagerSettingsDialog() {
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       if (_isDisposed || !mounted) return;
                       setState(() {
                         _isRemovalDialogShowing = false;
@@ -5928,7 +5970,7 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () {
-                            widget.resetInactivityTimer?.call();
+                            InactivityService().reset();
                             Navigator.pop(context);
                             Navigator.pop(parentContext);
                             _performReboot();
@@ -5964,7 +6006,7 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       Navigator.pop(context);
                       if (_isDisposed || !mounted) return;
                       setState(() {
@@ -6112,9 +6154,14 @@ Future<void> rebootSystem() async {
       print('Error during reboot: $e');
     }
   }
+
  void _onBarcodeSubmitted(String barcode) async {
   _barcodeController.clear();
-
+  if (adIsShowing) {
+    print("InvoiceList scan → closing ad via global controller");
+    closeAdOverlay();
+    await Future.delayed(const Duration(milliseconds: 100));
+  }
   if (_isLoyaltyScanMode) {
     widget.apiService.fetchCustomer(loyaltyCode: barcode).then((customer) {
       setState(() {
@@ -6235,7 +6282,7 @@ Future<void> rebootSystem() async {
           Future.delayed(Duration(seconds: 3), () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
-              widget.resetInactivityTimer?.call();  
+              InactivityService().reset(); 
             _focusBarcodeField();
             }
           });
@@ -6513,7 +6560,7 @@ Future<void> rebootSystem() async {
                 right: 0,
                 child: GestureDetector(
                   onTap: () {
-                    widget.resetInactivityTimer?.call();
+                    InactivityService().reset();
                     Navigator.pop(context);
                     _focusBarcodeField();
                   },
@@ -6577,7 +6624,7 @@ Widget _buildBarcodeField() {
       style: const TextStyle(fontSize: 1, color: Colors.transparent),
       showCursor: false,
       onSubmitted: (barcode) {
-        widget.resetInactivityTimer?.call();
+        InactivityService().reset();
        //log.log(AppLocalizations.of(context)?.translate('barcode_submitted') ?? 'Barcode submitted: ' + barcode, level: LogLevel.debug);
         
         // Check if non-PLU popup is open
@@ -6593,7 +6640,7 @@ Widget _buildBarcodeField() {
         }
       },
       onTap: () {
-        widget.resetInactivityTimer?.call();
+        InactivityService().reset();
        //log.log(AppLocalizations.of(context)?.translate('inactivity_timer_reset_barcode_tap') ?? 'Inactivity timer reset due to barcode field tap', level: LogLevel.debug);
       },
     ),
@@ -6900,7 +6947,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                   // Cancel Button
                   ElevatedButton(
                     onPressed: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       setState(() {
                         _showProductPopup = false;
                         _currentScannedProduct = null;
@@ -6930,7 +6977,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                   // Details Button
                   ElevatedButton(
                     onPressed: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       setState(() {
                         _showDetails = true;
                       });
@@ -7112,7 +7159,7 @@ Widget _buildDetailsView(Map<String, dynamic> product) {
                 // Back button - styled same as Cancel and Details
                 ElevatedButton(
                   onPressed: () {
-                    widget.resetInactivityTimer?.call();
+                    InactivityService().reset();
                     setState(() {
                       _showDetails = false;
                     });
@@ -7149,7 +7196,7 @@ void _handleCheckout() async {
     _stopWeightPolling();
     
     // Reset inactivity timer
-    widget.resetInactivityTimer?.call();
+    InactivityService().reset();
     
     _isNavigating = true;
     _weightPollingGeneration++;
@@ -8076,7 +8123,7 @@ Widget _buildAdvertisementPopup() {
       children: [
         // Background overlay with tap to dismiss
         GestureDetector(
-          onTap:(){ _dismissPopupSafely;widget.resetInactivityTimer?.call();},
+          onTap:(){ _dismissPopupSafely;InactivityService().reset();},
           child: Container(color: Colors.black.withOpacity(0.6)),
         ),
                 // Animated popup content
@@ -8517,18 +8564,19 @@ void _updateNavigationProgress() {
 }
 
 void _stopNavigation() {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   setState(() {
     _isNavigating = false;
     _routeProgress = 0.0;
     _currentWaypointIndex = 0;
   });
   _pathUpdateTimer?.cancel();
+  
 }
 
 void _showDestinationReachedDialog() {
   if (!mounted) return;
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   showDialog(
     context: context,
     barrierColor: Colors.black54,
@@ -8595,8 +8643,10 @@ void _showDestinationReachedDialog() {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      widget.resetInactivityTimer?.call();
+                      _startWeightPolling();
+                      InactivityService().reset();
                       Navigator.of(context).pop();
+                      
                       setState(() {
                         _showMapPopup = false;
                         _currentMapProduct = null;
@@ -8628,7 +8678,7 @@ void _showDestinationReachedDialog() {
               right: 0,
               child: GestureDetector(
                 onTap: () {
-                  widget.resetInactivityTimer?.call();
+                  InactivityService().reset();
                   Navigator.of(context).pop();
                   setState(() {
                     _showMapPopup = false;
@@ -8821,7 +8871,7 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
     final startX = cartX; // Use current cart position
     final startY = cartY;
 
-    print(AppLocalizations.of(context)?.translate('calculating_path_from_cart_to_product') ?? '🎯 Calculating path from cart ($startX, $startY) to product ($productX, $productY)');
+    //print(AppLocalizations.of(context)?.translate('calculating_path_from_cart_to_product') ?? '🎯 Calculating path from cart ($startX, $startY) to product ($productX, $productY)');
 
     // Calculate path using the API
     final response = await http.post(
@@ -8854,8 +8904,8 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
           _isLoadingPath = false;
         });
 
-        print(AppLocalizations.of(context)?.translate('navigation_path_calculated') ?? '✅ Navigation path calculated: ${pathPoints.length} waypoints');
-        print(AppLocalizations.of(context)?.translate('route_distance') ?? '📏 Route distance: $_routeDistance meters');
+        //print(AppLocalizations.of(context)?.translate('navigation_path_calculated') ?? '✅ Navigation path calculated: ${pathPoints.length} waypoints');
+        //print(AppLocalizations.of(context)?.translate('route_distance') ?? '📏 Route distance: $_routeDistance meters');
 
         // Show success message
         if (mounted) {
@@ -8874,7 +8924,7 @@ Future<bool> _calculateNavigationPath(double productX, double productY) async {
             throw Exception(AppLocalizations.of(context)?.translate('http_error_response') ?? 'HTTP ${response.statusCode}: ${response.body}');
     }
   } catch (e) {
-    print(AppLocalizations.of(context)?.translate('navigation_error') ?? '❌ Navigation error: $e');
+    //print(AppLocalizations.of(context)?.translate('navigation_error') ?? '❌ Navigation error: $e');
     setState(() {
       _navigationError = e.toString();
       _isLoadingPath = false;
@@ -9198,7 +9248,7 @@ Widget _buildSimpleMap(double productX, double productY, String aisle, String sh
                       ),
                     GestureDetector(
                       onTap: () {
-                        widget.resetInactivityTimer?.call();
+                        InactivityService().reset();
                         setState(() {
                           _isRouteInfoExpanded = !_isRouteInfoExpanded;
                         });
@@ -9292,7 +9342,7 @@ Widget _buildCompactRouteMetric({
 
 // Add method to toggle debug grid
 void _toggleDebugGrid() {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   setState(() {
     _showDebugGrid = !_showDebugGrid;
   });
@@ -9474,7 +9524,7 @@ Widget _buildMapPopup() {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       child: _buildStyledButton(
                                         onPressed: (_isLoadingPath || _isNavigating) ? null : () async {
-                                          widget.resetInactivityTimer?.call();
+                                          InactivityService().reset();
                                           final success = await _calculateNavigationPath(productX, productY);
                                           if (success) {
                                             print(AppLocalizations.of(context)?.translate('route_calculated_successfully') ?? 'Route calculated successfully');
@@ -9494,7 +9544,7 @@ Widget _buildMapPopup() {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       child: _buildStyledButton(
                                         onPressed: () {
-                                          widget.resetInactivityTimer?.call();
+                                          InactivityService().reset();
                                           _startNavigation(productX, productY);
                                         },
                                         icon: Icons.navigation,
@@ -9523,7 +9573,7 @@ Widget _buildMapPopup() {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       child: _buildStyledButton(
                                         onPressed: () {
-                                          widget.resetInactivityTimer?.call();
+                                          InactivityService().reset();
                                           setState(() {
                                             _navigationPath.clear();
                                             _routeDistance = 0.0;
@@ -9741,7 +9791,7 @@ Widget _buildMapPopup() {
                   right: 0,
                   child: GestureDetector(
                     onTap: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       if (_isDisposed || !mounted) return;
                       setState(() {
                         _showMapPopup = false;
@@ -10165,7 +10215,7 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
 bool _hasTriggeredInitialPluSearch = false;
 // New Look Up Dialog Method - Shows only PLU products without categories
 void _showLookUpDialog() {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
@@ -10272,7 +10322,7 @@ void _showLookUpDialog() {
                           ),
                           style: const TextStyle(fontSize: 40),
                           onTap: () {
-                            widget.resetInactivityTimer?.call();
+                            InactivityService().reset();
                             if (!_showKeyboard) {
                               setDialogState(() {
                                 _showKeyboard = true;
@@ -10312,7 +10362,7 @@ void _showLookUpDialog() {
                           },
                           onChanged: (value) {
                             try {
-                              widget.resetInactivityTimer?.call();
+                              InactivityService().reset();
                              //log.log('Look Up TextField onChanged: "$value"', level: LogLevel.debug);
                               _searchController.text = value;
                               _searchController.selection = TextSelection.fromPosition(
@@ -10372,7 +10422,7 @@ void _showLookUpDialog() {
                                               
                                               return GestureDetector(
                                                 onTap: () {
-                                                  widget.resetInactivityTimer?.call();
+                                                  InactivityService().reset();
                                                   setDialogState(() {
                                                     if (isSelected) {
                                                       _selectedCategories.remove(category['code']);
@@ -10446,7 +10496,7 @@ void _showLookUpDialog() {
                               Expanded(
                                 child: GestureDetector(
                                   onTap: () {
-                                    widget.resetInactivityTimer?.call();
+                                    InactivityService().reset();
                                    //log.log('PLU product list tapped', level: LogLevel.debug);
                                     focusNode.requestFocus();
                                   },
@@ -10473,7 +10523,7 @@ void _showLookUpDialog() {
                                               
                                               return GestureDetector(
                                                 onTap: () {
-                                                  widget.resetInactivityTimer?.call();
+                                                  InactivityService().reset();
                                                  //log.log('PLU Product tapped: ${product['name']}', level: LogLevel.debug);
                                                   _showPluProductPopup(context, product);
                                                 },
@@ -10533,7 +10583,7 @@ void _showLookUpDialog() {
                       right: 0,
                       child: IconButton(
                         onPressed: () {
-                          widget.resetInactivityTimer?.call();
+                          InactivityService().reset();
                           Navigator.pop(context);
                           setState(() {
                             _isSearchDialogOpen = false;
@@ -10578,7 +10628,7 @@ void _showLookUpDialog() {
 }
 
 void _showSearchDialog() {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   if (_isSearchDialogOpen) return;
   setState(() {
     _isSearchDialogOpen = true;
@@ -10694,7 +10744,7 @@ void _showSearchDialog() {
                                   
                                   return GestureDetector(
                                     onTap: () {
-                                      widget.resetInactivityTimer?.call();
+                                      InactivityService().reset();
                                       setDialogState(() {
                                         if (isSelected) {
                                           _selectedCategories.remove(category['code']);
@@ -10824,7 +10874,7 @@ void _showSearchDialog() {
                                 ),
                                 style: const TextStyle(fontSize: 40),
                                 onTap: () {
-                                  widget.resetInactivityTimer?.call();
+                                  InactivityService().reset();
                                   if (!_showKeyboard) {
                                     setDialogState(() {
                                       _showKeyboard = true;
@@ -10863,7 +10913,7 @@ void _showSearchDialog() {
                                 },
                                 onChanged: (value) {
                                   try {
-                                    widget.resetInactivityTimer?.call();
+                                    InactivityService().reset();
                                    //log.log('TextField onChanged: "$value"', level: LogLevel.debug);
                                     _searchController.text = value;
                                     _searchController.selection = TextSelection.fromPosition(
@@ -10886,7 +10936,7 @@ void _showSearchDialog() {
                         Expanded(
                           child: GestureDetector(
                             onTap: () {
-                              widget.resetInactivityTimer?.call();
+                              InactivityService().reset();
                              //log.log('Product list tapped', level: LogLevel.debug);
                               focusNode.requestFocus();
                             },
@@ -10914,7 +10964,7 @@ void _showSearchDialog() {
                                         
                                         return GestureDetector(
                                           onTap: () {
-                                            widget.resetInactivityTimer?.call();
+                                            InactivityService().reset();
                                            //log.log('Product tapped: ${product['name']}', level: LogLevel.debug);
                                             if (product['plu'] == 1) {
                                               _showPluProductPopup(context, product);
@@ -11017,7 +11067,7 @@ void _showSearchDialog() {
                                                       // Location button
                                                       IconButton(
                                                         onPressed: () {
-                                                          widget.resetInactivityTimer?.call();
+                                                          InactivityService().reset();
                                                           Navigator.of(context).pop();
                                                           _showMapPopupDialog(product);
                                                         },
@@ -11050,7 +11100,7 @@ void _showSearchDialog() {
                       right: 0,
                       child: IconButton(
                         onPressed: () {
-                          widget.resetInactivityTimer?.call();
+                          InactivityService().reset();
                           Navigator.pop(context);
                           setState(() {
                             _isSearchDialogOpen = false;
@@ -11186,7 +11236,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
         },
         child: GestureDetector(
           onTap: () {
-            widget.resetInactivityTimer?.call();
+            InactivityService().reset();
            //log.log('Non-PLU popup closed via outside tap', level: LogLevel.debug);
             setState(() {
               _isNonPluPopupOpen = false;
@@ -11203,7 +11253,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
               Center(
                 child: GestureDetector(
                   onTap: () {
-                    widget.resetInactivityTimer?.call();
+                    InactivityService().reset();
                     // Keep focus on barcode field when tapping dialog content
                     _barcodeFocusNode.requestFocus();
                   },
@@ -11658,7 +11708,7 @@ Widget _buildMainViewPlu(
                                 IconButton(
                                   icon: const Icon(Icons.remove, size: 50),
                                   onPressed: () {
-                                    widget.resetInactivityTimer?.call();
+                                    InactivityService().reset();
                                     if (quantityplu > 1) {
                                       onQuantityChanged(quantityplu - 1);
                                     }
@@ -11675,7 +11725,7 @@ Widget _buildMainViewPlu(
                                 IconButton(
                                   icon: const Icon(Icons.add, size: 50),
                                   onPressed: () {
-                                    widget.resetInactivityTimer?.call();
+                                    InactivityService().reset();
                                     if (quantityplu < 100) {
                                       onQuantityChanged(quantityplu + 1);
                                     }
@@ -12071,7 +12121,7 @@ Widget _buildDetailsViewPlu(Map<String, dynamic> product, String? image, VoidCal
 }
 ////////////////////////////////////////////////////loyalty section//////////////////////////////
 
-void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactivityTimer) {
+void showCustomCustomerInfoDialog(BuildContext context) {
   showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -12176,7 +12226,7 @@ void showCustomCustomerInfoDialog(BuildContext context, Function()? resetInactiv
                 child: GestureDetector(
                   onTap: () {
                     Navigator.of(context).pop();
-                    resetInactivityTimer?.call();
+                    InactivityService().reset();
                     debugPrint('Inactivity timer reset due to dialog close');
                   },
                   child: Container(
@@ -12234,7 +12284,7 @@ Widget _buildInfoRow(String label, String value) {
 }
 void _showCustomerInfoDialog() {
   if (globals.customerInfo == null) return;
-  showCustomCustomerInfoDialog(context,widget.resetInactivityTimer);
+  showCustomCustomerInfoDialog(context);
   
 }
 Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool checkfix) async {
@@ -12421,7 +12471,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                             keyboardType: TextInputType.none, // Disable system keyboard
                             onSubmitted: (value) => _onDialogInputSubmitted(value, setDialogState),
                             onChanged: (value) {
-                              widget.resetInactivityTimer?.call();
+                              InactivityService().reset();
                               
                               // Clear status message when user starts typing
                               if (statusMessage.isNotEmpty) {
@@ -12464,7 +12514,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                               setDialogState(() {
                                 keyboardVisible = true;
                               });
-                              widget.resetInactivityTimer?.call();
+                              InactivityService().reset();
                              //log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
                             },
                           ),
@@ -12529,7 +12579,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                         setState(() {
                           _isLoyaltyScanMode = false;
                         });
-                        widget.resetInactivityTimer?.call();
+                        InactivityService().reset();
                        //log.log('Inactivity timer reset due to dialog close', level: LogLevel.debug);
                       },
                       child: Container(
@@ -12609,7 +12659,7 @@ bool _showShoppingList1 = false;
 
 // Add the shopping list button handler
 void _showShoppingList() async {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   
   // Check if customer is logged in
   if (globals.customerInfo == null) {
@@ -12735,7 +12785,7 @@ void _handleGoHome() async {
     print('🏠 Home button pressed');
     
     // Reset inactivity timer
-    widget.resetInactivityTimer?.call();
+    InactivityService().reset();
     
     // Check conditions
     if (!mounted || _isNavigating) {
@@ -12803,7 +12853,7 @@ Widget build(BuildContext context) {
       return GestureDetector(
         onTap: () {
           if (!_isDisposed && mounted) {
-            widget.resetInactivityTimer?.call();
+            InactivityService().reset();
             if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
               if (!_dialogBarcodeFocusNode.hasFocus) {  
                 _dialogBarcodeFocusNode.requestFocus();
@@ -12815,7 +12865,7 @@ Widget build(BuildContext context) {
         },
         onPanDown: (_) {
           if (!_isDisposed && mounted) {
-            widget.resetInactivityTimer?.call();
+            InactivityService().reset();
             if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
               if (!_dialogBarcodeFocusNode.hasFocus) {  
                 _dialogBarcodeFocusNode.requestFocus();
@@ -12906,7 +12956,7 @@ Widget build(BuildContext context) {
                             icon: Icons.map,
                             label: AppLocalizations.of(context)?.translate('map') ?? 'Map',
                             onPressed: () {
-                              widget.resetInactivityTimer?.call();
+                              InactivityService().reset();
                               _showMapLayoutDialog();
                             },
                           ),
@@ -12916,7 +12966,7 @@ Widget build(BuildContext context) {
                             label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
                             backgroundColor: _isHelpActive ? Colors.red : null,
                             onPressed: () async {
-                              widget.resetInactivityTimer?.call();
+                              InactivityService().reset();
                               
                               print('🔘 CLICKED! _isHelpActive before: $_isHelpActive');
                               
@@ -13234,7 +13284,7 @@ Widget build(BuildContext context) {
                                                           child: GestureDetector(
                                                             onTap: () {
                                                               if (!_isDisposed && mounted) {
-                                                                widget.resetInactivityTimer?.call();
+                                                                InactivityService().reset();
                                                                 _promptForCouponBarcode(context, product).then((couponPrice) {
                                                                   if (couponPrice != null && mounted) {
                                                                     setState(() {
@@ -14184,7 +14234,7 @@ String _getCurrentTime() {
 Widget _buildProfileButton() {
   return GestureDetector(
     onTap: () {
-      widget.resetInactivityTimer?.call();
+      InactivityService().reset();
       if (globals.customerInfo != null) {
         _showCustomerInfoDialog();
       } else {
@@ -14460,7 +14510,7 @@ Widget _buildShoppingListView() {
                     icon: const Icon(Icons.location_on, size: 50),
                     color: isInCart ? Colors.green.shade700 : Colors.blue,
                     onPressed: () {
-                      widget.resetInactivityTimer?.call();
+                      InactivityService().reset();
                       if (_isDisposed || !mounted) return;
                       print('${AppLocalizations.of(context)?.translate('map_icon_clicked_for_product') ?? 'Map icon clicked for product'}: ${item['name']}');
                       _showMapPopupDialog(item);
@@ -14569,7 +14619,7 @@ Widget _buildDailyOffersView() {
               IconButton(
                 icon: const Icon(Icons.location_on, size: 50),
                 onPressed: () {
-                  widget.resetInactivityTimer?.call();
+                  InactivityService().reset();
                   if (_isDisposed || !mounted) return;
                   print('${AppLocalizations.of(context)?.translate('map_icon_clicked_for_product') ?? 'Map icon clicked for product'}: ${product['name']}');
                   _showMapPopupDialog(product);
@@ -14763,7 +14813,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                             Navigator.pop(dialogContext, value);
                           },
                           onTap: () {
-                            widget.resetInactivityTimer?.call();
+                            InactivityService().reset();
                             setState(() {
                               keyboardVisible = true;
                             });
@@ -14797,7 +14847,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                             label: AppLocalizations.of(context)?.translate('cancel_button') ?? 'Cancel Button',
                             child: TextButton(
                               onPressed: () {
-                                widget.resetInactivityTimer?.call();
+                                InactivityService().reset();
                                 Navigator.pop(dialogContext);
                               },
                               child: Text(
@@ -14816,7 +14866,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
                             label: AppLocalizations.of(context)?.translate('submit_button') ?? 'Submit Button',
                             child: ElevatedButton(
                               onPressed: () {
-                                widget.resetInactivityTimer?.call();
+                                InactivityService().reset();
                                 final trimmedBarcode = barcodeController.text.trim();
                                 if (trimmedBarcode.isEmpty) {
                                   // Show validation message

@@ -11,6 +11,7 @@ import 'localization.dart';
 import 'them_manager.dart';
 import 'dart:math';  // Add this for Random
 import 'package:qr_flutter/qr_flutter.dart';
+import 'inactivity_service.dart';
 bool completeCheckout=false;
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
@@ -19,7 +20,6 @@ class CheckoutPage extends StatefulWidget {
   final double discountAmount;
   final double originalPrice;
   final Map<String, dynamic>? customerInfo;
-  final VoidCallback? resetInactivityTimer;
   final void Function({bool? triggerLogin}) onNavigateBack; // ✅ Updated
   final VoidCallback onNavigateToMain; // ✅ ADD THIS
   
@@ -35,7 +35,6 @@ class CheckoutPage extends StatefulWidget {
     required this.originalPrice,
     required this.discountAmount,
     this.customerInfo,
-    this.resetInactivityTimer,
     required this.onNavigateBack,
     required this.onNavigateToMain, // ✅ ADD THIS
     this.isActive = false, // ✅ ADD THIS
@@ -622,7 +621,7 @@ void _initializeCheckout() {
   }
   // ✅ Handle back button
   void _handleGoBack() {
-    widget.resetInactivityTimer?.call();
+    InactivityService().reset();
     
     // ✅ Reset state when going back
     _resetCheckoutState();
@@ -631,7 +630,7 @@ void _initializeCheckout() {
   }
    // ✅ Handle login trigger
   void _handleLoginTrigger() {
-    widget.resetInactivityTimer?.call();
+    InactivityService().reset();
     widget.onNavigateBack(triggerLogin: true); // Trigger login
   }
   void _calculateTotals() {
@@ -975,7 +974,7 @@ void _initializeCheckout() {
   }
 
   void _processPayment() {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   
   print('🔵 _processPayment called');
   print('🔵 Creating PaymentPanel with onPaymentComplete callback');
@@ -984,7 +983,6 @@ void _initializeCheckout() {
     context: context,
     barrierDismissible: false,
     builder: (context) => PaymentPanel(
-      resetInactivityTimer: widget.resetInactivityTimer,
       totalAmount: _finalTotal,
       subtotal: widget.originalPrice - (_totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount),
       taxAmount: widget.taxAmount,
@@ -997,7 +995,7 @@ void _initializeCheckout() {
       onClose: () {
         print('🔵 PaymentPanel onClose called');
         Navigator.pop(context);
-        widget.resetInactivityTimer?.call();
+        InactivityService().reset();
         
         if (mounted && widget.isActive && !_paymentCompleted) {
           print('💳 Payment canceled - restarting weight monitoring');
@@ -1191,11 +1189,11 @@ void _showPaymentSuccessDialog() async {
         style: const TextStyle(fontSize: 1, color: Colors.transparent),
         showCursor: false,
         onSubmitted: (barcode) {
-          widget.resetInactivityTimer?.call();
+          InactivityService().reset();
           handleBarcodeInput(barcode);
         },
         onTap: () {
-          widget.resetInactivityTimer?.call();
+          InactivityService().reset();
         },
       ),
     );
@@ -1211,12 +1209,12 @@ void _showPaymentSuccessDialog() async {
     return GestureDetector(
       onTap: () {
         if (!_isDisposed && mounted) {
-          if (mounted) widget.resetInactivityTimer?.call();
+          if (mounted) InactivityService().reset();
           _focusCouponField();
         }
       },
       onPanDown: (_) {
-        if (mounted) widget.resetInactivityTimer?.call();
+        if (mounted) InactivityService().reset();
       },
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
@@ -1257,7 +1255,7 @@ void _showPaymentSuccessDialog() async {
                             // Back button
                             GestureDetector(
                               onTap: () {
-                                widget.resetInactivityTimer?.call();
+                                InactivityService().reset();
                                 _handleGoBack();
                               },
                               child: Container(
@@ -1958,7 +1956,7 @@ void _showPaymentSuccessDialog() async {
     );
   }
   void _handleLoginRequest() {
-  widget.resetInactivityTimer?.call();
+  InactivityService().reset();
   
   showDialog(
     context: context,
@@ -2890,7 +2888,6 @@ void didChangeDependencies() {
     context,
     MaterialPageRoute(
       builder: (context) => EmailReceiptPage(
-        resetInactivityTimer: widget.resetInactivityTimer,
         totalAmount: widget.totalAmount,
         subtotal: widget.subtotal,
         taxAmount: widget.taxAmount,
@@ -2961,12 +2958,12 @@ String _generateReferenceNumber() {
       behavior: HitTestBehavior.opaque,
       onPointerDown: (_) {
         if (mounted) {
-          widget.resetInactivityTimer?.call();
+          InactivityService().reset();
         }
       },
       onPointerMove: (_) {  // Optional but recommended for drags/scrolls
         if (mounted) {
-          widget.resetInactivityTimer?.call();
+          InactivityService().reset();
         }
       },
       child: Stack(
@@ -4204,11 +4201,9 @@ class EmailReceiptPage extends StatefulWidget {
   final DateTime paymentDateTime;
   final VoidCallback onNavigateToMain;
   final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
-  final VoidCallback? resetInactivityTimer;
 
   const EmailReceiptPage({
     Key? key,
-    this.resetInactivityTimer,
     required this.totalAmount,
     required this.subtotal,
     required this.taxAmount,
@@ -5058,12 +5053,12 @@ Future<void> _zeroLoadCell() async {
     return Listener(
     onPointerDown: (_) {
       if (mounted) {
-        widget.resetInactivityTimer?.call();
+        InactivityService().reset();
       }
     },
     onPointerMove: (_) {
       if (mounted ) {
-        widget.resetInactivityTimer?.call();
+        InactivityService().reset();
       }
     },
     child: Scaffold(

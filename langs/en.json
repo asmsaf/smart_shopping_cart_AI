@@ -324,7 +324,7 @@
   "regular_product": "Regular Product",
 
   "removal_failed": "Failed to remove products. Please try again.",
-  "remove": "Remove",
+  "remove": "Confirm Remove",
 
   "processing_barcode": "Processing barcode: {barcode}",
   "invalid_state_debug": "Invalid state: disposed={disposed}, mounted={mounted}, barcode={barcode}",
@@ -854,7 +854,9 @@
   "tap_anywhere_to_go_back":"Tap anywhere to go back",
   "customer_login_required":"Customer Login",
   "login_for_special_pricing":"Login to access customer pricing and exclusive discounts",
-  "login":"LOGIN"
-  
+  "login":"LOGIN",
+  "bag_removed_message":"Please return the bag to the cart. You can remove it after you checkout.",
+  "bag_removed_message_audio":"audio/please-return-the-bag.mp3",
+  "we_have_detect_item_audio":"audio/We've-detected-item.mp3"
 }
 
