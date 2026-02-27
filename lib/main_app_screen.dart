@@ -227,7 +227,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   
   void _onScreenBecameActive() async {
     print('📱 _onScreenBecameActive called');
-    
+    _turnOnBlueLED();
     _focusInputField();
     
     // ✅ Always try to load logo when becoming active
