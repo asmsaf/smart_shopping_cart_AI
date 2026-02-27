@@ -1318,14 +1318,14 @@ Future<void> updateStoreTimezone(int storeCode, String timezone) async {
     String? timezone = await getStoreTimezone(cartSerialNumber);
     
     // Default to Central Time if not set
-    timezone ??= 'America/Chicago';
+    //timezone ??= 'America/Chicago';
     
     log.log('Setting system timezone to: $timezone', level: LogLevel.info);
     print('🌍 Setting system timezone to: $timezone');
     
     Process process = await Process.start(
       'sudo',
-      ['-S', 'timedatectl', 'set-timezone', timezone],
+      ['-S', 'timedatectl', 'set-timezone', timezone!],
       environment: Platform.environment,
     );
     

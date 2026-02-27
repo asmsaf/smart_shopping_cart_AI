@@ -28,6 +28,7 @@ import 'package:flutter/foundation.dart'; // For compute()
 import 'checkout_page.dart';
 import 'inactivity_service.dart';
 import 'ad_controller.dart';
+import 'optimized_camera_view.dart';
 
 
 String cartSerialNumber = "";
@@ -73,6 +74,15 @@ class InvoiceList extends StatefulWidget {
   @override
   _InvoiceListState createState() => _InvoiceListState();
 }
+enum BarcodeContext {
+    productScanning,
+    loyaltyScanning,
+    managerOverride,
+    removalDialog,
+    searchDialog,
+    couponScanning,
+  }
+
 
 class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   
@@ -228,6 +238,14 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   bool _ageVerified = false;
   bool _hasWineProducts = false;
   bool _wineNotificationShown = false;
+  BarcodeContext _currentBarcodeContext = BarcodeContext.productScanning;
+  Timer? _bagRemovalTimeoutTimer;
+  final Duration _bagRemovalTimeout = const Duration(minutes: 2);
+  final GlobalKey<NavigatorState> _dialogNavigatorKey = GlobalKey<NavigatorState>();
+  BuildContext? _dialogContext;
+   bool _isDialogShowing = false;
+
+  
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -454,6 +472,12 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       _calculateTotalWeight();
       _updateTotal();
       completeCheckout=false;
+      // ✅ Cancel all timers
+      _cancelBagRemovalTimeoutTimer();
+      _cancelBagRemovalTimer();
+      _cancelBagReturnTimer();
+      _cancelUnscannedTimer();
+      _dialogContext = null;
       //_focusBarcodeField();
     });
     
@@ -539,6 +563,11 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
     print('⏸️ InvoiceList screen deactivated - stopping polling');
+    _cancelBagRemovalTimeoutTimer();
+    _cancelBagRemovalTimer();
+    _cancelBagReturnTimer();
+    _cancelUnscannedTimer();
+    _dialogContext = null;
     _stopWeightPolling();
     //_weightController.close();
     //_camera1Controller.close();
@@ -900,100 +929,327 @@ int _isWeightUnique(double weight) {
   // Add this to your state variables
 
   void _showWeightLimitPopup() {
-  showDialog(
+    showDialog(
     context: context,
     barrierDismissible: false,
-    barrierColor: Colors.black54,
+    barrierColor: Colors.black.withOpacity(0.5),
     builder: (context) => Dialog(
-      backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+      backgroundColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Container(
-        constraints: const BoxConstraints(
-          maxWidth: 500,
-          minWidth: 400,
+        width: MediaQuery.of(context).size.width * 0.4,
+        padding: const EdgeInsets.all(40),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.3),
+              blurRadius: 30,
+              offset: const Offset(0, 15),
+            ),
+          ],
+          border: Border.all(
+            color: Colors.white.withOpacity(0.2),
+            width: 2,
+          ),
         ),
-        padding: const EdgeInsets.all(20),
         child: Stack(
           children: [
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 30), // Space for close button
-                
-                // Icon and Title
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.warning,
-                      color: Colors.white,
-                      size: 30,
+                // Close button spacing
+                const SizedBox(height: 10),
+
+                // Icon
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.orange.withOpacity(0.4),
+                      width: 2,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        AppLocalizations.of(context)?.translate('weight_limit_exceeded') ?? 'Weight Limit Exceeded',
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(
+                        Icons.scale,
+                        color: Colors.orange.shade300,
+                        size: 60,
+                      ),
+                      Positioned(
+                        right: -5,
+                        top: -5,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade500,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.3),
+                              width: 2,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.priority_high,
+                            color: Colors.white,
+                            size: 16,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                
-                const SizedBox(height: 20),
-                
-                // Content
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
+
+                const SizedBox(height: 30),
+
+                // Title
+                Text(
+                  AppLocalizations.of(context)?.translate('weight_limit_exceeded') ?? 
+                  'Weight Limit Exceeded',
+                  style: const TextStyle(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
                   ),
-                  child: Text(
-                    AppLocalizations.of(context)?.translate('cart_weight_limit_message') ?? 'The cart cannot continue as the total weight has reached or exceeded 40 kg. Please remove some items.',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      color: Colors.black87,
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 25),
+
+                // Message Container
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 1,
                     ),
-                    textAlign: TextAlign.center,
+                  ),
+                  child: Column(
+                    children: [
+                      // Weight indicator
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.red.withOpacity(0.4),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.monitor_weight,
+                              color: Colors.red.shade300,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              '≥ 40 kg',
+                              style: TextStyle(
+                                color: Colors.red.shade200,
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.arrow_upward,
+                              color: Colors.red.shade300,
+                              size: 24,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Message text
+                      Text(
+                        AppLocalizations.of(context)?.translate('cart_weight_limit_message') ?? 
+                        'The cart cannot continue as the total weight has reached or exceeded 40 kg. Please remove some items.',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w500,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Visual progress bar
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '0 kg',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.6),
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  AppLocalizations.of(context)?.translate('limit') ?? 'LIMIT',
+                                  style: TextStyle(
+                                    color: Colors.red.shade300,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  '40 kg',
+                                  style: TextStyle(
+                                    color: Colors.red.shade300,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(5),
+                              child: LinearProgressIndicator(
+                                value: 1.0,
+                                minHeight: 10,
+                                backgroundColor: Colors.white.withOpacity(0.2),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.red.shade400,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                
-                const SizedBox(height: 20),
-                
+
+                const SizedBox(height: 25),
+
+                // Action hint
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.amber.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.remove_shopping_cart_outlined,
+                        color: Colors.amber.shade300,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('remove_items_to_continue') ?? 
+                          'Remove some items to continue',
+                          style: TextStyle(
+                            color: Colors.amber.shade200,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 30),
+
                 // OK Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      InactivityService().reset();
-                      Navigator.pop(context);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.blue.shade900,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                GestureDetector(
+                  onTap: () {
+                    InactivityService().reset();
+                    Navigator.pop(context);
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.grey.shade400,
+                          Colors.grey.shade600,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
                     ),
-                    child: Text(
-                      AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                    child: Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.check_circle_outline,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
+
+                const SizedBox(height: 10),
               ],
             ),
-            
-            // Close button (X) in top right corner
+
+            // Top right close button (X)
             Positioned(
               top: 0,
               right: 0,
@@ -1003,19 +1259,29 @@ int _isWeightUnique(double weight) {
                   Navigator.pop(context);
                 },
                 child: Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(35),
-                          border: Border.all(color: Colors.white.withOpacity(0.3)),
-                        ),
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 45,
-                      ),
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.3),
+                      width: 2,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
               ),
             ),
           ],
@@ -1760,6 +2026,7 @@ void _startWeightPolling() {
     }
     
     _weightPollingTimer = Timer(_getPollingInterval(), () async {
+      _ensureBarcodeFieldFocus();
       // ✅ CHECK GENERATION AT START OF CALLBACK
       if (currentGeneration != _weightPollingGeneration) {
         print('⚠️ Callback cancelled - generation changed');
@@ -1886,7 +2153,7 @@ void _startWeightPolling() {
 
 Duration _getPollingInterval() {
   if (_consecutiveFailures == 0) {
-    return const Duration(milliseconds: 1200); // Normal speed
+    return const Duration(milliseconds: 600); // Normal speed
   } else if (_consecutiveFailures < 3) {
     return const Duration(seconds: 1); // Slight slowdown
   } else if (_consecutiveFailures < 10) {
@@ -1954,6 +2221,7 @@ void _stopWeightPolling() {
 
 
 void _cleanupWeightPolling() {
+  _cancelBagRemovalTimeoutTimer();
   _cancelBagRemovalTimer(); // ✅ ADD
   _cancelBagReturnTimer();  // ✅ ADD
   _measurementHistory.clear();
@@ -1967,6 +2235,114 @@ void _cleanupWeightPolling() {
 double _applyZeroThreshold(double weight) {
   return weight.abs() <= _zeroThreshold ? 0.0 : weight;
 }
+void _startBagRemovalTimeoutTimer() {
+  _cancelBagRemovalTimeoutTimer();
+  
+  print('⏱️ Starting bag removal timeout timer (${_bagRemovalTimeout.inMinutes} minutes)');
+  
+  _bagRemovalTimeoutTimer = Timer(_bagRemovalTimeout, () async {
+    print('⏱️ Bag removal timeout triggered');
+    
+    // ✅ Check if still valid
+    if (_isDisposed) {
+      print('⚠️ Timeout callback cancelled - widget disposed');
+      return;
+    }
+    
+    if (!_isBagRemovalDialogShowing) {
+      print('⚠️ Timeout callback cancelled - dialog already dismissed');
+      return;
+    }
+    
+    print('⏱️ Bag removal timeout reached - preparing to navigate home');
+    
+    // ✅ Set navigation flag FIRST
+    _isNavigating = true;
+    
+    // ✅ Stop all weight polling immediately
+    _stopWeightPolling();
+    _stopWeightValidation();
+    _cleanupWeightPolling();
+    
+    // ✅ Increment generations
+    _weightPollingGeneration++;
+    _weightValidationGeneration++;
+    
+    // ✅ Cancel all timers
+    _cancelBagRemovalTimer();
+    _cancelBagReturnTimer();
+    _cancelUnscannedTimer();
+    
+    // ✅ Update flag BEFORE closing dialog
+    _isBagRemovalDialogShowing = false;
+    
+    // ✅ Close dialog safely
+    _safePopDialog();
+    _dialogContext = null;
+    
+    // ✅ Clear products (must do BEFORE checking mounted for setState)
+    _products.clear();
+    _totalWeight = 0.0;
+    _currentWeight = 0.0;
+    _measurementHistory.clear();
+    
+    // ✅ Wait for dialog to close
+    await Future.delayed(const Duration(milliseconds: 200));
+    
+    // ✅ Check if still valid after delay
+    if (_isDisposed) {
+      print('⚠️ Navigation cancelled - widget disposed after delay');
+      return;
+    }
+    
+    // ✅ Navigate to home
+    await _navigateToHomeAfterTimeout();
+  });
+}
+
+Future<void> _navigateToHomeAfterTimeout() async {
+  print('🏠 Navigating to home after bag removal timeout');
+  
+  try {
+    // Reset LEDs (don't wait too long)
+    try {
+      await http
+        .get(Uri.parse('http://localhost:8001/led/red/off'))
+        .timeout(const Duration(milliseconds: 500));
+      print('✅ LEDs reset');
+    } catch (e) {
+      print('⚠️ Error with LEDs (continuing anyway): $e');
+    }
+    
+    // Reset inactivity timer
+    InactivityService().reset();
+    
+    // ✅ Check one more time before navigation
+    if (_isDisposed) {
+      print('⚠️ Cannot navigate - widget disposed');
+      return;
+    }
+    
+    // Navigate back
+    print('🔄 Calling onNavigateBack callback');
+    widget.onNavigateBack();
+    
+    print('✅ Successfully navigated to home');
+  } catch (e) {
+    print('❌ Error navigating to home: $e');
+    _isNavigating = false;
+  }
+}
+
+void _cancelBagRemovalTimeoutTimer() {
+  if (_bagRemovalTimeoutTimer != null) {
+    _bagRemovalTimeoutTimer!.cancel();
+    _bagRemovalTimeoutTimer = null;
+    print('⏱️ Bag removal timeout timer cancelled');
+  }
+}
+
+
 // ============================================================================
 // 6️⃣ WEIGHT CONDITION HANDLERS
 // ============================================================================
@@ -2051,6 +2427,8 @@ void _handleWeightConditions() {
         if (stillRemoved && stillNoMatch && !_anyDialogShowing()) {
           print('❌ BAG REMOVAL CONFIRMED - Showing dialog');
           _showBagRemovalDialog();
+          _startBagRemovalTimeoutTimer();
+
           
           if (mounted) {
             setState(() {
@@ -2389,100 +2767,223 @@ String getConnectionStatus() {
   }
 }  
  void _showBagRemovalDialog() {
+  // ✅ Safety checks
+  if (_isDisposed || !mounted || _isNavigating) {
+    print('⚠️ Cannot show bag removal dialog - disposed/unmounted/navigating');
+    return;
+  }
+  
+  if (_isBagRemovalDialogShowing) {
+    print('⚠️ Bag removal dialog already showing');
+    return;
+  }
+  
+  print('📢 Showing bag removal dialog');
+  
   _playAudio('bag_removed_message_audio');
-  if (!mounted || _isBagRemovalDialogShowing) return;
   
   final bagWeight = widget.taringWeight.abs();
   
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: Colors.black54,
-    builder: (BuildContext context) {
-      return Dialog(
-        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 500,
-            minWidth: 400,
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Stack(
-            children: [
-              Column(
+  // ✅ Set flag BEFORE showing dialog
+  _isBagRemovalDialogShowing = true;
+  
+  // ✅ Start timeout timer
+  _startBagRemovalTimeoutTimer();
+  
+  // ✅ Store the navigator before showing dialog
+  final NavigatorState? navigator = Navigator.of(context, rootNavigator: true);
+  
+  if (navigator == null) {
+    print('❌ Navigator is null, cannot show dialog');
+    _isBagRemovalDialogShowing = false;
+    _cancelBagRemovalTimeoutTimer();
+    return;
+  }
+  
+  navigator.push(
+    DialogRoute(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (BuildContext dialogContext) {
+        // ✅ Store dialog context for later dismissal
+        _dialogContext = dialogContext;
+        
+        return PopScope(
+          canPop: false, // ✅ Prevent back button (replaces WillPopScope)
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            child: Container(
+              width: MediaQuery.of(dialogContext).size.width * 0.4,
+              padding: const EdgeInsets.all(40),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
+                  ),
+                ],
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.2),
+                  width: 2,
+                ),
+              ),
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 30),
-                  
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.shopping_bag_outlined,
-                        color: Colors.white,
-                        size: 30,
+                  // Icon
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.3),
+                        width: 2,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('bag_removed') ?? 'Bag Removed',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
+                    child: const Icon(
+                      Icons.shopping_bag_outlined,
+                      color: Colors.white,
+                      size: 60,
+                    ),
                   ),
                   
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 30),
                   
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
+                  // Title
+                  Text(
+                    AppLocalizations.of(dialogContext)?.translate('bag_removed') ?? 
+                    'Bag Removed',
+                    style: const TextStyle(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  
+                  const SizedBox(height: 25),
+                  
+                  // Message
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
+                        width: 1,
+                      ),
                     ),
                     child: Text(
-                      AppLocalizations.of(context)?.translate('bag_removed_message') ?? 
+                      AppLocalizations.of(dialogContext)?.translate('bag_removed_message') ?? 
                       'Please return the bag (${bagWeight.toStringAsFixed(3)} kg) to the cart.',
                       style: const TextStyle(
-                        fontSize: 18,
-                        color: Colors.black87,
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        height: 1.5,
                       ),
                       textAlign: TextAlign.center,
                     ),
                   ),
                   
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 40),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    ),
+  ).then((_) {
+    // ✅ Dialog closed callback
+    print('📢 Bag removal dialog closed');
+    _dialogContext = null;
+    if (!_isDisposed) {
+      _isBagRemovalDialogShowing = false;
+      _cancelBagRemovalTimeoutTimer();
+    }
+  });
+  
+  // ✅ Update state
+  if (mounted && !_isDisposed) {
+    setState(() {});
+  }
 }
 // Dismiss bag removal dialog
 void _dismissBagRemovalDialog() {
-  if (!mounted || !_isBagRemovalDialogShowing) return;
+  print('🔄 Dismissing bag removal dialog');
   
-  setState(() {
-    _isBagRemovalDialogShowing = false;
-  });
+  // ✅ Cancel timeout timer first
+  _cancelBagRemovalTimeoutTimer();
   
+  // ✅ Cancel related timers
   _cancelBagRemovalTimer();
   _cancelBagReturnTimer();
   
-  if (Navigator.of(context).canPop()) {
-    Navigator.of(context).pop();
+  // ✅ Check if dialog is actually showing
+  if (!_isBagRemovalDialogShowing) {
+    print('⚠️ Bag removal dialog not showing, nothing to dismiss');
+    return;
+  }
+  
+  // ✅ Update flag BEFORE closing dialog
+  _isBagRemovalDialogShowing = false;
+  
+  // ✅ Close dialog safely using stored context or root navigator
+  _safePopDialog();
+  
+  // ✅ Clear dialog context
+  _dialogContext = null;
+  
+  // ✅ Update state
+  if (mounted && !_isDisposed) {
+    setState(() {});
   }
   
   print('✅ Bag removal dialog dismissed');
+}
+
+void _safePopDialog() {
+  try {
+    // Method 1: Use stored dialog context
+    if (_dialogContext != null) {
+      final navigator = Navigator.of(_dialogContext!, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.pop();
+        print('✅ Dialog popped using stored context');
+        return;
+      }
+    }
+    
+    // Method 2: Use widget context with root navigator
+    if (mounted) {
+      final navigator = Navigator.of(context, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.pop();
+        print('✅ Dialog popped using root navigator');
+        return;
+      }
+    }
+    
+    print('⚠️ No dialog to pop');
+  } catch (e) {
+    print('⚠️ Error popping dialog: $e');
+  }
 }
   bool _isAllPLU(List<Map<String, dynamic>> combination) {
     return combination.every((product) => product['isPlu'] == true);
@@ -2499,6 +3000,7 @@ void _dismissBagRemovalDialog() {
   setState(() {
      _isRemovalDialogShowing = true;
     _isProcessingRemoval = false; // **RESET processing flag**
+    _currentBarcodeContext = BarcodeContext.removalDialog; // ✅ ADD THIS
   });
 
   //log.log(AppLocalizations.of(context)?.translate('showing_removal_dialog') ?? 'Showing removal dialog', level: LogLevel.info);
@@ -3390,13 +3892,34 @@ void _dismissBagRemovalDialog() {
                                                         ),
                                                         const SizedBox(height: 20),
                                                         Text(
-                                                          _candidates.isEmpty && _productsPendingRemoval.isEmpty && _productsPendingRemovalOriginally.isEmpty && notpartial
-                                                              ? (AppLocalizations.of(context)?.translate('please_return_item') ?? 'Please return the removed item to the cart')
-                                                              : '',
+                                                          // Priority 1: Products already detected - no message
+                                                          _productsPendingRemoval.isNotEmpty
+                                                              ? ''
+                                                              // Priority 2: Weight returned to normal - no message  
+                                                              : ((_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs() <= 0.01)
+                                                                  ? ''
+                                                                  // Priority 3: Candidates available - no message (user should select)
+                                                                  : _candidates.isNotEmpty
+                                                                      ? ''
+                                                                      // Priority 4: Ambiguous matches exist
+                                                                      : _productsPendingRemovalOriginally.isNotEmpty
+                                                                          ? (AppLocalizations.of(context)?.translate('multiple_matches_scan_item') ?? 
+                                                                              'Multiple items match this weight. Please scan the item barcode to identify it.')
+                                                                          // Priority 5: Weight changed but couldn't detect (partial removal)
+                                                                          : notpartial
+                                                                              ? (AppLocalizations.of(context)?.translate('item_not_detected_remove_whole') ?? 
+                                                                                  'Item not detected. Please remove the whole item one by one, or scan the item barcode.')
+                                                                              // Priority 6: Still processing/detecting
+                                                                              : (AppLocalizations.of(context)?.translate('waiting_for_detection') ?? 
+                                                                                  'Detecting removed items...'),
                                                           style: TextStyle(
                                                             fontSize: 24,
-                                                            color: Colors.grey.shade600,
-                                                            fontWeight: FontWeight.normal,
+                                                            color: (_productsPendingRemoval.isEmpty && 
+                                                                    _productsPendingRemovalOriginally.isEmpty && 
+                                                                    notpartial)
+                                                                ? Colors.orange.shade700
+                                                                : Colors.grey.shade600,
+                                                            fontWeight: FontWeight.w500,
                                                           ),
                                                           textAlign: TextAlign.center,
                                                         ),
@@ -3774,6 +4297,7 @@ void _dismissBagRemovalDialog() {
     _isProcessingRemoval = false;
     _candidates.clear();
     notpartial = false;
+    _currentBarcodeContext = BarcodeContext.productScanning; // ✅ ADD THIS
   });
   _focusBarcodeField();
 });
@@ -3821,84 +4345,335 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     // Replace the "Invalid Barcode" dialog
   if (cleanedBarcode.isEmpty) {
     setState(() => _isScanning = false);
+    if (_isDialogShowing) {
+      debugPrint('Dialog already showing, ignoring new scan');
+      return;
+    }
+
+    _isDialogShowing = true;
     await showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black54,
-      builder: (BuildContext context) {
-        Future.delayed(Duration(seconds: 3), () {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-            InactivityService().reset();  
-           _focusBarcodeField();
-          }
-        });
-        return Dialog(
-        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 500,
-            minWidth: 400,
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Stack(
-            children: [
-              Column(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black.withOpacity(0.5),
+        builder: (BuildContext context) {
+          Future.delayed(Duration(seconds: 3), () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+              InactivityService().reset();
+              _focusBarcodeField();
+            }
+          });
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            child: Container(
+              width: MediaQuery.of(context).size.width * 0.4,
+              padding: const EdgeInsets.all(40),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
+                  ),
+                ],
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.2),
+                  width: 2,
+                ),
+              ),
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 30),
-                  
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.error,
-                        color: Colors.white,
-                        size: 30,
+                  // Icon
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.red.withOpacity(0.4),
+                        width: 2,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('invalid_barcode') ?? 'Invalid Barcode',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(
+                          Icons.qr_code_2,
+                          color: Colors.red.shade300,
+                          size: 60,
+                        ),
+                        Positioned(
+                          right: -5,
+                          bottom: -5,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade500,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.3),
+                                width: 2,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 14,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
+
+                  const SizedBox(height: 30),
+
+                  // Title
+                  Text(
+                    AppLocalizations.of(context)?.translate('invalid_barcode') ?? 
+                    'Invalid Barcode',
+                    style: const TextStyle(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
                     ),
-                    child: Text(
-                      AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 'The scanned barcode contains no valid numeric data.',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        color: Colors.black87,
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // Message Container
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
+                        width: 1,
                       ),
-                      textAlign: TextAlign.center,
+                    ),
+                    child: Column(
+                      children: [
+                        // Invalid numeric data visual
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.red.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.numbers,
+                                color: Colors.red.shade300,
+                                size: 26,
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '!@#\$%',
+                                      style: TextStyle(
+                                        color: Colors.red.shade200,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'monospace',
+                                        decoration: TextDecoration.lineThrough,
+                                        decorationColor: Colors.red.shade300,
+                                        decorationThickness: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.block,
+                                color: Colors.red.shade300,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Message text
+                        Text(
+                          AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 
+                          'The scanned barcode contains no valid numeric data.',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w500,
+                            height: 1.5,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Expected format hint
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.green.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                color: Colors.green.shade300,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                AppLocalizations.of(context)?.translate('expected_format') ?? 
+                                'Expected:',
+                                style: TextStyle(
+                                  color: Colors.green.shade200,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '0123456789',
+                                  style: TextStyle(
+                                    color: Colors.green.shade300,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'monospace',
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  
-                   
+
+                  const SizedBox(height: 25),
+
+                  // Retry hint
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.blue.withOpacity(0.3),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.refresh,
+                          color: Colors.blue.shade300,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('try_scanning_again') ?? 
+                            'Please try scanning the barcode again',
+                            style: TextStyle(
+                              color: Colors.blue.shade200,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  /*const SizedBox(height: 25),
+
+                  // Auto-close indicator
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                          'Auto closing in 3 seconds...',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),*/
                 ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+          _isDialogShowing = false;
+        },
       );
-      },
-    );
     return;
   }
 
@@ -3965,195 +4740,619 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
            //log.log(AppLocalizations.of(context)?.translate('error_fetching_weight') ?? 'Error fetching weight: $e', level: LogLevel.error);
           }
         } else {
+          if (_isDialogShowing) {
+              debugPrint('Dialog already showing, ignoring new scan');
+              return;
+            }
+
+          _isDialogShowing = true;
          //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
           await showDialog(
-          context: context,
-          barrierDismissible: false,
-          barrierColor: Colors.black54,
-          builder: (BuildContext context) {
-          // Auto-close after 3 seconds
-          Future.delayed(Duration(seconds: 3), () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            }
-          });
+              context: context,
+              barrierDismissible: false,
+              barrierColor: Colors.black.withOpacity(0.5),
+              builder: (BuildContext context) {
+                // Auto-close after 3 seconds
+                Future.delayed(Duration(seconds: 3), () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
+                });
 
-          return Dialog(
-            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: 500,
-                minWidth: 400,
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Stack(
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 30),
-                      
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.search_off,
-                            color: Colors.white,
-                            size: 30,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                return Dialog(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  child: Container(
+                    width: MediaQuery.of(context).size.width * 0.4,
+                    padding: const EdgeInsets.all(40),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.3),
+                          blurRadius: 30,
+                          offset: const Offset(0, 15),
+                        ),
+                      ],
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
+                        width: 2,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Icon
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withOpacity(0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.red.withOpacity(0.4),
+                              width: 2,
                             ),
                           ),
-                        ],
-                      ),
-                      
-                      const SizedBox(height: 20),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          //color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                          child: Icon(
+                            Icons.search_off,
+                            color: Colors.red.shade300,
+                            size: 60,
+                          ),
                         ),
-                        child: Text(
-                                AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
-                                ?.replaceAll('{barcode}', cleanedBarcode) 
-                                ?? "Barcode $cleanedBarcode not in database",
+
+                        const SizedBox(height: 30),
+
+                        // Title
+                        Text(
+                          AppLocalizations.of(context)?.translate('product_not_found') ?? 
+                          'Product Not Found',
                           style: const TextStyle(
-                            fontSize: 25,
-                            color: Color.fromARGB(255, 255, 255, 255),
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
                           ),
                           textAlign: TextAlign.center,
                         ),
-                      ),
-                      
-                      
-                    ],
+
+                        const SizedBox(height: 25),
+
+                        // Message
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.2),
+                              width: 1,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              // Database icon
+                              Icon(
+                                Icons.storage_outlined,
+                                color: Colors.white.withOpacity(0.5),
+                                size: 40,
+                              ),
+                              const SizedBox(height: 15),
+                              
+                              // Message text
+                              Text(
+                                AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
+                                    ?.replaceAll('{barcode}', cleanedBarcode) ??
+                                    "Barcode $cleanedBarcode not in database",
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              
+                              const SizedBox(height: 15),
+                              
+                              // Barcode display
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Colors.red.withOpacity(0.3),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.qr_code,
+                                      color: Colors.red.shade300,
+                                      size: 22,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      cleanedBarcode,
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.9),
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'monospace',
+                                        letterSpacing: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        /*const SizedBox(height: 25),
+
+                        // Info message
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.amber.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: Colors.amber.shade300,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  AppLocalizations.of(context)?.translate('contact_support') ?? 
+                                  'Please contact support to add this product',
+                                  style: TextStyle(
+                                    color: Colors.amber.shade200,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 25),
+
+                        // Auto-close indicator
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white.withOpacity(0.7),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                                'Auto closing in 3 seconds...',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.7),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),*/
+                      ],
+                    ),
                   ),
-                 
-                ],
-              ),
-            ),
-          );
-          },
-        );
+                );
+              },
+            );
+         _isDialogShowing = false;
+        
         }
       } else {
                //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database', level: LogLevel.warning);
+         if (_isDialogShowing) {
+            debugPrint('Dialog already showing, ignoring new scan');
+            return;
+          }
+
+          _isDialogShowing = true;
          showDialog(
-            context: context,
-            builder: (BuildContext context) {
-            Future.delayed(Duration(seconds: 3), () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-                InactivityService().reset(); 
-              _focusBarcodeField();
-              }
-            }); 
-            return Dialog(
-            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: 500,
-                minWidth: 400,
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Stack(
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 30),
-                      
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.search_off,
-                            color: Colors.white,
-                            size: 30,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+              context: context,
+              barrierDismissible: false,
+              barrierColor: Colors.black.withOpacity(0.5),
+              builder: (BuildContext context) {
+                Future.delayed(Duration(seconds: 3), () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                    InactivityService().reset();
+                    _focusBarcodeField();
+                  }
+                });
+
+                return Dialog(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  child: Container(
+                    width: MediaQuery.of(context).size.width * 0.4,
+                    padding: const EdgeInsets.all(40),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                          ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.3),
+                          blurRadius: 30,
+                          offset: const Offset(0, 15),
+                        ),
+                      ],
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
+                        width: 2,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Icon
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withOpacity(0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.orange.withOpacity(0.4),
+                              width: 2,
                             ),
                           ),
-                        ],
-                      ),
-                      
-                      const SizedBox(height: 20),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          //color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
+                          child: Icon(
+                            Icons.search_off,
+                            color: Colors.orange.shade300,
+                            size: 60,
+                          ),
                         ),
-                        child: Text(
-                                AppLocalizations.of(context)?.translate('barcode_not_found_in_cart')
-                                ?.replaceAll('{barcode}', cleanedBarcode) 
-                                ?? "Barcode $cleanedBarcode not found in the cart",
+
+                        const SizedBox(height: 30),
+
+                        // Title
+                        Text(
+                          AppLocalizations.of(context)?.translate('product_not_found') ?? 
+                          'Product Not Found',
                           style: const TextStyle(
-                            fontSize: 25,
-                            color: Color.fromARGB(255, 255, 255, 255),
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
                           ),
                           textAlign: TextAlign.center,
                         ),
-                      ),
-                      
-                      
-                    ],
+
+                        const SizedBox(height: 25),
+
+                        // Message
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.2),
+                              width: 1,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.qr_code_scanner,
+                                color: Colors.white.withOpacity(0.5),
+                                size: 40,
+                              ),
+                              const SizedBox(height: 15),
+                              Text(
+                                AppLocalizations.of(context)?.translate('barcode_not_found_in_cart')
+                                    ?.replaceAll('{barcode}', cleanedBarcode) ??
+                                    "Barcode $cleanedBarcode not found in the cart",
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 15),
+                              // Barcode display
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.3),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.tag,
+                                      color: Colors.white.withOpacity(0.7),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      cleanedBarcode,
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.9),
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'monospace',
+                                        letterSpacing: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 30),
+
+                        // Auto-close indicator
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white.withOpacity(0.7),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                                'Auto closing in 3 seconds...',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.7),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+                      ],
+                    ),
                   ),
-                 
-                ],
-              ),
-            ),
-          );
-            
-          },
-        );
+                );
+              },
+            );
+           _isDialogShowing=false; 
+          
       }
     } catch (e) {
       if (!_isDisposed && mounted) {
        //log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
+        if (_isDialogShowing) {
+          debugPrint('Dialog already showing, ignoring new scan');
+          return;
+        }
+
+        _isDialogShowing = true;
         showDialog(
             context: context,
+            barrierDismissible: false,
+            barrierColor: Colors.black.withOpacity(0.5),
             builder: (BuildContext context) {
-            Future.delayed(Duration(seconds: 3), () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-                InactivityService().reset(); 
-              _focusBarcodeField();
-              }
-            }); 
-            
-            return AlertDialog(
-            title: Text(AppLocalizations.of(context)?.translate('error') ?? 'Error'),
-            content: Text(AppLocalizations.of(context)?.translate('failed_to_process_barcode') ?? 'Failed to process barcode: ${e.toString()}'),
-            actions: [
-              
-            ],
+              Future.delayed(Duration(seconds: 3), () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                  InactivityService().reset();
+                  _focusBarcodeField();
+                }
+              });
+
+              return Dialog(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                child: Container(
+                  width: MediaQuery.of(context).size.width * 0.4,
+                  padding: const EdgeInsets.all(40),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                        ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 30,
+                        offset: const Offset(0, 15),
+                      ),
+                    ],
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 2,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Icon
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.red.withOpacity(0.4),
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.error_outline,
+                          color: Colors.red.shade300,
+                          size: 60,
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      // Title
+                      Text(
+                        AppLocalizations.of(context)?.translate('error') ?? 'Error',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+
+                      const SizedBox(height: 25),
+
+                      // Message
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: Colors.orange.shade300,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 15),
+                            Expanded(
+                              child: Text(
+                                AppLocalizations.of(context)?.translate('failed_to_process_barcode') ??
+                                    'Failed to process barcode: ${e.toString()}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.5,
+                                ),
+                                textAlign: TextAlign.left,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      /*const SizedBox(height: 30),
+
+                      // Auto-close indicator
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white.withOpacity(0.7),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                              'Auto closing in 3 seconds...',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.7),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),*/
+                    ],
+                  ),
+                ),
+              );
+            },
           );
-         },
-        );
+          _isDialogShowing = false;
       }
     }
   }
@@ -6154,8 +7353,711 @@ Future<void> rebootSystem() async {
       print('Error during reboot: $e');
     }
   }
+void _onBarcodeSubmitted(String barcode) async {
+  _barcodeController.clear();
+  
+  if (adIsShowing) {
+    print("InvoiceList scan → closing ad via global controller");
+    closeAdOverlay();
+    await Future.delayed(const Duration(milliseconds: 100));
+  }
+  
+  // ✅ ROUTE BARCODE BASED ON CONTEXT
+  switch (_currentBarcodeContext) {
+    case BarcodeContext.loyaltyScanning:
+      await _handleLoyaltyBarcode(barcode);
+      break;
+      
+    case BarcodeContext.removalDialog:
+      _handleRemovalDialogBarcode(barcode);
+      break;
+      
+    case BarcodeContext.searchDialog:
+      _closeAllDialogsAndProcessBarcode(barcode);
+      break;
+      
+    case BarcodeContext.couponScanning:
+      await _handleCouponBarcode(barcode);
+      break;
+      
+    case BarcodeContext.managerOverride:
+    case BarcodeContext.productScanning:
+    default:
+      // Handle manager barcodes first
+      String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+      if (cleanedBarcode.startsWith('999')) {
+        await _handleManagerBarcode(barcode);
+        break;
+      }
+      
+      // Regular product scanning
+      if (_isNonPluPopupOpen) {
+        _handleBarcodeInNonPluPopup(barcode);
+      } else {
+        await _handleProductBarcode(barcode);
+      }
+      break;
+  }
+  
+  // ✅ Always restore focus after handling
+  _ensureBarcodeFieldFocus();
+}
+/// Ensures the correct barcode field has focus based on current context
+void _ensureBarcodeFieldFocus() {
+  if (!mounted || _isDisposed) return;
+  
+  // Priority 1: Dialog barcode field (if removal dialog is showing)
+  if (_isRemovalDialogShowing && _dialogBarcodeFocusNode != null) {
+    if (!_dialogBarcodeFocusNode.hasFocus) {
+      _dialogBarcodeFocusNode.requestFocus();
+    }
+    return;
+  }
+  
+  // Priority 2: Main barcode field (default)
+  if (!_barcodeFocusNode.hasFocus) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isDisposed && !_barcodeFocusNode.hasFocus) {
+        FocusScope.of(context).requestFocus(_barcodeFocusNode);
+      }
+    });
+  }
+}
+// ========================================
+// BARCODE HANDLERS
+// ========================================
 
- void _onBarcodeSubmitted(String barcode) async {
+/// Handle loyalty/customer barcode
+Future<void> _handleLoyaltyBarcode(String barcode) async {
+  final cleanBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+  
+  final customer = await widget.apiService.fetchCustomer(
+    loyaltyCode: cleanBarcode.length > 10 ? cleanBarcode : null,
+    cellNo: cleanBarcode.length == 10 ? cleanBarcode : null,
+  );
+  
+  if (customer != null && mounted) {
+    setState(() {
+      globals.customerInfo = customer;
+      _currentBarcodeContext = BarcodeContext.productScanning; // ✅ Reset
+      _isLoyaltyScanMode = false;
+    });
+    
+    // Close dialog if open
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context, customer);
+    }
+    
+    _recalculateProductPrices();
+    _updateTotal();
+    _showCustomerInfoDialog();
+  } else {
+    _playAudio('customer_not_found_audio');
+    _showMessage('Customer not found', isError: false);
+  }
+}
+
+/// Handle manager barcode
+Future<void> _handleManagerBarcode(String barcode) async {
+  final cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+  
+  if (!cleanedBarcode.startsWith('999')) {
+    return; // Not a manager barcode
+  }
+  
+  final managerData = await dbHelper.getManagerByBarcode(cleanedBarcode);
+  
+  if (managerData != null) {
+    setState(() {
+      _currentBarcodeContext = BarcodeContext.productScanning; // ✅ Reset
+    });
+    
+    final int managerCode = managerData['code'] ?? 0;
+    if (managerCode == 1) {
+      _showManagerSettingsDialog();
+    } else if (managerCode == 2) {
+      _showManagerOverrideDialog();
+    }
+  } else {
+    _showMessage('Invalid manager barcode', isError: false);
+  }
+}
+
+/// Handle product barcode (your existing logic)
+Future<void> _handleProductBarcode(String barcode) async {
+  // ✅ Your existing _onBarcodeSubmitted logic (product scanning part)
+  // Copy the logic from your current _onBarcodeSubmitted starting from:
+  // "if (_isLoyaltyScanMode) { ... }"
+  // down to the product/coupon handling
+  
+  if (_isValidating || _isProductAddCooldown) {
+    if (_isProductAddCooldown) {
+      _showCooldownMessage();
+    }
+    _focusBarcodeField();
+    return;
+  }
+
+  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+  
+  if (cleanedBarcode.isEmpty) {
+    setState(() => _isScanning = false);
+    if (_isDialogShowing) {
+      debugPrint('Dialog already showing, ignoring new scan');
+      return;
+    }
+
+    _isDialogShowing = true;
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (BuildContext context) {
+        Future.delayed(Duration(seconds: 3), () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+            InactivityService().reset();
+            _focusBarcodeField();
+          }
+        });
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: MediaQuery.of(context).size.width * 0.4,
+            padding: const EdgeInsets.all(40),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 30,
+                  offset: const Offset(0, 15),
+                ),
+              ],
+              border: Border.all(
+                color: Colors.white.withOpacity(0.2),
+                width: 2,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Icon
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.red.withOpacity(0.4),
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.error_outline,
+                    color: Colors.red.shade300,
+                    size: 60,
+                  ),
+                ),
+
+                const SizedBox(height: 30),
+
+                // Title
+                Text(
+                  AppLocalizations.of(context)?.translate('invalid_barcode') ?? 
+                  'Invalid Barcode',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 25),
+
+                // Message
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      // Barcode error icon
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.barcode_reader,
+                              color: Colors.red.shade300,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 10),
+                            Icon(
+                              Icons.close,
+                              color: Colors.red.shade300,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      ),
+                      
+                      const SizedBox(height: 20),
+                      
+                      // Message text
+                      Text(
+                        AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 
+                        'The scanned barcode contains no valid numeric data.',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w500,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 25),
+
+                // Help hint
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.blue.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lightbulb_outline,
+                        color: Colors.blue.shade300,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('try_scanning_again') ?? 
+                          'Please try scanning the barcode again',
+                          style: TextStyle(
+                            color: Colors.blue.shade200,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+               /* const SizedBox(height: 25),
+
+                // Auto-close indicator
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white.withOpacity(0.7),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                        'Auto closing in 3 seconds...',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.7),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),*/
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    _isDialogShowing = false;
+    return;
+  }
+
+  try {
+    setState(() => _isScanning = true);
+
+    final coupon = await dbHelper.getCouponByBarcode(cleanedBarcode);
+
+    if (_isDisposed || !mounted) return;
+
+    if (coupon != null) {
+      if (globals.customerInfo == null) {
+        _applyCoupon(coupon);
+        _updateTotal();
+      } else {
+        _showMessage('Coupon barcodes are ignored when customer is logged in.', isError: false);
+      }
+      _focusBarcodeField();
+    } else {
+      final product = await dbHelper.getProductByBarcode(cleanedBarcode);
+
+      if (product != null) {
+        double couponPrice = product['couponPrice'] ?? 0.0;
+        double loyalty = product['loyaltyPrice'] ?? 0.0;
+        couponPriceOrigin = product['couponPrice'];
+        
+        if (globals.customerInfo == null) {
+          couponPrice = 0.0;
+          loyalty = 0.0;
+        }
+        
+        product['couponPrice'] = couponPrice;
+        product['loyaltyPrice'] = loyalty;
+        product['finalPrice'] = _calculateFinalPrice(
+          product['total'] ?? 0.0,
+          product['price'] ?? 0.0,
+          product['discountPrice'] ?? 0.0,
+          couponPrice,
+          loyalty,
+          product['isPlu'] ?? false,
+          product['isPerEach'] ?? false,
+        );
+        
+        int quantity = product['quantity'] ?? 1;
+        product['total'] = product['finalPrice'] * quantity;
+        _showProductInfoPopup(product);
+      } else {
+        if (_isDialogShowing) {
+          debugPrint('Dialog already showing, ignoring new scan');
+          return;
+        }
+
+        _isDialogShowing = true;
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          barrierColor: Colors.black.withOpacity(0.5),
+          builder: (BuildContext context) {
+            Future.delayed(Duration(seconds: 3), () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+            });
+
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.4,
+                padding: const EdgeInsets.all(40),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 30,
+                      offset: const Offset(0, 15),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Icon
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.2),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.orange.withOpacity(0.4),
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.search_off,
+                        color: Colors.orange.shade300,
+                        size: 60,
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // Title
+                    Text(
+                      AppLocalizations.of(context)?.translate('product_not_found') ?? 
+                      'Product Not Found',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // Message
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          // Database icon
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.storage_outlined,
+                                  color: Colors.orange.shade300,
+                                  size: 28,
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.help_outline,
+                                  color: Colors.orange.shade300,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Message text
+                          Text(
+                            AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
+                                ?.replaceAll('{barcode}', cleanedBarcode) ?? 
+                            "Barcode $cleanedBarcode not in database",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w500,
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+
+                          const SizedBox(height: 15),
+
+                          // Barcode display
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.orange.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.qr_code,
+                                  color: Colors.orange.shade300,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  cleanedBarcode,
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'monospace',
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    /*const SizedBox(height: 25),
+
+                    // Info message
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.amber.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.support_agent,
+                            color: Colors.amber.shade300,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('contact_support_to_add') ?? 
+                              'Contact support to add this product',
+                              style: TextStyle(
+                                color: Colors.amber.shade200,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // Auto-close indicator
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white.withOpacity(0.7),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                            'Auto closing in 3 seconds...',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),*/
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+        _isDialogShowing = false;
+      }
+    }
+  } catch (e) {
+    if (!mounted || _isDisposed) return;
+    _showMessage('Failed to process barcode', isError: true);
+  } finally {
+    if (mounted && !_isDisposed) {
+      setState(() => _isScanning = false);
+      _focusBarcodeField();
+    }
+  }
+}
+
+/// Handle removal dialog barcode
+void _handleRemovalDialogBarcode(String barcode) {
+  _processBarcodeForRemoval(barcode, setState, _dialogBarcodeFocusNode);
+}
+
+/// Handle coupon barcode
+Future<void> _handleCouponBarcode(String barcode) async {
+  // Coupon validation logic is handled in _promptForCouponBarcode dialog
+  // This is just a placeholder for context reset
+  setState(() {
+    _currentBarcodeContext = BarcodeContext.productScanning;
+  });
+}
+
+
+ void _onBarcodeSubmitted1(String barcode) async {
   _barcodeController.clear();
   if (adIsShowing) {
     print("InvoiceList scan → closing ad via global controller");
@@ -6274,82 +8176,311 @@ Future<void> rebootSystem() async {
   if (cleanedBarcode.isEmpty) {
 
     setState(() => _isScanning = false);
+    if (_isDialogShowing) {
+      debugPrint('Dialog already showing, ignoring new scan');
+      return;
+    }
+
+    _isDialogShowing = true;
      await showDialog(
-          context: context,
-          barrierDismissible: false,
-          barrierColor: Colors.black54,
-          builder: (BuildContext context) {
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black.withOpacity(0.5),
+        builder: (BuildContext context) {
           Future.delayed(Duration(seconds: 3), () {
             if (Navigator.of(context).canPop()) {
               Navigator.of(context).pop();
-              InactivityService().reset(); 
-            _focusBarcodeField();
+              InactivityService().reset();
+              _focusBarcodeField();
             }
           });
-        return Dialog(
-            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: 500,
-                minWidth: 400,
+              width: MediaQuery.of(context).size.width * 0.4,
+              padding: const EdgeInsets.all(40),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 15),
+                  ),
+                ],
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.2),
+                  width: 2,
+                ),
               ),
-              padding: const EdgeInsets.all(20),
-              child: Stack(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 30),
-                      
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.search_off,
-                            color: Colors.white,
-                            size: 30,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('invalid_barcode') ?? 'Invalid Barcode',
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                  // Icon
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.red.withOpacity(0.4),
+                        width: 2,
+                      ),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(
+                          Icons.qr_code_2,
+                          color: Colors.red.shade300,
+                          size: 60,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: Colors.red.shade400,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 18,
                             ),
                           ),
-                        ],
-                      ),
-                      
-                      const SizedBox(height: 20),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          //color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
-                                AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 'The scanned barcode contains no valid numeric data.',
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // Title
+                  Text(
+                    AppLocalizations.of(context)?.translate('invalid_barcode') ?? 
+                    'Invalid Barcode',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // Message
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
+                        width: 1,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        // Invalid data icon
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.numbers,
+                                color: Colors.red.shade300,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.block,
+                                color: Colors.red.shade300,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Message text
+                        Text(
+                          AppLocalizations.of(context)?.translate('barcode_no_valid_numeric_data') ?? 
+                          'The scanned barcode contains no valid numeric data.',
                           style: const TextStyle(
-                            fontSize: 25,
-                            color: Color.fromARGB(255, 255, 255, 255),
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w500,
+                            height: 1.5,
                           ),
                           textAlign: TextAlign.center,
                         ),
-                      ),  
-                    ],
+
+                        const SizedBox(height: 15),
+
+                        // Visual indicator of invalid data
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: Colors.red.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.text_fields,
+                                color: Colors.red.shade300,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '# ? ! @',
+                                style: TextStyle(
+                                  color: Colors.red.shade200,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'monospace',
+                                  letterSpacing: 3,
+                                  decoration: TextDecoration.lineThrough,
+                                  decorationColor: Colors.red.shade300,
+                                  decorationThickness: 2,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.arrow_forward,
+                                color: Colors.white.withOpacity(0.5),
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '123456',
+                                style: TextStyle(
+                                  color: Colors.green.shade300,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'monospace',
+                                  letterSpacing: 2,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.check_circle_outline,
+                                color: Colors.green.shade300,
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+
+                  const SizedBox(height: 25),
+
+                  // Help hint
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.blue.withOpacity(0.3),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.replay,
+                          color: Colors.blue.shade300,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            AppLocalizations.of(context)?.translate('try_scanning_again') ?? 
+                            'Please try scanning the barcode again',
+                            style: TextStyle(
+                              color: Colors.blue.shade200,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  // Auto-close indicator
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white.withOpacity(0.7),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                          'Auto closing in 3 seconds...',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
                 ],
               ),
             ),
           );
         },
-    );
+      );
+      _isDialogShowing = false;
     return;
   }
 
@@ -6404,187 +8535,635 @@ Future<void> rebootSystem() async {
         product['total'] = product['finalPrice'] * quantity;
         _showProductInfoPopup(product);
       } else {
+        if (_isDialogShowing) {
+          debugPrint('Dialog already showing, ignoring new scan');
+          return;
+        }
+
+        _isDialogShowing = true;
         await showDialog(
           context: context,
           barrierDismissible: false,
-          barrierColor: Colors.black54,
+          barrierColor: Colors.black.withOpacity(0.5),
           builder: (BuildContext context) {
-          // Auto-close after 3 seconds
-          Future.delayed(Duration(seconds: 3), () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            }
-          });
+            // Auto-close after 3 seconds
+            Future.delayed(Duration(seconds: 3), () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+            });
 
-          return Dialog(
-            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: 500,
-                minWidth: 400,
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Stack(
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 30),
-                      
-                      Row(
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.4,
+                padding: const EdgeInsets.all(40),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                      ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 30,
+                      offset: const Offset(0, 15),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.2),
+                    width: 2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Icon
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.2),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.orange.withOpacity(0.4),
+                          width: 2,
+                        ),
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
                         children: [
-                          const Icon(
-                            Icons.search_off,
-                            color: Colors.white,
-                            size: 30,
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            color: Colors.orange.shade300,
+                            size: 60,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('product_not_found') ?? 'Product Not Found',
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
+                          Positioned(
+                            right: -5,
+                            bottom: -5,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.shade400,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.3),
+                                  width: 2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.question_mark,
                                 color: Colors.white,
+                                size: 16,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      
-                      const SizedBox(height: 20),
-                      
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          //color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                                AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
-                                ?.replaceAll('{barcode}', cleanedBarcode) 
-                                ?? "Barcode $cleanedBarcode not in database",
-                          style: const TextStyle(
-                            fontSize: 25,
-                            color: Color.fromARGB(255, 255, 255, 255),
-                          ),
-                          textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // Title
+                    Text(
+                      AppLocalizations.of(context)?.translate('product_not_found') ?? 
+                      'Product Not Found',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // Message Container
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.2),
+                          width: 1,
                         ),
                       ),
-                      
-                      
-                    ],
-                  ),
-                ],
+                      child: Column(
+                        children: [
+                          // Database search icon
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.storage_outlined,
+                                  color: Colors.orange.shade300,
+                                  size: 26,
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.search_off,
+                                  color: Colors.orange.shade300,
+                                  size: 22,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Message text
+                          Text(
+                            AppLocalizations.of(context)?.translate('barcode_not_in_database_message')
+                                ?.replaceAll('{barcode}', cleanedBarcode) ?? 
+                            "Barcode $cleanedBarcode not in database",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w500,
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Barcode display
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.orange.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Icon(
+                                    Icons.qr_code_scanner,
+                                    color: Colors.orange.shade300,
+                                    size: 22,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  cleanedBarcode,
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.95),
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'monospace',
+                                    letterSpacing: 3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                   /*const SizedBox(height: 25),
+
+                    // Info/Help message
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.amber.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.support_agent_outlined,
+                            color: Colors.amber.shade300,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('contact_support_add_product') ?? 
+                              'Please contact support to add this product',
+                              style: TextStyle(
+                                color: Colors.amber.shade200,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // Auto-close indicator
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white.withOpacity(0.7),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            AppLocalizations.of(context)?.translate('auto_closing') ?? 
+                            'Auto closing in 3 seconds...',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.7),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),*/
+                  ],
+                ),
               ),
-            ),
-          );
+            );
           },
         );
+        _isDialogShowing = false;
       }
     }
   } catch (e) {
     if (!mounted || _isDisposed) return;
-
+    
    //log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
     await showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black54,
-      builder: (context) => Dialog(
-        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 500,
-            minWidth: 400,
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Stack(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 30),
-                  
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.error,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('error') ?? 'Error',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black.withOpacity(0.5),
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: MediaQuery.of(context).size.width * 0.4,
+            padding: const EdgeInsets.all(40),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                  ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 30,
+                  offset: const Offset(0, 15),
+                ),
+              ],
+              border: Border.all(
+                color: Colors.white.withOpacity(0.2),
+                width: 2,
+              ),
+            ),
+            child: Stack(
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Close button spacing
+                    const SizedBox(height: 10),
+
+                    // Icon
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withOpacity(0.2),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.red.withOpacity(0.4),
+                          width: 2,
                         ),
                       ),
-                    ],
-                  ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Icon(
+                            Icons.qr_code_scanner,
+                            color: Colors.red.shade300,
+                            size: 60,
+                          ),
+                          Positioned(
+                            right: -5,
+                            bottom: -5,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade500,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.3),
+                                  width: 2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.priority_high,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Text(
-                      AppLocalizations.of(context)?.translate('failed_to_check_barcode') ?? 'Failed to check barcode: ${e.toString()}',
+
+                    const SizedBox(height: 30),
+
+                    // Title
+                    Text(
+                      AppLocalizations.of(context)?.translate('error') ?? 'Error',
                       style: const TextStyle(
-                        fontSize: 18,
-                        color: Colors.black87,
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                  ),
-                  
-                  
-                ],
-              ),
-              
-              Positioned(
-                top: 0,
-                right: 0,
-                child: GestureDetector(
-                  onTap: () {
-                    InactivityService().reset();
-                    Navigator.pop(context);
-                    _focusBarcodeField();
-                  },
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(35),
-                      border: Border.all(color: Colors.white.withOpacity(0.3)),
+
+                    const SizedBox(height: 25),
+
+                    // Message Container
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          // Error type icon
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.wifi_off,
+                                  color: Colors.red.shade300,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  Icons.sync_problem,
+                                  color: Colors.red.shade300,
+                                  size: 24,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Message text
+                          Text(
+                            AppLocalizations.of(context)?.translate('failed_to_check_barcode') ?? 
+                            'Failed to check barcode',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w500,
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+
+                          const SizedBox(height: 15),
+
+                          // Error details
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.red.withOpacity(0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.bug_report_outlined,
+                                  color: Colors.red.shade300,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    e.toString(),
+                                    style: TextStyle(
+                                      color: Colors.red.shade200,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w400,
+                                      fontFamily: 'monospace',
+                                    ),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.close,
-                      color: Colors.white,
-                      size: 45,
+
+                    const SizedBox(height: 25),
+
+                    // Help/Retry hint
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.amber.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lightbulb_outline,
+                            color: Colors.amber.shade300,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('try_again_or_contact_support') ?? 
+                              'Please try again or contact support',
+                              style: TextStyle(
+                                color: Colors.amber.shade200,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // Close Button
+                    GestureDetector(
+                      onTap: () {
+                        InactivityService().reset();
+                        Navigator.pop(context);
+                        _focusBarcodeField();
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.grey.shade500,
+                              Colors.grey.shade700,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.close,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                AppLocalizations.of(context)?.translate('close') ?? 'Close',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+                  ],
+                ),
+
+                // Top right close button (X)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: GestureDetector(
+                    onTap: () {
+                      InactivityService().reset();
+                      Navigator.pop(context);
+                      _focusBarcodeField();
+                    },
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    
+    
   } finally {
     if (mounted && !_isDisposed) {
       setState(() => _isScanning = false);
@@ -7482,7 +10061,7 @@ Future<void> _cleanupExistingCameraProcesses() async {
   // ==================== FIXED-RATE UI UPDATE (10 FPS) ====================
   void _startFrameUpdateTimer() {
   _frameUpdateTimer = Timer.periodic(
-    const Duration(milliseconds: 300), // ← Reduced from 100ms to 200ms (5 FPS is enough)
+    const Duration(milliseconds: 150), // ← Reduced from 100ms to 200ms (5 FPS is enough)
     (_) {
       if (!mounted) return;
       
@@ -7657,12 +10236,13 @@ Future<void> _cancelSocketSubscriptions() async {
       final args = <String>[
         '-t', '0',
         '--width', '480',
-        '--height', '348',
-        '--framerate', '15',
+        '--height', '320',
+        '--framerate', '10',
         '--codec', 'mjpeg',
         '--camera', cameraIndex.toString(),
         '--nopreview',
         '--denoise', 'off',
+        '--quality', '60',
       ];
 
       // Apply hflip ONLY for camera 1 (horizontal mirror / left-right flip)
@@ -9924,6 +12504,22 @@ Widget _buildStyledButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _isDisposed = true;
+  _isNavigating = true; // ✅ Prevent any new operations
+  
+  // ✅ Cancel all timers
+  _cancelBagRemovalTimeoutTimer();
+  _cancelBagRemovalTimer();
+  _cancelBagReturnTimer();
+  _cancelUnscannedTimer();
+  
+  // ✅ Stop polling
+  _cleanupWeightPolling();
+  
+  // ✅ Clear dialog context
+  _dialogContext = null;
+  
+  // ✅ Close weight controller
   _weightController.close();
   _camera1Controller.close();
   _camera2Controller.close();
@@ -9936,7 +12532,6 @@ void dispose() {
   _libcameraProcess2?.kill(ProcessSignal.sigkill);
   _isLoadingMap = false;
   _mediaUpdateCheckTimer?.cancel();
-  _isNavigating = true;
   _cancelAllSubscriptions();
   _navigationSubscription?.cancel();
   _animationController.dispose();
@@ -9947,15 +12542,12 @@ void dispose() {
   weightPollingTimer?.cancel();
   _weightValidationTimer?.cancel();
   _cancelIncorrectProductTimer(); // NEW
-  _cancelUnscannedTimer(); // NEW
-  _cancelBagRemovalTimer(); // ✅ ADD
-  _cancelBagReturnTimer();  // ✅ ADD
   //_popupTimer?.cancel();
   _popupAnimationController.dispose();
   _barcodeController.dispose();
   _barcodeFocusNode.dispose();
   _dialogBarcodeFocusNode?.dispose();
-  _isDisposed = true;
+
     _proximityCheckTimer?.cancel();
     _positionUpdateTimer?.cancel();
     _positionSubscription?.cancel();
@@ -12293,7 +14885,15 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
   bool keyboardVisible = true; // Show keyboard by default
   String statusMessage = ''; // For displaying messages instead of SnackBar
 
-  // Enhanced phone number formatting method (same as main screen)
+  // ✅ SET BARCODE CONTEXT TO LOYALTY SCANNING
+  if (mounted) {
+    setState(() {
+      _currentBarcodeContext = BarcodeContext.loyaltyScanning;
+      _isLoyaltyScanMode = true;
+    });
+  }
+
+  // Enhanced phone number formatting method
   String _formatPhoneNumber(String input) {
     final digitsOnly = input.replaceAll(RegExp(r'[^0-9]'), '');
     
@@ -12319,70 +14919,73 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
   }
 
   void _onDialogInputSubmitted(String input, StateSetter setDialogState) async {
-  if (input.trim().isEmpty) {
-    _playAudio('please_enter_cell_number_audio');
+    if (input.trim().isEmpty) {
+      _playAudio('please_enter_cell_number_audio');
+      setDialogState(() {
+        statusMessage = AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 
+                       'Please enter cell number';
+      });
+      return;
+    }
+
     setDialogState(() {
-      statusMessage = AppLocalizations.of(context)?.translate('please_enter_cell_number') ?? 'Please enter cell number';
+      statusMessage = AppLocalizations.of(context)?.translate('searching') ?? 'Searching...';
     });
-    return;
+
+    // Determine if input is a phone number or loyalty code
+    final cleanInput = input.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    
+    // Phone numbers are typically 10 digits, loyalty codes are usually longer or different format
+    final bool isPhoneNumber = cleanInput.length == 10;
+    
+    final customer = await widget.apiService.fetchCustomer(
+      cellNo: isPhoneNumber ? cleanInput : null,
+      loyaltyCode: !isPhoneNumber ? cleanInput : null,
+    );
+    
+    if (customer != null) {
+      if (mounted) {
+        setState(() {
+          _isLoyaltyScanMode = false;
+          _currentBarcodeContext = BarcodeContext.productScanning; // ✅ Reset context
+        });
+      }
+      
+      globals.customerInfo = customer;
+      
+      // Clear the input field before closing
+      cellNoController.clear();
+      
+      Navigator.pop(context, customer);
+    } else {
+      _playAudio('customer_not_found_audio');
+      
+      // Clear the input field so user can try again
+      cellNoController.clear();
+      
+      setDialogState(() {
+        statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? 
+                       'Customer not found';
+      });
+      
+      // Re-focus the input field for next scan/input
+      _focusDialogInputField();
+    }
   }
 
-  setDialogState(() {
-    statusMessage = AppLocalizations.of(context)?.translate('searching') ?? 'Searching...';
-  });
-
-  // Determine if input is a phone number or loyalty code
-  final cleanInput = input.trim().replaceAll(RegExp(r'[^0-9]'), '');
-  
-  // Phone numbers are typically 10 digits, loyalty codes are usually longer or different format
-  final bool isPhoneNumber = cleanInput.length == 10;
-  
-  final customer = await widget.apiService.fetchCustomer(
-    cellNo: isPhoneNumber ? cleanInput : null,
-    loyaltyCode: !isPhoneNumber ? cleanInput : null,
-  );
-  
-  if (customer != null) {
-    setState(() {
-      _isLoyaltyScanMode = false;
-    });
-    globals.customerInfo = customer;
-    
-    // Clear the input field before closing
-    cellNoController.clear();
-    
-    Navigator.pop(context, customer);
-  } else {
-    _playAudio('customer_not_found_audio');
-    
-    // Clear the input field so user can try again
-    cellNoController.clear();
-    
-    setDialogState(() {
-      statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? 'Customer not found';
-    });
-    
-    // Re-focus the input field for next scan/input
-    _focusDialogInputField();
-  }
-}
   // Trigger barcode scanning
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (mounted) {
-      setState(() {
-        _isLoyaltyScanMode = true; // Set flag for loyalty scan
-      });
-      _focusBarcodeField(); // Trigger barcode scanning
-     //log.log('Barcode scanner activated for loyalty code', level: LogLevel.debug);
+      _focusBarcodeField(); // Trigger barcode scanning for main field (will route to loyalty handler)
     }
   });
 
-  return showGeneralDialog<Map<String, dynamic>>(
+  Map<String, dynamic>? result = await showGeneralDialog<Map<String, dynamic>>(
     context: context,
     barrierDismissible: checkfix,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.black54, // Dark overlay for emphasis
-    transitionDuration: const Duration(milliseconds: 500), // Reduced from 5000
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 500),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       return ScaleTransition(
         scale: Tween<double>(begin: 0.8, end: 1.0).animate(
@@ -12399,19 +15002,20 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
     },
     pageBuilder: (context, animation, secondaryAnimation) {
       return Dialog(
-        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        backgroundColor: ThemeManager.instance.getColor(
+          'dialog.removal.container.background.gradient.startColor'
+        ),
         elevation: 0,
         child: StatefulBuilder(
           builder: (dialogContext, setDialogState) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               _focusDialogInputField();
-             //log.log('Focus requested on cell number text field', level: LogLevel.debug);
             });
 
             return Container(
               constraints: const BoxConstraints(
-                maxWidth: 650, // Increased width for better keyboard layout
-                minWidth: 600, // Increased minimum width
+                maxWidth: 650,
+                minWidth: 600,
               ),
               padding: const EdgeInsets.all(20),
               child: Stack(
@@ -12437,21 +15041,21 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                       // Enhanced Input Display Area
                       Container(
                         width: double.infinity,
-                        height: 100, // Increased height
+                        height: 100,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
                         decoration: BoxDecoration(
                           border: Border.all(color: Colors.grey.shade300, width: 2),
                           borderRadius: BorderRadius.circular(12),
-                          color: Colors.white, // Changed from grey.shade50 to white
+                          color: Colors.white,
                         ),
                         child: Center(
                           child: TextField(
                             controller: cellNoController,
                             focusNode: cellNoFocusNode,
-                            showCursor: false, // Hide cursor like main screen
-                            enableInteractiveSelection: false, // Disable text selection
+                            showCursor: false,
+                            enableInteractiveSelection: false,
                             style: const TextStyle(
-                              fontSize: 36, // Much larger font size
+                              fontSize: 36,
                               fontWeight: FontWeight.w600,
                               color: Colors.black87,
                               letterSpacing: 2.0,
@@ -12461,14 +15065,15 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                               border: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               enabledBorder: InputBorder.none,
-                              hintText: AppLocalizations.of(context)?.translate('enter_phone_or_loyalty') ?? 'Enter phone or loyalty code',
+                              hintText: AppLocalizations.of(context)?.translate('enter_phone_or_loyalty') ?? 
+                                       'Enter phone or loyalty code',
                               hintStyle: TextStyle(
                                 color: Colors.grey.shade400,
-                                fontSize: 22, // Larger hint text
+                                fontSize: 22,
                                 fontWeight: FontWeight.normal,
                               ),
                             ),
-                            keyboardType: TextInputType.none, // Disable system keyboard
+                            keyboardType: TextInputType.none,
                             onSubmitted: (value) => _onDialogInputSubmitted(value, setDialogState),
                             onChanged: (value) {
                               InactivityService().reset();
@@ -12510,12 +15115,10 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                               }
                             },
                             onTap: () {
-                              
                               setDialogState(() {
                                 keyboardVisible = true;
                               });
                               InactivityService().reset();
-                             //log.log('Inactivity timer reset due to cell number field tap', level: LogLevel.debug);
                             },
                           ),
                         ),
@@ -12534,7 +15137,8 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                                   style: TextStyle(
                                     fontSize: 25,
                                     fontWeight: FontWeight.w600,
-                                    color: statusMessage.contains('not found') || statusMessage.contains('enter') 
+                                    color: statusMessage.contains('not found') || 
+                                           statusMessage.contains('enter') 
                                         ? Colors.red.shade300 
                                         : Colors.white70,
                                   ),
@@ -12549,7 +15153,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                       // Enhanced Custom numeric keyboard
                       if (keyboardVisible) ...[
                         Container(
-                          height: 610, // Fixed height for consistent layout
+                          height: 610,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(15),
@@ -12561,7 +15165,10 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                               controller: cellNoController,
                               onFocusRequest: _focusDialogInputField,
                               formatPhoneNumber: _formatPhoneNumber,
-                              onSubmit: () => _onDialogInputSubmitted(cellNoController.text, setDialogState), // Added onSubmit
+                              onSubmit: () => _onDialogInputSubmitted(
+                                cellNoController.text, 
+                                setDialogState
+                              ),
                             ),
                           ),
                         ),
@@ -12575,27 +15182,31 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                     right: 0,
                     child: GestureDetector(
                       onTap: () {
+                        // ✅ RESET CONTEXT WHEN CLOSING
+                        if (mounted) {
+                          setState(() {
+                            _currentBarcodeContext = BarcodeContext.productScanning;
+                            _isLoyaltyScanMode = false;
+                          });
+                        }
+                        
                         Navigator.pop(dialogContext);
-                        setState(() {
-                          _isLoyaltyScanMode = false;
-                        });
                         InactivityService().reset();
-                       //log.log('Inactivity timer reset due to dialog close', level: LogLevel.debug);
                       },
                       child: Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(35),
                           border: Border.all(color: Colors.white.withOpacity(0.3)),
                         ),
                         child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 45,
+                          Icons.close,
+                          color: Colors.white,
+                          size: 45,
+                        ),
                       ),
-                    ),
                     ),
                   ),
                 ],
@@ -12606,6 +15217,19 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
       );
     },
   );
+
+  // ✅ CLEANUP AND RESET CONTEXT
+  cellNoController.dispose();
+  cellNoFocusNode.dispose();
+  
+  if (mounted) {
+    setState(() {
+      _currentBarcodeContext = BarcodeContext.productScanning;
+      _isLoyaltyScanMode = false;
+    });
+  }
+
+  return result;
 }
 
 Future<void> _playAudio(String audioKey) async {
@@ -13167,7 +15791,7 @@ Widget build(BuildContext context) {
                                           ? Center(
                                               child: Text(
                                                 AppLocalizations.of(context)?.translate('your_cart_is_empty') ?? 'Your cart is empty',
-                                                style: TextStyle(fontSize: 25),
+                                                style: TextStyle(fontSize: 32,fontWeight: FontWeight.bold),
                                               ),
                                             )
                                           : ListView.builder(
@@ -13181,7 +15805,7 @@ Widget build(BuildContext context) {
                                                 final tax = product['tax'] ?? 0;
                                                 final image = product['image'];
                                                 double discount = product['discountPrice'] ?? 0.0;
-                                                double coupon = product['couponPrice'] ?? 0.0;
+                                                double coupon = product['caouponPrice'] ?? 0.0;
                                                 double loyalty = product['loyaltyPrice'] ?? 0.0;
                                                 double totalplu = product['total'] ?? 0.0;
                                                 final finalPricePlu= product['finalPricePlu'] ?? 0.0;
@@ -13559,67 +16183,36 @@ Widget build(BuildContext context) {
                                           const SizedBox(width: 16),
                                           
                                           // Right side - Cameras
+                                          // Right side - Cameras
                                           Expanded(
                                             flex: 2,
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                color: Colors.black.withOpacity(0.7),
-                                                borderRadius: BorderRadius.circular(8),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: Colors.black.withOpacity(0.3),
-                                                    blurRadius: 5,
-                                                    offset: const Offset(2, 2),
-                                                  ),
-                                                ],
-                                              ),
-                                              child: Stack(
-                                                children: [
-                                                  // Main camera (Camera 1)
-                                                  ClipRRect(
-                                                    borderRadius: BorderRadius.circular(8.0),
-                                                   child: RepaintBoundary( // ← Prevents parent widget repaints
-                                                      child: CameraView(
-                                                        frameStream: _camera1Controller.stream,
-                                                        borderRadius: BorderRadius.circular(8),
-                                                        fit: BoxFit.cover,
-                                                        noStreamMessage: AppLocalizations.of(context)?.translate('no_stream_available_camera_1') ?? 'No stream available (Camera 1)',
-                                                      ),
+                                            child: RepaintBoundary( // ✅ ADD: Isolate from parent rebuilds
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: Colors.black.withOpacity(0.7),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black.withOpacity(0.3),
+                                                      blurRadius: 5,
+                                                      offset: const Offset(2, 2),
                                                     ),
-                                                  ),
-                                                  // Picture in Picture (Camera 2)
-                                                 /* Positioned(
-                                                    top: 10,
-                                                    right: 10,
-                                                    child: Container(
-                                                      width: 110,
-                                                      height: 90,
-                                                      decoration: BoxDecoration(
-                                                        border: Border.all(color: Colors.white, width: 2),
-                                                        borderRadius: BorderRadius.circular(8),
-                                                      ),
-                                                      child: ClipRRect(
-                                                        borderRadius: BorderRadius.circular(6.0),
-                                                        child: _currentFrame2 != null
-                                                            ? Image.memory(
-                                                                _currentFrame2!,
-                                                                gaplessPlayback: true,
-                                                                width: 110,
-                                                                height: 90,
-                                                                fit: BoxFit.cover,
-                                                              )
-                                                            : _isStreaming
-                                                                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
-                                                                : Center(
-                                                                    child: Text(
-                                                                    AppLocalizations.of(context)?.translate('no_stream_cam_2') ?? 'No stream (Cam 2)',
-                                                                    style: TextStyle(color: Colors.white, fontSize: 10),
-                                                                  ),
-                                                                  ),
-                                                      ),
+                                                  ],
+                                                ),
+                                                child: Stack(
+                                                  children: [
+                                                    // Main camera (Camera 1) - OPTIMIZED
+                                                    OptimizedCameraView( // ✅ REPLACED
+                                                      frameStream: _camera1Controller.stream,
+                                                      width: 480,  // Match your container width
+                                                      height: 300, // Match your container height
+                                                      borderRadius: BorderRadius.circular(8),
+                                                      fit: BoxFit.cover,
+                                                      noStreamMessage: AppLocalizations.of(context)?.translate('no_stream_available_camera_1') ?? 
+                                                                      'No stream available (Camera 1)',
                                                     ),
-                                                  ),*/
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -14191,20 +16784,22 @@ Widget _buildDateTimeWidget() {
 
 // Helper method to build camera preview button - matching button size
 Widget _buildCameraPreviewButton() {
-  return Container(
-    height: 83,
-    width: 158,
-    decoration: BoxDecoration(
-      color: Colors.black.withOpacity(0.4),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
-    ),
-    child: RepaintBoundary(
-      child: CameraView(
+  return RepaintBoundary( // ✅ ADD: Extra isolation
+    child: Container(
+      height: 83,
+      width: 158,
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.white.withOpacity(0.3), width: 2),
+      ),
+      child: OptimizedCameraView( // ✅ REPLACED
         frameStream: _camera2Controller.stream,
+        width: 158,
+        height: 83,
         borderRadius: BorderRadius.circular(6),
         fit: BoxFit.cover,
-        noStreamMessage: '', // Empty string to show icon instead
+        noStreamMessage: '',
       ),
     ),
   );
@@ -14691,6 +17286,12 @@ Widget _buildTaskbarStaticButton({
 }
 
 Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynamic> product) async {
+  // ✅ SET CONTEXT
+  if (mounted) {
+    setState(() {
+      _currentBarcodeContext = BarcodeContext.couponScanning;
+    });
+  }
   final barcodeController = TextEditingController();
   final barcodeFocusNode = FocusNode();
   bool keyboardVisible = true; // Show keyboard by default
@@ -14913,6 +17514,12 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
   // Clean up
   barcodeController.dispose();
   barcodeFocusNode.dispose();
+  // ✅ RESET CONTEXT
+  if (mounted) {
+    setState(() {
+      _currentBarcodeContext = BarcodeContext.productScanning;
+    });
+  }
 
   if (barcode != null && barcode.isNotEmpty) {
     if (product['barcodeCoupon'] == barcode) {

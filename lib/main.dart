@@ -97,28 +97,7 @@ void main() async {
 // ✅ Keep this as global function (not in class)
 Future<void> _setupAutomaticDateTime() async {
   try {
-    Process process = await Process.start(
-      'sudo',
-      ['-S', 'timedatectl', 'set-ntp', 'true'],
-      environment: Platform.environment,
-    );
-    
-    process.stdin.writeln('Asmsaf1657\$');
-    await process.stdin.flush();
-    
-    final exitCode = await process.exitCode;
-    
-    if (exitCode == 0) {
-      //log.log('Automatic date/time synchronization enabled', level: LogLevel.info);
-      print('✅ NTP enabled successfully');
-    } else {
-      final stderr = await process.stderr.transform(utf8.decoder).join();
-      //log.log('Failed to enable NTP: $stderr', level: LogLevel.error);
-      print('❌ Failed to enable NTP: $stderr');
-    }
-    
     await dbHelper.setTimezoneFromStore(cartSerialNumber!);
-    
   } catch (e) {
     //log.log('Error setting automatic date/time: $e', level: LogLevel.error);
     print('Error setting automatic date/time: $e');
@@ -207,10 +186,10 @@ Future<bool> initializeDatabase() async {
          if(storeDetails['checkLogo'] == 0) {
            final appDir = Directory.current.path;
            final String logoFileName = 'logo$bannerCode$holdingCode.png';
-           final String logoPath = '$appDir/drovver/images/$logoFileName';
+           logoPath = '$appDir/drovver/images/$logoFileName';
            //log.log('logo path: $logoPath', level: LogLevel.error);
 
-           File logoFile = File(logoPath);
+           File logoFile = File(logoPath!);
            
             if (await logoFile.exists()) {
               await logoFile.delete();
@@ -439,19 +418,6 @@ Future<List<Locale>> _getSupportedLocales() async {
   
   if (isConnected) {
     try {
-     //log.log('Network available, syncing data...', level: LogLevel.info);
-      
-      //bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
-      //await apiService.syncManagers(cartSerialNumber!);
-     //log.log('Background sync with server ${syncResult ? 'successful' : 'failed'}', level: LogLevel.info);
-      
-      // If we have a store code, try to download the logo
-      /*if ((bannerCode != null && holdingCode != null) && (bannerCode! > 0 && holdingCode! > 0)) {
-        logoPath = await apiService.checkAndDownloadLogo(bannerCode!, holdingCode!);
-        if (logoPath != null) {
-         //log.log('Logo is available at: $logoPath', level: LogLevel.info);
-        }
-      }*/
       
       // Update UI to show online status
       if (mounted) {
@@ -1952,14 +1918,14 @@ void _navigateToMainAppScreenIfReady() {
         // Try first in the specified directory
         final appDir = Directory.current.path;
         
-        final String appLogoPath = '$appDir/drovver/images/logo$bannerCode$holdingCode.png';
-        final appFile = File(appLogoPath);
+        logoPath = '$appDir/drovver/images/logo$bannerCode$holdingCode.png';
+        final appFile = File(logoPath!);
 
         if (await appFile.exists()) {
           setState(() {
             _logoFile = appFile;
             //log.log('Found logo at: $appLogoPath',level: LogLevel.info);
-            print('Found logo at: $appLogoPath');
+            print('Found logo at: $logoPath');
           });
           return;
         }

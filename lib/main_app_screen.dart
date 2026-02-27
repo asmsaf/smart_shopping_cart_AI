@@ -101,6 +101,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   bool _initialLoadComplete = false;
   bool _justCompletedPayment = false; // ✅ ADD THIS+
   bool _isInitialVolumeSet = false;
+  bool _isDialogShowing = false;  
   
 @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -784,9 +785,12 @@ Future<void> _loadStoreLogo() async {
   }
 
   void _focusInputField() {
-    if (_isDisposed || !mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDisposed || !mounted) return;
+    
+    InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
       try {
         if (!_inputFocusNode.hasFocus) {
           FocusScope.of(context).requestFocus(_inputFocusNode);
@@ -795,7 +799,7 @@ Future<void> _loadStoreLogo() async {
       } catch (e) {
        //log.log('Error focusing input field: $e', level: LogLevel.error);
       }
-    });
+    
   }
 
   bool _isPhoneNumber(String input) {
@@ -1122,7 +1126,12 @@ Future<void> _showManualEntryDialog() async {
 
 void _showMessage(String message, {bool isError = false}) {
   if (!mounted) return;
-  
+  if (_isDialogShowing) {
+      debugPrint('Dialog already showing, ignoring new scan');
+      return;
+    }
+
+    _isDialogShowing = true;
   showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -1155,7 +1164,7 @@ void _showMessage(String message, {bool isError = false}) {
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.45,
+          width: MediaQuery.of(context).size.width * 0.4,
           padding: const EdgeInsets.all(30),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -1221,7 +1230,7 @@ void _showMessage(String message, {bool isError = false}) {
               const SizedBox(height: 20),
               
               // Auto-dismiss indicator
-              Container(
+              /*Container(
                 padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.1),
@@ -1235,13 +1244,14 @@ void _showMessage(String message, {bool isError = false}) {
                     fontSize: 14,
                   ),
                 ),
-              ),
+              ),*/
             ],
           ),
         ),
       );
     },
   );
+   _isDialogShowing = false;
 }
 Future<void> _showManagerSettingsDialog() async {
   if (_isDisposed || !mounted) {
@@ -1477,7 +1487,12 @@ void _showVersionDialog() async{
   // Get app version - you'll need to add package_info_plus to your pubspec.yaml
   // For now, I'll use a placeholder. Replace with actual version retrieval
   String currentVersion = await dbHelper.getSoftwareVersion(); // Replace with actual version from PackageInfo
-  
+  if (_isDialogShowing) {
+      debugPrint('Dialog already showing, ignoring new scan');
+      return;
+    }
+
+    _isDialogShowing = true;
   showDialog(
     context: context,
     barrierDismissible: true,
@@ -1596,6 +1611,7 @@ void _showVersionDialog() async{
       );
     },
   );
+  _isDialogShowing = false;
 }
 Widget _buildSettingOption({
   required IconData icon,
@@ -2016,10 +2032,23 @@ Future<void> rebootSystem() async {
     //}
 
     // Show confirmation dialog for placing personal items
+    if (_isDialogShowing) {
+      return;  // Do nothing, ignore the scan
+    }
+    _isDialogShowing = true;
+
     bool? shouldContinue = await _showPlaceItemsDialog();
+     if (shouldContinue == null) 
+     {
+        _isDialogShowing=false;
+         return;
+     }
+    
     if (shouldContinue != true) {
+      
       return;
     }
+   
 
     _showLoadingDialog(
       AppLocalizations.of(context)?.translate('wait') ?? 'WAITING'
@@ -2091,6 +2120,7 @@ Future<void> rebootSystem() async {
 }
 
 Future<bool?> _showPlaceItemsDialog() {
+  
   _playAudio('place_items_message_audio');
   return showDialog<bool>(
     context: context,
@@ -2225,7 +2255,7 @@ Future<bool?> _showPlaceItemsDialog() {
                   // Continue Button
                   Expanded(
                     child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(true),
+                      onTap: () => {Navigator.of(context).pop(true),_isDialogShowing=false},
                       child: Container(
                         height: 65,
                         decoration: BoxDecoration(

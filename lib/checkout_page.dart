@@ -12,6 +12,8 @@ import 'them_manager.dart';
 import 'dart:math';  // Add this for Random
 import 'package:qr_flutter/qr_flutter.dart';
 import 'inactivity_service.dart';
+import 'ad_controller.dart';
+
 bool completeCheckout=false;
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
@@ -250,7 +252,11 @@ void _showProductAddedAfterPaymentWarning() async {
   
   String message = AppLocalizations.of(context)?.translate('cannot_add_after_payment') ??
       'Payment completed!\n\nYou cannot add new products.\n\nPlease remove the item.';
-  
+  InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
   _showMessage(message, isError: true);
 }
 // ✅ Check if weight readings are stable
@@ -268,6 +274,11 @@ bool _isWeightStable() {
 
 // ✅ REPLACE _showProductAddedWarning with this:
 void _showProductChangeWarning({required bool isIncrease}) async {
+  InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
   if (_isShowingWeightWarning || !mounted || _paymentCompleted) return;
   
   setState(() {
@@ -286,6 +297,7 @@ void _showProductChangeWarning({required bool isIncrease}) async {
   
   String message;
   if (isIncrease) {
+    
     message = AppLocalizations.of(context)?.translate('cannot_add_product_in_checkout') ??
         'You cannot add products during checkout!\n\nPlease remove the item and go back to the shopping screen.';
      _showMessage(message, isError: true);    
@@ -360,7 +372,11 @@ void _resetWeightMonitoring() {
 // ✅ ADD: Styled message dialog (same as your _showMessage)
 void _showMessage(String message, {bool isError = false}) {
   if (!mounted) return;
-  
+  InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
   showGeneralDialog(
     context: context,
     barrierDismissible: false,
@@ -393,7 +409,8 @@ void _showMessage(String message, {bool isError = false}) {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isError
-                  ? [Colors.red.shade700, Colors.red.shade900]
+                  ? [ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                    ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),]
                   : [
                       ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
                       ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
@@ -649,9 +666,9 @@ void _initializeCheckout() {
 
     setState(() => _isProcessingCoupon = true);
     
-    _showLoadingDialog(
+   /* _showLoadingDialog(
       AppLocalizations.of(context)?.translate('processing_coupon') ?? 'Processing coupon...'
-    );
+    );*/
 
     try {
      //log.log('Processing final coupon barcode: $barcode', level: LogLevel.debug);
@@ -668,7 +685,7 @@ void _initializeCheckout() {
           Navigator.pop(context);
         }
         
-        _showSuccessDialog(
+        _showMessage(
           AppLocalizations.of(context)?.translate('coupon_applied') ?? 'Coupon applied: 10% off total'
         );
        //log.log('Final coupon applied: 10% discount, amount: $_finalCouponDiscount', level: LogLevel.info);
@@ -680,7 +697,7 @@ void _initializeCheckout() {
           Navigator.pop(context);
         }
         
-        _showErrorDialog(
+        _showMessage(
           AppLocalizations.of(context)?.translate('invalid_coupon') ?? 'Invalid coupon code'
         );
        //log.log('Invalid coupon barcode: $barcode', level: LogLevel.warning);
@@ -697,7 +714,7 @@ void _initializeCheckout() {
         Navigator.pop(context);
       }
       
-      _showErrorDialog(
+      _showMessage(
         AppLocalizations.of(context)?.translate('error_applying_coupon') ?? 'Error applying coupon'
       );
       setState(() => _couponController.clear());
@@ -707,58 +724,6 @@ void _initializeCheckout() {
         _focusCouponField();
       }
     }
-  }
-
-  void _showLoadingDialog(String message) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black54,
-      builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            width: 400,
-            padding: const EdgeInsets.all(30),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 60,
-                  height: 60,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 5,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 30),
-                Text(
-                  message,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 15),
-                Text(
-                  AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white.withOpacity(0.8),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   void _showSuccessDialog(String message) {
@@ -977,7 +942,6 @@ void _initializeCheckout() {
   InactivityService().reset();
   
   print('🔵 _processPayment called');
-  print('🔵 Creating PaymentPanel with onPaymentComplete callback');
   
   showDialog(
     context: context,
@@ -992,6 +956,11 @@ void _initializeCheckout() {
       customerInfo: widget.customerInfo,
       onNavigateToMain: widget.onNavigateToMain,
       onCleanupCheckout: _cleanupAfterCompletion,
+      // ✅ ADD: Pass discount breakdown
+      productDiscount: _totalDiscount,
+      couponDiscount: _totalCouponDiscount,
+      loyaltyDiscount: _totalLoyaltyDiscount,
+      finalCouponDiscount: _finalCouponDiscount,
       onClose: () {
         print('🔵 PaymentPanel onClose called');
         Navigator.pop(context);
@@ -1003,23 +972,17 @@ void _initializeCheckout() {
         }
       },
       onPaymentComplete: () async {
-        print('🎯🎯🎯 onPaymentComplete CALLBACK CALLED IN CHECKOUTPAGE 🎯🎯🎯');
+        print('🎯 onPaymentComplete CALLBACK CALLED');
         
         if (mounted) {
           setState(() {
             _paymentCompleted = true;
           });
-          print('✅✅✅ _paymentCompleted set to TRUE ✅✅✅');
-          print('📊 Current weight baseline: ${_initialWeight?.toStringAsFixed(3)} kg');
-        } else {
-          print('❌ CheckoutPage not mounted - cannot set _paymentCompleted');
         }
       },
     ),
   ).then((_) {
-    print('🔵 PaymentPanel dialog closed');
     if (mounted && widget.isActive && !_paymentCompleted) {
-      print('💳 Payment dialog closed without completion - restarting weight monitoring');
       _startWeightMonitoring();
     }
   });
@@ -1190,6 +1153,10 @@ void _showPaymentSuccessDialog() async {
         showCursor: false,
         onSubmitted: (barcode) {
           InactivityService().reset();
+          if (adIsShowing) {
+            closeAdOverlay();
+            Future.delayed(const Duration(milliseconds: 80));
+          } 
           handleBarcodeInput(barcode);
         },
         onTap: () {
@@ -1929,7 +1896,29 @@ void _showPaymentSuccessDialog() async {
       ),
     );
   }
-
+  // Helper method for benefit rows
+Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String text) {
+  return Row(
+    children: [
+      Icon(
+        icon,
+        color: color,
+        size: 20,
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.9),
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    ],
+  );
+}
   Widget _buildDiscountRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1967,7 +1956,7 @@ void _showPaymentSuccessDialog() async {
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.5,
+          width: MediaQuery.of(context).size.width * 0.4,
           padding: const EdgeInsets.all(40),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -1998,22 +1987,47 @@ void _showPaymentSuccessDialog() async {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.blue.withOpacity(0.2),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.3),
+                    color: Colors.blue.withOpacity(0.4),
                     width: 2,
                   ),
                 ),
-                child: const Icon(
-                  Icons.person_outline,
-                  color: Colors.white,
-                  size: 60,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      Icons.person_outline,
+                      color: Colors.blue.shade300,
+                      size: 60,
+                    ),
+                    Positioned(
+                      right: -5,
+                      bottom: -5,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade500,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 2,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.login,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              
+
               const SizedBox(height: 30),
-              
+
               // Title
               Text(
                 AppLocalizations.of(context)?.translate('customer_login_required') ?? 
@@ -2026,10 +2040,10 @@ void _showPaymentSuccessDialog() async {
                 ),
                 textAlign: TextAlign.center,
               ),
-              
+
               const SizedBox(height: 25),
-              
-              // Message
+
+              // Message Container
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                 decoration: BoxDecoration(
@@ -2040,25 +2054,142 @@ void _showPaymentSuccessDialog() async {
                     width: 1,
                   ),
                 ),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('login_for_special_pricing') ?? 
-                  'Login to access customer pricing and exclusive discounts',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
+                child: Column(
+                  children: [
+                    // Benefits icons
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.blue.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_offer_outlined,
+                            color: Colors.blue.shade300,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.discount_outlined,
+                            color: Colors.green.shade300,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.star_outline,
+                            color: Colors.amber.shade300,
+                            size: 24,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Message text
+                    Text(
+                      AppLocalizations.of(context)?.translate('login_for_special_pricing') ?? 
+                      'Login to access customer pricing and exclusive discounts',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        height: 1.5,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Benefits list
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          _buildBenefitRow(
+                            context,
+                            Icons.check_circle,
+                            Colors.green.shade300,
+                            AppLocalizations.of(context)?.translate('special_pricing') ?? 
+                            'Special member pricing',
+                          ),
+                          const SizedBox(height: 10),
+                          _buildBenefitRow(
+                            context,
+                            Icons.check_circle,
+                            Colors.green.shade300,
+                            AppLocalizations.of(context)?.translate('exclusive_discounts') ?? 
+                            'Exclusive discounts',
+                          ),
+                          const SizedBox(height: 10),
+                          _buildBenefitRow(
+                            context,
+                            Icons.check_circle,
+                            Colors.green.shade300,
+                            AppLocalizations.of(context)?.translate('loyalty_points') ?? 
+                            'Earn loyalty points',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              
-              const SizedBox(height: 40),
-              
+
+              const SizedBox(height: 30),
+
+              // Info hint
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.amber.withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: Colors.amber.shade300,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        AppLocalizations.of(context)?.translate('skip_to_continue_as_guest') ?? 
+                        'Skip to continue as guest',
+                        style: TextStyle(
+                          color: Colors.amber.shade200,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
               // Buttons
               Row(
                 children: [
-                  // Cancel Button
+                  // Cancel/Skip Button
                   Expanded(
                     child: GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
@@ -2073,28 +2204,38 @@ void _showPaymentSuccessDialog() async {
                           ),
                         ),
                         child: Center(
-                          child: Text(
-                            AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.close,
+                                color: Colors.white.withOpacity(0.8),
+                                size: 22,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(width: 20),
-                  
+
                   // Login Button
                   Expanded(
                     child: GestureDetector(
                       onTap: () {
-                        Navigator.pop(context); // Close dialog
-                        // Navigate back with login trigger flag
-                       _handleLoginTrigger();
+                        Navigator.pop(context);
+                        _handleLoginTrigger();
                       },
                       child: Container(
                         height: 65,
@@ -2120,6 +2261,12 @@ void _showPaymentSuccessDialog() async {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
+                              Icon(
+                                Icons.login,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 10),
                               Text(
                                 AppLocalizations.of(context)?.translate('login') ?? 'Login',
                                 style: const TextStyle(
@@ -2285,34 +2432,46 @@ class CustomNumericKeyboard_checkout extends StatelessWidget {
 }
 
 // Payment Panel - Dialog Style
+// In PaymentPanel class definition, add these parameters:
 class PaymentPanel extends StatefulWidget {
   final double totalAmount;
-  final double subtotal;           // ADD THIS
-  final double taxAmount;          // ADD THIS
-  final double originalPrice;      // ADD THIS
-  final double discountAmount;     // ADD THIS
+  final double subtotal;
+  final double taxAmount;
+  final double originalPrice;
+  final double discountAmount;
   final List<Map<String, dynamic>> cartItems;
-  final Map<String, dynamic>? customerInfo;  // ADD THIS
+  final Map<String, dynamic>? customerInfo;
   final VoidCallback onClose;
   final VoidCallback? onPaymentComplete;
-  final VoidCallback onNavigateToMain; // ✅ ADD THIS
-  final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
+  final VoidCallback onNavigateToMain;
+  final VoidCallback? onCleanupCheckout;
   final VoidCallback? resetInactivityTimer;
+  
+  // ✅ ADD: Discount breakdown
+  final double productDiscount;
+  final double couponDiscount;
+  final double loyaltyDiscount;
+  final double finalCouponDiscount;
 
   const PaymentPanel({
     super.key,
     this.resetInactivityTimer,
     required this.totalAmount,
-    required this.subtotal,        // ADD THIS
-    required this.taxAmount,       // ADD THIS
-    required this.originalPrice,   // ADD THIS
-    required this.discountAmount,  // ADD THIS
+    required this.subtotal,
+    required this.taxAmount,
+    required this.originalPrice,
+    required this.discountAmount,
     required this.cartItems,
-    this.customerInfo,             // ADD THIS
+    this.customerInfo,
     required this.onClose,
     this.onPaymentComplete,
-    required this.onNavigateToMain, // ✅ ADD THIS
-    this.onCleanupCheckout, // ✅ ADD THIS
+    required this.onNavigateToMain,
+    this.onCleanupCheckout,
+    // ✅ ADD: Discount breakdown with defaults
+    this.productDiscount = 0.0,
+    this.couponDiscount = 0.0,
+    this.loyaltyDiscount = 0.0,
+    this.finalCouponDiscount = 0.0,
   });
 
   @override
@@ -2570,7 +2729,6 @@ void didChangeDependencies() {
   final referenceNumber = _generateReferenceNumber();
   final paymentDateTime = DateTime.now();
 
-  // ✅ Turn on green LED before navigating
   _turnOnGreenLED();
 
   Navigator.pushReplacement(
@@ -2597,7 +2755,12 @@ void didChangeDependencies() {
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
         onNavigateToMain: widget.onNavigateToMain,
-        onCleanupCheckout: widget.onCleanupCheckout, // ✅ ADD THIS
+        onCleanupCheckout: widget.onCleanupCheckout,
+        // ✅ ADD: Pass discount breakdown
+        productDiscount: widget.productDiscount,
+        couponDiscount: widget.couponDiscount,
+        loyaltyDiscount: widget.loyaltyDiscount,
+        finalCouponDiscount: widget.finalCouponDiscount,
       ),
     ),
   );
@@ -2881,7 +3044,6 @@ void didChangeDependencies() {
   final referenceNumber = _generateReferenceNumber();
   final paymentDateTime = DateTime.now();
 
-  // ✅ Turn on green LED before navigating
   _turnOnGreenLED();
 
   Navigator.pushReplacement(
@@ -2900,7 +3062,12 @@ void didChangeDependencies() {
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
         onNavigateToMain: widget.onNavigateToMain,
-        onCleanupCheckout: widget.onCleanupCheckout, // ✅ ADD THIS
+        onCleanupCheckout: widget.onCleanupCheckout,
+        // ✅ ADD: Pass discount breakdown
+        productDiscount: widget.productDiscount,
+        couponDiscount: widget.couponDiscount,
+        loyaltyDiscount: widget.loyaltyDiscount,
+        finalCouponDiscount: widget.finalCouponDiscount,
       ),
     ),
   );
@@ -4195,12 +4362,18 @@ class EmailReceiptPage extends StatefulWidget {
   final double discountAmount;
   final List<Map<String, dynamic>> cartItems;
   final Map<String, dynamic> cardData;
-  final bool? isCredit;  // ✅ CHANGED: Now nullable to support Cash (null), Credit (true), Debit (false)
+  final bool? isCredit;
   final Map<String, dynamic>? customerInfo;
   final String? referenceNumber;
   final DateTime paymentDateTime;
   final VoidCallback onNavigateToMain;
-  final VoidCallback? onCleanupCheckout; // ✅ ADD THIS
+  final VoidCallback? onCleanupCheckout;
+  
+  // ✅ ADD: Discount breakdown
+  final double productDiscount;
+  final double couponDiscount;
+  final double loyaltyDiscount;
+  final double finalCouponDiscount;
 
   const EmailReceiptPage({
     Key? key,
@@ -4211,12 +4384,17 @@ class EmailReceiptPage extends StatefulWidget {
     required this.discountAmount,
     required this.cartItems,
     required this.cardData,
-    required this.isCredit,  // Can now be null for cash payments
+    required this.isCredit,
     this.customerInfo,
     this.referenceNumber,
     required this.paymentDateTime,
-    required this.onNavigateToMain, // ✅ ADD THIS
-    this.onCleanupCheckout, // ✅ ADD THIS
+    required this.onNavigateToMain,
+    this.onCleanupCheckout,
+    // ✅ ADD: Discount breakdown with defaults
+    this.productDiscount = 0.0,
+    this.couponDiscount = 0.0,
+    this.loyaltyDiscount = 0.0,
+    this.finalCouponDiscount = 0.0,
   }) : super(key: key);
 
   @override
@@ -4301,25 +4479,28 @@ void _showRemoveItemsWarning() {
   showDialog(
     context: context,
     barrierDismissible: true,
-    barrierColor: Colors.black.withOpacity(0.4),
+    barrierColor: Colors.black.withOpacity(0.5),
     builder: (context) => Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
       child: Container(
-        width: MediaQuery.of(context).size.width * 0.45,
-        padding: const EdgeInsets.all(30),
+        width: MediaQuery.of(context).size.width * 0.4,
+        padding: const EdgeInsets.all(40),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Colors.red.shade700, Colors.red.shade900],
+            colors: [
+              ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+                ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(30),
           boxShadow: [
             BoxShadow(
               color: Colors.red.withOpacity(0.4),
-              blurRadius: 25,
-              offset: const Offset(0, 10),
+              blurRadius: 30,
+              offset: const Offset(0, 15),
             ),
           ],
           border: Border.all(
@@ -4330,8 +4511,9 @@ void _showRemoveItemsWarning() {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Icon
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(0.15),
                 shape: BoxShape.circle,
@@ -4340,77 +4522,280 @@ void _showRemoveItemsWarning() {
                   width: 2,
                 ),
               ),
-              child: const Icon(
-                Icons.warning_outlined,
-                color: Colors.white,
-                size: 50,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(
+                    Icons.shopping_cart_outlined,
+                    color: Colors.white,
+                    size: 60,
+                  ),
+                  Positioned(
+                    right: -5,
+                    top: -5,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade600,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.priority_high,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 25),
+
+            const SizedBox(height: 30),
+
+            // Title
             Text(
               AppLocalizations.of(context)?.translate('remove_all_items') ??
               'Please Remove All Items',
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 28,
+                fontSize: 32,
                 fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 15),
-            Text(
-              AppLocalizations.of(context)?.translate('remove_items_and_bag') ??
-              'Please remove all products AND your bag from the scale before continuing.',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 25),
+
+            // Message Container
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.2),
+                  width: 1,
+                ),
+              ),
+              child: Column(
+                children: [
+                  // Items to remove visual
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.2),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          color: Colors.white.withOpacity(0.9),
+                          size: 24,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '+',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Icon(
+                          Icons.shopping_bag_outlined,
+                          color: Colors.white.withOpacity(0.9),
+                          size: 24,
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.arrow_forward,
+                          color: Colors.white.withOpacity(0.5),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.3),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check,
+                            color: Colors.green.shade300,
+                            size: 18,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Message text
+                  Text(
+                    AppLocalizations.of(context)?.translate('remove_items_and_bag') ??
+                    'Please remove all products AND your bag from the scale before continuing.',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w500,
+                      height: 1.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Current weight display
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.amber.withOpacity(0.5),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            Icons.scale,
+                            color: Colors.amber.shade300,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context)?.translate('current_weight') ?? 
+                              'Current Weight',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.7),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${(_currentWeight ?? 0).toStringAsFixed(3)} kg',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'monospace',
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.arrow_downward,
+                          color: Colors.amber.shade300,
+                          size: 24,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            // Target hint
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.green.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Colors.green.withOpacity(0.3),
+                  width: 1,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.scale, color: Colors.white, size: 24),
+                  Icon(
+                    Icons.scale,
+                    color: Colors.green.shade300,
+                    size: 22,
+                  ),
                   const SizedBox(width: 10),
                   Text(
-                    '${AppLocalizations.of(context)?.translate('current_weight') ?? 'Current Weight'}: ${(_currentWeight ?? 0).toStringAsFixed(3)} kg',
+                    AppLocalizations.of(context)?.translate('target_weight') ?? 
+                    'Target: 0.000 kg',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
-                      fontSize: 18,
+                      color: Colors.green.shade200,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
+
             const SizedBox(height: 30),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.red.shade700,
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 5,
+
+            // OK Button
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: double.infinity,
+                height: 65,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('ok') ?? 'OK',
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                child: Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        color: Colors.red.shade700,
+                        size: 26,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        AppLocalizations.of(context)?.translate('ok') ?? 'OK',
+                        style: TextStyle(
+                          color: Colors.red.shade700,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -4509,123 +4894,413 @@ void _showRemoveItemsWarning() {
   }
 
   Map<String, dynamic> _buildReceiptData() {
-    final dateFormatter = DateFormat('MM/dd/yyyy');
-    final timeFormatter = DateFormat('h:mm:ss a');
-    final dateTimeFormatter = DateFormat('MM/dd/yyyy h:mm a');
+  final dateFormatter = DateFormat('MM/dd/yyyy');
+  final timeFormatter = DateFormat('h:mm:ss a');
+  final dateTimeFormatter = DateFormat('MM/dd/yyyy h:mm a');
 
-    // Build items list
-    final items = widget.cartItems.map((item) {
-      final quantity = item['quantity'] ?? 1;
-      final unitPrice = (item['price'] ?? 0.0).toDouble();
-      final discountPrice = (item['discountPrice'] ?? 0.0).toDouble();
-      final finalUnitPrice = unitPrice - discountPrice;
-      final totalPrice = item['total'] ?? (finalUnitPrice * quantity);
-      final hasTax = item['tax'] == 1;
-
-      return {
-        'quantity': quantity,
-        'name': item['name'] ?? 'Unknown Item',
-        'unit_price': finalUnitPrice,
-        'total_price': totalPrice,
-        'has_tax': hasTax,
-        'original_price': unitPrice,
-        'discount': discountPrice,
-        'barcode': item['barcode'] ?? '',
-      };
-    }).toList();
-
-    // Generate QR code data
-    final qrData = _generateQRCodeData(items);
-
-    // Generate reference number
-    final referenceNumber = widget.referenceNumber ?? _generateReferenceNumber();
-
-    // Get payment info
-    final paymentInfo = _getPaymentInfo();
+  // ✅ Build items list with ALL discount details from each item
+  final items = widget.cartItems.map((item) {
+    // ✅ SAFE TYPE CONVERSIONS - use .toInt() and .toDouble()
+    final quantity = ((item['quantity'] ?? 1) as num).toInt();
+    final quantityplu = ((item['quantityplu'] ?? 1) as num).toInt();
+    final weight = ((item['weight'] ?? 0.0) as num).toDouble();
+    final isPlu = item['isPlu'] ?? false;
+    final isPerEach = item['isPerEach'] ?? false;
+    
+    final originalUnitPrice = ((item['price'] ?? 0.0) as num).toDouble();
+    
+    // ✅ GET INDIVIDUAL DISCOUNTS FROM ITEM - safe conversion
+    final discountPrice = ((item['discountPrice'] ?? 0.0) as num).toDouble();
+    final couponPrice = ((item['couponPrice'] ?? 0.0) as num).toDouble();
+    final loyaltyPrice = ((item['loyaltyPrice'] ?? 0.0) as num).toDouble();
+    
+    // Total discount per unit
+    final totalDiscountPerUnit = discountPrice + couponPrice + loyaltyPrice;
+    final finalUnitPrice = originalUnitPrice - totalDiscountPerUnit;
+    
+    final hasTax = (item['tax'] ?? 0) == 1;
+    final totalPricePluBeforeDiscount = ((item['totalPricePluBeforeDiscount'] ?? 0.0) as num).toDouble();
+    final lineTotal = ((item['total'] ?? 0.0) as num).toDouble();
+    
+    // ✅ Calculate line-level discounts based on PLU/quantity
+    double effectiveQuantity;
+    if (isPlu) {
+      effectiveQuantity = isPerEach ? quantityplu.toDouble() : weight;
+    } else {
+      effectiveQuantity = quantity.toDouble();
+    }
+    
+    final lineDiscountAmount = discountPrice * effectiveQuantity;
+    final lineCouponAmount = couponPrice * effectiveQuantity;
+    final lineLoyaltyAmount = loyaltyPrice * effectiveQuantity;
+    final lineTotalDiscount = lineDiscountAmount + lineCouponAmount + lineLoyaltyAmount;
+    
+    // Calculate discount percentages
+    double? discountPercentage;
+    double? couponPercentage;
+    double? loyaltyPercentage;
+    
+    if (originalUnitPrice > 0) {
+      if (discountPrice > 0) {
+        discountPercentage = (discountPrice / originalUnitPrice) * 100;
+      }
+      if (couponPrice > 0) {
+        couponPercentage = (couponPrice / originalUnitPrice) * 100;
+      }
+      if (loyaltyPrice > 0) {
+        loyaltyPercentage = (loyaltyPrice / originalUnitPrice) * 100;
+      }
+    }
 
     return {
-      'email': _emailController.text.trim(),
-
-      // 1. Store info
-      'store': {
-        'name': mainglobals.storeName ?? 'Store Name',
-        'address': mainglobals.address ?? 'Store Address',
-        'phone': '',
-        'logo_url': mainglobals.logoPath,
+      // Basic item info
+      'name': item['name'] ?? 'Unknown Item',
+      'barcode': item['barcode'] ?? '',
+      'sku': item['sku'] ?? item['barcode'] ?? '',
+      'isPlu': isPlu,
+      'isPerEach': isPerEach,
+      
+      // Quantity info
+      'quantity': quantity,
+      'quantityplu': quantityplu,
+      'weight': weight,
+      'effective_quantity': effectiveQuantity,
+      
+      // ✅ ORIGINAL PRICING (before any discounts)
+      'original_unit_price': originalUnitPrice,
+      'original_line_total': totalPricePluBeforeDiscount,
+      
+      // ✅ INDIVIDUAL DISCOUNTS PER UNIT
+      'discounts': {
+        'product_discount': {
+          'per_unit': discountPrice,
+          'line_total': lineDiscountAmount,
+          'percentage': discountPercentage != null 
+              ? double.parse(discountPercentage.toStringAsFixed(2)) 
+              : null,
+          'has_discount': discountPrice > 0,
+        },
+        'coupon_discount': {
+          'per_unit': couponPrice,
+          'line_total': lineCouponAmount,
+          'percentage': couponPercentage != null 
+              ? double.parse(couponPercentage.toStringAsFixed(2)) 
+              : null,
+          'has_discount': couponPrice > 0,
+        },
+        'loyalty_discount': {
+          'per_unit': loyaltyPrice,
+          'line_total': lineLoyaltyAmount,
+          'percentage': loyaltyPercentage != null 
+              ? double.parse(loyaltyPercentage.toStringAsFixed(2)) 
+              : null,
+          'has_discount': loyaltyPrice > 0,
+        },
+        // Combined totals
+        'total_discount_per_unit': totalDiscountPerUnit,
+        'total_line_discount': lineTotalDiscount,
+        'has_any_discount': lineTotalDiscount > 0,
       },
-
-      // 2. Transaction date/time
-      'transaction': {
-        'date': dateFormatter.format(widget.paymentDateTime),
-        'time': timeFormatter.format(widget.paymentDateTime),
-        'datetime': dateTimeFormatter.format(widget.paymentDateTime),
-        'timestamp': widget.paymentDateTime.toIso8601String(),
-      },
-
-      // 3. Customer info
-      'customer': {
-        'loyalty_code': widget.customerInfo?['loyaltyCode'] ??
-            widget.customerInfo?['loyalty_code'] ??
-            '',
-        'name': widget.customerInfo?['name'] ?? 'Guest',
-        'phone': widget.customerInfo?['phone'] ?? '',
-        'email': widget.customerInfo?['email'] ?? _emailController.text.trim(),
-      },
-
-      // 4. Items list
-      'items': items,
-      'items_count': widget.cartItems.length,
-      'total_quantity': widget.cartItems.fold<int>(
-          0, (sum, item) => sum + ((item['quantity'] ?? 1) as int)),
-
-      // 5. Totals
-      'totals': {
-        'original_price': widget.originalPrice,
-        'discount_amount': widget.discountAmount,
-        'subtotal': widget.subtotal,
-        'tax_amount': widget.taxAmount,
-        'total': widget.totalAmount,
-      },
-
-      // 6. Payment info - ✅ UPDATED
-      'payment': {
-        'payment_type': paymentInfo['type'],  // CASH, CREDIT_CARD, or DEBIT_CARD
-        'card_number_masked': widget.isCredit == null 
-            ? 'N/A' 
-            : _maskCardNumber(widget.cardData['pan'] ?? ''),
-        'card_type': paymentInfo['method'],  // "Cash Payment", "Credit Card", or "Debit Card"
-        'card_brand': paymentInfo['card_type'],
-        'card_entry': widget.isCredit == null
-            ? 'QR Code'
-            : (widget.cardData['entry_method'] ?? widget.cardData['card_entry'] ?? 'Chip'),
-        'datetime': dateTimeFormatter.format(widget.paymentDateTime),
-        'reference_number': referenceNumber,
-        'authorization_code': widget.cardData['auth_code'] ?? '',
-        'status': 'APPROVED',
-        'cardholder_name': widget.cardData['cardholder_name'] ?? '',
-      },
-
-      // 7. Thank you message
-      'message': {
-        'primary': 'THANK YOU',
-        'secondary': 'HAVE A NICE DAY',
-      },
-
-      // 8. QR code data
-      'qr_code': {
-        'data': qrData,
-        'format': 'json',
-      },
-
-      // Receipt metadata
-      'receipt_metadata': {
-        'receipt_number': _generateReceiptNumber(),
-        'terminal_id': 'TERM001',
-        'cashier_id': '',
-        'version': '1.0',
+      
+      // ✅ FINAL PRICING (after all discounts)
+      'final_unit_price': finalUnitPrice,
+      'final_line_total': lineTotal,
+      
+      // For backward compatibility
+      'unit_price': finalUnitPrice,
+      'total_price': lineTotal,
+      'price': finalUnitPrice,
+      'discount': totalDiscountPerUnit,
+      'discountPrice': discountPrice,
+      'couponPrice': couponPrice,
+      'loyaltyPrice': loyaltyPrice,
+      
+      // Tax info
+      'has_tax': hasTax,
+      'tax_indicator': hasTax ? 'A' : '',
+      
+      // ✅ Display-ready strings
+      'display': {
+        'original_price': '\$${originalUnitPrice.toStringAsFixed(2)}',
+        'final_price': '\$${finalUnitPrice.toStringAsFixed(2)}',
+        'line_total': '\$${lineTotal.toStringAsFixed(2)}',
+        'quantity_line': isPlu 
+            ? (isPerEach 
+                ? '$quantityplu x \$${finalUnitPrice.toStringAsFixed(2)}'
+                : '${weight.toStringAsFixed(3)} kg x \$${finalUnitPrice.toStringAsFixed(2)}')
+            : '$quantity x \$${finalUnitPrice.toStringAsFixed(2)}',
+        // Individual discount displays
+        'product_discount': discountPrice > 0 
+            ? '-\$${discountPrice.toStringAsFixed(2)}' 
+            : null,
+        'coupon_discount': couponPrice > 0 
+            ? '-\$${couponPrice.toStringAsFixed(2)}' 
+            : null,
+        'loyalty_discount': loyaltyPrice > 0 
+            ? '-\$${loyaltyPrice.toStringAsFixed(2)}' 
+            : null,
+        'total_discount': lineTotalDiscount > 0 
+            ? '-\$${lineTotalDiscount.toStringAsFixed(2)}' 
+            : null,
       },
     };
+  }).toList();
+
+  // ✅ Calculate summary totals from items - SAFE CONVERSION
+  double totalProductDiscount = 0.0;
+  double totalCouponDiscount = 0.0;
+  double totalLoyaltyDiscount = 0.0;
+  int itemsWithProductDiscount = 0;
+  int itemsWithCouponDiscount = 0;
+  int itemsWithLoyaltyDiscount = 0;
+  
+  for (var item in items) {
+    final discounts = item['discounts'] as Map<String, dynamic>;
+    
+    // ✅ SAFE: Cast to num first, then toDouble()
+    final productDiscountLine = (discounts['product_discount']['line_total'] as num).toDouble();
+    final couponDiscountLine = (discounts['coupon_discount']['line_total'] as num).toDouble();
+    final loyaltyDiscountLine = (discounts['loyalty_discount']['line_total'] as num).toDouble();
+    
+    totalProductDiscount += productDiscountLine;
+    totalCouponDiscount += couponDiscountLine;
+    totalLoyaltyDiscount += loyaltyDiscountLine;
+    
+    if (productDiscountLine > 0) itemsWithProductDiscount++;
+    if (couponDiscountLine > 0) itemsWithCouponDiscount++;
+    if (loyaltyDiscountLine > 0) itemsWithLoyaltyDiscount++;
   }
+  
+  final totalAllDiscounts = totalProductDiscount + totalCouponDiscount + totalLoyaltyDiscount;
+
+  // Generate receipt number
+  final referenceNumber = widget.referenceNumber ?? _generateReferenceNumber();
+  final receiptNumber = _generateReceiptNumber();
+
+  // Get payment info
+  final paymentInfo = _getPaymentInfo();
+
+  // Get logo as base64
+  final logoData = _getLogoData();
+
+  // Generate QR code with discount info
+  final qrData = _generateQRCodeDataWithItemDiscounts(items, receiptNumber);
+
+  // ✅ SAFE: Calculate total quantity with safe type conversion
+  int totalQuantity = 0;
+  for (var item in widget.cartItems) {
+    totalQuantity += ((item['quantity'] ?? 1) as num).toInt();
+  }
+
+  return {
+    'email': _emailController.text.trim(),
+
+    // 1. Store info with logo
+    'store': {
+      'name': mainglobals.storeName ?? 'Store Name',
+      'address': mainglobals.address ?? 'Store Address',
+      //'phone': mainglobals.storePhone ?? '',
+      'phone': '855-221-1254',
+      'logo_url': mainglobals.logoPath ?? '',
+      'logo_base64': logoData['base64'] ?? '',
+      'logo_mime_type': logoData['mimeType'] ?? 'image/png',
+    },
+
+    // 2. Transaction date/time
+    'transaction': {
+      'date': dateFormatter.format(widget.paymentDateTime),
+      'time': timeFormatter.format(widget.paymentDateTime),
+      'datetime': dateTimeFormatter.format(widget.paymentDateTime),
+      'timestamp': widget.paymentDateTime.toIso8601String(),
+    },
+
+    // 3. Customer info
+    'customer': {
+      'loyalty_code': widget.customerInfo?['loyaltyCode'] ??
+          widget.customerInfo?['loyalty_code'] ?? '',
+      'name': widget.customerInfo?['name'] ?? 'Guest',
+      'last_name': widget.customerInfo?['lastName'] ?? '',
+      'phone': widget.customerInfo?['phone'] ?? '',
+      'email': widget.customerInfo?['email'] ?? _emailController.text.trim(),
+      'is_loyalty_member': widget.customerInfo != null,
+    },
+
+    // 4. ✅ Items list with FULL discount details for each item
+    'items': items,
+    'items_count': widget.cartItems.length,
+    'total_quantity': totalQuantity,  // ✅ FIXED
+
+    // 5. ✅ Totals with discount summary
+    'totals': {
+      'original_price': widget.originalPrice,
+      'subtotal': widget.subtotal,
+      'tax_amount': widget.taxAmount,
+      'total': widget.totalAmount,
+      'discount_amount': widget.discountAmount,
+      
+      // ✅ Discount summary (calculated from items)
+      'discount_summary': {
+        'product_discounts': {
+          'total': totalProductDiscount,
+          'items_count': itemsWithProductDiscount,
+          'label': 'Product Discounts',
+        },
+        'coupon_discounts': {
+          'total': totalCouponDiscount,
+          'items_count': itemsWithCouponDiscount,
+          'label': 'Coupon Savings',
+        },
+        'loyalty_discounts': {
+          'total': totalLoyaltyDiscount,
+          'items_count': itemsWithLoyaltyDiscount,
+          'label': 'Loyalty Discounts',
+        },
+        'total_all_discounts': totalAllDiscounts,
+        'has_discounts': totalAllDiscounts > 0,
+      },
+      
+      // ✅ You saved display
+      'you_saved': totalAllDiscounts,
+      'you_saved_display': '\$${totalAllDiscounts.toStringAsFixed(2)}',
+    },
+
+    // 6. Payment info
+    'payment': {
+      'payment_type': paymentInfo['type'],
+      'card_number_masked': widget.isCredit == null 
+          ? 'N/A' 
+          : _maskCardNumber(widget.cardData['pan'] ?? ''),
+      'card_type': paymentInfo['method'],
+      'card_brand': paymentInfo['card_type'],
+      'card_entry': widget.isCredit == null
+          ? 'QR Code'
+          : (widget.cardData['entry_method'] ?? widget.cardData['card_entry'] ?? 'Chip'),
+      'datetime': dateTimeFormatter.format(widget.paymentDateTime),
+      'reference_number': referenceNumber,
+      'authorization_code': widget.cardData['auth_code'] ?? '',
+      'status': 'APPROVED',
+      'cardholder_name': widget.cardData['cardholder_name'] ?? '',
+    },
+
+    // 7. Thank you message
+    'message': {
+      'primary': 'THANK YOU',
+      'secondary': 'HAVE A NICE DAY',
+    },
+
+    // 8. QR code
+    'qr_code': {
+      'data': qrData,
+      'format': 'json',
+      'include_in_email': true,
+    },
+
+    // Receipt metadata
+    'receipt_metadata': {
+      'receipt_number': receiptNumber,
+      'terminal_id': 'TERM001',
+      'cashier_id': '',
+      'version': '1.0',
+      'generated_at': DateTime.now().toIso8601String(),
+    },
+  };
+}
+
+// ✅ Helper: Get logo as base64
+Map<String, String> _getLogoData() {
+  try {
+    final logoPath = mainglobals.logoPath;
+    
+    if (logoPath == null || logoPath.isEmpty) {
+      return {'base64': '', 'mimeType': ''};
+    }
+
+    final file = File(logoPath);
+    
+    if (!file.existsSync()) {
+      print('⚠️ Logo file not found: $logoPath');
+      return {'base64': '', 'mimeType': ''};
+    }
+
+    final bytes = file.readAsBytesSync();
+    final base64String = base64Encode(bytes);
+
+    String mimeType = 'image/png';
+    final extension = logoPath.toLowerCase().split('.').last;
+    switch (extension) {
+      case 'jpg':
+      case 'jpeg':
+        mimeType = 'image/jpeg';
+        break;
+      case 'png':
+        mimeType = 'image/png';
+        break;
+      case 'gif':
+        mimeType = 'image/gif';
+        break;
+      case 'webp':
+        mimeType = 'image/webp';
+        break;
+    }
+
+    return {
+      'base64': base64String,
+      'mimeType': mimeType,
+    };
+  } catch (e) {
+    print('❌ Error loading logo: $e');
+    return {'base64': '', 'mimeType': ''};
+  }
+}
+
+// ✅ Generate QR code with item discount info
+String _generateQRCodeDataWithItemDiscounts(
+  List<Map<String, dynamic>> items, 
+  String receiptNumber
+) {
+  final dateFormatter = DateFormat('MM/dd/yyyy');
+  final timeFormatter = DateFormat('h:mm a');
+
+  // Compact items with discount info
+  final compactItems = items.map((item) {
+    final name = item['name'].toString();
+    final maxLen = name.length < 18 ? name.length : 18;
+    final discounts = item['discounts'] as Map<String, dynamic>;
+    
+    return {
+      'n': name.substring(0, maxLen),                           // name
+      'q': item['effective_quantity'],                          // quantity
+      'op': item['original_unit_price'],                        // original price
+      'fp': item['final_unit_price'],                           // final price
+      't': item['final_line_total'],                            // total
+      // ✅ Individual discounts
+      'd': {
+        'p': discounts['product_discount']['line_total'],       // product discount
+        'c': discounts['coupon_discount']['line_total'],        // coupon discount
+        'l': discounts['loyalty_discount']['line_total'],       // loyalty discount
+      },
+    };
+  }).toList();
+
+  final qrContent = {
+    'str': mainglobals.storeName ?? 'Store',
+    'addr': mainglobals.address ?? '',
+    'dt': dateFormatter.format(widget.paymentDateTime),
+    'tm': timeFormatter.format(widget.paymentDateTime),
+    'rcpt': receiptNumber,
+    'items': compactItems,
+    'sub': widget.subtotal,
+    'disc': widget.discountAmount,
+    'tax': widget.taxAmount,
+    'tot': widget.totalAmount,
+    'pay': widget.isCredit == null ? 'CASH' : (widget.isCredit! ? 'CR' : 'DB'),
+    'last4': widget.isCredit == null 
+        ? 'N/A' 
+        : _maskCardNumber(widget.cardData['pan'] ?? '').split(' ').last,
+  };
+
+  return json.encode(qrContent);
+}
 
   Future<void> _sendEmail() async {
     if (_emailController.text.trim().isEmpty) {
@@ -5537,6 +6212,11 @@ Future<void> _zeroLoadCell() async {
                                           child: ElevatedButton.icon(
                                             onPressed:() {
                                               _playAudio('thank_you_for_shopping_audio');
+                                               InactivityService().reset();
+                                                if (adIsShowing) {
+                                                  closeAdOverlay();
+                                                  Future.delayed(const Duration(milliseconds: 80));
+                                                } 
                                               _showMessage_surgry(AppLocalizations.of(context)?.translate('thank_you_for_shopping') ?? 
                                                 'THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART');
                                               },  
@@ -5651,6 +6331,11 @@ Future<void> _playAudio(String audioKey) async {
 
         if (success) {
           _playAudio('message_rating_audio');
+           InactivityService().reset();
+          if (adIsShowing) {
+            closeAdOverlay();
+            Future.delayed(const Duration(milliseconds: 80));
+          } 
           _showMessage_surgry(AppLocalizations.of(context)?.translate('message_rating') ?.replaceAll('{rating}', label) ?? 'THANK YOU FOR YOUR FEEDBACK: $label, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART');
         }
       },
@@ -5721,7 +6406,11 @@ Future<void> _playAudio(String audioKey) async {
 }
   void _showMessage_surgry(String message) {
   if (!mounted) return;
-  
+   InactivityService().reset();
+    if (adIsShowing) {
+      closeAdOverlay();
+      Future.delayed(const Duration(milliseconds: 80));
+    } 
   showGeneralDialog(
     context: context,
     barrierDismissible: false,
