@@ -2371,21 +2371,7 @@ void _showLoadingDialog(String message) {
                   strokeWidth: 5,
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
-              ),
-              
-              const SizedBox(height: 30),
-              
-              // Loading message
-              Text(
-                message,
-                style: const TextStyle(
-                  fontSize: 25,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
+              ), 
               const SizedBox(height: 15),
               
               // Additional wait message

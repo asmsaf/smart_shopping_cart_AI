@@ -244,7 +244,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   final GlobalKey<NavigatorState> _dialogNavigatorKey = GlobalKey<NavigatorState>();
   BuildContext? _dialogContext;
    bool _isDialogShowing = false;
-
+  bool fromCondidateOrScan=false;
   
 
   @override
@@ -725,7 +725,10 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   }
 void _showMessage(String message, {bool isError = false,int secondsVariable=3}) {
   if (!mounted) return;
-  
+  if (_isDialogShowing) {
+    return;  // Do nothing, ignore the scan
+  }
+  _isDialogShowing = true;
   showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -758,7 +761,7 @@ void _showMessage(String message, {bool isError = false,int secondsVariable=3}) 
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.45,
+          width: MediaQuery.of(context).size.width * 0.4,
           padding: const EdgeInsets.all(30),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -821,7 +824,7 @@ void _showMessage(String message, {bool isError = false,int secondsVariable=3}) 
                 textAlign: TextAlign.center,
               ),
               
-              const SizedBox(height: 20),
+             /* const SizedBox(height: 20),
               
               // Auto-dismiss indicator
               Container(
@@ -838,13 +841,15 @@ void _showMessage(String message, {bool isError = false,int secondsVariable=3}) 
                     fontSize: 14,
                   ),
                 ),
-              ),
+              ),*/
             ],
           ),
         ),
       );
+      
     },
   );
+  _isDialogShowing = false;
 }
 
 int _isWeightUnique(double weight) {
@@ -1897,6 +1902,7 @@ void _handleProductAccepted(Map<String, dynamic> product) {
 }
 bool _isYellowLedOn = false;
 void _showIncorrectProductDialog(Map<String, dynamic> product) async{
+  _playAudio("incorrect_product_audio");
   InactivityService().reset();
   try {
         final response = await http
@@ -2584,6 +2590,7 @@ void _cancelUnscannedTimer() {
   _lastWeightIncreaseTime = null;
 }
 void _showUnscannedProductDialog() async {
+  _playAudio("unscanned_product_audio");
    InactivityService().reset();
     if (adIsShowing) {
       closeAdOverlay();
@@ -3310,7 +3317,9 @@ void _safePopDialog() {
   
   barcodeController.clear();
   //_playAudio('please_remove_whole_item_audio');
-  _playAudio('we_have_detect_item_audio');
+  //_playAudio('we_have_detect_item_audio');
+  
+  
   showDialog(
   context: context,
   barrierDismissible: false,
@@ -3320,7 +3329,7 @@ void _safePopDialog() {
         _dialogBarcodeFocusNode.requestFocus();
       }
     });
-    
+    bool audio_did =true;
     return WillPopScope(
       onWillPop: () async => false,
       child: StatefulBuilder(
@@ -3336,8 +3345,9 @@ void _safePopDialog() {
           weightMonitorTimer?.cancel();
           // ignore: dead_code
           weightStabilizationTimer?.cancel();
-
+          
           // ✅ Monitor weight changes every 500ms
+          
           weightMonitorTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
             if (_isDisposed || !mounted || !_isRemovalDialogShowing) {
               timer.cancel();
@@ -3345,7 +3355,7 @@ void _safePopDialog() {
               weightStabilizationTimer?.cancel();
               return;
             }
-
+           
             final currentWeight = _currentWeight ?? 0.0;
             final double updatedWeightDifference = (_weightBeforeRemoval - currentWeight).abs();
 
@@ -3363,6 +3373,7 @@ void _safePopDialog() {
                 setState(() {
                   _isProductRemovalDialogShowing = false;
                   _isRemovalDialogShowing = false;
+                  audio_did=true;
                 });
                 
                 timer.cancel();
@@ -3394,6 +3405,7 @@ void _safePopDialog() {
               
               // ✅ Start new stabilization timer
               lastStableWeight = currentWeight;
+              audio_did=true;
               
             } else {
               // Weight hasn't changed significantly
@@ -3402,11 +3414,25 @@ void _safePopDialog() {
               // ✅ **ONLY DETECT AFTER WEIGHT IS STABLE**
               if (stableReadings >= requiredStableReadings && updatedWeightDifference > 0.01) {
                 // Weight has been stable for required duration
-                if (_productsPendingRemoval.isEmpty && _candidates.isEmpty) {
+                if (_candidates.isEmpty) {
                  //log.log('Weight stabilized at: $currentWeight, difference: $updatedWeightDifference - Running detection');
                   
                   setDialogState(() {
                     _candidates = findProductCombinations(updatedWeightDifference);
+                    if(audio_did)
+                    {
+                      if(_productsPendingRemoval.isNotEmpty)
+                      {
+                        if(!fromCondidateOrScan)
+                         _playAudio('we_have_detect_item_audio');
+
+                      }else
+                      { 
+                        //_playAudio('addProduct_audio');
+                        _playAudio('item_not_detected_audio');
+                      }
+                      audio_did=false;
+                    } 
                    //log.log('Found ${_candidates.length} candidates after stabilization');
                   });
                   
@@ -3414,9 +3440,11 @@ void _safePopDialog() {
                 }
               }
             }
+           
           });
           /*if(_productsPendingRemoval.length==0)
             _playAudio('please_remove_whole_item_audio');*/
+
            return Stack(
             children: [
                 // Background overlay
@@ -3891,6 +3919,9 @@ void _safePopDialog() {
                                                           color: Colors.grey.shade400,
                                                         ),
                                                         const SizedBox(height: 20),
+                                                        _productsPendingRemoval.isNotEmpty
+                                                          ? Text(' ')
+                                                          : Text(' '),
                                                         Text(
                                                           // Priority 1: Products already detected - no message
                                                           _productsPendingRemoval.isNotEmpty
@@ -3932,6 +3963,7 @@ void _safePopDialog() {
                                                     itemCount: _candidates.length,
                                                     itemBuilder: (context, index) {
                                                       final candidate = _candidates[index];
+                                                      
                                                       final price = candidate['price']?.toDouble() ?? 0.0;
                                                       final finalPrice = candidate['finalPrice']?.toDouble() ?? price;
                                                       final finalPricePlu = candidate['finalPricePlu']?.toDouble();
@@ -4123,6 +4155,7 @@ void _safePopDialog() {
                                                                     ),
                                                                     onPressed: () {
                                                                       InactivityService().reset();
+                                                                      fromCondidateOrScan=true;
                                                                       processCombinationSelection(candidate, setDialogState);
                                                                     },
                                                                   ),
@@ -4289,6 +4322,7 @@ void _safePopDialog() {
   weightStabilizationTimer?.cancel();
   barcodeController.dispose();
   _dialogBarcodeFocusNode.dispose();
+  fromCondidateOrScan=false;
   setState(() {
     // ❌ REMOVE: _isWeightPollingPaused = false; // Don't unpause since we never paused
     _isProductRemovalDialogShowing = false;
@@ -4707,6 +4741,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               Map<String, dynamic> productToRemove = Map<String, dynamic>.from(_products[index]);
               productToRemove['removeQuantity'] = 1;
               _productsPendingRemoval.add(productToRemove);
+              fromCondidateOrScan=true;
             }
             _productsPendingRemoval = List.from(_productsPendingRemoval);
           });
@@ -6592,7 +6627,9 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                     height: 70,
                                     child: ElevatedButton.icon(
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: _ageVerified ? Colors.green.shade600 : Colors.orange.shade600,
+                                        backgroundColor: _ageVerified 
+                                            ? Colors.green[800]! // Darker for verified
+                                            : Colors.orange[600], // Original color for unverified
                                         padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(10),
@@ -6605,16 +6642,16 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                         size: 32,
                                       ),
                                       label: Text(
-                                        _ageVerified 
-                                          ? (AppLocalizations.of(context)?.translate('age_verified') ?? 'Age Verified ✓')
-                                          : (AppLocalizations.of(context)?.translate('age_verification') ?? 'Age Verification'),
+                                        _ageVerified
+                                            ? (AppLocalizations.of(context)?.translate('age_verified') ?? 'Age Verified ✓')
+                                            : (AppLocalizations.of(context)?.translate('age_verification') ?? 'Age Verification'),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 28,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                                      onPressed: _ageVerified ? null : () async{
+                                      onPressed: _ageVerified ? null : () async {
                                         InactivityService().reset();
                                         setState(() {
                                           setDialogState(() {
@@ -7437,12 +7474,14 @@ Future<void> _handleLoyaltyBarcode(String barcode) async {
   );
   
   if (customer != null && mounted) {
+    
     setState(() {
       globals.customerInfo = customer;
+     
       _currentBarcodeContext = BarcodeContext.productScanning; // ✅ Reset
       _isLoyaltyScanMode = false;
     });
-    
+    // loyaltyNo=globals.customerInfo?['loyaltyCode'];
     // Close dialog if open
     if (Navigator.canPop(context)) {
       Navigator.pop(context, customer);
@@ -7453,7 +7492,7 @@ Future<void> _handleLoyaltyBarcode(String barcode) async {
     _showCustomerInfoDialog();
   } else {
     _playAudio('customer_not_found_audio');
-    _showMessage('Customer not found', isError: false);
+    _showMessage(AppLocalizations.of(context)?.translate('customer_not_found') ?? '', isError: false);
   }
 }
 
@@ -8057,7 +8096,7 @@ Future<void> _handleCouponBarcode(String barcode) async {
 }
 
 
- void _onBarcodeSubmitted1(String barcode) async {
+ /*void _onBarcodeSubmitted1(String barcode) async {
   _barcodeController.clear();
   if (adIsShowing) {
     print("InvoiceList scan → closing ad via global controller");
@@ -9170,7 +9209,7 @@ Future<void> _handleCouponBarcode(String barcode) async {
       _focusBarcodeField();
     }
   }
-}
+}*/
 
 void _focusBarcodeField() {
   if (_isDisposed || !mounted) return;
@@ -9470,7 +9509,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                     /* const SizedBox(height: 16),
                       Text(
                         AppLocalizations.of(context)?.translate('final_price_timer_message') ?? 'Final Price will Apply after 10S, Please drop product in Cart before 10S',
                         style: TextStyle(
@@ -9479,7 +9518,7 @@ Widget _buildMainView(Map<String, dynamic> product, String? image) {
                           height: 1.4,
                         ),
                         textAlign: TextAlign.center,
-                      ),
+                      ),*/
                     ],
                   ),
                 ),
@@ -12908,6 +12947,7 @@ void _showLookUpDialog() {
                             labelText: AppLocalizations.of(context)?.translate('search_plu_products') ?? 'Search PLU Products',
                             border: const OutlineInputBorder(),
                             filled: true,
+                            labelStyle: TextStyle(fontSize: 25),
                             fillColor: Colors.grey.shade50,
                             prefixIcon: const Icon(Icons.search_outlined),
                             contentPadding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
@@ -13458,6 +13498,7 @@ void _showSearchDialog() {
                                 focusNode: focusNode,
                                 decoration: InputDecoration(
                                   labelText: AppLocalizations.of(context)?.translate('search_products') ?? 'Search Products',
+                                  labelStyle: TextStyle(fontSize: 25),
                                   border: const OutlineInputBorder(),
                                   filled: true,
                                   fillColor: Colors.grey.shade50,
@@ -13875,9 +13916,9 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
                             child: Text(
                               product['name'] ?? AppLocalizations.of(context)?.translate('product_details') ?? 'Product Details',
                               style: TextStyle(
-                                fontSize: ThemeManager.instance.getFontSize('ProductInfoPopup.container.mainTitle.fontSize') ?? 50,
-                                fontWeight: ThemeManager.instance.getFontWeight('ProductInfoPopup.container.mainTitle.fontWeight') ?? FontWeight.bold,
-                                color: ThemeManager.instance.getColor('ProductInfoPopup.container.mainTitle.color') ?? Colors.white,
+                                fontSize: ThemeManager.instance.getFontSize('ProductInfoPopup.container.mainTitleNonPlu.fontSize') ?? 50,
+                                fontWeight: ThemeManager.instance.getFontWeight('ProductInfoPopup.container.mainTitleNonPlu.fontWeight') ?? FontWeight.bold,
+                                color: ThemeManager.instance.getColor('ProductInfoPopup.container.mainTitleNonPlu.color') ?? Colors.white,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -13926,8 +13967,8 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
 }
 
 List<double> _weightReadings = [];
-static const int _requiredStableReadings = 8; // Increased from 3 to 8
-static const double _stabilityTolerance = 0.002; // Reduced from 0.005 to 0.002 (2g)
+static const int _requiredStableReadings = 3; // Increased from 3 to 8
+static const double _stabilityTolerance = 0.005; // Reduced from 0.005 to 0.002 (2g)
 DateTime? _firstStableTime;
 static const Duration _requiredStableDuration = Duration(milliseconds: 800); // Increased from 250ms to 800ms
 static const double _maxConsecutiveVariance = 0.001; // New: Max change between consecutive readings
@@ -14067,7 +14108,16 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
         
         double totalPrice;
         if (!isPerEach) {
-          totalPrice = quantityOrWeight * finalPrice;
+          if(mainglobals.weightUnitCode == 2)
+           {
+            double kg = double.parse(quantityOrWeight.toStringAsFixed(3));
+            double totalPounds = kg * WeightConverter.kgToPoundsFactor;
+            totalPrice = totalPounds * finalPrice;
+             
+           }else
+           {
+             totalPrice = quantityOrWeight * finalPrice;
+           }
         } else {
           totalPrice = quantityplu * finalPrice;
         }
@@ -14406,7 +14456,7 @@ Widget _buildMainViewPlu(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      /*const SizedBox(height: 16),
                       Text(
                         AppLocalizations.of(context)?.translate('final_price_timer_message') ?? 'Final Price will Apply after 10S, Please drop product in Cart before 10S',
                         style: TextStyle(
@@ -14415,7 +14465,7 @@ Widget _buildMainViewPlu(
                           height: 1.4,
                         ),
                         textAlign: TextAlign.center,
-                      ),
+                      ),*/
                     ],
                   ),
                 ),
@@ -14714,12 +14764,16 @@ Widget _buildDetailsViewPlu(Map<String, dynamic> product, String? image, VoidCal
 ////////////////////////////////////////////////////loyalty section//////////////////////////////
 
 void showCustomCustomerInfoDialog(BuildContext context) {
+  if (_isDialogShowing) {
+  return;  // Do nothing, ignore the scan
+}
+_isDialogShowing = true;
   showGeneralDialog(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 500),
+    transitionDuration: const Duration(milliseconds: 5000),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       return ScaleTransition(
         scale: Tween<double>(begin: 0.8, end: 1.0).animate(
@@ -14751,6 +14805,18 @@ void showCustomCustomerInfoDialog(BuildContext context) {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 65),
+                   // Add the title here
+                    Center(
+                      child: Text(
+                        AppLocalizations.of(context)?.translate('your_profile') ?? 'YOUR PROFILE',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                   // Customer details container with image
                   Container(
                     width: double.infinity,
@@ -14780,6 +14846,10 @@ void showCustomCustomerInfoDialog(BuildContext context) {
                               _buildInfoRow(
                                 AppLocalizations.of(context)?.translate('phone_number') ?? 'Phone Number',
                                 globals.customerInfo?['cellNo'] ?? 'N/A',
+                              ),
+                              _buildInfoRow(
+                                AppLocalizations.of(context)?.translate('loyalty_number') ?? 'Loyalty Number',
+                                globals.customerInfo?['loyaltyCode']?.toString() ?? ''
                               ),
                             ],
                           ),
@@ -14817,6 +14887,7 @@ void showCustomCustomerInfoDialog(BuildContext context) {
                 right: 0,
                 child: GestureDetector(
                   onTap: () {
+                    _isDialogShowing = false;
                     Navigator.of(context).pop();
                     InactivityService().reset();
                     debugPrint('Inactivity timer reset due to dialog close');
@@ -14884,7 +14955,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
   final cellNoFocusNode = FocusNode();
   bool keyboardVisible = true; // Show keyboard by default
   String statusMessage = ''; // For displaying messages instead of SnackBar
-
+  _playAudio('scan_your_loyalty_card_or_enter_your_phone_number_audio');
   // ✅ SET BARCODE CONTEXT TO LOYALTY SCANNING
   if (mounted) {
     setState(() {
@@ -14919,6 +14990,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
   }
 
   void _onDialogInputSubmitted(String input, StateSetter setDialogState) async {
+    
     if (input.trim().isEmpty) {
       _playAudio('please_enter_cell_number_audio');
       setDialogState(() {
@@ -14944,6 +15016,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
     );
     
     if (customer != null) {
+      
       if (mounted) {
         setState(() {
           _isLoyaltyScanMode = false;
@@ -14952,7 +15025,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
       }
       
       globals.customerInfo = customer;
-      
+      //loyaltyNo=globals.customerInfo?['loyaltyCode'];
       // Clear the input field before closing
       cellNoController.clear();
       
@@ -14964,8 +15037,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
       cellNoController.clear();
       
       setDialogState(() {
-        statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? 
-                       'Customer not found';
+        statusMessage = AppLocalizations.of(context)?.translate('customer_not_found') ?? '';
       });
       
       // Re-focus the input field for next scan/input
@@ -15031,7 +15103,7 @@ Future<Map<String, dynamic>?> _promptForCustomerInfo(BuildContext context, bool 
                         AppLocalizations.of(context)?.translate('scan_loyalty_or_enter_phone') ?? 
                         'Scan loyalty code or enter phone number',
                         style: const TextStyle(
-                          fontSize: 30,
+                          fontSize: 28,
                           color: Colors.white,
                         ),
                         textAlign: TextAlign.center,
@@ -15603,7 +15675,13 @@ Widget build(BuildContext context) {
                               });
                               
                               print('🔄 State changed! _isHelpActive after: $_isHelpActive');
-                              
+                              if(shouldTurnOn)
+                              {
+                                _showMessage(
+                                    AppLocalizations.of(context)?.translate('help_is_on_the_way') ?? 'Help is on the way. Please continue shopping.', isError: false,
+                                );
+                              _playAudio("help_is_on_the_way_audio");
+                              }
                               // Make HTTP call (don't revert on error)
                               try {
                                 final url = shouldTurnOn 
@@ -16084,7 +16162,7 @@ Widget build(BuildContext context) {
                                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                         children: [
                                                           Text(
-                                                              AppLocalizations.of(context)?.translate('subtotal') ?? 'Subtotal:',
+                                                              AppLocalizations.of(context)?.translate('subtotal_invoice') ?? 'Subtotal:',
                                                               style: TextStyle(fontSize: 30, fontWeight: FontWeight.w500),
                                                             ),
                                                           Text(
@@ -16808,7 +16886,12 @@ Widget _buildCameraPreviewButton() {
 // Helper method to get current date in MM/DD/YYYY format
 String _getCurrentDate() {
   final now = DateTime.now();
-  return '${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}/${now.year}';
+    final monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  
+  return '${monthNames[now.month - 1]}  ${now.day.toString().padLeft(2, '0')}';
 }
 
 // Helper method to get current time in HH:MM:SS AM/PM format
@@ -16825,6 +16908,8 @@ String _getCurrentTime() {
   
   return '${hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} $period';
 }
+
+//String  loyaltyNo ="";
 
 Widget _buildProfileButton() {
   return GestureDetector(
@@ -19158,21 +19243,16 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                     // Header
                     Padding(
                       padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('incorrect_product') ?? 
-                              'Incorrect Product',
-                              style: const TextStyle(
-                                fontSize: 35,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
+                      child: Center(
+                        child: Text(
+                          AppLocalizations.of(context)?.translate('incorrect_product') ?? 'Incorrect Product',
+                          style: const TextStyle(
+                            fontSize: 35,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
-                        ],
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                     
@@ -19234,21 +19314,20 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                               
                               // Incorrect product indicator
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.arrow_upward, color: Colors.red, size: 24),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    AppLocalizations.of(context)?.translate('this_is_incorrect_product') ?? 
-                                    'This is the incorrect product',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      color: Colors.red,
-                                      fontWeight: FontWeight.bold,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.arrow_upward, color: Colors.red, size: 36), // Larger icon
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      AppLocalizations.of(context)?.translate('this_is_incorrect_product') ?? 'This is the incorrect product',
+                                      style: const TextStyle(
+                                        fontSize: 22, // Larger font size
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.red,
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                               const SizedBox(height: 20),
                               
                               // Expected product section

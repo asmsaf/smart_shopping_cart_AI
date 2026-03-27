@@ -60,6 +60,7 @@ class _CustomKeyboardState extends State<CustomKeyboard>
   }
 
   void _onKeyPress(String value) {
+    
     if (value == '⌫') {
       if (widget.controller.text.isNotEmpty) {
         widget.controller.text = widget.controller.text
@@ -73,6 +74,8 @@ class _CustomKeyboardState extends State<CustomKeyboard>
       _toggleKeyboardMode();
     } else if (value == 'ABC') {
       _toggleKeyboardMode();
+    }else if(value == 'Done'){
+      widget.onDone();
     } else {
       String output =
           _isShiftEnabled && _isLetter(value) ? value.toUpperCase() : value;
@@ -258,21 +261,28 @@ class _CustomKeyboardState extends State<CustomKeyboard>
               ),
             );
           }),
-          // Space bar
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildKey(
-                  ' ',
-                  width: baseKeyWidth * 6,
-                  height: keyHeight,
-                  label: '',
-                ),
-              ],
-            ),
-          ),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Done Button
+                  _buildKey(
+                    AppLocalizations.of(context)?.translate('Done') ?? '',
+                    width: baseKeyWidth * 2, // Adjust width as needed
+                    height: keyHeight,
+                  ),
+                  SizedBox(width: 8), // Gap between Done and Space
+                  // Space Bar
+                  _buildKey(
+                    ' ',
+                    width: baseKeyWidth * 6,
+                    height: keyHeight,
+                    label: '',
+                  ),
+                ],
+              ),
+           ),
         ],
       ),
     );
@@ -312,21 +322,29 @@ class _CustomKeyboardState extends State<CustomKeyboard>
               ),
             );
           }),
-          // Space bar
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildKey(
-                  ' ',
-                  width: baseKeyWidth * 6,
-                  height: keyHeight,
-                  label: '',
-                ),
-              ],
-            ),
-          ),
+          
+           Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Done Button
+                  _buildKey(
+                    'Done',
+                    width: baseKeyWidth * 2, // Adjust width as needed
+                    height: keyHeight,
+                  ),
+                  SizedBox(width: 8), // Gap between Done and Space
+                  // Space Bar
+                  _buildKey(
+                    ' ',
+                    width: baseKeyWidth * 6,
+                    height: keyHeight,
+                    label: '',
+                  ),
+                ],
+              ),
+           ),
         ],
       ),
     );
@@ -397,64 +415,68 @@ class _CustomKeyboardState extends State<CustomKeyboard>
   }
 
   Widget _buildKey(
-    String value, {
-    required double width,
-    required double height,
-    String? label,
-  }) {
-    String displayValue = (_isShiftEnabled && _isLetter(value)) ? value.toUpperCase() : value;
-    if (label != null) {
-      displayValue = label;
-    }
+  String value, {
+  required double width,
+  required double height,
+  String? label,
+}) {
+  String displayValue = (_isShiftEnabled && _isLetter(value)) ? value.toUpperCase() : value;
+  if (label != null) {
+    displayValue = label;
+  }
 
-    // Special styling for mode toggle buttons
-    Color keyColor = Colors.white;
-    if (value == 'Shift' && _isShiftEnabled) {
-      keyColor = Colors.blue.shade600;
-    } else if (value == 'More' || value == 'ABC' ||  value == '⌫') {
-      keyColor = Colors.grey.shade300;
-    }
+  // Determine key color
+  Color keyColor = Colors.white;
+  if (value == 'Shift' && _isShiftEnabled) {
+    keyColor = Colors.blue.shade600;
+  } else if (value == 'More' || value == 'ABC' || value == '⌫') {
+    keyColor = Colors.grey.shade300;
+  } else if (value == 'Done') {
+     keyColor = Colors.grey.shade300;  // Change color for Done button
+  }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: GestureDetector(
-        onTap: () => _onKeyPress(value),
-        child: Container(
-          width: width,
-          height: height+20,
-          decoration: BoxDecoration(
-            color: keyColor,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.8),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              displayValue,
-              style: TextStyle(
-                fontSize: _getKeyFontSize(value, width),
-                fontWeight: FontWeight.normal,
-                color: Colors.black87,
-              ),
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2),
+    child: GestureDetector(
+      onTap: () => _onKeyPress(value),
+      child: Container(
+        width: width,
+        height: height + 20,
+        decoration: BoxDecoration(
+          color: keyColor,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.8),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            displayValue,
+            style: TextStyle(
+              fontSize: _getKeyFontSize(value, width),
+              fontWeight: FontWeight.normal,
+              color: Colors.black87,
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
-  double _getKeyFontSize(String value, double width) {
-    if (value == 'Shift' || value == '⌫') {
-      return width * 0.3;
-    } else if (value == 'More' || value == 'ABC') {
-      return width * 0.25;
-    } else {
-      return width * 0.35;
-    }
+ double _getKeyFontSize(String value, double width) {
+  if (value == 'Shift' || value == '⌫') {
+    return width * 0.3;
+  } else if (value == 'More' || value == 'ABC') {
+    return width * 0.25;
+  } else if (value == 'Done') {
+    return width * 0.2; // smaller font for Done
+  } else {
+    return width * 0.35;
   }
+}
 }

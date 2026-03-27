@@ -156,6 +156,37 @@ void _cleanupAfterCompletion() {
   
   print('✅ Cleanup complete - weight monitoring stopped, flags reset');
 }
+Future<void> _playAudio(String audioKey) async {
+    try {
+      
+      final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
+      if (audioFileName.isEmpty) {
+        print('No audio path for key: $audioKey');
+        return;
+      }
+      final appDir = Directory.current.path;
+      final audioDir = Directory('$appDir/drovver');
+      if (!await audioDir.exists()) {
+        await audioDir.create(recursive: true);
+      }
+      final fullPath = '${audioDir.path}/$audioFileName';
+      if (!await File(fullPath).exists()) {
+        print('Audio file not found: $fullPath');
+        return;
+      }
+      final result = await Process.run(
+        'mpg123',
+        ['-a', 'bluealsa:HCI=hci0,NAME="TSCO-TS2321",PROFILE=a2dp', fullPath],
+        runInShell: true,
+      );
+      if (result.exitCode != 0) {
+        print('Playback failed: ${result.stderr}');
+        await Process.run('paplay', [fullPath]);
+      }
+    } catch (e) {
+      print('Audio playback error: $e');
+    }
+  }
 // ✅ Check for weight changes
 Future<void> _checkWeightChange() async {
   if (!mounted || _initialWeight == null) {
@@ -257,6 +288,7 @@ void _showProductAddedAfterPaymentWarning() async {
       closeAdOverlay();
       Future.delayed(const Duration(milliseconds: 80));
     } 
+   _playAudio("product_add_after_payment_audio");
   _showMessage(message, isError: true);
 }
 // ✅ Check if weight readings are stable
@@ -297,7 +329,7 @@ void _showProductChangeWarning({required bool isIncrease}) async {
   
   String message;
   if (isIncrease) {
-    
+    _playAudio("product_add_after_checkout_audio");
     message = AppLocalizations.of(context)?.translate('cannot_add_product_in_checkout') ??
         'You cannot add products during checkout!\n\nPlease remove the item and go back to the shopping screen.';
      _showMessage(message, isError: true);    
@@ -305,6 +337,7 @@ void _showProductChangeWarning({required bool isIncrease}) async {
     
     message = AppLocalizations.of(context)?.translate('cannot_remove_product_in_checkout') ??
         'You cannot remove products during checkout!\n\nPlease return the item to complete checkout.';
+     _playAudio("product_remove_after_checkout_audio");   
      _showMessage(message, isError: true);
   }
   
@@ -404,7 +437,7 @@ void _showMessage(String message, {bool isError = false}) {
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.45,
+          width: MediaQuery.of(context).size.width * 0.4,
           padding: const EdgeInsets.all(30),
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -471,7 +504,7 @@ void _showMessage(String message, {bool isError = false}) {
               const SizedBox(height: 20),
               
               // Auto-dismiss indicator
-              Container(
+              /*Container(
                 padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.1),
@@ -485,7 +518,7 @@ void _showMessage(String message, {bool isError = false}) {
                     fontSize: 14,
                   ),
                 ),
-              ),
+              ),*/
             ],
           ),
         ),
@@ -1946,7 +1979,7 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
   }
   void _handleLoginRequest() {
   InactivityService().reset();
-  
+  _playAudio("login_for_special_pricing_audio");
   showDialog(
     context: context,
     barrierDismissible: false,
@@ -1957,7 +1990,7 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
         elevation: 0,
         child: Container(
           width: MediaQuery.of(context).size.width * 0.4,
-          padding: const EdgeInsets.all(40),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -1980,9 +2013,13 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
               width: 2,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Stack(
             children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+              
               // Icon
               Container(
                 padding: const EdgeInsets.all(20),
@@ -1995,52 +2032,36 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
                   ),
                 ),
                 child: Stack(
+
                   alignment: Alignment.center,
                   children: [
+                    
                     Icon(
                       Icons.person_outline,
                       color: Colors.blue.shade300,
                       size: 60,
                     ),
-                    Positioned(
-                      right: -5,
-                      bottom: -5,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade500,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.3),
-                            width: 2,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.login,
-                          color: Colors.white,
-                          size: 14,
-                        ),
-                      ),
-                    ),
+                    
+                    
+
                   ],
                 ),
               ),
+               const SizedBox(height: 30),
 
-              const SizedBox(height: 30),
-
-              // Title
-              Text(
-                AppLocalizations.of(context)?.translate('customer_login_required') ?? 
-                'Customer Login',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
+                    // Title
+                    Text(
+                      AppLocalizations.of(context)?.translate('customer_login_required') ?? 
+                      'Customer Login',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+             
               const SizedBox(height: 25),
 
               // Message Container
@@ -2056,43 +2077,6 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
                 ),
                 child: Column(
                   children: [
-                    // Benefits icons
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.blue.withOpacity(0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.local_offer_outlined,
-                            color: Colors.blue.shade300,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 12),
-                          Icon(
-                            Icons.discount_outlined,
-                            color: Colors.green.shade300,
-                            size: 24,
-                          ),
-                          const SizedBox(width: 12),
-                          Icon(
-                            Icons.star_outline,
-                            color: Colors.amber.shade300,
-                            size: 24,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
                     // Message text
                     Text(
                       AppLocalizations.of(context)?.translate('login_for_special_pricing') ?? 
@@ -2105,81 +2089,6 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
                       ),
                       textAlign: TextAlign.center,
                     ),
-
-                    const SizedBox(height: 20),
-
-                    // Benefits list
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.05),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          _buildBenefitRow(
-                            context,
-                            Icons.check_circle,
-                            Colors.green.shade300,
-                            AppLocalizations.of(context)?.translate('special_pricing') ?? 
-                            'Special member pricing',
-                          ),
-                          const SizedBox(height: 10),
-                          _buildBenefitRow(
-                            context,
-                            Icons.check_circle,
-                            Colors.green.shade300,
-                            AppLocalizations.of(context)?.translate('exclusive_discounts') ?? 
-                            'Exclusive discounts',
-                          ),
-                          const SizedBox(height: 10),
-                          _buildBenefitRow(
-                            context,
-                            Icons.check_circle,
-                            Colors.green.shade300,
-                            AppLocalizations.of(context)?.translate('loyalty_points') ?? 
-                            'Earn loyalty points',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              // Info hint
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.amber.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.amber.withOpacity(0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: Colors.amber.shade300,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        AppLocalizations.of(context)?.translate('skip_to_continue_as_guest') ?? 
-                        'Skip to continue as guest',
-                        style: TextStyle(
-                          color: Colors.amber.shade200,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -2189,46 +2098,7 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
               // Buttons
               Row(
                 children: [
-                  // Cancel/Skip Button
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).pop(),
-                      child: Container(
-                        height: 65,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.white.withOpacity(0.15),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.3),
-                            width: 2,
-                          ),
-                        ),
-                        child: Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.close,
-                                color: Colors.white.withOpacity(0.8),
-                                size: 22,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                AppLocalizations.of(context)?.translate('cancel') ?? 'Cancel',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 20),
+                 
 
                   // Login Button
                   Expanded(
@@ -2284,10 +2154,49 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
                             ],
                           ),
                         ),
+                         
                       ),
+                      
                     ),
                   ),
                 ],
+              ),
+             const SizedBox(height: 10),
+            ],
+          ),
+           // Close button (X) in top right corner
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      InactivityService().reset();
+                     // if (_isDisposed || !mounted) return  
+                        Navigator.pop(context);
+                     //log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_closed') ?? 'Manager settings dialog closed', level: LogLevel.info);
+                    },
+                    borderRadius: BorderRadius.circular(30),
+                    child: Container(
+                      width: 55,
+                      height: 55,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.25),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.4),
+                          width: 2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 35,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -2530,6 +2439,7 @@ void didChangeDependencies() {
   super.didChangeDependencies();
 
   if (_statusMessage.isEmpty) {
+    _playAudio('please_place_your_card_audio');
     _statusMessage =
         AppLocalizations.of(context)?.translate('place_card_message') ??
             'Please place your card on the reader or insert it...';
@@ -3114,9 +3024,18 @@ String _generateReferenceNumber() {
       });
     }
   }
-
+  bool _hasPlayedRetryAudio = false;
   @override
   Widget build(BuildContext context) {
+    // Reset flag if conditions no longer hold
+    if (!(!_isReadingCard && !_isProcessingPayment) && _hasPlayedRetryAudio) {
+      _hasPlayedRetryAudio = false;
+    }
+
+    if (_isReadingCard == false && _isProcessingPayment == false && !_hasPlayedRetryAudio) {
+      _playAudio('payment_faield_please_try_again_audio');
+      _hasPlayedRetryAudio = true;
+    }
     final currencyFormat = NumberFormat.currency(symbol: '\$');
 
     return Material(
@@ -3308,6 +3227,7 @@ String _generateReferenceNumber() {
                           children: [
                             // Retry button
                             if (!_isReadingCard && !_isProcessingPayment)
+                              
                               Expanded(
                                 child: SizedBox(
                                   height: 70,
@@ -3844,7 +3764,7 @@ Widget _buildCashQRCodeSection() {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),  // Reduced from 8
-                    Text(
+                    /*Text(
                       AppLocalizations.of(context)
                               ?.translate('receipt_details_qr') ??
                           'Receipt details included',
@@ -3853,7 +3773,7 @@ Widget _buildCashQRCodeSection() {
                         color: Colors.grey.shade600,
                       ),
                       textAlign: TextAlign.center,
-                    ),
+                    ),*/
                   ],
                 ),
 
@@ -4279,7 +4199,39 @@ Widget _buildReceiptLine(String label, String value,
     print('❌ Error turning ON LED: $e');
   }
 }
+Future<void> _playAudio(String audioKey) async {
+    try {
+      
+      final audioFileName = AppLocalizations.of(context)?.translate(audioKey) ?? '';
+      if (audioFileName.isEmpty) {
+        print('No audio path for key: $audioKey');
+        return;
+      }
+      final appDir = Directory.current.path;
+      final audioDir = Directory('$appDir/drovver');
+      if (!await audioDir.exists()) {
+        await audioDir.create(recursive: true);
+      }
+      final fullPath = '${audioDir.path}/$audioFileName';
+      if (!await File(fullPath).exists()) {
+        print('Audio file not found: $fullPath');
+        return;
+      }
+      final result = await Process.run(
+        'mpg123',
+        ['-a', 'bluealsa:HCI=hci0,NAME="TSCO-TS2321",PROFILE=a2dp', fullPath],
+        runInShell: true,
+      );
+      if (result.exitCode != 0) {
+        print('Playback failed: ${result.stderr}');
+        await Process.run('paplay', [fullPath]);
+      }
+    } catch (e) {
+      print('Audio playback error: $e');
+    }
+  }
   Widget _buildSuccessSection() {
+    _playAudio("thank_you_payment_successful_audio");
     return Container(
       padding: const EdgeInsets.all(40),
       decoration: BoxDecoration(
@@ -6058,31 +6010,51 @@ Future<void> _zeroLoadCell() async {
                                               _buildSurveyOption(
                                                 icon: Icons.sentiment_very_dissatisfied,
                                                 color: Colors.red,
-                                                label: 'BAD',
+                                                label: AppLocalizations.of(
+                                                                  context)
+                                                              ?.translate(
+                                                                  'bad') ??
+                                                          'UNSATISFIED',
                                                 isSelected: _selectedRating == 'BAD',
                                               ),
                                               _buildSurveyOption(
                                                 icon: Icons.sentiment_dissatisfied,
                                                 color: Colors.orange,
-                                                label: 'NOT GOOD',
+                                                label: AppLocalizations.of(
+                                                                  context)
+                                                              ?.translate(
+                                                                  'not_good') ??
+                                                          'AVERAGE',
                                                 isSelected: _selectedRating == 'NOT GOOD',
                                               ),
                                               _buildSurveyOption(
                                                 icon: Icons.sentiment_neutral,
                                                 color: Colors.yellow,
-                                                label: 'GOOD',
+                                                label: AppLocalizations.of(
+                                                                  context)
+                                                              ?.translate(
+                                                                  'good') ??
+                                                          'GOOD',
                                                 isSelected: _selectedRating == 'GOOD',
                                               ),
                                               _buildSurveyOption(
                                                 icon: Icons.sentiment_satisfied,
                                                 color: Colors.lightGreen,
-                                                label: 'VERY GOOD',
+                                                label: AppLocalizations.of(
+                                                                  context)
+                                                              ?.translate(
+                                                                  'very_good') ??
+                                                          'VERY GOOD',
                                                 isSelected: _selectedRating == 'VERY GOOD',
                                               ),
                                               _buildSurveyOption(
                                                 icon: Icons.sentiment_very_satisfied,
                                                 color: Colors.green,
-                                                label: 'EXCELLENT',
+                                                label: AppLocalizations.of(
+                                                                  context)
+                                                              ?.translate(
+                                                                  'excelent') ??
+                                                          'EXCELLENT',
                                                 isSelected: _selectedRating == 'EXCELLENT',
                                               ),
                                             ],
@@ -6095,8 +6067,11 @@ Future<void> _zeroLoadCell() async {
                                           Center(
                                             child: Padding(
                                               padding: const EdgeInsets.only(top: 16),
-                                              child: Text(
-                                                'You selected: $_selectedRating',
+                                              child: Text('${AppLocalizations.of(
+                                                                  context)
+                                                              ?.translate(
+                                                                  'you_selected') ??
+                                                          'EXCELLENT'}:{$_selectedRating}',
                                                 style: TextStyle(
                                                   fontSize: 18,
                                                   fontWeight: FontWeight.w600,
@@ -6218,7 +6193,7 @@ Future<void> _zeroLoadCell() async {
                                                   Future.delayed(const Duration(milliseconds: 80));
                                                 } 
                                               _showMessage_surgry(AppLocalizations.of(context)?.translate('thank_you_for_shopping') ?? 
-                                                'THANK YOU FOR YOUR SHOPPING, NOW YOU CAN REMOVE ALL ITEMS FROM THE CART');
+                                                'THANK YOU FOR YOUR SHOPPING.\nYOU MAY NOW REMOVE ALL ITEMS FROM THE CART.');
                                               },  
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: Colors.blue.shade600,
@@ -6438,7 +6413,7 @@ Future<void> _playAudio(String audioKey) async {
         backgroundColor: Colors.transparent,
         elevation: 0,
         child: Container(
-          width: MediaQuery.of(context).size.width * 0.45,
+          width: MediaQuery.of(context).size.width * 0.4,
           padding: const EdgeInsets.all(30),
           decoration: BoxDecoration(
             gradient: LinearGradient(

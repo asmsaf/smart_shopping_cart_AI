@@ -235,6 +235,11 @@
         "fontWeight": "bold",
         "fontSize":50
       },  
+      "mainTitleNonPlu":{
+        "color":"#FFFFFF",
+        "fontWeight": "bold",
+        "fontSize":35
+      }, 
       "productCard":{
         "elevation":8.0,
         "borderRadius":16
