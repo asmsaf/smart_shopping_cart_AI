@@ -266,12 +266,7 @@ class _CustomKeyboardState extends State<CustomKeyboard>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Done Button
-                  _buildKey(
-                    AppLocalizations.of(context)?.translate('Done') ?? '',
-                    width: baseKeyWidth * 2, // Adjust width as needed
-                    height: keyHeight,
-                  ),
+                  
                   SizedBox(width: 8), // Gap between Done and Space
                   // Space Bar
                   _buildKey(
@@ -279,6 +274,12 @@ class _CustomKeyboardState extends State<CustomKeyboard>
                     width: baseKeyWidth * 6,
                     height: keyHeight,
                     label: '',
+                  ),
+                  // Done Button
+                  _buildKey(
+                    AppLocalizations.of(context)?.translate('Done') ?? '',
+                    width: baseKeyWidth * 2, // Adjust width as needed
+                    height: keyHeight,
                   ),
                 ],
               ),

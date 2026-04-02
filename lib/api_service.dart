@@ -958,27 +958,29 @@ class ApiService {
 ////////////////////////////////////////////language/////////////////////////////////////
 // In api_service.dart
 Future<void> syncLanguages(String cartSerialNumber) async {
-    try {
-      final response = await http.get(Uri.parse('$baseUrl/api/languages'));
-      if (response.statusCode == 200) {
-        final List<dynamic> languages = jsonDecode(response.body);
-        final db = await dbHelper.database;
-        
-        await db.transaction((txn) async {
-          await txn.delete('tblLanguage');
-          for (var lang in languages) {
-            await txn.insert('tblLanguage', {
-              'code': lang['code'],
-              'description': lang['description'],
-              'countryCodeDomain': lang['countryCodeDomain']
-            });
-          }
-        });
-      }
-    } catch (e) {
-     //log.log('Error syncing languages: $e', level: LogLevel.error);
+  try {
+    final response = await http.get(Uri.parse('$baseUrl/api/languages'));
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      final List<dynamic> languages = data['languages']; // ✅ Access the nested array
+
+      final db = await dbHelper.database;
+
+      await db.transaction((txn) async {
+        await txn.delete('tblLanguage');
+        for (var lang in languages) {
+          await txn.insert('tblLanguage', {
+            'code': lang['code'],
+            'description': lang['description'],
+            'countryCodeDomain': lang['countryCodeDomain']
+          });
+        }
+      });
     }
+  } catch (e) {
+    //log.log('Error syncing languages: $e', level: LogLevel.error);
   }
+}
 
   Future<int?> getStoreLanguageCode(String? cartSerialNumber) async {  // Add parameter here
     try {

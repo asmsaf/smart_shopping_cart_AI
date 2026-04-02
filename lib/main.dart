@@ -518,6 +518,7 @@ void initState() {
   // ✅ Call after first frame is rendered
   //WidgetsBinding.instance.addPostFrameCallback((_) {
     _zeroLoadCell();
+  
  // });
 }
   @override
@@ -539,7 +540,7 @@ void _startContinuousFocus() {
       _focusInputField();
     });
   }
-
+ 
   void _focusInputField() {
     if (!mounted || _isManagerDialogShowing) return;
     

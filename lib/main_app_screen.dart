@@ -123,7 +123,9 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     });
     
     _bluetoothService.startCartTracking();
-    _turnOnBlueLED();
+    Timer(const Duration(seconds: 5), () {
+       _turnOnBlueLED();
+    });
     _networkMonitor = NetworkConnectivityService(
       apiService: widget.apiService,
       onNetworkAvailable: _handleNetworkAvailable,
@@ -3383,6 +3385,15 @@ void _loginWithPhone(String input) {
         context: context,
         barrierColor: Colors.black54,
         builder: (BuildContext context) {
+          // Calculate dynamic height
+          final double titleHeight = 60;       // Title + spacing
+          final double itemHeight = 65;        // Each language item (ListTile + margin)
+          final double padding = 60;           // Top + bottom padding
+          final double maxHeight = MediaQuery.of(context).size.height * 0.7; // Max 70% of screen
+
+          final double calculatedHeight = titleHeight + padding + (itemHeight * languages.length);
+          final double dialogHeight = calculatedHeight.clamp(200, maxHeight); // Min 200, max 70% screen
+
           return Dialog(
             backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
             shape: RoundedRectangleBorder(
@@ -3390,7 +3401,7 @@ void _loginWithPhone(String input) {
             ),
             child: Container(
               width: 500,
-              height: 320, // Reduced from 400 to 320
+              height: dialogHeight, // ✅ Dynamic height
               padding: const EdgeInsets.all(30),
               child: Column(
                 children: [
@@ -3402,7 +3413,7 @@ void _loginWithPhone(String input) {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 20), // Reduced from 30 to 20
+                  const SizedBox(height: 20),
                   Expanded(
                     child: ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -3411,15 +3422,11 @@ void _loginWithPhone(String input) {
                         final lang = languages[index];
                         final countryCode = lang['countryCodeDomain'] as String;
                         final description = lang['description'] as String;
-                        
+
                         return Container(
-                          margin: const EdgeInsets.symmetric(vertical: 6), // Reduced from 8 to 6
+                          margin: const EdgeInsets.symmetric(vertical: 6),
                           child: ListTile(
                             onTap: () {
-                              // Add connectivity check for language change
-                              if (!widget.connectivityService.ensureConnectivity()) {
-                                return; // Block operation if no internet
-                              }
                               _changeLanguage(Locale(countryCode, ''));
                               Navigator.pop(context);
                             },
@@ -3427,16 +3434,15 @@ void _loginWithPhone(String input) {
                               borderRadius: BorderRadius.circular(4),
                               child: CountryFlag.fromCountryCode(
                                 getCountryCode(countryCode).toUpperCase(),
-                                height: 25, // Reduced from 30 to 25
-                                width: 40, // Reduced from 45 to 40
+                                height: 25,
+                                width: 40,
                               ),
                             ),
                             title: Text(
-                              // Show native language name instead of translated
                               _getNativeLanguageName(countryCode),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 20, // Reduced from 18 to 16
+                                fontSize: 20,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -3444,13 +3450,12 @@ void _loginWithPhone(String input) {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), // Reduced padding
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                           ),
                         );
                       },
                     ),
                   ),
-                  // Removed close button
                 ],
               ),
             ),
@@ -3688,7 +3693,7 @@ void _resetInactivityTimer() {
   }
 
   void _changeLanguage(Locale locale) async {
-  if (!mounted) return;
+  //if (!mounted) return;
   
   print('═══════════════════════════════════════');
   print('🌐 CHANGING LANGUAGE');

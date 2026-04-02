@@ -2807,6 +2807,7 @@ void didChangeDependencies() {
 
   // Timeout after 60 seconds
   // Extended timeout for mobile payments
+ // Timeout after 90 seconds
   Timer(const Duration(seconds: 90), () {
     if (_cardReadingTimer?.isActive == true && mounted) {
       _cardReadingTimer?.cancel();
@@ -2815,6 +2816,9 @@ void didChangeDependencies() {
         _statusMessage = AppLocalizations.of(context)?.translate('card_reading_timeout') ??
             'Timeout. Please try again.';
       });
+      
+      // ✅ Play the failure audio here
+      _playAudio('payment_faield_please_try_again_audio');
     }
   });
 }
@@ -3024,18 +3028,10 @@ String _generateReferenceNumber() {
       });
     }
   }
-  bool _hasPlayedRetryAudio = false;
+   //_playAudio('payment_faield_please_try_again_audio');
   @override
   Widget build(BuildContext context) {
-    // Reset flag if conditions no longer hold
-    if (!(!_isReadingCard && !_isProcessingPayment) && _hasPlayedRetryAudio) {
-      _hasPlayedRetryAudio = false;
-    }
-
-    if (_isReadingCard == false && _isProcessingPayment == false && !_hasPlayedRetryAudio) {
-      _playAudio('payment_faield_please_try_again_audio');
-      _hasPlayedRetryAudio = true;
-    }
+    
     final currencyFormat = NumberFormat.currency(symbol: '\$');
 
     return Material(
