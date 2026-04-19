@@ -41,7 +41,7 @@ class _RootScreenState extends State<RootScreen> {
   double _checkoutDiscountAmount = 0.0;
   double _checkoutOriginalPrice = 0.0;
   Map<String, dynamic>? _customerInfo;
-  
+   double _totalWeight = 0.0;
   
   // ✅ Callback to notify invoice list when returning from checkout
   void Function({bool? shouldTriggerLogin})? _onReturnFromCheckout;
@@ -80,6 +80,7 @@ class _RootScreenState extends State<RootScreen> {
     required double discountAmount,
     required double originalPrice,
     Map<String, dynamic>? customerInfo,
+    required double totalWeight,
   }) {
     print('💳 Switching to Checkout');
     if (mounted) {
@@ -89,6 +90,7 @@ class _RootScreenState extends State<RootScreen> {
       _checkoutDiscountAmount = discountAmount;
       _checkoutOriginalPrice = originalPrice;
       _customerInfo = customerInfo;
+      _totalWeight=totalWeight;
       setState(() => _currentIndex = 2);
     }
   }
@@ -202,6 +204,7 @@ class _RootScreenState extends State<RootScreen> {
             discountAmount: _checkoutDiscountAmount,
             originalPrice: _checkoutOriginalPrice,
             customerInfo: _customerInfo,
+            totalWeight:_totalWeight,
             onNavigateBack: backToInvoice,
             onNavigateToMain: goToMainApp, // ✅ ADD THIS
             isActive: _currentIndex == 2, // ✅ ADD THIS

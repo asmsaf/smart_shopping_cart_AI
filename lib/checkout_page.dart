@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:smart_shopping_cart/invoice_list.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'main.dart' as mainglobals;
@@ -15,6 +16,7 @@ import 'inactivity_service.dart';
 import 'ad_controller.dart';
 
 bool completeCheckout=false;
+bool _isShowingWeightWarning = false;
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
   final double total;
@@ -22,6 +24,7 @@ class CheckoutPage extends StatefulWidget {
   final double discountAmount;
   final double originalPrice;
   final Map<String, dynamic>? customerInfo;
+  final double totalWeight;
   final void Function({bool? triggerLogin}) onNavigateBack; // ✅ Updated
   final VoidCallback onNavigateToMain; // ✅ ADD THIS
   
@@ -37,6 +40,7 @@ class CheckoutPage extends StatefulWidget {
     required this.originalPrice,
     required this.discountAmount,
     this.customerInfo,
+    required this.totalWeight,
     required this.onNavigateBack,
     required this.onNavigateToMain, // ✅ ADD THIS
     this.isActive = false, // ✅ ADD THIS
@@ -53,6 +57,7 @@ class _CheckoutPageState extends State<CheckoutPage>
   final FocusNode _couponFocusNode = FocusNode();
   double _finalTotal = 0.0;
   double _totalDiscount = 0.0;
+  double _totalWeight=0.0;
   double _totalCouponDiscount = 0.0;
   double _totalLoyaltyDiscount = 0.0;
   double _finalCouponDiscount = 0.0;
@@ -65,13 +70,14 @@ class _CheckoutPageState extends State<CheckoutPage>
   Timer? _weightMonitorTimer;
   double? _initialWeight;
   double? _currentWeight;
-  bool _isShowingWeightWarning = false;
+  
   bool _paymentCompleted = false; // ✅ NEW: Track payment completion
   static const double _weightTolerance = 0.005; // 10g tolerance
   static const int _stabilityReadings = 3;
   List<double> _weightHistory = [];
   OverlayEntry? _weightWarningOverlay; // ✅ NEW: For dismissible overlay
-  
+  bool _isProcessingActivation = false; // ✅ ADD THIS
+  Timer? _activationDebounceTimer;     // ✅ ADD THIS
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -87,7 +93,7 @@ class _CheckoutPageState extends State<CheckoutPage>
   
   ///////////////////////////////////////////weight/////////////////////////////////////////////
  void _startWeightMonitoring() {
-  if (_paymentCompleted) {
+  if (!mounted || _paymentCompleted ) {
     print('💳 Payment completed - not starting weight monitoring');
     return;
   }
@@ -97,17 +103,18 @@ class _CheckoutPageState extends State<CheckoutPage>
   _stopWeightMonitoring(); // Clean up any existing timer
   
   // Get initial weight
-  _fetchInitialWeight();
+  //_fetchInitialWeight();
   
   // Start periodic monitoring
   _weightMonitorTimer = Timer.periodic(
-    const Duration(milliseconds: 1200),
+    const Duration(milliseconds: 800),
     (_) => _checkWeightChange(),
   );
 }
 
 // ✅ Stop weight monitoring
 void _stopWeightMonitoring() {
+  if (!mounted) return;
   print('🛑 Stopping weight monitoring in checkout');
   _weightMonitorTimer?.cancel();
   _weightMonitorTimer = null;
@@ -189,7 +196,7 @@ Future<void> _playAudio(String audioKey) async {
   }
 // ✅ Check for weight changes
 Future<void> _checkWeightChange() async {
-  if (!mounted || _initialWeight == null) {
+  if (!mounted ) {
     return;
   }
   
@@ -215,7 +222,7 @@ Future<void> _checkWeightChange() async {
         
         if (isStable) {
           final avgWeight = _weightHistory.reduce((a, b) => a + b) / _weightHistory.length;
-          final weightChange = avgWeight - _initialWeight!;
+          final weightChange = avgWeight - _totalWeight;
           
           setState(() {
             _currentWeight = avgWeight;
@@ -223,7 +230,7 @@ Future<void> _checkWeightChange() async {
           
           if (!_paymentCompleted) {
             // ✅ BEFORE PAYMENT: Block BOTH add AND remove
-            if (weightChange.abs() > _weightTolerance && !_isShowingWeightWarning ) {
+            if (weightChange.abs() > _weightTolerance  && !_isShowingWeightWarning ) {
               print('⚠️ Weight change detected (before payment): ${weightChange.toStringAsFixed(3)} kg');
               _showProductChangeWarning(isIncrease: weightChange > 0);
             } else if (weightChange.abs() <= _weightTolerance && _isShowingWeightWarning) {
@@ -247,7 +254,7 @@ Future<void> _checkWeightChange() async {
                 _dismissWeightWarning();
               }
               // ✅ IMPORTANT: Update baseline to track ongoing removal
-              _initialWeight = avgWeight;
+              //_initialWeight = avgWeight;
               print('📊 Updated baseline weight to: ${_initialWeight!.toStringAsFixed(3)} kg (item removed)');
             } else {
               // Weight is stable around baseline
@@ -399,7 +406,7 @@ void _dismissWeightWarning() async {
 // ✅ Reset weight monitoring after warning
 void _resetWeightMonitoring() {
   _weightHistory.clear();
-  _fetchInitialWeight(); // Re-fetch current weight as new baseline
+  //_fetchInitialWeight(); // Re-fetch current weight as new baseline
 }
 
 // ✅ ADD: Styled message dialog (same as your _showMessage)
@@ -538,14 +545,20 @@ void _showMessage(String message, {bool isError = false}) {
     print('   New customer: ${widget.customerInfo}');
     
     // Check if customer info changed (user just logged in)
-    if (oldWidget.customerInfo == null && widget.customerInfo != null) {
+    if (oldWidget.customerInfo == null && widget.customerInfo != null ) {
       print('✅ Customer just logged in!');
       _onCustomerLoggedIn();
     }
     // ✅ Detect when screen becomes active
-    if (!oldWidget.isActive && widget.isActive) {
+    if (!oldWidget.isActive && widget.isActive ) {
       print('✅ CheckoutPage became ACTIVE');
-      _onScreenBecameActive();
+      _activationDebounceTimer?.cancel();
+      _activationDebounceTimer = Timer(Duration(milliseconds: 100), () {
+        if (mounted && widget.isActive) {
+          _onScreenBecameActive();
+        }
+      });
+      
     }
     if (oldWidget.isActive && !widget.isActive) {
       print('⚠️ CheckoutPage became INACTIVE');
@@ -553,14 +566,16 @@ void _showMessage(String message, {bool isError = false}) {
     }
   }
   // ✅ ADD: Called when screen becomes visible
- void _onScreenBecameActive() {
+ void _onScreenBecameActive() async{
     print('🔄 CheckoutPage screen activated');
     
-    if (!widget.isActive) {
+    if ( _isProcessingActivation) {
       print('⚠️ Screen not actually active, aborting');
+      _isProcessingActivation = false;
       return;
     }
-    
+    _isProcessingActivation = true;
+     try {
     _initializeCheckout();
     _calculateTotals();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -568,11 +583,14 @@ void _showMessage(String message, {bool isError = false}) {
        // ✅ ADD THIS
     });
     // ✅ Only start monitoring if payment not completed
-    if (!_paymentCompleted) {
+    if (!_paymentCompleted  && mounted) {
       print('▶️ Starting weight monitoring (payment not completed)');
       _startWeightMonitoring();
     } else {
       print('⏹️ Payment completed - NOT starting weight monitoring');
+    }
+     } finally {
+      _isProcessingActivation = false;
     }
   }
 
@@ -582,7 +600,11 @@ void _showMessage(String message, {bool isError = false}) {
   _stopWeightMonitoring();
   // ✅ DON'T stop weight monitoring - let it continue running in background
   // This allows monitoring to continue even when EmailReceiptPage is shown
-  
+  _finalTotal=0.0;
+  _totalDiscount=0.0;
+  _totalCouponDiscount=0.0;
+  _totalLoyaltyDiscount=0.0;
+   tax=0.0;
   _closeAllDialogs();
   _couponFocusNode.unfocus();
 }
@@ -603,19 +625,21 @@ void _resetCheckoutState() {
   _dismissWeightWarning();
 }
 void _initializeCheckout() {
+  if (!mounted) return;
     print('🔄 Initializing checkout...');
     print('   Products: ${widget.products.length}');
     print('   Total: ${widget.total}');
     print('   Customer: ${widget.customerInfo?['name']}');
     
     _calculateTotals();
-    
-    // Focus coupon field after frame is built
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.isActive) {
-        _focusCouponField();
-      }
-    });
+    if (mounted) {
+      // Focus coupon field after frame is built
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.isActive) {
+          _focusCouponField();
+        }
+      });
+    }
   }
   void _closeAllDialogs() {
     print('🚪 Closing all dialogs in checkout...');
@@ -686,6 +710,7 @@ void _initializeCheckout() {
   void _calculateTotals() {
     _totalDiscount = widget.discountAmount;
     _finalTotal = widget.total - _finalCouponDiscount;
+    _totalWeight= widget.totalWeight;
   }
 
   void _focusCouponField() {
@@ -987,6 +1012,7 @@ void _initializeCheckout() {
       discountAmount: _totalDiscount + _totalCouponDiscount + _totalLoyaltyDiscount + _finalCouponDiscount,
       cartItems: widget.products,
       customerInfo: widget.customerInfo,
+      totalWeight:widget.totalWeight,
       onNavigateToMain: widget.onNavigateToMain,
       onCleanupCheckout: _cleanupAfterCompletion,
       // ✅ ADD: Pass discount breakdown
@@ -996,12 +1022,13 @@ void _initializeCheckout() {
       finalCouponDiscount: _finalCouponDiscount,
       onClose: () {
         print('🔵 PaymentPanel onClose called');
+
         Navigator.pop(context);
         InactivityService().reset();
         
         if (mounted && widget.isActive && !_paymentCompleted) {
           print('💳 Payment canceled - restarting weight monitoring');
-          _startWeightMonitoring();
+          //_startWeightMonitoring();
         }
       },
       onPaymentComplete: () async {
@@ -1016,7 +1043,7 @@ void _initializeCheckout() {
     ),
   ).then((_) {
     if (mounted && widget.isActive && !_paymentCompleted) {
-      _startWeightMonitoring();
+      //_startWeightMonitoring();
     }
   });
 }
@@ -2207,6 +2234,7 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
 }
   @override
   void dispose() {
+    _activationDebounceTimer?.cancel();
      _stopWeightMonitoring(); // ✅ ADD THIS
      _weightWarningOverlay?.remove();
     _isDisposed = true;
@@ -2350,6 +2378,7 @@ class PaymentPanel extends StatefulWidget {
   final double discountAmount;
   final List<Map<String, dynamic>> cartItems;
   final Map<String, dynamic>? customerInfo;
+  final double totalWeight;
   final VoidCallback onClose;
   final VoidCallback? onPaymentComplete;
   final VoidCallback onNavigateToMain;
@@ -2372,6 +2401,7 @@ class PaymentPanel extends StatefulWidget {
     required this.discountAmount,
     required this.cartItems,
     this.customerInfo,
+    required this.totalWeight,
     required this.onClose,
     this.onPaymentComplete,
     required this.onNavigateToMain,
@@ -2627,6 +2657,7 @@ void didChangeDependencies() {
 
       _redirectTimer = Timer(const Duration(seconds: 3), () {
         if (mounted) {
+          _isShowingWeightWarning=false;
           _navigateToCashReceiptPage();
         }
       });
@@ -2634,7 +2665,7 @@ void didChangeDependencies() {
   }
 
   void _navigateToCashReceiptPage() {
-  if (!mounted) return;
+  if (!mounted ) return;
 
   final referenceNumber = _generateReferenceNumber();
   final paymentDateTime = DateTime.now();
@@ -2651,6 +2682,7 @@ void didChangeDependencies() {
         originalPrice: widget.originalPrice,
         discountAmount: widget.discountAmount,
         cartItems: widget.cartItems,
+        totalWeight:widget.totalWeight,
         cardData: {
           'payment_method': 'CASH',
           'card_type': 'CASH',
@@ -2890,6 +2922,7 @@ void didChangeDependencies() {
     _redirectTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) {
         print('💳 Navigating to email page');
+        _isShowingWeightWarning=false;
         _navigateToEmailPage(cardData, isCredit: true);
       }
     });
@@ -2936,6 +2969,7 @@ void didChangeDependencies() {
       _redirectTimer = Timer(const Duration(seconds: 5), () {
         if (mounted) {
           print('💳 Navigating to email page');
+          _isShowingWeightWarning=false;
           _navigateToEmailPage(cardData, isCredit: false);
         }
       });
@@ -2973,6 +3007,7 @@ void didChangeDependencies() {
         cardData: cardData,
         isCredit: isCredit,
         customerInfo: widget.customerInfo,
+        totalWeight:widget.totalWeight,
         referenceNumber: referenceNumber,
         paymentDateTime: paymentDateTime,
         onNavigateToMain: widget.onNavigateToMain,
@@ -4312,6 +4347,7 @@ class EmailReceiptPage extends StatefulWidget {
   final Map<String, dynamic> cardData;
   final bool? isCredit;
   final Map<String, dynamic>? customerInfo;
+  final double totalWeight;
   final String? referenceNumber;
   final DateTime paymentDateTime;
   final VoidCallback onNavigateToMain;
@@ -4334,6 +4370,7 @@ class EmailReceiptPage extends StatefulWidget {
     required this.cardData,
     required this.isCredit,
     this.customerInfo,
+    required this.totalWeight,
     this.referenceNumber,
     required this.paymentDateTime,
     required this.onNavigateToMain,

@@ -51,6 +51,7 @@ class InvoiceList extends StatefulWidget {
     required double discountAmount,
     required double originalPrice,
     Map<String, dynamic>? customerInfo,
+    required double totalWeight,
   }) onNavigateToCheckout;
   final void Function(void Function({bool? shouldTriggerLogin})) onReturnFromCheckout; // ✅ Add this
   final void Function(VoidCallback) onRegisterReset; // ✅ ADD THIS
@@ -1296,7 +1297,7 @@ int _isWeightUnique(double weight) {
   );
 }
 
-  void _showProductInfoPopup(Map<String, dynamic> product) {
+  void _showProductInfoPopup(Map<String, dynamic> product) async{
 
     InactivityService().reset();
    //log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
@@ -1305,7 +1306,7 @@ int _isWeightUnique(double weight) {
       _showProductPopup = true;
       _currentScannedProduct = product;
     });
-    //_stopWeightPolling();
+    await _playPriceAudio(product['price']-(product['discountPrice']+product['loyaltyPrice']+product['couponPrice']));
     _startWeightValidation(product);
   }
 
@@ -3027,7 +3028,15 @@ void _safePopDialog() {
   List<List<Map<String, dynamic>>> generateCombinations(List<Map<String, dynamic>> products, double targetWeight) {
     List<List<Map<String, dynamic>>> validCombinations = [];
     Map<String, dynamic>? originalProduct;
-
+    Set<String> seenCombinations = {}; // Track unique combinations
+    // Helper to create a unique key for a combination
+    String _getCombinationKey(List<Map<String, dynamic>> combination) {
+      List<String> keys = combination
+          .map((p) => '${p['barcode'] ?? p['name']}-${p['removeQuantity'] ?? 1}')
+          .toList()
+        ..sort(); // Sort to ensure consistent order
+      return keys.join('|');
+    }
     // Helper function to check if products can be combined
     bool canCombineProducts(List<Map<String, dynamic>> combination) {
       Map<String, int> usedQuantities = {};
@@ -3064,9 +3073,13 @@ void _safePopDialog() {
       for (int j = i + 1; j < products.length; j++) {
         var combination = [products[i], products[j]];
         if (canCombineProducts(combination) && areAllProductsPLU(combination)) {
-          double combinedWeight = products[i]['effectiveWeight'] + products[j]['effectiveWeight'];
-          if (combinedWeight <= targetWeight + 0.01) {
-            validCombinations.add(combination);
+          String comboKey = _getCombinationKey(combination);
+          if (!seenCombinations.contains(comboKey)) {
+            seenCombinations.add(comboKey);
+            double combinedWeight = products[i]['effectiveWeight'] + products[j]['effectiveWeight'];
+            if (combinedWeight <= targetWeight + 0.01) {
+              validCombinations.add(combination);
+            }
           }
         }
       }
@@ -3078,11 +3091,15 @@ void _safePopDialog() {
         for (int k = j + 1; k < products.length; k++) {
           var combination = [products[i], products[j], products[k]];
           if (canCombineProducts(combination) && areAllProductsPLU(combination)) {
-            double combinedWeight = products[i]['effectiveWeight'] + 
-                                  products[j]['effectiveWeight'] + 
-                                  products[k]['effectiveWeight'];
-            if (combinedWeight <= targetWeight + 0.01) {
-              validCombinations.add([products[i], products[j], products[k]]);
+            String comboKey = _getCombinationKey(combination);
+            if (!seenCombinations.contains(comboKey)) {
+              seenCombinations.add(comboKey);
+              double combinedWeight = products[i]['effectiveWeight'] + 
+                                    products[j]['effectiveWeight'] + 
+                                    products[k]['effectiveWeight'];
+              if (combinedWeight <= targetWeight + 0.01) {
+                validCombinations.add(combination);
+              }
             }
           }
         }
@@ -3096,12 +3113,16 @@ void _safePopDialog() {
           for (int l = k + 1; l < products.length; l++) {
             var combination = [products[i], products[j], products[k], products[l]];
             if (canCombineProducts(combination) && areAllProductsPLU(combination)) {
-              double combinedWeight = products[i]['effectiveWeight'] + 
-                                    products[j]['effectiveWeight'] + 
-                                    products[k]['effectiveWeight'] +
-                                    products[l]['effectiveWeight'];
-              if (combinedWeight <= targetWeight + 0.01) {
-                validCombinations.add([products[i], products[j], products[k], products[l]]);
+              String comboKey = _getCombinationKey(combination);
+              if (!seenCombinations.contains(comboKey)) {
+                seenCombinations.add(comboKey);
+                double combinedWeight = products[i]['effectiveWeight'] + 
+                                      products[j]['effectiveWeight'] + 
+                                      products[k]['effectiveWeight'] +
+                                      products[l]['effectiveWeight'];
+                if (combinedWeight <= targetWeight + 0.01) {
+                  validCombinations.add(combination);
+                }
               }
             }
           }
@@ -3621,6 +3642,7 @@ void _safePopDialog() {
                                                       final tax = product['tax'] ?? 0;
                                                       final isPLU = product['isPlu'];
                                                       final image = product['image'];
+                                                      final isPerEach=product['isPerEach'];
                                                       final finalPricePlu = product['finalPricePlu'];
                                                       final isWeightBased = product['isPerEach'];
                                                       final quantityplu = product['quantityplu'];
@@ -3689,13 +3711,13 @@ void _safePopDialog() {
                                                                       overflow: TextOverflow.ellipsis,
                                                                     ),
                                                                     const SizedBox(height: 8),
-                                                                    if (price != finalPrice)
+                                                                    if (price != double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPLU, isPerEach)))
                                                                       Text(
                                                                         '\$${price.toStringAsFixed(2)}',
                                                                         style: TextStyle(
                                                                           decoration: TextDecoration.lineThrough,
                                                                           fontSize: 20,
-                                                                          color: Colors.grey.shade600,
+                                                                          color:Colors.red,
                                                                         ),
                                                                       ),
                                                                     Row(
@@ -4076,13 +4098,13 @@ void _safePopDialog() {
                                                                   ),
                                                                 ),
                                                                 const SizedBox(height: 4),
-                                                                if (price != finalPrice)
+                                                                if (price != double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPLU, isWeightBased)))
                                                                   Text(
                                                                     '\$${price.toStringAsFixed(2)}',
                                                                     style: TextStyle(
                                                                       decoration: TextDecoration.lineThrough,
                                                                       fontSize: 18,
-                                                                      color: Colors.grey.shade600,
+                                                                      color: Colors.red,
                                                                     ),
                                                                   ),
                                                                 Row(
@@ -5515,11 +5537,22 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       double totalPrice =product['total'] ?? 0.0;
       double quantityplu= product['quantityplu'] ?? 0.00;
       
+      
       if(isPlu){
+      
         if(isPerEach) {
           totalPricePluBeforeDiscount=quantityplu *price;
         } else {
-          totalPricePluBeforeDiscount=weight *product['price'];
+          if(mainglobals.weightUnitCode == 2)
+           {
+            double kg = double.parse(weight.toStringAsFixed(3));
+            double totalPounds = kg * WeightConverter.kgToPoundsFactor;
+            totalPricePluBeforeDiscount=totalPounds *product['price'];
+           }
+            else
+            {
+              totalPricePluBeforeDiscount=weight *product['price'];
+            }
         }
       } else {
         totalPricePluBeforeDiscount=1 * price;
@@ -5545,6 +5578,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               quantityplu = _products[i]['quantityplu'];
               weight =_products[i]['weight'];
               totalPricePlu = _products[i]['total'];
+              
               totalPricePluBeforeDiscount=quantityplu*_products[i]['price'];
               found = true;
               updatedIndex = i; // Save the index
@@ -5554,7 +5588,16 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               weight= _products[i]['weight'];
               _products[i]['total'] += totalPricePlu;
               totalPricePlu=_products[i]['total'];
-              totalPricePluBeforeDiscount=weight*_products[i]['price'];
+              if(mainglobals.weightUnitCode == 2)
+              {
+                double kg = double.parse(weight.toStringAsFixed(3));
+                double totalPounds = kg * WeightConverter.kgToPoundsFactor;
+                totalPricePluBeforeDiscount=totalPounds *product['price'];
+              }
+              else
+              {
+                totalPricePluBeforeDiscount=weight*_products[i]['price'];
+              }
               found = true;
               updatedIndex = i; // Save the index
               break;
@@ -5657,6 +5700,93 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     _playAudio('addProduct_audio');
     setState(() => _isWeightPollingPaused = false);
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+  }
+}
+List<String> _breakDownPrice(double totalPrice) {
+  final dollars = totalPrice.floor();
+  final cents = ((totalPrice - dollars) * 100).round();
+  
+  List<String> audioKeys = [];
+  
+  if (dollars > 0) {
+    final dollarParts = _breakDownDollars(dollars);
+    audioKeys.addAll(dollarParts);
+  }
+
+  if (dollars > 1 && cents==0) {
+    audioKeys.add('dollars');
+  }
+  if (dollars ==1 && cents==0) {
+    audioKeys.add('dollar');
+  }
+  if (cents > 0) {
+    final centParts = _breakDownCents(cents,dollars);
+    audioKeys.addAll(centParts);
+    
+    // Add "cents" ONLY when no dollars (pure cents)
+    if (dollars == 0 && cents>1) {
+      audioKeys.add('cents');
+    }
+    if (dollars == 0 && cents==0) {
+      audioKeys.add('cent');
+    }
+  }
+  
+  return audioKeys;
+}
+
+List<String> _breakDownDollars(int dollars) {
+  List<String> parts = [];
+  
+  // Thousands (1000-9999)
+  if (dollars >= 1000) {
+    final thousands = dollars ~/ 1000;
+    parts.add('${thousands}_thousand');
+    dollars %= 1000;
+  }
+  
+  // Hundreds (100-999)
+  if (dollars >= 100) {
+    final hundreds = dollars ~/ 100;
+    parts.add('${hundreds}_hundred');
+    dollars %= 100;
+  }
+  
+  // Tens + Ones (1-99)
+  if (dollars > 0) {
+    parts.add(dollars.toString().padLeft(2, '0')); // Ensures "05" format
+  }
+  
+  return parts;
+}
+
+List<String> _breakDownCents(int cents,int dollars) {
+  // Always 0-99, return as 2-digit string key
+  String key = cents.toString().padLeft(2, '0');
+  
+  // Convert 00-09 to "oh_X" format
+  if(dollars>0)
+  {
+    if (cents < 10) {
+      key = 'o_$key';
+    }
+  }
+ return [key]; 
+}
+
+Future<void> _playPriceAudio(double totalPrice) async {
+  if (totalPrice <= 0) return; // Skip zero prices
+  
+  try {
+    final audioKeys = _breakDownPrice(totalPrice);
+    if (audioKeys.isEmpty) return;
+    
+    for (String key in audioKeys) {
+      await _playAudio(key);
+      //await Future.delayed(Duration(milliseconds: 200));
+    }
+  } catch (e) {
+    print('Price audio error: $e');
   }
 }
 void _checkForWineProducts() {
@@ -6153,6 +6283,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                       final tax = product['tax'] ?? 0;
                                                       final isPLU = product['isPlu'] ?? false;
                                                       final image = product['image'];
+                                                      final finalPricePlu=product['finalPricePlu'];
                                                       final isWeightBased = product['isPerEach'] ?? false;
                                                       int quantity = (isPLU && isWeightBased)
                                                           ? (product['quantityplu']?.toInt() ?? 1)
@@ -6222,13 +6353,13 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                       overflow: TextOverflow.ellipsis,
                                                                     ),
                                                                     const SizedBox(height: 8),
-                                                                    if (price != finalPrice)
+                                                                    if (price != double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPLU, isWeightBased)))
                                                                       Text(
                                                                         '\$${price.toStringAsFixed(2)}',
                                                                         style: TextStyle(
                                                                           decoration: TextDecoration.lineThrough,
                                                                           fontSize: 20,
-                                                                          color: Colors.grey.shade600,
+                                                                          color:  Colors.red,
                                                                         ),
                                                                       ),
                                                                     Row(
@@ -6460,6 +6591,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                       final tax = product['tax'] ?? 0;
                                                       final isPLU = product['isPlu'] ?? false;
                                                       final image = product['image'];
+                                                      final finalPricePlu=product['finalPricePlu'];
                                                       final isWeightBased = product['isPerEach'] ?? false;
                                                       final quantityplu = product['quantityplu'] ?? 1;
                                                       final removeQuantity = product['removeQuantity']?.toInt() ?? 1;
@@ -6527,13 +6659,13 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                                                       overflow: TextOverflow.ellipsis,
                                                                     ),
                                                                     const SizedBox(height: 6),
-                                                                    if (price != finalPrice)
+                                                                     if (price != double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPLU, isWeightBased)))
                                                                       Text(
                                                                         '\$${price.toStringAsFixed(2)}',
                                                                         style: TextStyle(
                                                                           decoration: TextDecoration.lineThrough,
                                                                           fontSize: 18,
-                                                                          color: Colors.grey.shade600,
+                                                                          color: Colors.red,
                                                                         ),
                                                                       ),
                                                                     Row(
@@ -9815,24 +9947,27 @@ void _handleCheckout() async {
     
     // Reset inactivity timer
     InactivityService().reset();
-    
+     if (!mounted) return;
     _isNavigating = true;
     _weightPollingGeneration++;
     _weightValidationGeneration++;
 
     // Calculate totals
     //_calculateTotals();
-
-    // Switch to checkout screen
-    widget.onNavigateToCheckout(
-      products: List.from(_products),
-      total: _total,
-      taxAmount: _taxAmount,
-      discountAmount: _discountAmount,
-      originalPrice: _originalPrice,
-      customerInfo: globals.customerInfo,
-    );
-    
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) {
+      // Switch to checkout screen
+      widget.onNavigateToCheckout(
+        products: List.from(_products),
+        total: _total,
+        taxAmount: _taxAmount,
+        discountAmount: _discountAmount,
+        originalPrice: _originalPrice,
+        customerInfo: globals.customerInfo,
+        totalWeight: _totalWeight,
+      );
+      }
+    });
     print('✅ Switched to Checkout');
   }
 
@@ -9924,6 +10059,7 @@ Future<void> _triggerCustomerLoginFromCheckout() async {
         discountAmount: _discountAmount,
         originalPrice: _originalPrice,
         customerInfo: result, // ✅ Pass updated customer info
+        totalWeight: _totalWeight,
       );
       
       print('✅ Returned to checkout with customer info');
@@ -9996,8 +10132,18 @@ void _calculateTotal() async{
         productTotal=quantityplu*(price-discountPrice-couponPrice-loyaltyPrice);
       }else
       {
-        productTotal=total;
-        _discountAmount += weight * (discountPrice+couponPrice+loyaltyPrice);
+         if(mainglobals.weightUnitCode == 2)
+           {
+            double kg = double.parse(weight.toStringAsFixed(3));
+            double totalPounds = kg * WeightConverter.kgToPoundsFactor;
+            productTotal=totalPounds* (price-discountPrice-couponPrice-loyaltyPrice);
+            _discountAmount += totalPounds * (discountPrice+couponPrice+loyaltyPrice);
+             
+           }else
+           {
+              productTotal=total;
+              _discountAmount += weight * (discountPrice+couponPrice+loyaltyPrice);
+           }
       }
     }else
     {
@@ -10006,11 +10152,10 @@ void _calculateTotal() async{
     }
     subtotal += productTotal;
     
-    
-
     if (taxDatabase == 1) {
       _taxAmount += productTotal * (taxFromDatabase / 100);
     }
+   
     _originalPrice +=totalPricePluBeforeDiscount;
   }
 
@@ -10049,8 +10194,18 @@ Future<void> _calculateTotal_for_profile() async{
         _discountAmount += quantityplu * (discountPrice+couponPrice+loyaltyPrice);
       }else
       {
-        productTotal=total;
-        _discountAmount += weight * (discountPrice+couponPrice+loyaltyPrice);
+         if(mainglobals.weightUnitCode == 2)
+           {
+            double kg = double.parse(weight.toStringAsFixed(3));
+            double totalPounds = kg * WeightConverter.kgToPoundsFactor;
+            productTotal=totalPounds* (price-discountPrice-couponPrice-loyaltyPrice);
+            _discountAmount += totalPounds * (discountPrice+couponPrice+loyaltyPrice);
+             
+           }else
+           {
+              productTotal=total;
+              _discountAmount += weight * (discountPrice+couponPrice+loyaltyPrice);
+           }
       }
     }else
     {
@@ -13343,15 +13498,15 @@ void _showSearchDialog() {
                       children: [
                         // Categories Section
                         Container(
-                          height: 180,
+                          height: 195,
                           child: FutureBuilder<List<Map<String, dynamic>>>(
                             future: _loadCategories(),
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState == ConnectionState.waiting) {
+                            builder: (context, snapshot_new) {
+                              if (snapshot_new.connectionState == ConnectionState.waiting) {
                                 return const Center(child: CircularProgressIndicator());
                               }
                               
-                              if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                              if (!snapshot_new.hasData || snapshot_new.data!.isEmpty) {
                                 return Center(
                                   child: Text(
                                     AppLocalizations.of(context)?.translate('no_categories_found') ?? 'No categories found',style: TextStyle(fontSize: 25),
@@ -13360,11 +13515,9 @@ void _showSearchDialog() {
                               }
 
                               // Deduplicate by 'code'
-                              final seen = <dynamic>{};
-                              final categories = snapshot.data!
-                                  .where((c) => c['code'] != null)
-                                  .where((c) => seen.add(c['code']))
-                                  .toList();
+                             final categories = snapshot_new.data!
+                              .where((c) => c['code'] != null)
+                              .toList();
 
                               return ListView.builder(
                                 physics: const AlwaysScrollableScrollPhysics(),
@@ -13853,7 +14006,7 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
   WidgetsBinding.instance.addPostFrameCallback((_) {
     _barcodeFocusNode.requestFocus();
   });
-  
+  _playAudio("you_should_scan_this_product_audio");
   showDialog(
     context: context,
     barrierDismissible: true,
@@ -14067,7 +14220,8 @@ bool _checkWeightStability(double currentWeight) {
 
   return false;
 }
-void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
+bool _wasStableforPerEach = false;
+void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) async{
   _showpluweighting = true;
   
   // ⭐ CLEAR PREVIOUS WEIGHT READINGS
@@ -14083,7 +14237,7 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
   } else {
     finalPrice = product['price'] - (product['discountPrice'] ?? 0.0 + product['couponPrice'] ?? 0.0 + product['loyaltyPrice'] ?? 0.0);
   }
-
+  
   bool isDialogMounted = true;
   bool _showDetails = false;
 
@@ -14121,7 +14275,14 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
         } else {
           totalPrice = quantityplu * finalPrice;
         }
-
+        if (isPerEach) {
+          if (isStable && quantityplu > 0 && !_wasStableforPerEach) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _playPriceAudio(double.parse(totalPrice.toStringAsFixed(2)));
+            });
+          }
+        }
+        _wasStableforPerEach=isStable;
         return Stack(
           // ... rest of UI code
           children: [
@@ -14243,11 +14404,12 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) {
     _showpluweighting = false;
     isDialogMounted = false;
     //dialogUpdateTimer?.cancel();
+    _wasStable = false;
     _weightReadings.clear();
     _firstStableTime = null;
   });
 }
-
+bool _wasStable = false;
 Widget _buildMainViewPlu(
   Map<String, dynamic> product, 
   String? image, 
@@ -14293,15 +14455,29 @@ Widget _buildMainViewPlu(
                             ),
                           ),
                           const SizedBox(height: 8),
+                          if (product['price'] == finalPrice)
                           Text(
-                            '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
-                            style: TextStyle(
-                              fontSize: 50,
-                              fontWeight: FontWeight.bold,
-                              decoration: TextDecoration.lineThrough,
-                              color: Colors.red.shade700,
+                              isPerEach
+                                  ? '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('each') ??  'each'}'
+                                  : (mainglobals.weightUnitCode == 2 
+                                      ? '\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_lbs') ??  'per lbs'}'
+                                      :'\$${finalPrice.toStringAsFixed(2)} ${AppLocalizations.of(context)?.translate('per_kg') ??  'per kg'}'),
+                              style: TextStyle(
+                                fontSize: 80,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green.shade600,
+                              ),
+                            )
+                          else  
+                            Text(
+                              '\$${(product['price'] ?? 0.0).toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontSize: 50,
+                                fontWeight: FontWeight.bold,
+                                decoration: TextDecoration.lineThrough,
+                                color: Colors.red.shade700,
+                              ),
                             ),
-                          ),
                           if (product['price'] != finalPrice) ...[
                             const SizedBox(height: 4),
                            
@@ -14344,6 +14520,7 @@ Widget _buildMainViewPlu(
                             ),
                           const SizedBox(height: 8),
                           if (isPerEach) ...[
+
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -14353,6 +14530,7 @@ Widget _buildMainViewPlu(
                                     InactivityService().reset();
                                     if (quantityplu > 1) {
                                       onQuantityChanged(quantityplu - 1);
+                                      _wasStableforPerEach=false;
                                     }
                                   },
                                 ),
@@ -14370,6 +14548,8 @@ Widget _buildMainViewPlu(
                                     InactivityService().reset();
                                     if (quantityplu < 100) {
                                       onQuantityChanged(quantityplu + 1);
+                                      _wasStableforPerEach=false;
+                                      
                                     }
                                   },
                                 ),
@@ -14387,7 +14567,12 @@ Widget _buildMainViewPlu(
                                     if (quantityOrWeight <= 0.005) quantityOrWeight = 0.000;
                                     
                                     bool isStable = _checkWeightStability(quantityOrWeight);
-                                    
+                                    if (isStable && !_wasStable) {
+                                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                                        _playPriceAudio(double.parse(totalPrice.toStringAsFixed(2)));
+                                      });
+                                    }
+                                    _wasStable =isStable;
                                     return Text(
                                       '${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '✓' : ''}',
                                       style: TextStyle(
@@ -15942,40 +16127,35 @@ Widget build(BuildContext context) {
                                                                     ),
                                                               const SizedBox(width: 8),
                                                               // Name and Price Details
-                                                              Expanded(
-                                                                child: Column(
-                                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                                  children: [
+                                                              Expanded( 
+                                                                child: 
+                                                                Column( 
+                                                                  crossAxisAlignment: CrossAxisAlignment.start, 
+                                                                  mainAxisAlignment: MainAxisAlignment.center, 
+                                                                  children: [ 
+                                                                    Text( product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product'), 
+                                                                    style: const TextStyle(fontSize: 30), overflow: TextOverflow.ellipsis, ), // Original price (no strikethrough if same as final) 
+                                                                    if (price == double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPlu, isPerEach)))
                                                                     Text(
-                                                                        product['name'] ?? (AppLocalizations.of(context)?.translate('unnamed_product') ?? 'Unnamed Product'),
-                                                                        style: const TextStyle(fontSize: 30),
-                                                                        overflow: TextOverflow.ellipsis,
-                                                                      ),
-                                                                    Text(
-                                                                      '\$${price.toStringAsFixed(2)}',
-                                                                      style: const TextStyle(
-                                                                        decoration: TextDecoration.lineThrough,
-                                                                        color: Colors.red,
-                                                                        fontSize: 25,
-                                                                      ),
+                                                                        _getFinalPrice(finalPrice, finalPricePlu, isPlu, isPerEach),
+                                                                        style: const TextStyle(fontSize: 25),
+                                                                      )
+                                                                    else
+                                                                    Text( '\$${price.toStringAsFixed(2)}', 
+                                                                    style: TextStyle( decoration: price == double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPlu, isPerEach)) ? null : TextDecoration.lineThrough, 
+                                                                    color: price == double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPlu, isPerEach)) ? null : Colors.red, fontSize: 25, ), ), // Always show tax indicator if tax == 1 
+                                                                    if (tax == 1) 
+                                                                    const Padding( 
+                                                                      padding: EdgeInsets.only(left: 4.0), 
+                                                                      child: Text('(A)', style: TextStyle(fontSize: 12, color: Colors.grey)), ),
+                                                                       // Final price (only show if different from original) 
+                                                                    if (price != double.parse(_getFinalPrice_Compare(finalPrice, finalPricePlu, isPlu, isPerEach))) 
+                                                                      Text( _getFinalPrice(finalPrice, finalPricePlu, isPlu, isPerEach), 
+                                                                      style: const TextStyle(fontSize: 25),
+                                                                      ), 
+                                                                     ],
                                                                     ),
-                                                                    Row(
-                                                                      children: [
-                                                                        Text(
-                                                                           _getFinalPrice(finalPrice,finalPricePlu, isPlu, isPerEach),
-                                                                           style: const TextStyle(fontSize: 25),
-                                                                        ),
-                                                                        if (tax == 1)
-                                                                          const Padding(
-                                                                            padding: EdgeInsets.only(left: 4.0),
-                                                                            child: Text('(A)', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                                                                          ),
-                                                                      ],
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              ),
+                                                                 )
                                                             ],
                                                           ),
                                                         ),
@@ -17800,7 +17980,14 @@ double _calculateFinalPrice(double totalplu,double price, double discount, doubl
   // Ensure final price is not negative
   return finalPrice < 0 ? 0.0 : finalPrice;
 }
-
+String _getFinalPrice_Compare(double finalPrice,double finalPricePlu, bool isPlu, bool isPerEach) {
+  if (isPlu) {
+    // When isPlu=true and isPerEach=false, display weight
+    return finalPricePlu.toStringAsFixed(2);
+  } else{
+    return finalPrice.toStringAsFixed(2);
+  }
+}
 String _getFinalPrice(double finalPrice,double finalPricePlu, bool isPlu, bool isPerEach) {
   String weightUnit = mainglobals.weightUnitCode == 2 ? ' per lbs' : ' per kg';
   if (isPlu) {

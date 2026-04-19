@@ -1264,6 +1264,7 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
     try {
       final db = await database;
       final result = await db.query('tblProductCategory');
+      print('Loaded ${result.length} categories'); // Debug
       return result;
     } catch (e) {
      //log.log('Error loading categories: $e', level: LogLevel.error);
