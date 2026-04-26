@@ -14,9 +14,12 @@ import 'dart:math';  // Add this for Random
 import 'package:qr_flutter/qr_flutter.dart';
 import 'inactivity_service.dart';
 import 'ad_controller.dart';
+import 'manager_override_dialog.dart';
+import 'manager_barcode_service.dart';
 
 bool completeCheckout=false;
 bool _isShowingWeightWarning = false;
+bool _isManagerDialogShowing = false;
 class CheckoutPage extends StatefulWidget {
   final List<Map<String, dynamic>> products;
   final double total;
@@ -78,7 +81,9 @@ class _CheckoutPageState extends State<CheckoutPage>
   OverlayEntry? _weightWarningOverlay; // ✅ NEW: For dismissible overlay
   bool _isProcessingActivation = false; // ✅ ADD THIS
   Timer? _activationDebounceTimer;     // ✅ ADD THIS
-
+  final Object _managerScannerOwner = Object();
+  
+  bool _isHandlingManagerBarcode = false;
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
@@ -90,7 +95,88 @@ class _CheckoutPageState extends State<CheckoutPage>
        // ✅ ADD THIS
     });*/
   }
-  
+  void _activateManagerScanner() {
+  ManagerBarcodeService.instance.activate(
+    owner: _managerScannerOwner,
+    onManagerScan: _onManagerBarcodeScanned,
+  );
+}
+
+void _deactivateManagerScanner() {
+  ManagerBarcodeService.instance.deactivate(_managerScannerOwner);
+}
+
+Future<double> _getLiveWeight() async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/weight'))
+        .timeout(const Duration(milliseconds: 1000));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return (data['weight'] as num?)?.toDouble() ?? (_currentWeight ?? _totalWeight);
+    }
+  } catch (_) {}
+  return _currentWeight ?? _totalWeight;
+}
+
+Future<void> _dismissBlockingDialogsForManager() async {
+  if (!mounted) return;
+
+  if (_isShowingWeightWarning) {
+    print('🔑 Closing weight warning before manager dialog');
+
+    try {
+     _dismissWeightWarning();
+    } catch (_) {}
+ 
+    if (mounted) {
+      setState(() {
+        _isShowingWeightWarning = false;
+      });
+    }
+  }
+}
+
+Future<void> _onManagerBarcodeScanned(String barcode) async {
+  if (!mounted) return;
+  if (_isHandlingManagerBarcode || _isManagerDialogShowing) return;
+
+  print('🔑 Manager barcode in CheckoutPage: $barcode');
+
+  _isHandlingManagerBarcode = true;
+
+  try {
+    //await _dismissBlockingDialogsForManager();
+    _stopWeightMonitoring();
+
+    final liveWeight = await _getLiveWeight();
+
+    if (!mounted) return;
+    _isManagerDialogShowing = true;
+
+    await showManagerOverrideDialogInPlace(
+      context: context,
+      products: widget.products,
+      currentWeight: liveWeight,
+      expectedWeight: _totalWeight,
+      diffrenceWeightTolerance: _weightTolerance,
+      onConfirm: () {
+        _isManagerDialogShowing = false;
+        print('✅ Manager confirmed in CheckoutPage');
+      },
+    );
+  } finally {
+    _isManagerDialogShowing = false;
+    _isHandlingManagerBarcode = false;
+    
+    if (mounted && widget.isActive && !_paymentCompleted) {
+      _startWeightMonitoring();
+      
+      _focusCouponField();
+    }
+  }
+}
   ///////////////////////////////////////////weight/////////////////////////////////////////////
  void _startWeightMonitoring() {
   if (!mounted || _paymentCompleted ) {
@@ -272,7 +358,7 @@ Future<void> _checkWeightChange() async {
 }
 // ✅ NEW: Warning for adding products AFTER payment
 void _showProductAddedAfterPaymentWarning() async {
-  if (_isShowingWeightWarning || !mounted) return;
+  if (_isShowingWeightWarning || !mounted || _isManagerDialogShowing) return;
   
   setState(() {
     _isShowingWeightWarning = true;
@@ -318,7 +404,7 @@ void _showProductChangeWarning({required bool isIncrease}) async {
       closeAdOverlay();
       Future.delayed(const Duration(milliseconds: 80));
     } 
-  if (_isShowingWeightWarning || !mounted || _paymentCompleted) return;
+  if (_isShowingWeightWarning || !mounted || _paymentCompleted || _isManagerDialogShowing) return;
   
   setState(() {
     _isShowingWeightWarning = true;
@@ -379,28 +465,30 @@ void _dismissWeightWarning() async {
   if (!_isShowingWeightWarning || !mounted) return;
   
   print('✅ Dismissing weight warning - product removed');
-  
-  // Close any open dialogs
-  if (Navigator.of(context).canPop()) {
-    Navigator.of(context).pop();
+  if(!_isManagerDialogShowing)
+  {
+    // Close any open dialogs
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+    
+    // Turn off yellow LED
+    try {
+      await http.get(Uri.parse('http://localhost:8001/led/yellow/off'))
+          .timeout(const Duration(milliseconds: 500));
+    } catch (e) {
+      print('❌ Error turning off LED: $e');
+    }
+    
+    if (mounted) {
+      setState(() {
+        _isShowingWeightWarning = false;
+      });
+    }
+    
+    // Reset weight monitoring with current weight as new baseline
+    _resetWeightMonitoring();
   }
-  
-  // Turn off yellow LED
-  try {
-    await http.get(Uri.parse('http://localhost:8001/led/yellow/off'))
-        .timeout(const Duration(milliseconds: 500));
-  } catch (e) {
-    print('❌ Error turning off LED: $e');
-  }
-  
-  if (mounted) {
-    setState(() {
-      _isShowingWeightWarning = false;
-    });
-  }
-  
-  // Reset weight monitoring with current weight as new baseline
-  _resetWeightMonitoring();
 }
 
 // ✅ Reset weight monitoring after warning
@@ -576,19 +664,20 @@ void _showMessage(String message, {bool isError = false}) {
     }
     _isProcessingActivation = true;
      try {
-    _initializeCheckout();
-    _calculateTotals();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _focusCouponField();
-       // ✅ ADD THIS
-    });
-    // ✅ Only start monitoring if payment not completed
-    if (!_paymentCompleted  && mounted) {
-      print('▶️ Starting weight monitoring (payment not completed)');
-      _startWeightMonitoring();
-    } else {
-      print('⏹️ Payment completed - NOT starting weight monitoring');
-    }
+      _activateManagerScanner(); // ✅ ADD
+      _initializeCheckout();
+      _calculateTotals();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _focusCouponField();
+        // ✅ ADD THIS
+      });
+      // ✅ Only start monitoring if payment not completed
+      if (!_paymentCompleted  && mounted) {
+        print('▶️ Starting weight monitoring (payment not completed)');
+        _startWeightMonitoring();
+      } else {
+        print('⏹️ Payment completed - NOT starting weight monitoring');
+      }
      } finally {
       _isProcessingActivation = false;
     }
@@ -597,6 +686,7 @@ void _showMessage(String message, {bool isError = false}) {
   // ✅ ADD: Called when screen becomes hidden
  void _onScreenBecameInactive() {
   print('⏸️ CheckoutPage screen deactivated');
+  _deactivateManagerScanner(); // ✅ ADD
   _stopWeightMonitoring();
   // ✅ DON'T stop weight monitoring - let it continue running in background
   // This allows monitoring to continue even when EmailReceiptPage is shown
@@ -721,6 +811,13 @@ void _initializeCheckout() {
 
   void handleBarcodeInput(String barcode) async {
     if (_isProcessingCoupon || _isDisposed || !mounted) return;
+    // ✅ Detect manager barcode - same logic as invoice_list
+    String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanedBarcode.startsWith('999')) {
+      print('🔑 Manager barcode detected in CheckoutPage');
+      _couponController.clear();
+      return;
+    }
 
     setState(() => _isProcessingCoupon = true);
     
@@ -783,7 +880,7 @@ void _initializeCheckout() {
       }
     }
   }
-
+  
   void _showSuccessDialog(String message) {
     showDialog(
       context: context,
@@ -998,7 +1095,7 @@ void _initializeCheckout() {
 
   void _processPayment() {
   InactivityService().reset();
-  
+  _deactivateManagerScanner();
   print('🔵 _processPayment called');
   
   showDialog(
@@ -1025,10 +1122,8 @@ void _initializeCheckout() {
 
         Navigator.pop(context);
         InactivityService().reset();
-        
         if (mounted && widget.isActive && !_paymentCompleted) {
-          print('💳 Payment canceled - restarting weight monitoring');
-          //_startWeightMonitoring();
+          _activateManagerScanner();
         }
       },
       onPaymentComplete: () async {
@@ -1043,7 +1138,7 @@ void _initializeCheckout() {
     ),
   ).then((_) {
     if (mounted && widget.isActive && !_paymentCompleted) {
-      //_startWeightMonitoring();
+      _activateManagerScanner();
     }
   });
 }
@@ -2234,6 +2329,7 @@ Widget _buildBenefitRow(BuildContext context, IconData icon, Color color, String
 }
   @override
   void dispose() {
+    _deactivateManagerScanner(); // ✅ ADD
     _activationDebounceTimer?.cancel();
      _stopWeightMonitoring(); // ✅ ADD THIS
      _weightWarningOverlay?.remove();
@@ -2441,13 +2537,18 @@ class _PaymentPanelState extends State<PaymentPanel>
   final String _apiBaseUrl = 'http://api.aptinet.com:3002';
   final String _apiBaseUrlLocal = 'http://localhost:8001';
   final LoggingService log = LoggingService();
-
+  // Add fields
+  final TextEditingController _managerBarcodeController = TextEditingController();
+  final FocusNode _managerBarcodeFocusNode = FocusNode();
+  final Object _managerScannerOwner = Object();
+ 
+  bool _isHandlingManagerBarcode = false;
   @override
   void initState() {
     super.initState();
 
     _statusMessage = '';
-
+    _activateManagerScanner(); // ✅ ADD
     // Pulse animation for NFC/card icons
     _pulseController = AnimationController(
       duration: const Duration(milliseconds: 1500),
@@ -2462,8 +2563,72 @@ class _PaymentPanelState extends State<PaymentPanel>
     ));
 
     _pulseController.repeat(reverse: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _managerBarcodeFocusNode.requestFocus();
+    });
   }
+void _activateManagerScanner() {
+  ManagerBarcodeService.instance.activate(
+    owner: _managerScannerOwner,
+    onManagerScan: _onManagerBarcodeScanned,
+  );
+}
 
+void _deactivateManagerScanner() {
+  ManagerBarcodeService.instance.deactivate(_managerScannerOwner);
+}
+
+Future<double> _getLiveWeight() async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/weight'))
+        .timeout(const Duration(milliseconds: 1000));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return (data['weight'] as num?)?.toDouble() ?? widget.totalWeight;
+    }
+  } catch (_) {}
+  return widget.totalWeight;
+}
+
+Future<void> _onManagerBarcodeScanned(String barcode) async {
+  if (!mounted) return;
+  if (_isHandlingManagerBarcode || _isManagerDialogShowing) return;
+
+  print('🔑 Manager barcode in PaymentPanel: $barcode');
+
+  _isHandlingManagerBarcode = true;
+
+  try {
+    _cardReadingTimer?.cancel();
+    _qrScanCheckTimer?.cancel();
+    
+    final liveWeight = await _getLiveWeight();
+
+    if (!mounted) return;
+    _isManagerDialogShowing = true;
+
+    await showManagerOverrideDialogInPlace(
+      context: context,
+      products: widget.cartItems,
+      currentWeight: liveWeight,
+      expectedWeight: widget.totalWeight,
+      diffrenceWeightTolerance: 0.005,
+      onConfirm: () {
+        _isManagerDialogShowing = false;
+        print('✅ Manager confirmed in PaymentPanel');
+      },
+    );
+  } finally {
+    _isManagerDialogShowing = false;
+    _isHandlingManagerBarcode = false;
+    
+    if (mounted && !_paymentSuccessful && !_showCashQRCode) {
+      //_startCardReading();
+    }
+  }
+}
   @override
 void didChangeDependencies() {
   super.didChangeDependencies();
@@ -2484,11 +2649,71 @@ void didChangeDependencies() {
   @override
   void dispose() {
     _pulseController.dispose();
+    _deactivateManagerScanner(); // ✅ ADD
     _redirectTimer?.cancel();
     _cardReadingTimer?.cancel();
     _qrScanCheckTimer?.cancel();  // ADD THIS
     _disconnectCardReader();
+    _managerBarcodeController.dispose(); // ✅ ADD
+    _managerBarcodeFocusNode.dispose();  // ✅ ADD  
     super.dispose();
+  }
+  void _handleManagerBarcodeInPayment(String barcode) {
+    if (!mounted) return;
+
+    String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+    if (!cleanedBarcode.startsWith('999')) return;
+
+    print('🔑 Manager barcode detected in PaymentPanel');
+    _showManagerDialogInPayment();
+  }
+
+  void _showManagerDialogInPayment() {
+    if (!mounted) return;
+
+    // Pause card reading temporarily
+    _cardReadingTimer?.cancel();
+
+    showManagerOverrideDialogInPlace(
+      context: context,
+      products: widget.cartItems,
+      currentWeight: widget.totalWeight,
+      expectedWeight: widget.totalWeight,
+      diffrenceWeightTolerance: 0.005,
+      onConfirm: () {
+        _isManagerDialogShowing = false;
+        print('✅ Manager confirmed in PaymentPanel');
+        // Resume card reading if payment not done
+        if (mounted && !_paymentSuccessful && !_showCashQRCode) {
+          _startCardReading();
+        }
+        // Re-focus manager barcode field
+        Future.delayed(const Duration(milliseconds: 100), () {
+          if (mounted) _managerBarcodeFocusNode.requestFocus();
+        });
+      },
+    );
+  }
+  Widget _buildHiddenManagerBarcodeField() {
+    return SizedBox(
+      width: 0,
+      height: 0,
+      child: TextField(
+        controller: _managerBarcodeController,
+        focusNode: _managerBarcodeFocusNode,
+        autofocus: true,
+        style: const TextStyle(fontSize: 1, color: Colors.transparent),
+        showCursor: false,
+        decoration: const InputDecoration(border: InputBorder.none),
+        onSubmitted: (barcode) {
+          _handleManagerBarcodeInPayment(barcode);
+          _managerBarcodeController.clear();
+          Future.delayed(const Duration(milliseconds: 100), () {
+            if (mounted) _managerBarcodeFocusNode.requestFocus();
+          });
+        },
+      ),
+    );
   }
   String _generateCashPaymentQRCode() {
   final dateFormatter = DateFormat('MM/dd/yyyy');
@@ -3324,6 +3549,12 @@ String _generateReferenceNumber() {
                 ),
               ),
             ),
+          ),
+          // ✅ ADD hidden manager barcode field
+          Positioned(
+            left: -200,
+            top: -200,
+            child: _buildHiddenManagerBarcodeField(),
           ),
         ],
       ),
@@ -4400,11 +4631,20 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   final String _apiBaseUrl = 'http://localhost:8001';
   final String _apiBaseUrlServer = 'http://api.aptinet.com:3002';
   final LoggingService log = LoggingService();
+  final TextEditingController _managerBarcodeController = TextEditingController();
+  final FocusNode _managerBarcodeFocusNode = FocusNode();
+  final Object _managerScannerOwner = Object();
+  
+  bool _isHandlingManagerBarcode = false;
+  bool _isThankYouDialogShowing = false; // optional if you want to track your own dialogs
  // _paymentCompleted=true;
   @override
   void dispose() {
+    _deactivateManagerScanner(); // ✅ ADD
     _emailController.dispose();
-     _weightCheckTimer?.cancel();  // ✅ ADD
+    _weightCheckTimer?.cancel();  // ✅ ADD    
+    _managerBarcodeController.dispose(); // ✅ ADD
+    _managerBarcodeFocusNode.dispose();  // ✅ ADD
     super.dispose();
   }
   @override
@@ -4418,9 +4658,119 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
     }
     // ✅ ADD: Start monitoring weight for removal
     _startWeightMonitoring_after_peyment();
+     _activateManagerScanner(); // ✅ ADD
+    // ✅ Focus for manager barcode
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _managerBarcodeFocusNode.requestFocus();
+    });
   }
-  // ✅ ADD THIS METHOD - Called by EmailReceiptPage after payment
+  void _activateManagerScanner() {
+  ManagerBarcodeService.instance.activate(
+    owner: _managerScannerOwner,
+    onManagerScan: _onManagerBarcodeScanned,
+  );
+}
 
+void _deactivateManagerScanner() {
+  ManagerBarcodeService.instance.deactivate(_managerScannerOwner);
+}
+
+Future<double> _getLiveWeight() async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/weight'))
+        .timeout(const Duration(milliseconds: 1000));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return (data['weight'] as num?)?.toDouble() ?? (_currentWeight ?? 0.0);
+    }
+  } catch (_) {}
+  return _currentWeight ?? 0.0;
+}
+
+Future<void> _onManagerBarcodeScanned(String barcode) async {
+  if (!mounted) return;
+  if (_isHandlingManagerBarcode || _isManagerDialogShowing) return;
+
+  print('🔑 Manager barcode in EmailReceiptPage: $barcode');
+  
+  _isHandlingManagerBarcode = true;
+
+  try {
+    final liveWeight = await _getLiveWeight();
+
+    if (!mounted) return;
+    _isManagerDialogShowing = true;
+
+    await showManagerOverrideDialogInPlace(
+      context: context,
+      products: widget.cartItems,
+      currentWeight: liveWeight,
+      expectedWeight: 0.0,
+      diffrenceWeightTolerance: 0.005,
+      onConfirm: () {
+        _isManagerDialogShowing = false;
+        print('✅ Manager confirmed in EmailReceiptPage');
+      },
+    );
+  } finally {
+    _isManagerDialogShowing = false;
+    _isHandlingManagerBarcode = false;
+  }
+}
+  // ✅ ADD THIS METHOD - Called by EmailReceiptPage after payment
+  void _handleManagerBarcodeInEmailPage(String barcode) {
+  if (!mounted) return;
+
+  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+  if (!cleanedBarcode.startsWith('999')) return;
+
+  print('🔑 Manager barcode detected in EmailReceiptPage');
+  _showManagerDialogInEmailPage();
+}
+
+void _showManagerDialogInEmailPage() {
+  if (!mounted) return;
+
+  showManagerOverrideDialogInPlace(
+    context: context,
+    products: widget.cartItems,
+    currentWeight: _currentWeight ?? 0.0,
+    expectedWeight: 0.0, // After payment, expected is 0 (all removed)
+    diffrenceWeightTolerance: 0.005,
+    onConfirm: () {
+      _isManagerDialogShowing = false;
+      print('✅ Manager confirmed in EmailReceiptPage');
+      // Re-focus manager barcode field
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted) _managerBarcodeFocusNode.requestFocus();
+      });
+    },
+  );
+}
+
+Widget _buildHiddenManagerBarcodeField() {
+  return SizedBox(
+    width: 0,
+    height: 0,
+    child: TextField(
+      controller: _managerBarcodeController,
+      focusNode: _managerBarcodeFocusNode,
+      autofocus: true,
+      style: const TextStyle(fontSize: 1, color: Colors.transparent),
+      showCursor: false,
+      decoration: const InputDecoration(border: InputBorder.none),
+      onSubmitted: (barcode) {
+        _handleManagerBarcodeInEmailPage(barcode);
+        _managerBarcodeController.clear();
+        Future.delayed(const Duration(milliseconds: 100), () {
+          if (mounted) _managerBarcodeFocusNode.requestFocus();
+        });
+      },
+    ),
+  );
+}
   // ✅ NEW: Monitor weight to check if all items removed
 void _startWeightMonitoring_after_peyment() {
   _weightCheckTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
@@ -6262,6 +6612,12 @@ Future<void> _zeroLoadCell() async {
                 ),
               ),
             ),
+          ),
+          // ✅ ADD hidden manager barcode field
+          Positioned(
+            left: -200,
+            top: -200,
+            child: _buildHiddenManagerBarcodeField(),
           ),
         ],
       ),
