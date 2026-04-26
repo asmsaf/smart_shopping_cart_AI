@@ -102,7 +102,8 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   bool _justCompletedPayment = false; // ✅ ADD THIS+
   bool _isInitialVolumeSet = false;
   bool _isDialogShowing = false;  
-  
+  int _returnGeneration = 0; // Add this
+
 @override
   bool get wantKeepAlive => true; // ✅ Keep alive
  @override
@@ -206,7 +207,8 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     print('   _initialLoadComplete: $_initialLoadComplete');
     
     // Re-register callback if it changed
-    if (oldWidget.onBecameActive != widget.onBecameActive) {
+    if (!identical(oldWidget.onBecameActive, widget.onBecameActive)) {
+      print('🔄 Callback changed, re-registering');
       widget.onBecameActive(_onReturnFromInvoice);
     }
     
@@ -272,14 +274,65 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     }
   }
 
+// For operations that return a value
+Future<T?> _safeAsync<T>(
+  Future<T> Function() operation, {
+  required int generation,
+  required int Function() getCurrentGeneration,
+}) async {
+  if (generation != getCurrentGeneration() || !mounted) {
+    print('⚠️ Operation cancelled before start (gen: $generation)');
+    return null;
+  }
+  
+  try {
+    final result = await operation();
+    
+    if (generation != getCurrentGeneration() || !mounted) {
+      print('⚠️ Operation result discarded (gen: $generation)');
+      return null;
+    }
+    
+    return result;
+  } catch (e) {
+    print('❌ Operation failed (gen: $generation): $e');
+    return null;
+  }
+}
 
-  // ✅ Called automatically when returning from invoice
+// ✅ NEW: For void operations (returns true if completed, false if cancelled)
+Future<bool> _safeAsyncVoid(
+  Future<void> Function() operation, {
+  required int generation,
+  required int Function() getCurrentGeneration,
+}) async {
+  if (generation != getCurrentGeneration() || !mounted) {
+    print('⚠️ Operation cancelled before start (gen: $generation)');
+    return false;
+  }
+  
+  try {
+    await operation();
+    
+    if (generation != getCurrentGeneration() || !mounted) {
+      print('⚠️ Operation completed but discarded (gen: $generation)');
+      return false;
+    }
+    
+    return true; // ✅ Success
+  } catch (e) {
+    print('❌ Operation failed (gen: $generation): $e');
+    return false;
+  }
+}
 Future<void> _onReturnFromInvoice() async {
-  print('🔙 _onReturnFromInvoice() called');
-  print('   Current _isScaleTared: $_isScaleTared');
-  print('   Current taredWeight: $taredWeight');
-  print('   completeCheckout: ${checkout.completeCheckout}'); // Debug log
+  _returnGeneration++;
+  final currentGen = _returnGeneration;
+  
+  print('🔙 _onReturnFromInvoice() called (gen: $currentGen)');
+  
   bool needsBagRemoval = false;
+
   if (checkout.completeCheckout) {
     print('✅ Returning from COMPLETED payment → skipping bag removal');
   } else {
@@ -293,11 +346,30 @@ Future<void> _onReturnFromInvoice() async {
   }
 
   if (needsBagRemoval) {
+    if (currentGen != _returnGeneration) {
+        print('⚠️ Return cancelled (gen: $currentGen)');
+        return;
+      }
     _startWeightMonitoring_after_invoice();
-    await _reinitializeAfterNavigation();
+    // ✅ Use the void version
+    final completed = await _safeAsyncVoid(
+      () => _reinitializeAfterNavigation(),
+      generation: currentGen,
+      getCurrentGeneration: () => _returnGeneration,
+    );
+    
+    if (!completed) {
+      print('⚠️ Reinit was cancelled (gen: $currentGen)');
+      return; // Operation was cancelled
+    }
   } else {
     _focusInputField();
     _resetInactivityTimer();
+  }
+  // ✅ Final check before setState
+  if (currentGen != _returnGeneration || !mounted) {
+    print('⚠️ Cannot update state - gen:$currentGen, mounted:$mounted');
+    return;
   }
   // Always reset for the next customer
   setState(() {
@@ -523,24 +595,30 @@ Future<bool?> _showRemoveBagDialog() async {
 
   // Optional defensive reset (prevents stale 'true' value)
   _bagRemovedNotifier.value = false;
-
-  return showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    barrierColor: Colors.black.withOpacity(0.5),
-    builder: (BuildContext dialogContext) {
-      return ValueListenableBuilder<bool>(
-        valueListenable: _bagRemovedNotifier,
-        builder: (context, bagRemoved, child) {
-          // Auto-close when bag is removed
-          if (bagRemoved) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && Navigator.of(dialogContext).canPop()) {
-                print('✅ Auto-detected bag removal → closing dialog');
-                Navigator.of(dialogContext).pop(true);
-              }
-            });
-          }
+  // ✅ Store navigator before showing dialog
+  final NavigatorState? navigator = mounted ? Navigator.of(context) : null;
+  if (navigator == null) {
+    print('❌ Cannot show dialog - no navigator');
+    return false;
+  }
+  return navigator.push<bool>(
+    DialogRoute(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (BuildContext dialogContext) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: _bagRemovedNotifier,
+          builder: (context, bagRemoved, child) {
+            if (bagRemoved) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                // ✅ Use stored navigator, check if it can still pop
+                if (navigator.mounted && navigator.canPop()) {
+                  print('✅ Auto-detected bag removal → closing dialog');
+                  navigator.pop(true);
+                }
+              });
+            }
 
           return Dialog(
             backgroundColor: Colors.transparent,
@@ -605,6 +683,7 @@ Future<bool?> _showRemoveBagDialog() async {
         },
       );
     },
+   ),
   ).then((value) {
     // ──────────────────────────────────────────────
     // STOP MONITORING AFTER DIALOG IS CLOSED

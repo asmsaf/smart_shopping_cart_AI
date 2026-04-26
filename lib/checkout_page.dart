@@ -2614,7 +2614,7 @@ Future<void> _onManagerBarcodeScanned(String barcode) async {
       products: widget.cartItems,
       currentWeight: liveWeight,
       expectedWeight: widget.totalWeight,
-      diffrenceWeightTolerance: 0.005,
+      diffrenceWeightTolerance: 0.000,
       onConfirm: () {
         _isManagerDialogShowing = false;
         print('✅ Manager confirmed in PaymentPanel');
@@ -2679,7 +2679,7 @@ void didChangeDependencies() {
       products: widget.cartItems,
       currentWeight: widget.totalWeight,
       expectedWeight: widget.totalWeight,
-      diffrenceWeightTolerance: 0.005,
+      diffrenceWeightTolerance: 0.000,
       onConfirm: () {
         _isManagerDialogShowing = false;
         print('✅ Manager confirmed in PaymentPanel');
@@ -4707,8 +4707,8 @@ Future<void> _onManagerBarcodeScanned(String barcode) async {
       context: context,
       products: widget.cartItems,
       currentWeight: liveWeight,
-      expectedWeight: 0.0,
-      diffrenceWeightTolerance: 0.005,
+      expectedWeight: widget.totalWeight,
+      diffrenceWeightTolerance: 0.000,
       onConfirm: () {
         _isManagerDialogShowing = false;
         print('✅ Manager confirmed in EmailReceiptPage');
@@ -4738,7 +4738,7 @@ void _showManagerDialogInEmailPage() {
     products: widget.cartItems,
     currentWeight: _currentWeight ?? 0.0,
     expectedWeight: 0.0, // After payment, expected is 0 (all removed)
-    diffrenceWeightTolerance: 0.005,
+    diffrenceWeightTolerance: 0.000,
     onConfirm: () {
       _isManagerDialogShowing = false;
       print('✅ Manager confirmed in EmailReceiptPage');
