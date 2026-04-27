@@ -1281,7 +1281,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
       timer.cancel();
       return;
     }
-    
+    print('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB');
     if (productAdded || _isDisposed || !mounted) {
       _cancelIncorrectProductTimer();
       timer.cancel();
@@ -2270,69 +2270,42 @@ void _handleWeightConditions() {
   final currentWeight = _applyZeroThreshold(rawWeight);
   final bagWeight = widget.taringWeight.abs();
   
-  print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  print('rawWeight = $rawWeight kg');
-  print('currentWeight = $currentWeight kg');
-  print('totalWeight = $_totalWeight kg');
-  print('bagWeight = $bagWeight kg');
-  print('taringWeight = ${widget.taringWeight} kg');
-  
-  // ========================================
-  // IMPORTANT: Understanding tared weights
-  // ========================================
-  // - widget.taringWeight = stored bag weight (e.g., 0.045 kg)
-  // - When bag is ON: rawWeight ≈ 0 (tared)
-  // - When bag is REMOVED: rawWeight ≈ -bagWeight (negative!)
-  // - Expected weight WITH bag: _totalWeight (products only, bag already tared)
-  // - Expected weight WITHOUT bag: _totalWeight - bagWeight
-  
-  final expectedWeightWithBag = _totalWeight; // Bag is tared (invisible to scale)
-  final expectedWeightWithoutBag = _totalWeight - bagWeight; // Bag removed = negative offset
- /* print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  print('expectedWithBag (tared) = $expectedWeightWithBag kg');
-  print('expectedWithoutBag = $expectedWeightWithoutBag kg');*/
-  
-  // ========================================
-  // 1. BAG REMOVAL DETECTION
-  // ========================================
-  // Bag removed = rawWeight drops by ~bagWeight (becomes negative)
-  // Check: rawWeight ≈ -bagWeight (when _totalWeight = 0)
-  // Or: rawWeight ≈ _totalWeight - bagWeight (when products exist)
+  final expectedWeightWithBag = _totalWeight;
+  final expectedWeightWithoutBag = _totalWeight - bagWeight;
   
   final bagRemovedWeight = expectedWeightWithoutBag;
   final weightMatchesBagRemoved = (rawWeight - bagRemovedWeight).abs() <= _weightTolerance;
   final bagWeightMatchCount = _isWeightUnique(bagWeight);
   final bagWeightMatchesProduct = bagWeightMatchCount > 0;
-  /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  print('bagRemovedWeight = $bagRemovedWeight kg');
-  print('weightMatchesBagRemoved = $weightMatchesBagRemoved');
-  print('bagWeightMatchCount = $bagWeightMatchCount');*/
-  
-  // ✅ CONDITION: Weight matches "bag removed" state AND bag weight doesn't match any product
-  if (weightMatchesBagRemoved &&
+
+  // ─────────────────────────────────────────────
+  // KEY FIX: only treat as "bag removed" when the
+  // bag weight does NOT match any product weight.
+  // If it matches a product, fall through to the
+  // product-removal block below.
+  // ─────────────────────────────────────────────
+  final bool isTrueBagRemoval = weightMatchesBagRemoved &&
       !bagWeightMatchesProduct &&
-      bagWeight > _weightTolerance && // Bag weight must be significant
-      !_anyDialogShowing()) {
+      bagWeight > _weightTolerance;
+
+  // 1. BAG REMOVAL DETECTION
+  if (isTrueBagRemoval && !_anyDialogShowing()) {
     InactivityService().reset();
     if (adIsShowing) {
       closeAdOverlay();
       Future.delayed(const Duration(milliseconds: 80));
-    } 
+    }
     if (_bagRemovalTimer == null || !_bagRemovalTimer!.isActive) {
       print('⚠️ Potential BAG removal detected (waiting for stability...)');
-      
       _bagRemovalTimer = Timer(_bagRemovalDetectionDelay, () {
         final correctedWeight = _currentWeight ?? 0.0;
         final correctedExpectedWithoutBag = _totalWeight - bagWeight;
         final stillRemoved = (correctedWeight - correctedExpectedWithoutBag).abs() <= _weightTolerance;
         final stillNoMatch = _isWeightUnique(bagWeight) == 0;
-        
         if (stillRemoved && stillNoMatch && !_anyDialogShowing()) {
           print('❌ BAG REMOVAL CONFIRMED - Showing dialog');
           _showBagRemovalDialog();
           _startBagRemovalTimeoutTimer();
-
-          
           if (mounted) {
             setState(() {
               _isBagRemovalDialogShowing = true;
@@ -2341,78 +2314,56 @@ void _handleWeightConditions() {
         }
       });
     }
-    return; // Stop further checks
+    return;
   } else {
     _cancelBagRemovalTimer();
   }
-  
-  // ========================================
+
   // 2. BAG RETURN DETECTION
-  // ========================================
   if (_isBagRemovalDialogShowing) {
     InactivityService().reset();
     if (adIsShowing) {
       closeAdOverlay();
       Future.delayed(const Duration(milliseconds: 80));
-    } 
-    // Bag returned = rawWeight returns to ~_totalWeight (back to tared state)
+    }
     final bagReturned = (rawWeight - expectedWeightWithBag).abs() <= _weightTolerance;
-    
-    print('Checking bag return: bagReturned = $bagReturned');
-    
     if (bagReturned) {
       if (_bagReturnTimer == null || !_bagReturnTimer!.isActive) {
-        print('✅ Potential BAG return detected (waiting for stability...)');
-        
         _bagReturnTimer = Timer(_bagReturnDetectionDelay, () {
           final correctedWeight = _currentWeight ?? 0.0;
           final stillReturned = (correctedWeight - _totalWeight).abs() <= _weightTolerance;
-          
           if (stillReturned && _isBagRemovalDialogShowing) {
-            print('✅ BAG RETURN CONFIRMED - Dismissing dialog');
             _dismissBagRemovalDialog();
           }
         });
       }
-      return; // Stop further checks
+      return;
     } else {
       _cancelBagReturnTimer();
     }
   }
-  
-  // ========================================
+
   // 3. Unscanned product removed
-  // ========================================
-  if (_isUnscannedProductDialogShowing && 
+  if (_isUnscannedProductDialogShowing &&
       (currentWeight - _expectedWeight).abs() <= _weightTolerance) {
     InactivityService().reset();
-    if (adIsShowing) {
-      closeAdOverlay();
-      Future.delayed(const Duration(milliseconds: 80));
-    }    
+    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
     _cancelUnscannedTimer();
     _dismissUnscannedProductDialog();
     return;
   }
 
-  // ========================================
   // 4. Unscanned product detected
-  // ========================================
-  // Product added WITHOUT scanning: rawWeight > _totalWeight
-  if (!_anyDialogShowing() && 
-      rawWeight > _totalWeight + _weightTolerance) { // Bag is already tared
-    
+  if (!_anyDialogShowing() &&
+      rawWeight > _totalWeight + _weightTolerance) {
     if (_unscannedProductTimer == null || !_unscannedProductTimer!.isActive) {
       _lastWeightIncreaseTime = DateTime.now();
       _unscannedProductTimer = Timer(_unscannedDetectionDelay, () {
         final correctedWeight = _currentWeight ?? 0.0;
         final stillIncreased = correctedWeight > _totalWeight + _weightTolerance;
         if (stillIncreased && !_anyDialogShowing()) {
-           InactivityService().reset();
-          if (adIsShowing) {
-            closeAdOverlay();
-            Future.delayed(const Duration(milliseconds: 80));
-          } 
+          InactivityService().reset();
+          if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
           _showUnscannedProductDialog();
         }
       });
@@ -2421,49 +2372,39 @@ void _handleWeightConditions() {
     _cancelUnscannedTimer();
   }
 
-  // ========================================
   // 5. Incorrect product removed
-  // ========================================
-  if (_isIncorrectProductDialogShowing && 
+  if (_isIncorrectProductDialogShowing &&
       (currentWeight - _totalWeight).abs() <= _weightTolerance) {
-     InactivityService().reset();
-    if (adIsShowing) {
-      closeAdOverlay();
-      Future.delayed(const Duration(milliseconds: 80));
-    } 
+    InactivityService().reset();
+    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
     _cancelUnscannedTimer();
     _dismissIncorrectProductDialog();
     return;
   }
-   
-  // ========================================
+
   // 6. Product removal detection
-  // ========================================
-  // Product removed: rawWeight < _totalWeight (but NOT bag removed)
+  // ─────────────────────────────────────────────────────────────────────
+  // FIX: Remove the `!weightMatchesBagRemoved` guard here.
+  //      We already handled the TRUE bag-removal case above (isTrueBagRemoval).
+  //      If we reach this point and weight dropped, it must be a product removal
+  //      even if the weight drop numerically equals the bag weight
+  //      (because bagWeightMatchesProduct was true, so isTrueBagRemoval was false).
+  // ─────────────────────────────────────────────────────────────────────
   if (!_anyDialogShowing() &&
       _totalWeight > _weightTolerance &&
-      rawWeight < (_totalWeight - _weightTolerance) &&
-      !weightMatchesBagRemoved) { // ✅ Exclude bag removal case
-     InactivityService().reset();
-      if (adIsShowing) {
-        closeAdOverlay();
-        Future.delayed(const Duration(milliseconds: 80));
-      } 
+      rawWeight < (_totalWeight - _weightTolerance)) {  // ← removed !weightMatchesBagRemoved
+    InactivityService().reset();
+    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
     _cancelUnscannedTimer();
     _handleProductRemoval();
     return;
   }
 
-  // ========================================
   // 7. Product returned
-  // ========================================
-  if (_isProductRemovalDialogShowing && 
+  if (_isProductRemovalDialogShowing &&
       rawWeight >= (_totalWeight - _weightTolerance)) {
-     InactivityService().reset();
-    if (adIsShowing) {
-      closeAdOverlay();
-      Future.delayed(const Duration(milliseconds: 80));
-    } 
+    InactivityService().reset();
+    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
     _dismissProductRemovalDialog();
     return;
   }
@@ -3145,7 +3086,16 @@ void _safePopDialog() {
     }
 
     // If no exact non-PLU match and no PLU candidates, prepare for combinations
+    // If no exact non-PLU match and no PLU candidates, prepare for combinations
     if (allCandidates.isEmpty && targetWeight > 0.05) {
+      List<Map<String, dynamic>> tempCombinations = [];
+      
+      // ✅ CRITICAL: Always clear and rebuild availableProducts
+      availableProducts.clear();
+
+      print('🔍 DEBUG: Recalculating combinations for targetWeight: $targetWeight');
+      print('🔍 DEBUG: Current _products count: ${_products.length}');
+
       // Add all products for combinations
       for (var product in _products) {
         final bool isPLU = product['isPlu'] ?? false;
@@ -3156,17 +3106,21 @@ void _safePopDialog() {
 
         if (isPLU) {
           if (productWeight <= targetWeight + 0.01) {
+            print('✅ Adding PLU to availableProducts: ${product['name']} (${productWeight}kg)');
             availableProducts.add({
               ...product,
               'effectiveWeight': productWeight,
               'removeQuantity': 1,
               'maxRemovable': 1,
             });
+          } else {
+            print('❌ PLU too heavy: ${product['name']} (${productWeight}kg > ${targetWeight + 0.01}kg)');
           }
         } else {
           for (int i = 1; i <= quantity; i++) {
             double totalWeight = productWeight * i;
             if (totalWeight <= targetWeight + 0.01) {
+              print('✅ Adding Non-PLU to availableProducts: ${product['name']} x$i (${totalWeight}kg)');
               availableProducts.add({
                 ...product,
                 'effectiveWeight': totalWeight,
@@ -3179,16 +3133,24 @@ void _safePopDialog() {
         }
       }
 
-      // Generate combinations
+      print('🔍 DEBUG: availableProducts count: ${availableProducts.length}');
+
+      // ✅ Generate combinations - this creates NEW combinations each time
       List<List<Map<String, dynamic>>> combinations = generateCombinations(availableProducts, targetWeight);
       
-      // Create a list for combinations with their weights before adding to allCandidates
-      List<Map<String, dynamic>> tempCombinations = [];
-      
+      print('🔍 DEBUG: Generated ${combinations.length} raw combinations');
+
+      // ✅ Build tempCombinations from scratch
       for (var combination in combinations) {
         double totalWeight = combination.fold(0.0, (sum, item) => sum + item['effectiveWeight']);
+        
+        print('🔍 Checking combination: total=$totalWeight, target=$targetWeight, diff=${(totalWeight - targetWeight).abs()}');
+        
         if ((totalWeight - targetWeight).abs() <= 0.01) {
           String combinationName = combination.map((p) => "${p['name']} (${p['removeQuantity']})").join(" + ");
+          
+          print('✅ Valid combination: $combinationName ($totalWeight kg)');
+          
           tempCombinations.add({
             'name': combinationName,
             'isCombination': true,
@@ -3197,8 +3159,12 @@ void _safePopDialog() {
             'removeQuantity': 1,
             'tax': combination.any((p) => p['tax'] == 1) ? 1 : 0,
           });
+        } else {
+          print('❌ Combination rejected: weight diff too large');
         }
       }
+
+      print('🔍 DEBUG: Valid tempCombinations count: ${tempCombinations.length}');
 
       // Sort combinations by total weight (closest to target weight first)
       tempCombinations.sort((a, b) {
@@ -3212,12 +3178,16 @@ void _safePopDialog() {
         List<Map<String, dynamic>> combinationProducts = 
             singleCombination['combinationProducts'] as List<Map<String, dynamic>>;
         
+        print('🎯 Auto-adding single combination: ${singleCombination['name']}');
+        
         for (var product in combinationProducts) {
           _productsPendingRemoval.add(product);
         }
-       //log.log('Automatically added single combination: ${singleCombination['name']}');
         return []; // Return empty list since products are already added to pending
       }
+      
+      print('📋 Returning ${tempCombinations.length} combinations to candidates');
+      
       // Add sorted combinations to allCandidates
       allCandidates.addAll(tempCombinations);
     }
@@ -3305,7 +3275,7 @@ void _safePopDialog() {
               }
 
               // ✅ **CLEAR detection if weight is still changing**
-              if (_productsPendingRemoval.isNotEmpty) {
+              if (_productsPendingRemoval.isNotEmpty && !fromCondidateOrScan) {
                //log.log('Weight still changing - clearing previous detection');
                 
                 setDialogState(() {
@@ -3325,38 +3295,55 @@ void _safePopDialog() {
               audio_did=true;
               
             } else {
-              // Weight hasn't changed significantly
-              stableReadings++;
-              
-              // ✅ **ONLY DETECT AFTER WEIGHT IS STABLE**
-              if (stableReadings >= requiredStableReadings && updatedWeightDifference > 0.01) {
-                // Weight has been stable for required duration
-                if (_candidates.isEmpty) {
-                 //log.log('Weight stabilized at: $currentWeight, difference: $updatedWeightDifference - Running detection');
-                  
-                  setDialogState(() {
-                    _candidates = findProductCombinations(updatedWeightDifference);
-                    if(audio_did)
-                    {
-                      if(_productsPendingRemoval.isNotEmpty)
-                      {
-                        if(!fromCondidateOrScan)
-                         _playAudio('we_have_detect_item_audio');
-
-                      }else
-                      { 
-                        //_playAudio('addProduct_audio');
-                        _playAudio('item_not_detected_audio');
+                    // Weight hasn't changed significantly
+                    stableReadings++;
+                    
+                    // ✅ **RECALCULATE when weight is stable AND (no candidates OR weight difference changed)**
+                    if (stableReadings >= requiredStableReadings && 
+                        updatedWeightDifference > 0.01) {  // ✅ REMOVED fromCondidateOrScan check temporarily for debugging
+                      
+                      // ✅ Check if we need to recalculate
+                      bool needsRecalculation = _candidates.isEmpty || 
+                                                (lastStableWeight - updatedWeightDifference).abs() > 0.005;
+                      
+                      print('🔍 TIMER: stable=$stableReadings, diff=$updatedWeightDifference, needsRecalc=$needsRecalculation');
+                      print('🔍 TIMER: lastStable=$lastStableWeight, current=$updatedWeightDifference');
+                      
+                      if (needsRecalculation) {
+                        print('🔄 RECALCULATING combinations...');
+                        
+                        setDialogState(() {
+                          // ✅ CRITICAL: Clear everything BEFORE recalculating
+                          //_productsPendingRemoval.clear();
+                          //_productsPendingRemovalOriginally.clear();
+                          _candidates.clear();
+                          availableProducts.clear();
+                          
+                          print('🧹 Cleared all lists, calling findProductCombinations($updatedWeightDifference)');
+                          
+                          // ✅ Now recalculate combinations based on NEW weight difference
+                          _candidates = findProductCombinations(updatedWeightDifference);
+                          
+                          print('📊 New candidates count: ${_candidates.length}');
+                          
+                          // ✅ Update the last stable weight difference
+                          lastStableWeight = updatedWeightDifference;
+                          
+                          if (audio_did) {
+                            if (_productsPendingRemoval.isNotEmpty) {
+                              if (!fromCondidateOrScan)
+                                _playAudio('we_have_detect_item_audio');
+                            } else { 
+                              _playAudio('item_not_detected_audio');
+                            }
+                            audio_did = false;
+                          } 
+                        });
+                        
+                        stableReadings = 0; // Reset counter after detection
                       }
-                      audio_did=false;
-                    } 
-                   //log.log('Found ${_candidates.length} candidates after stabilization');
-                  });
-                  
-                  stableReadings = 0; // Reset counter after detection
-                }
-              }
-            }
+                    }
+                  }
            
           });
           /*if(_productsPendingRemoval.length==0)
@@ -4286,7 +4273,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
      //log.log(AppLocalizations.of(context)?.translate('invalid_state_debug') ?? 'Invalid state: disposed=$_isDisposed, mounted=$mounted, barcode=$barcode', level: LogLevel.warning);
       return;
     }
-
     String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
     bool isManagerBarcode = cleanedBarcode.startsWith('999');
     if (isManagerBarcode) {
@@ -4301,16 +4287,16 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       debugPrint('Dialog already showing, ignoring new scan');
       return;
     }
-
+    final navigator = Navigator.of(context, rootNavigator: true);
     _isDialogShowing = true;
     await showDialog(
         context: context,
         barrierDismissible: false,
         barrierColor: Colors.black.withOpacity(0.5),
         builder: (BuildContext context) {
-          Future.delayed(Duration(seconds: 3), () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
+           Future.delayed(Duration(seconds: 3), () {
+            if (navigator.mounted && navigator.canPop()) {
+              navigator.pop();
               InactivityService().reset();
               _focusBarcodeField();
             }
@@ -4581,44 +4567,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                       ],
                     ),
                   ),
-
-                  /*const SizedBox(height: 25),
-
-                  // Auto-close indicator
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white.withOpacity(0.7),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          AppLocalizations.of(context)?.translate('auto_closing') ?? 
-                          'Auto closing in 3 seconds...',
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.7),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),*/
                 ],
               ),
             ),
@@ -4641,27 +4589,26 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       if (product != null) {
         final index = _products.indexWhere((p) => p['barcode'] == cleanedBarcode);
         if (index != -1) {
-          _candidates.clear();
-          final double productWeight = product['weight']?.toDouble() ?? 0.0;
+          
           final currentQuantity = _products[index]['quantity']?.toInt() ?? 1;
-
-          final double updatedWeightDifference = (_weightBeforeRemoval - (_currentWeight ?? 0.0)).abs();
-
           setDialogState(() {
-            final pendingIndex = _productsPendingRemoval.indexWhere((p) => p['barcode'] == cleanedBarcode);
-            if (pendingIndex != -1) {
-              //_productsPendingRemoval[pendingIndex]['removeQuantity'] =
-              //    (_productsPendingRemoval[pendingIndex]['removeQuantity'] ?? 1) + 1;
-              if (_productsPendingRemoval[pendingIndex]['removeQuantity'] > currentQuantity) {
-                _productsPendingRemoval[pendingIndex]['removeQuantity'] = currentQuantity;
-              }
-            } else {
-              Map<String, dynamic> productToRemove = Map<String, dynamic>.from(_products[index]);
-              productToRemove['removeQuantity'] = 1;
-              _productsPendingRemoval.add(productToRemove);
-              fromCondidateOrScan=true;
-            }
+            // ✅ CLEAR CANDIDATES - User manually selected via barcode
+            _candidates.clear();
+            
+            // ✅ CLEAR ANY EXISTING PENDING REMOVALS - Start fresh with scanned item
+            _productsPendingRemoval.clear();
+            
+            // ✅ Add ONLY the scanned product
+            Map<String, dynamic> productToRemove = Map<String, dynamic>.from(_products[index]);
+            productToRemove['removeQuantity'] = 1;
+            productToRemove['maxRemovable'] = currentQuantity;
+            _productsPendingRemoval.add(productToRemove);
+            
+            // ✅ Force UI update
             _productsPendingRemoval = List.from(_productsPendingRemoval);
+            
+            // ✅ Set flag to prevent weight-based detection from interfering
+            fromCondidateOrScan = true;
           });
 
           try {
@@ -4697,7 +4644,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               debugPrint('Dialog already showing, ignoring new scan');
               return;
             }
-
+          final navigator = Navigator.of(context, rootNavigator: true);
           _isDialogShowing = true;
          //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
           await showDialog(
@@ -4707,8 +4654,8 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               builder: (BuildContext context) {
                 // Auto-close after 3 seconds
                 Future.delayed(Duration(seconds: 3), () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
+                  if (navigator.mounted && navigator.canPop()) {
+                    navigator.pop();
                   }
                 });
 
@@ -4852,81 +4799,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                             ],
                           ),
                         ),
-
-                        /*const SizedBox(height: 25),
-
-                        // Info message
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.amber.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.amber.withOpacity(0.3),
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.info_outline,
-                                color: Colors.amber.shade300,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 10),
-                              Flexible(
-                                child: Text(
-                                  AppLocalizations.of(context)?.translate('contact_support') ?? 
-                                  'Please contact support to add this product',
-                                  style: TextStyle(
-                                    color: Colors.amber.shade200,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 25),
-
-                        // Auto-close indicator
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white.withOpacity(0.7),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                AppLocalizations.of(context)?.translate('auto_closing') ?? 
-                                'Auto closing in 3 seconds...',
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.7),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 20),*/
                       ],
                     ),
                   ),
@@ -4942,7 +4814,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             debugPrint('Dialog already showing, ignoring new scan');
             return;
           }
-
+          final navigator = Navigator.of(context, rootNavigator: true);
           _isDialogShowing = true;
          showDialog(
               context: context,
@@ -4950,8 +4822,8 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               barrierColor: Colors.black.withOpacity(0.5),
               builder: (BuildContext context) {
                 Future.delayed(Duration(seconds: 3), () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
+                if (navigator.mounted && navigator.canPop()) {
+                  navigator.pop();
                     InactivityService().reset();
                     _focusBarcodeField();
                   }
@@ -5146,7 +5018,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           debugPrint('Dialog already showing, ignoring new scan');
           return;
         }
-
+        final navigator = Navigator.of(context, rootNavigator: true);
         _isDialogShowing = true;
         showDialog(
             context: context,
@@ -5154,8 +5026,8 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             barrierColor: Colors.black.withOpacity(0.5),
             builder: (BuildContext context) {
               Future.delayed(Duration(seconds: 3), () {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
+                if (navigator.mounted && navigator.canPop()) {
+                  navigator.pop();
                   InactivityService().reset();
                   _focusBarcodeField();
                 }
@@ -5261,44 +5133,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
                           ],
                         ),
                       ),
-
-                      /*const SizedBox(height: 30),
-
-                      // Auto-close indicator
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white.withOpacity(0.7),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              AppLocalizations.of(context)?.translate('auto_closing') ?? 
-                              'Auto closing in 3 seconds...',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.7),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),*/
                     ],
                   ),
                 ),
@@ -5356,11 +5190,33 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       }
     }
   }
+
   _calculateTotal();
   // Recalculate total
   _calculateTotalWeight();
   _updateTotal();
+  _startWeightPolling();
   _checkForWineProducts(); // Add this line
+  if(!_ageVerified)
+  {
+    try {
+      final response = await http
+          .get(Uri.parse('http://localhost:8001/led/purple/off'))
+          .timeout(Duration(milliseconds: 500));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        print('🔴 LED ON: $data'); 
+        if (mounted && !_isDisposed) {
+        /* setState(() {
+            _isYellowLedOn = true;
+          });*/
+        }                                      
+      }
+    } catch (e) {
+      print('❌ Error turning ON LED: $e');
+    }
+  }
  //log.log('Product removal completed', level: LogLevel.info);
 }
 
@@ -5706,11 +5562,60 @@ void _checkForWineProducts() {
     });
   }
 }
-void _showManagerOverrideDialog() async {  // ← Make it async
-  if (_isDisposed || !mounted) {
-   //log.log(AppLocalizations.of(context)?.translate('manager_override_dialog_not_shown') ?? 'Manager override dialog not shown: widget disposed', level: LogLevel.info);
-    return;
+void _removeAllCustomOverlays() {
+  if (_incorrectOverlay != null) {
+    _incorrectOverlay!.remove();
+    _incorrectOverlay = null;
   }
+
+  if (_unscannedOverlay != null) {
+    _unscannedOverlay!.remove();
+    _unscannedOverlay = null;
+  }
+
+  _isIncorrectProductDialogShowing = false;
+  _isUnscannedProductDialogShowing = false;
+}
+Future<void> _closeAllDialogsSafely() async {
+  if (!mounted) return;
+
+  final navigator = Navigator.of(context, rootNavigator: true);
+
+  while (navigator.canPop()) {
+    navigator.pop();
+    await Future.delayed(const Duration(milliseconds: 50));
+  }
+}
+Future<void> _showManagerOverrideDialog() async {  // ← Make it async
+ if (_isDisposed || !mounted) return;
+
+  print("🛑 Manager override triggered");
+
+  // ✅ HARD STOP all weight logic
+  _weightPollingGeneration++;
+  _weightValidationGeneration++;
+
+  _stopWeightPolling();
+  _stopWeightValidation();
+  _cancelIncorrectProductTimer();
+  _cancelUnscannedTimer();
+
+  // ✅ Block incorrect dialog from reopening
+  _isIncorrectProductDialogShowing = false;
+
+  // ✅ Remove overlay
+  if (_incorrectOverlay != null) {
+    _incorrectOverlay!.remove();
+    _incorrectOverlay = null;
+  }
+
+  if (_unscannedOverlay != null) {
+    _unscannedOverlay!.remove();
+    _unscannedOverlay = null;
+  }
+
+  await Future.delayed(const Duration(milliseconds: 100));
+
   _calculateTotalWeight();
   _stopWeightPolling();
   
@@ -5733,7 +5638,12 @@ void _showManagerOverrideDialog() async {  // ← Make it async
     _negativeWeightOverlay = null;
     
     if (Navigator.of(context, rootNavigator: true).canPop()) {
-      Navigator.of(context, rootNavigator: true).pop();
+      if (mounted) {
+        final navigator = Navigator.of(context, rootNavigator: true);
+        if (navigator.canPop()) {
+          navigator.pop();
+        }
+      }
       await Future.delayed(const Duration(milliseconds: 100));
     }
    //log.log('Cleared negative weight dialog via manager override', level: LogLevel.info);
@@ -5743,7 +5653,12 @@ void _showManagerOverrideDialog() async {  // ← Make it async
   if (_isProductRemovalDialogShowing) {
     _isProductRemovalDialogShowing = false;
     if (Navigator.of(context, rootNavigator: true).canPop()) {
-      Navigator.of(context, rootNavigator: true).pop();
+      if (mounted) {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
+  }
       await Future.delayed(const Duration(milliseconds: 100));
     }
    //log.log('Cleared removal dialog via manager override', level: LogLevel.info);
@@ -6037,7 +5952,7 @@ void _showManagerOverrideDialog() async {  // ← Make it async
                                         initialData: _currentWeight ?? 0.0,
                                         builder: (context, snapshot) {
                                           final currentWeight = snapshot.data ?? 0.0;
-                                          final weightDifference = currentWeight - _totalWeight;
+                                          final weightDifference = _currentWeight! - _totalWeight;
                                           
                                           Color getColor() {
                                             if (weightDifference.abs() <= 0.002) return Colors.green.shade700;
@@ -7575,14 +7490,15 @@ Future<void> _handleProductBarcode(String barcode) async {
     }
 
     _isDialogShowing = true;
+    final navigator = Navigator.of(context, rootNavigator: true);
     await showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.5),
       builder: (BuildContext context) {
         Future.delayed(Duration(seconds: 3), () {
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
+          if (navigator.mounted && navigator.canPop()) {
+            navigator.pop();
             InactivityService().reset();
             _focusBarcodeField();
           }
@@ -7842,7 +7758,7 @@ Future<void> _handleProductBarcode(String barcode) async {
           debugPrint('Dialog already showing, ignoring new scan');
           return;
         }
-
+        final navigator = Navigator.of(context, rootNavigator: true);
         _isDialogShowing = true;
         await showDialog(
           context: context,
@@ -7850,8 +7766,8 @@ Future<void> _handleProductBarcode(String barcode) async {
           barrierColor: Colors.black.withOpacity(0.5),
           builder: (BuildContext context) {
             Future.delayed(Duration(seconds: 3), () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
+              if (navigator.mounted && navigator.canPop()) {
+                navigator.pop();
               }
             });
 
@@ -8179,10 +8095,10 @@ Widget _buildBarcodeField() {
 
 void _handleBarcodeInNonPluPopup(String barcode) {
  //log.log(AppLocalizations.of(context)?.translate('handling_barcode_non_plu_popup') ?? 'Handling barcode in non-PLU popup: $barcode', level: LogLevel.debug);
-  
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   // Close the non-PLU popup
   if (_isNonPluPopupOpen) {
-    Navigator.of(context).pop();
+    navigator.pop();
     setState(() {
       _isNonPluPopupOpen = false;
     });
@@ -8190,7 +8106,7 @@ void _handleBarcodeInNonPluPopup(String barcode) {
   
   // Close search dialog if it's open
   if (_isSearchDialogOpen) {
-    Navigator.of(context).pop();
+    navigator.pop();
     setState(() {
       _isSearchDialogOpen = false;
       _showKeyboard = false;
@@ -8206,10 +8122,10 @@ void _handleBarcodeInNonPluPopup(String barcode) {
 
 void _closeAllDialogsAndProcessBarcode(String barcode) {
  //log.log(AppLocalizations.of(context)?.translate('closing_all_dialogs_processing_barcode') ?? 'Closing all dialogs and processing barcode: $barcode', level: LogLevel.debug);
-  
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   if (_isNonPluPopupOpen) {
    //log.log(AppLocalizations.of(context)?.translate('closing_non_plu_popup') ?? 'Closing non-PLU popup', level: LogLevel.debug);
-    Navigator.of(context).pop();
+    navigator.pop();
     setState(() {
       _isNonPluPopupOpen = false;
     });
@@ -8217,7 +8133,7 @@ void _closeAllDialogsAndProcessBarcode(String barcode) {
   
   if (_isSearchDialogOpen) {
    //log.log(AppLocalizations.of(context)?.translate('closing_search_dialog') ?? 'Closing search dialog', level: LogLevel.debug);
-    Navigator.of(context).pop();
+    navigator.pop();
     setState(() {
       _isSearchDialogOpen = false;
       _showKeyboard = false;
@@ -10130,6 +10046,7 @@ void _stopNavigation() {
 
 void _showDestinationReachedDialog() {
   if (!mounted) return;
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   InactivityService().reset();
   showDialog(
     context: context,
@@ -10199,7 +10116,7 @@ void _showDestinationReachedDialog() {
                     onPressed: () {
                       _startWeightPolling();
                       InactivityService().reset();
-                      Navigator.of(context).pop();
+                      navigator.pop();
                       
                       setState(() {
                         _showMapPopup = false;
@@ -10233,7 +10150,7 @@ void _showDestinationReachedDialog() {
               child: GestureDetector(
                 onTap: () {
                   InactivityService().reset();
-                  Navigator.of(context).pop();
+                  navigator.pop();
                   setState(() {
                     _showMapPopup = false;
                     _currentMapProduct = null;

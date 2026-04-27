@@ -251,20 +251,20 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
    void _onScreenBecameInactive() {
     print("Deactivating main screen → killing inactivity timer");
     InactivityService().stop();
-    _bagRemovedNotifier.dispose();
-
+    //_bagRemovedNotifier.dispose();
+    if (!mounted) return;
     setState(() => _debugTimerActive = false);
   }
    void _closeAllDialogs() {
     print('🚪 Closing all dialogs and overlays...');
     
     if (!mounted) return;
-    
+    final navigator = Navigator.of(this.context, rootNavigator: true);
     try {
       // 1. Close any showDialog dialogs by popping until we can't anymore
       int popCount = 0;
-      while (Navigator.of(context).canPop() && popCount < 10) {
-        Navigator.of(context).pop();
+      while (navigator.canPop() && popCount < 10) {
+        navigator.pop();
         popCount++;
         print('   Popped dialog #$popCount');
       }
@@ -371,6 +371,7 @@ Future<void> _onReturnFromInvoice() async {
     print('⚠️ Cannot update state - gen:$currentGen, mounted:$mounted');
     return;
   }
+  if (!mounted) return;
   // Always reset for the next customer
   setState(() {
     _isScaleTared = false;
@@ -385,6 +386,7 @@ void _onConnectionRestored() {
   if (!mounted || _isDisposed) return;
   
   // IMMEDIATE state update to rebuild entire UI including keyboard
+
   if (mounted) {
     setState(() {
       // Clear any processing flags
@@ -396,7 +398,7 @@ void _onConnectionRestored() {
   
   // Multiple delayed refocus attempts with longer delays
   Future.delayed(Duration(milliseconds: 300), () {
-    if (!mounted || _isDisposed) return;
+    if (!mounted) return;
     
    //log.log('🔄 First rebuild after connection restored', level: LogLevel.info);
     
@@ -409,7 +411,7 @@ void _onConnectionRestored() {
   });
   
   Future.delayed(Duration(milliseconds: 600), () {
-    if (!mounted || _isDisposed) return;
+    if (!mounted) return;
     
    //log.log('🔄 Second rebuild and refocus attempt', level: LogLevel.info);
     
@@ -422,7 +424,7 @@ void _onConnectionRestored() {
   });
   
   Future.delayed(Duration(milliseconds: 1000), () {
-    if (!mounted || _isDisposed) return;
+    if (!mounted) return;
     
    //log.log('🔄 Final refocus attempt', level: LogLevel.info);
     
@@ -468,6 +470,7 @@ Future<void> _resetScaleWithUserPrompt() async {
     
     if (shouldRemove != true) {
       // User cancelled, mark as not tared so next operation can work
+      if (!mounted) return;
       setState(() {
         _isScaleTared = false;
       });
@@ -497,8 +500,11 @@ Future<void> _resetScaleWithUserPrompt() async {
     ).timeout(Duration(seconds: 5));
 
     // Close loading dialog
-    if (mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+   if (mounted) {
+      final navigator = Navigator.of(context, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.pop();
+      }
     }
 
     if (response.statusCode == 200) {
@@ -506,6 +512,7 @@ Future<void> _resetScaleWithUserPrompt() async {
       bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
       
       if (isSuccess) {
+        if (!mounted) return;
         setState(() {
           _isScaleTared = false;
           taredWeight = 0.0;
@@ -522,17 +529,18 @@ Future<void> _resetScaleWithUserPrompt() async {
   } catch (e) {
     print('💀 Scale reset error: $e');
     // Even if reset fails, mark as not tared
+    if (!mounted) return;
     if (mounted) {
       setState(() {
         _isScaleTared = false;
       });
     }
     
-    if (mounted) {
-      // Close any open dialogs
-      try {
-        Navigator.of(context, rootNavigator: true).pop();
-      } catch (_) {}
+   if (mounted) {
+      final navigator = Navigator.of(context, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.pop();
+      }
     }
   }
 }
@@ -550,7 +558,7 @@ void _startWeightMonitoring_after_invoice() {
   _weightCheckTimer?.cancel(); // Prevent overlapping timers
 
   _weightCheckTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
-    if (!mounted) {
+    if (!mounted || _isDisposed) {
       timer.cancel();
       return;
     }
@@ -569,7 +577,7 @@ void _startWeightMonitoring_after_invoice() {
       if (response.statusCode == 200 && mounted) {
         final data = json.decode(response.body);
         final weight = (data['weight'] as num?)?.toDouble() ?? 0.0;
-
+        if (!mounted) return;
         setState(() {
           _currentWeight_taring = weight + taredWeight;
         });
@@ -704,7 +712,7 @@ Future<bool?> _showRemoveBagDialog() async {
  Future<void> _tareLoadCell1() async {
   const int maxRetries = 25;
   const Duration timeout = Duration(seconds: 5);
-
+  if (!mounted) return;
   setState(() {
     _isTaring = true;
     _tareAttempt = 0;
@@ -714,6 +722,7 @@ Future<bool?> _showRemoveBagDialog() async {
     const serverUrl = 'http://localhost:8001/tare';
 
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
+      if (!mounted) return;
       setState(() {
         _tareAttempt = attempt;
       });
@@ -737,6 +746,7 @@ Future<bool?> _showRemoveBagDialog() async {
           bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
           
           if (isSuccess) {
+            if (!mounted) return;
             setState(() {
               _isTaring = false;
               taredWeight = data['tared_weight'] ?? data['new_weight'] ?? 0.0;
@@ -771,6 +781,7 @@ Future<bool?> _showRemoveBagDialog() async {
     print('💀 Fatal tare error: $e');
     rethrow;
   } finally {
+    if (!mounted) return;
     if (mounted) {
       setState(() {
         _isTaring = false;
@@ -810,6 +821,7 @@ Future<void> _loadStoreLogo() async {
         
         if (await File(logoPath).exists()) {
           print('   ✅ Logo file exists!');
+          if (!mounted) return;
           setState(() {
             _storeLogoPath = logoPath;
           });
@@ -1155,7 +1167,7 @@ Future<Map<String, dynamic>?> _showCustomerSelectionDialog(List<Map<String, dyna
 // ✅ Dialog: Manual entry
 Future<void> _showManualEntryDialog() async {
   if (!mounted) return;
-  
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   _isDialogOpen = true;
   final TextEditingController manualController = TextEditingController();
   
@@ -1177,7 +1189,7 @@ Future<void> _showManualEntryDialog() async {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop();
+              navigator.pop();
               _isDialogOpen = false;
               _focusInputField();
             },
@@ -1186,7 +1198,7 @@ Future<void> _showManualEntryDialog() async {
           ElevatedButton(
             onPressed: () {
               final input = manualController.text.trim();
-              Navigator.of(context).pop();
+              navigator.pop();
               _isDialogOpen = false;
               if (input.isNotEmpty) {
                 _onInputSubmitted(input);
@@ -1213,6 +1225,7 @@ void _showMessage(String message, {bool isError = false}) {
     }
 
     _isDialogShowing = true;
+    final navigator = Navigator.of(this.context, rootNavigator: true);
   showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -1236,8 +1249,9 @@ void _showMessage(String message, {bool isError = false}) {
     pageBuilder: (context, animation, secondaryAnimation) {
       // Auto dismiss after 3 seconds
       Future.delayed(const Duration(seconds: 3), () {
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
+        if (!mounted) return;
+        if (navigator.canPop()) {
+          navigator.pop();
         }
       });
       
@@ -1343,11 +1357,11 @@ Future<void> _showManagerSettingsDialog() async {
   _isDialogOpen = true;
   _inputFocusNode.unfocus();
   _inputController.clear();
-
+  
   setState(() {
     _isRemovalDialogShowing = true;
   });
-
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   try {
     await showGeneralDialog(
       context: context,
@@ -1467,7 +1481,7 @@ Future<void> _showManagerSettingsDialog() async {
                                 _isRemovalDialogShowing = false;
                               });
                               
-                              Navigator.pop(context);
+                              navigator.pop(context);
                               
                               // Navigate to WiFi settings
                               await Navigator.push(
@@ -1524,7 +1538,7 @@ Future<void> _showManagerSettingsDialog() async {
                           _isRemovalDialogShowing = false;
                         });
                         
-                        Navigator.pop(context);
+                        navigator.pop(context);
                       },
                       borderRadius: BorderRadius.circular(30),
                       child: Container(
@@ -1574,15 +1588,18 @@ void _showVersionDialog() async{
     }
 
     _isDialogShowing = true;
+    final navigator = Navigator.of(this.context, rootNavigator: true);
   showDialog(
     context: context,
     barrierDismissible: true,
     barrierColor: Colors.black54,
     builder: (BuildContext context) {
       // Auto-close after 3 seconds
+      
       Future.delayed(Duration(seconds: 3), () {
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
+        if (!mounted) return;
+        if (navigator.canPop()) {
+          navigator.pop();
         }
       });
       return Dialog(
@@ -1802,6 +1819,7 @@ Widget _buildSettingOption({
 }
 
 void _showRebootConfirmationDialog(BuildContext parentContext) {
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   showGeneralDialog(
     context: context,
     barrierDismissible: false,
@@ -1921,8 +1939,8 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
                         child: ElevatedButton(
                           onPressed: () {
                             _resetInactivityTimer();
-                            Navigator.pop(context);
-                            Navigator.pop(parentContext);
+                            navigator.pop(context);
+                            navigator.pop(parentContext);
                             _performReboot();
                           },
                           style: ElevatedButton.styleFrom(
@@ -1957,7 +1975,7 @@ void _showRebootConfirmationDialog(BuildContext parentContext) {
                   child: InkWell(
                     onTap: () {
                       _resetInactivityTimer();
-                      Navigator.pop(context);
+                      navigator.pop(context);
                     },
                     borderRadius: BorderRadius.circular(25),
                     child: Container(
@@ -2154,7 +2172,10 @@ Future<void> rebootSystem() async {
     
     // Close loading dialog safely
     if (isLoadingDialogShowing && mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+      final navigator = Navigator.of(context, rootNavigator: true);
+      if (navigator.canPop()) {
+        navigator.pop();
+      }
       isLoadingDialogShowing = false;
     }
 
@@ -2194,7 +2215,10 @@ Future<void> rebootSystem() async {
   } finally {
     if (isLoadingDialogShowing && mounted) {
       try {
-        Navigator.of(context, rootNavigator: true).pop();
+        final navigator = Navigator.of(context, rootNavigator: true);
+        if (navigator.canPop()) {
+          navigator.pop();
+        }
       } catch (_) {}
     }
   }
@@ -2473,6 +2497,7 @@ void _showLoadingDialog(String message) {
 }
 
 void _showErrorDialog(String message) {
+  final navigator = Navigator.of(this.context, rootNavigator: true);
   showDialog(
     context: context,
     barrierColor: Colors.black54,
@@ -2534,7 +2559,7 @@ void _showErrorDialog(String message) {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => navigator.pop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
                     foregroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
@@ -3459,7 +3484,7 @@ void _loginWithPhone(String input) {
     try {
       final db = await dbHelper.database;
       final languages = await db.query('tblLanguage');
-      
+      final navigator = Navigator.of(this.context, rootNavigator: true);
       showDialog(
         context: context,
         barrierColor: Colors.black54,
@@ -3507,7 +3532,7 @@ void _loginWithPhone(String input) {
                           child: ListTile(
                             onTap: () {
                               _changeLanguage(Locale(countryCode, ''));
-                              Navigator.pop(context);
+                              navigator.pop(context);
                             },
                             leading: ClipRRect(
                               borderRadius: BorderRadius.circular(4),
