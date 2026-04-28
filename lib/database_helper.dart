@@ -1248,7 +1248,7 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
     final List<Map<String, dynamic>> results = await db.query(
       'tblManager',
       where: 'barcode = ? AND storeCode = ?',
-      whereArgs: [barcode, 1],
+      whereArgs: [barcode, mainglobals.storeCode],
     );
     
     if (results.isNotEmpty) {

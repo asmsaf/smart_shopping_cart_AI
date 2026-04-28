@@ -1593,12 +1593,11 @@ void _showVersionDialog() async{
     context: context,
     barrierDismissible: true,
     barrierColor: Colors.black54,
-    builder: (BuildContext context) {
+    builder: (BuildContext dialogContext) {
       // Auto-close after 3 seconds
       
       Future.delayed(Duration(seconds: 3), () {
-        if (!mounted) return;
-        if (navigator.canPop()) {
+        if (navigator.mounted && navigator.canPop()) {
           navigator.pop();
         }
       });

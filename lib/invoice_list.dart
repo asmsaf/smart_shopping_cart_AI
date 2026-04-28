@@ -247,6 +247,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   bool _isDialogShowing = false;
   bool fromCondidateOrScan=false;
   int _activationGeneration = 0; // Add this
+  bool _isWeightControllerClosed = false;
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -470,6 +471,8 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
 
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
+    _isWeightControllerClosed = true;
+     _weightController.close();
     _activationGeneration++; // Invalidate all pending operations
     print('⏸️ InvoiceList screen deactivated (gen: $_activationGeneration)');
     _cancelBagRemovalTimeoutTimer();
@@ -2015,7 +2018,9 @@ void _startWeightPolling() {
             }
             if (mounted && !_isDisposed) {
               _currentWeight = smoothedWeight;
-              _weightController.add(smoothedWeight); // ← Send to stream instead of setState!
+              if (!_isWeightControllerClosed) {
+                _weightController.add(smoothedWeight);
+              } // ← Send to stream instead of setState!
             }
             
             // Print only significant changes
@@ -4293,7 +4298,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         context: context,
         barrierDismissible: false,
         barrierColor: Colors.black.withOpacity(0.5),
-        builder: (BuildContext context) {
+        builder: (BuildContext dialogContext) {
            Future.delayed(Duration(seconds: 3), () {
             if (navigator.mounted && navigator.canPop()) {
               navigator.pop();
@@ -4651,7 +4656,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               context: context,
               barrierDismissible: false,
               barrierColor: Colors.black.withOpacity(0.5),
-              builder: (BuildContext context) {
+              builder: (BuildContext dialogContext) {
                 // Auto-close after 3 seconds
                 Future.delayed(Duration(seconds: 3), () {
                   if (navigator.mounted && navigator.canPop()) {
@@ -4820,7 +4825,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
               context: context,
               barrierDismissible: false,
               barrierColor: Colors.black.withOpacity(0.5),
-              builder: (BuildContext context) {
+              builder: (BuildContext dialogContext) {
                 Future.delayed(Duration(seconds: 3), () {
                 if (navigator.mounted && navigator.canPop()) {
                   navigator.pop();
@@ -5024,7 +5029,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             context: context,
             barrierDismissible: false,
             barrierColor: Colors.black.withOpacity(0.5),
-            builder: (BuildContext context) {
+            builder: (BuildContext dialogContext) {
               Future.delayed(Duration(seconds: 3), () {
                 if (navigator.mounted && navigator.canPop()) {
                   navigator.pop();
@@ -6839,22 +6844,7 @@ void _showManagerSettingsDialog() {
                             });
                           },
                         ),
-                        
-                       /* const SizedBox(height: 12),
-                        
-                        // Calibration
-                        _buildSettingOption(
-                          icon: Icons.balance,
-                          iconColor: Colors.orange.shade600,
-                          title: AppLocalizations.of(context)?.translate('scale_calibration') ?? 'Scale Calibration',
-                          subtitle: AppLocalizations.of(context)?.translate('calibrate_weight_scale') ?? 'Calibrate weight scale',
-                          onTap: () {
-                            InactivityService().reset();
-                            Navigator.pop(context);
-                            _showLoadcellCalibrationDialog();
-                          },
-                        ),*/
-                        
+                      
                         const SizedBox(height: 12),
                         
                         // Reboot System
@@ -7495,7 +7485,7 @@ Future<void> _handleProductBarcode(String barcode) async {
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.5),
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         Future.delayed(Duration(seconds: 3), () {
           if (navigator.mounted && navigator.canPop()) {
             navigator.pop();
@@ -7662,44 +7652,6 @@ Future<void> _handleProductBarcode(String barcode) async {
                     ],
                   ),
                 ),
-
-               /* const SizedBox(height: 25),
-
-                // Auto-close indicator
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white.withOpacity(0.7),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        AppLocalizations.of(context)?.translate('auto_closing') ?? 
-                        'Auto closing in 3 seconds...',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 20),*/
               ],
             ),
           ),
@@ -7764,7 +7716,7 @@ Future<void> _handleProductBarcode(String barcode) async {
           context: context,
           barrierDismissible: false,
           barrierColor: Colors.black.withOpacity(0.5),
-          builder: (BuildContext context) {
+          builder: (BuildContext dialogContext) {
             Future.delayed(Duration(seconds: 3), () {
               if (navigator.mounted && navigator.canPop()) {
                 navigator.pop();
@@ -7930,81 +7882,6 @@ Future<void> _handleProductBarcode(String barcode) async {
                         ],
                       ),
                     ),
-
-                    /*const SizedBox(height: 25),
-
-                    // Info message
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.amber.withOpacity(0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.support_agent,
-                            color: Colors.amber.shade300,
-                            size: 22,
-                          ),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              AppLocalizations.of(context)?.translate('contact_support_to_add') ?? 
-                              'Contact support to add this product',
-                              style: TextStyle(
-                                color: Colors.amber.shade200,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    // Auto-close indicator
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white.withOpacity(0.7),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            AppLocalizations.of(context)?.translate('auto_closing') ?? 
-                            'Auto closing in 3 seconds...',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),*/
                   ],
                 ),
               ),
@@ -9471,11 +9348,7 @@ Future<void> _initializeInvoice() async {
 }
 
 void _checkAdvertisementProximity() {
-  /*if (_isDisposed || !mounted || _showOfferPopup || _showMapPopup ) {
-   //log.log('Skipping proximity check: disposed, not mounted, or another popup active', level: LogLevel.debug);
-    return;
-  }*/
-
+ 
   const double proximityThreshold = 2;
   Map<String, dynamic>? closestOffer;
   double minDistance = double.infinity;
@@ -11411,6 +11284,7 @@ void dispose() {
   _dialogContext = null;
   
   // ✅ Close weight controller
+  _isWeightControllerClosed = true;
   _weightController.close();
   _camera1Controller.close();
   _camera2Controller.close();
@@ -13338,16 +13212,6 @@ Widget _buildMainViewPlu(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      /*const SizedBox(height: 16),
-                      Text(
-                        AppLocalizations.of(context)?.translate('final_price_timer_message') ?? 'Final Price will Apply after 10S, Please drop product in Cart before 10S',
-                        style: TextStyle(
-                          fontSize: 25,
-                          color: Colors.grey.shade600,
-                          height: 1.4,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),*/
                     ],
                   ),
                 ),
@@ -16263,7 +16127,7 @@ Future<double?> _promptForCouponBarcode(BuildContext context, Map<String, dynami
     barrierDismissible: true, // Allow dismissing by tapping outside, consistent with previous dialogs
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black54, // Dark overlay for emphasis
-    transitionDuration: const Duration(milliseconds: 500),
+    transitionDuration: const Duration(milliseconds: 5000),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       return ScaleTransition(
         scale: Tween<double>(begin: 0.8, end: 1.0).animate(
@@ -17855,7 +17719,7 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 500), // ✅ Fixed from 5000ms
+      duration: const Duration(milliseconds: 5000), // ✅ Fixed from 5000ms
       vsync: this,
     );
     _slideAnimation = Tween<Offset>(
@@ -18060,7 +17924,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
     super.initState();
     
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 500), // ✅ Fixed from 5000ms
+      duration: const Duration(milliseconds: 5000), // ✅ Fixed from 5000ms
       vsync: this,
     );
     _slideAnimation = Tween<Offset>(
