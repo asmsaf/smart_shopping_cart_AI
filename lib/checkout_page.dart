@@ -436,30 +436,6 @@ void _showProductChangeWarning({required bool isIncrease}) async {
   
  
 }
-
-// ✅ NEW: Warning for adding products AFTER payment
-/*void _showProductAddedAfterPaymentWarning() async {
-  if (_isShowingWeightWarning || !mounted) return;
-  
-  setState(() {
-    _isShowingWeightWarning = true;
-  });
-  
-  // Turn on yellow LED
-  try {
-    await http.get(Uri.parse('http://localhost:8001/led/yellow/on'))
-        .timeout(const Duration(milliseconds: 500));
-  } catch (e) {
-    print('❌ Error turning on LED: $e');
-  }
-  
-  if (!mounted) return;
-  
-  String message = AppLocalizations.of(context)?.translate('cannot_add_after_payment') ??
-      'Payment completed!\n\nYou cannot add new products.\nPlease remove the item and click Done.';
-  
-  _showMessage(message, isError: true);
-}*/
 // ✅ Dismiss warning when weight returns to normal
 void _dismissWeightWarning() async {
   if (!_isShowingWeightWarning || !mounted) return;
@@ -680,9 +656,99 @@ void _showMessage(String message, {bool isError = false}) {
       }
      } finally {
       _isProcessingActivation = false;
+
     }
+     await _playAudio('your_total_is');
+     await _playPriceAudio(_finalTotal);
+      await _playAudio('if_you_have_any_coupon');
+  }
+  List<String> _breakDownPrice(double totalPrice) {
+  final dollars = totalPrice.floor();
+  final cents = ((totalPrice - dollars) * 100).round();
+  
+  List<String> audioKeys = [];
+  
+  if (dollars > 0) {
+    final dollarParts = _breakDownDollars(dollars);
+    audioKeys.addAll(dollarParts);
   }
 
+  if (dollars > 1) {
+    audioKeys.add('dollars');
+  }
+  if (dollars ==1 && cents==0) {
+    audioKeys.add('dollar');
+  }
+  if (cents > 0) {
+    final centParts = _breakDownCents(cents,dollars);
+    audioKeys.addAll(centParts);
+    
+    // Add "cents" ONLY when no dollars (pure cents)
+    if (cents>1) {
+      audioKeys.add('cents');
+    }
+    if (dollars == 0 && cents==0) {
+      audioKeys.add('cent');
+    }
+  }
+  
+  return audioKeys;
+}
+
+List<String> _breakDownDollars(int dollars) {
+  List<String> parts = [];
+  
+  // Thousands (1000-9999)
+  if (dollars >= 1000) {
+    final thousands = dollars ~/ 1000;
+    parts.add('${thousands}_thousand');
+    dollars %= 1000;
+  }
+  
+  // Hundreds (100-999)
+  if (dollars >= 100) {
+    final hundreds = dollars ~/ 100;
+    parts.add('${hundreds}_hundred');
+    dollars %= 100;
+  }
+  
+  // Tens + Ones (1-99)
+  if (dollars > 0) {
+    parts.add(dollars.toString().padLeft(2, '0')); // Ensures "05" format
+  }
+  
+  return parts;
+}
+
+List<String> _breakDownCents(int cents,int dollars) {
+  // Always 0-99, return as 2-digit string key
+  String key = cents.toString().padLeft(2, '0');
+  
+  // Convert 00-09 to "oh_X" format
+  if(dollars>0)
+  {
+    if (cents < 10) {
+      key = 'o_$key';
+    }
+  }
+ return [key]; 
+}
+
+Future<void> _playPriceAudio(double totalPrice) async {
+  if (totalPrice <= 0) return; // Skip zero prices
+  
+  try {
+    final audioKeys = _breakDownPrice(totalPrice);
+    if (audioKeys.isEmpty) return;
+    
+    for (String key in audioKeys) {
+      await _playAudio(key);
+      //await Future.delayed(Duration(milliseconds: 200));
+    }
+  } catch (e) {
+    print('Price audio error: $e');
+  }
+}
   // ✅ ADD: Called when screen becomes hidden
  void _onScreenBecameInactive() {
   print('⏸️ CheckoutPage screen deactivated');

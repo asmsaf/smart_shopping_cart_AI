@@ -24,6 +24,7 @@ import 'inactivity_service.dart';
 import 'ad_controller.dart';
 
 Map<String, dynamic>? customerInfo;
+double taredWeight=0.0;
 
 class MainAppScreen extends StatefulWidget {
   final ApiService apiService;
@@ -95,7 +96,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   String _storeLogoPath = '';
   bool _isTaring = false;
   int _tareAttempt = 0;
-  double taredWeight=0.0;
+  
   bool _isRemovalDialogShowing = false; // ADD THIS LINE
   bool _isDialogOpen = false; 
   bool _initialLoadComplete = false;
@@ -183,18 +184,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
   }
   
   void _turnOnBlueLED() async {
-    try {
-      final response = await http
-        .get(Uri.parse('http://localhost:8001/led/blue/on'))
-        .timeout(Duration(milliseconds: 500));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        print('🔵 LED ON: $data');
-      }
-    } catch (e) {
-      print('❌ Error turning ON LED: $e');
-    }
+    await _setLed('blue', 'on');
   }
   
   @override
@@ -337,6 +327,10 @@ Future<void> _onReturnFromInvoice() async {
     print('✅ Returning from COMPLETED payment → skipping bag removal');
   } else {
     print('🔄 Normal return (user pressed back)');
+    if(taredWeight==0.0)
+    {
+      _playAudio('thank_you_for_using');
+    }
     if (taredWeight > 0.05) {
       needsBagRemoval = true;
       print('⚖️ Bag was present (taredWeight = $taredWeight) → will show removal dialog');
@@ -454,18 +448,7 @@ Future<void> _resetScaleWithUserPrompt() async {
     
     // Step 1: Ask user to remove bag
     bool? shouldRemove = await _showRemoveBagDialog();
-    try {
-        final response = await http
-          .get(Uri.parse('http://localhost:8001/led/blue/on'))
-          .timeout(Duration(milliseconds: 500));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        print('🔴 LED ON: $data');                                       
-      }
-    } catch (e) {
-      print('❌ Error turning ON LED: $e');
-    }
+    await _setLed('blue', 'on');
     print('   User response: $shouldRemove');
     
     if (shouldRemove != true) {
@@ -599,7 +582,9 @@ void _startWeightMonitoring_after_invoice() {
 
 final ValueNotifier<bool> _bagRemovedNotifier = ValueNotifier<bool>(false);
 Future<bool?> _showRemoveBagDialog() async {
+  
   _playAudio('remove_bag_title_audio');
+  
 
   // Optional defensive reset (prevents stale 'true' value)
   _bagRemovedNotifier.value = false;
@@ -2117,7 +2102,28 @@ Future<void> rebootSystem() async {
       print('Error during reboot: $e');
     }
   }
+  Future<void> _setLed(String color, String state) async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/$color/$state'))
+        .timeout(const Duration(milliseconds: 800));
 
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('✅ LED $color $state: $data');
+      
+      if (mounted && !_isDisposed) {
+        setState(() {
+          // update your state variables here
+        });
+      }
+    } else {
+      print('❌ HTTP Error ${response.statusCode} for $color/$state');
+    }
+  } catch (e) {
+    print('❌ Error $color/$state: $e');
+  }
+}
   bool _isScaleTared = false; // Track if scale is currently tared
   void _navigateToInvoiceList() async {
   bool isLoadingDialogShowing = false;
@@ -2156,18 +2162,10 @@ Future<void> rebootSystem() async {
     // Always tare when navigating to invoice
     await _tareLoadCell1();
     
-    try {
-      final response = await http
-          .get(Uri.parse('http://localhost:8001/led/blue/off'))
-          .timeout(Duration(milliseconds: 500));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        print('🔴 LED OFF: $data');                                       
-      }
-    } catch (e) {
-      print('❌ Error turning OFF LED: $e');
-    }
+    await _setLed('blue','off');
+    await _setLed('red','off');
+    await _setLed('green','off');
+    
     
     // Close loading dialog safely
     if (isLoadingDialogShowing && mounted) {
@@ -2585,21 +2583,8 @@ void _showErrorDialog(String message) {
 }
 
   void _startShoppingAsGuest() async {
-  _resetInactivityTimer();
-  
-  // Quick check before proceeding
-  /*bool hasConnection = await widget.connectivityService.quickCheck();
-  if (!hasConnection) {
-    _playAudio('error_audio');
-    _showMessage(
-      AppLocalizations.of(context)?.translate('no_internet_connection') ?? 
-      'No internet connection. Please check your network and try again.',
-      isError: true,
-    );
-    return;
-  }*/
-  
-  customerInfo = null;
+  _resetInactivityTimer();  
+   customerInfo = null;
   _navigateToInvoiceList();
 }
   Widget _buildLeftPanel() {

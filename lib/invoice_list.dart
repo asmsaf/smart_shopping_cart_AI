@@ -240,26 +240,78 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   bool _hasWineProducts = false;
   bool _wineNotificationShown = false;
   BarcodeContext _currentBarcodeContext = BarcodeContext.productScanning;
-  Timer? _bagRemovalTimeoutTimer;
-  final Duration _bagRemovalTimeout = const Duration(minutes: 2);
+  /*Timer? _bagRemovalTimeoutTimer;
+  final Duration _bagRemovalTimeout = const Duration(seconds: 0);*/
   final GlobalKey<NavigatorState> _dialogNavigatorKey = GlobalKey<NavigatorState>();
   BuildContext? _dialogContext;
   bool _isDialogShowing = false;
   bool fromCondidateOrScan=false;
   int _activationGeneration = 0; // Add this
   bool _isWeightControllerClosed = false;
+  static const String _imageProcessorUrl = 'http://localhost:8002';
+  bool _imageProcessorAvailable = false;
+  Map<String, dynamic>? _lastImageDetectionResult;
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat();
+    
+    _popupAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 7),
+    );
     try {
       WidgetsFlutterBinding.ensureInitialized();
       MediaKit.ensureInitialized();
     } catch (e, stackTrace) {
      //log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
     }
+    _checkImageProcessor();
+}
+Future<void> _checkImageProcessor() async {
+  // Small delay - let the service start up first
+  await Future.delayed(const Duration(seconds: 3));
+  
+  if (_isDisposed || !mounted) return;
+  
+  try {
+    final r = await http
+        .get(Uri.parse('$_imageProcessorUrl/health'))
+        .timeout(const Duration(seconds: 3));
+        
+    if (r.statusCode == 200) {
+      final data = json.decode(r.body);
+      
+      if (mounted && !_isDisposed) {
+        setState(() => _imageProcessorAvailable = true);
+        
+        print('✅ Image processor available');
+        print('   Camera top:   ${data['cam_top']}');
+        print('   Camera front: ${data['cam_front']}');
+        print('   Hailo NPU:    ${data['hailo']}');
+        print('   Products in image DB: ${data['db_images']}');
+      }
+    }
+  } catch (e) {
+    // Service not running yet - that's OK
+    // It will start learning once it's available
+    print('⚠️ Image processor not available yet: $e');
+    
+    // ── Retry after 10 seconds ────────────────────────────────────
+    if (!_isDisposed && mounted) {
+      Future.delayed(const Duration(seconds: 10), () {
+        if (!_isDisposed && mounted) {
+          _checkImageProcessor(); // retry
+        }
+      });
+    }
+  }
 }
 @override
   void didUpdateWidget(InvoiceList oldWidget) {
@@ -390,6 +442,8 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   }
   
   void _onScreenBecameActive() async {
+
+    _isWeightControllerClosed = false;
     _activationGeneration++; // Increment on each activation
     final currentGeneration = _activationGeneration;
     print('🔄 InvoiceList screen activated - resetting state');
@@ -397,15 +451,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
       print('⚠️ Screen not actually active, aborting activation');
       return;
     }
-    _animationController = AnimationController(
-      duration: const Duration(seconds: 2),
-      vsync: this,
-    )..repeat();
-    
-    _popupAnimationController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 7),
-    );
+  
 
     _slideAnimation = Tween<Offset>(
       begin: const Offset(0.0, -0.5),
@@ -472,7 +518,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
     _isWeightControllerClosed = true;
-     _weightController.close();
+    //_weightController.close();
     _activationGeneration++; // Invalidate all pending operations
     print('⏸️ InvoiceList screen deactivated (gen: $_activationGeneration)');
     _cancelBagRemovalTimeoutTimer();
@@ -487,8 +533,8 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     _frameUpdateTimer?.cancel();
     _socketSubscription1?.cancel();
     _socketSubscription2?.cancel();
-    _udpSocket1?.close();
-    _udpSocket2?.close();
+    //_udpSocket1?.close();
+    //_udpSocket2?.close();
     _libcameraProcess1?.kill(ProcessSignal.sigkill);
     _libcameraProcess2?.kill(ProcessSignal.sigkill);
     _isLoadingMap = false;
@@ -499,36 +545,34 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     _pathUpdateTimer?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _weightPollingTimer?.cancel();
-    weightPollingTimer?.cancel();
+     weightPollingTimer?.cancel();
     _weightValidationTimer?.cancel();
     _cancelIncorrectProductTimer(); // NEW
     _cancelUnscannedTimer(); // NEW
     _cancelBagRemovalTimer(); // ✅ ADD
     _cancelBagReturnTimer();  // ✅ ADD
-      _isDisposed = true;
-      _proximityCheckTimer?.cancel();
-      _positionUpdateTimer?.cancel();
-      _positionSubscription?.cancel();
-      widget.bluetoothService.stopCartTracking();
-      _sliderTimer?.cancel();
-      _dialogDebounceTimer?.cancel();
+    _isDisposed = true;
+    _proximityCheckTimer?.cancel();
+    _positionUpdateTimer?.cancel();
+    _positionSubscription?.cancel();
+    widget.bluetoothService.stopCartTracking();
+    _sliderTimer?.cancel();
+    _dialogDebounceTimer?.cancel();
 
-      for (var player in _videoPlayers) {
+     /* for (var player in _videoPlayers) {
         try {
           player?.dispose();
         } catch (e) {
         //log.log('Error disposing player: $e', level: LogLevel.error);
         }
-      }
+      }*/
       _videoPlayers.clear();
       _videoControllers.clear();
       _udpSocket?.close();
       _switchTimer?.cancel();
       _timer?.cancel();
       _closeAllDialogs(); 
-      stopStream();
-    // ✅ CRITICAL: Close all dialogs and overlays
-    _closeAllDialogs();
+      //stopStream();
   }
   // ✅ ADD: Method to close all dialogs and overlays
   void _closeAllDialogs() {
@@ -723,25 +767,6 @@ void _showMessage(String message, {bool isError = false,int secondsVariable=3}) 
                 ),
                 textAlign: TextAlign.center,
               ),
-              
-             /* const SizedBox(height: 20),
-              
-              // Auto-dismiss indicator
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  AppLocalizations.of(context)?.translate('tap_to_dismiss') ?? 
-                  'Tap anywhere to dismiss',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ),
-              ),*/
             ],
           ),
         ),
@@ -1789,6 +1814,12 @@ void _handleProductAccepted(Map<String, dynamic> product) {
         } catch (e) {
           print('❌ Error turning OFF LED: $e');
         }
+        if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
+          await _setLed("purple", "on");
+        }
+        if (shouldTurnOn) {
+          await _setLed("red", "on");
+        }
 
       }
     }
@@ -1804,6 +1835,8 @@ bool _isYellowLedOn = false;
 void _showIncorrectProductDialog(Map<String, dynamic> product) async{
   _playAudio("incorrect_product_audio");
   InactivityService().reset();
+  if (!shouldTurnOn) {
+         
   try {
         final response = await http
             .get(Uri.parse('http://localhost:8001/led/yellow/on'))
@@ -1821,6 +1854,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
       } catch (e) {
         print('❌ Error turning ON LED: $e');
       }
+  }
       if (!mounted || _isDisposed) return; // ✅ Safety check after async
       final Uint8List? snapshot = _latestFrame1; // Get current frame
       setState(() {
@@ -1837,11 +1871,55 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
         _closeIncorrectProductDialog();
 
       },
+      isHelpActive: _isHelpActive,
+      onHelpPressed: _handleHelpButton,
     ),
   );
   Overlay.of(context).insert(_incorrectOverlay!);
 }
+Future<void> _handleHelpButton() async {
+  InactivityService().reset();
+  
+  shouldTurnOn = !_isHelpActive;
 
+  setState(() {
+    _isHelpActive = !_isHelpActive;
+  });
+
+  if (shouldTurnOn) {
+    _showMessage(
+      AppLocalizations.of(context)?.translate('help_is_on_the_way') ?? 
+      'Help is on the way. Please continue shopping.',
+      isError: false,
+    );
+    _playAudio("help_is_on_the_way_audio");
+    
+    if (!_ageVerified && _hasWineProducts) await _setLed("purple", "off");
+    if(_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) await _setLed("yellow", "off");
+  }
+
+  // HTTP Call
+  try {
+    final url = shouldTurnOn
+        ? 'http://localhost:8001/led/red/on'   // ← Use 10.0.2.2
+        : 'http://localhost:8001/led/red/off';
+
+    final response = await http.get(Uri.parse(url))
+        .timeout(const Duration(milliseconds: 800));
+
+    print('✅ Help LED Response: ${response.statusCode}');
+  } catch (e) {
+    print('❌ Help LED Error: $e');
+    // Do NOT revert state on error
+  }
+
+  if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
+    await _setLed("purple", "on");
+  }
+   if ((_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) && !shouldTurnOn) {
+    await _setLed("yellow", "on");
+  }
+}
 void _closeIncorrectProductDialog() async{
   InactivityService().reset();
   if (_isDisposed || !mounted) return;
@@ -1869,6 +1947,12 @@ void _closeIncorrectProductDialog() async{
           }
         } catch (e) {
           print('❌ Error turning OFF LED: $e');
+        }
+        if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
+          await _setLed("purple", "on");
+        }
+        if (shouldTurnOn) {
+         await _setLed("red", "on");
         }
    //log.log('Closed incorrect product dialog', level: LogLevel.info);
   }
@@ -2143,12 +2227,12 @@ void _cleanupWeightPolling() {
 double _applyZeroThreshold(double weight) {
   return weight.abs() <= _zeroThreshold ? 0.0 : weight;
 }
-void _startBagRemovalTimeoutTimer() {
+void _startBagRemovalTimeoutTimer() async{
   _cancelBagRemovalTimeoutTimer();
   
-  print('⏱️ Starting bag removal timeout timer (${_bagRemovalTimeout.inMinutes} minutes)');
+  //print('⏱️ Starting bag removal timeout timer (${_bagRemovalTimeout.inMinutes} minutes)');
   
-  _bagRemovalTimeoutTimer = Timer(_bagRemovalTimeout, () async {
+  /*_bagRemovalTimeoutTimer = Timer(_bagRemovalTimeout, () async {
     print('⏱️ Bag removal timeout triggered');
     
     // ✅ Check if still valid
@@ -2205,7 +2289,66 @@ void _startBagRemovalTimeoutTimer() {
     
     // ✅ Navigate to home
     await _navigateToHomeAfterTimeout();
-  });
+  });*/
+  if (_products.isEmpty)
+  {
+    print('⏱️ Bag removal timeout triggered');
+    
+    // ✅ Check if still valid
+    if (_isDisposed) {
+      print('⚠️ Timeout callback cancelled - widget disposed');
+      return;
+    }
+    
+   /* if (!_isBagRemovalDialogShowing) {
+      print('⚠️ Timeout callback cancelled - dialog already dismissed');
+      return;
+    }*/
+    
+    print('⏱️ Bag removal timeout reached - preparing to navigate home');
+    
+    // ✅ Set navigation flag FIRST
+    _isNavigating = true;
+    
+    // ✅ Stop all weight polling immediately
+    _stopWeightPolling();
+    _stopWeightValidation();
+    _cleanupWeightPolling();
+    
+    // ✅ Increment generations
+    _weightPollingGeneration++;
+    _weightValidationGeneration++;
+    
+    // ✅ Cancel all timers
+    _cancelBagRemovalTimer();
+    _cancelBagReturnTimer();
+    _cancelUnscannedTimer();
+    
+    // ✅ Update flag BEFORE closing dialog
+    _isBagRemovalDialogShowing = false;
+    
+    // ✅ Close dialog safely
+    _safePopDialog();
+    _dialogContext = null;
+    
+    // ✅ Clear products (must do BEFORE checking mounted for setState)
+    _products.clear();
+    _totalWeight = 0.0;
+    _currentWeight = 0.0;
+    _measurementHistory.clear();
+    
+    // ✅ Wait for dialog to close
+    await Future.delayed(const Duration(milliseconds: 200));
+    
+    // ✅ Check if still valid after delay
+    if (_isDisposed) {
+      print('⚠️ Navigation cancelled - widget disposed after delay');
+      return;
+    }
+    
+    // ✅ Navigate to home
+    await _navigateToHomeAfterTimeout();
+  }
 }
 
 Future<void> _navigateToHomeAfterTimeout() async {
@@ -2213,14 +2356,7 @@ Future<void> _navigateToHomeAfterTimeout() async {
   
   try {
     // Reset LEDs (don't wait too long)
-    try {
-      await http
-        .get(Uri.parse('http://localhost:8001/led/red/off'))
-        .timeout(const Duration(milliseconds: 500));
-      print('✅ LEDs reset');
-    } catch (e) {
-      print('⚠️ Error with LEDs (continuing anyway): $e');
-    }
+    await _setLed('red','off');
     
     // Reset inactivity timer
     InactivityService().reset();
@@ -2230,7 +2366,7 @@ Future<void> _navigateToHomeAfterTimeout() async {
       print('⚠️ Cannot navigate - widget disposed');
       return;
     }
-    
+    globals.taredWeight=0.0;
     // Navigate back
     print('🔄 Calling onNavigateBack callback');
     widget.onNavigateBack();
@@ -2243,11 +2379,11 @@ Future<void> _navigateToHomeAfterTimeout() async {
 }
 
 void _cancelBagRemovalTimeoutTimer() {
-  if (_bagRemovalTimeoutTimer != null) {
+  /*if (_bagRemovalTimeoutTimer != null) {
     _bagRemovalTimeoutTimer!.cancel();
     _bagRemovalTimeoutTimer = null;
     print('⏱️ Bag removal timeout timer cancelled');
-  }
+  }*/
 }
 
 
@@ -2309,8 +2445,9 @@ void _handleWeightConditions() {
         final stillNoMatch = _isWeightUnique(bagWeight) == 0;
         if (stillRemoved && stillNoMatch && !_anyDialogShowing()) {
           print('❌ BAG REMOVAL CONFIRMED - Showing dialog');
-          _showBagRemovalDialog();
           _startBagRemovalTimeoutTimer();
+          _showBagRemovalDialog();
+          //_startBagRemovalTimeoutTimer();
           if (mounted) {
             setState(() {
               _isBagRemovalDialogShowing = true;
@@ -2370,6 +2507,8 @@ void _handleWeightConditions() {
           InactivityService().reset();
           if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
           _showUnscannedProductDialog();
+          final weightDiff = correctedWeight - _totalWeight;
+          _triggerImageDetection(weightDiff);
         }
       });
     }
@@ -2440,6 +2579,7 @@ void _showUnscannedProductDialog() async {
       Future.delayed(const Duration(milliseconds: 80));
     } 
   if (!mounted) return;
+  if (!shouldTurnOn) {
   try {
     final response = await http
         .get(Uri.parse('http://localhost:8001/led/yellow/on'))
@@ -2456,6 +2596,7 @@ void _showUnscannedProductDialog() async {
     }
   } catch (e) {
     print('❌ Error turning ON LED: $e');
+  }
   }
   
   if (!mounted || _isDisposed) return; // ✅ Safety check
@@ -2475,6 +2616,8 @@ void _showUnscannedProductDialog() async {
       onClose: () {
         _dismissUnscannedProductDialog();
       },
+      isHelpActive: _isHelpActive,                    // ← pass current state
+      onHelpPressed: _handleHelpButton,
     ),
   );
   
@@ -2532,6 +2675,12 @@ void _dismissUnscannedProductDialog() async{
       } catch (e) {
         print('❌ Error turning ON LED: $e');
       }
+      if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
+        await _setLed("purple", "on");
+      }
+      if (shouldTurnOn) {
+        await _setLed("red", "on");
+      }
     setState(() {
       _isUnscannedProductDialogShowing = false;
       _expectedWeight < _totalWeight;
@@ -2564,6 +2713,12 @@ void _dismissIncorrectProductDialog() async{
         }
       } catch (e) {
         print('❌ Error turning OFF LED: $e');
+      }
+      if (!_ageVerified && _hasWineProducts  && !shouldTurnOn) {
+        await _setLed("purple", "on");
+      }
+      if (shouldTurnOn) {
+        await _setLed("red", "on");
       }
     setState(() {
       _isIncorrectProductDialogShowing = false;
@@ -2638,7 +2793,8 @@ String getConnectionStatus() {
   _isBagRemovalDialogShowing = true;
   
   // ✅ Start timeout timer
-  _startBagRemovalTimeoutTimer();
+  
+  //_startBagRemovalTimeoutTimer();
   
   // ✅ Store the navigator before showing dialog
   final NavigatorState? navigator = Navigator.of(context, rootNavigator: true);
@@ -2646,7 +2802,7 @@ String getConnectionStatus() {
   if (navigator == null) {
     print('❌ Navigator is null, cannot show dialog');
     _isBagRemovalDialogShowing = false;
-    _cancelBagRemovalTimeoutTimer();
+    //_cancelBagRemovalTimeoutTimer();
     return;
   }
   
@@ -4651,6 +4807,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
             }
           final navigator = Navigator.of(context, rootNavigator: true);
           _isDialogShowing = true;
+          _playAudio('product_not_found_audio');
          //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_cart') ?? 'Barcode $cleanedBarcode not in cart', level: LogLevel.warning);
           await showDialog(
               context: context,
@@ -5202,26 +5359,25 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   _updateTotal();
   _startWeightPolling();
   _checkForWineProducts(); // Add this line
-  if(!_ageVerified)
-  {
-    try {
-      final response = await http
-          .get(Uri.parse('http://localhost:8001/led/purple/off'))
-          .timeout(Duration(milliseconds: 500));
+  if(!shouldTurnOn){
+    if(!_ageVerified)
+    {
+      try {
+        final response = await http
+            .get(Uri.parse('http://localhost:8001/led/purple/off'))
+            .timeout(Duration(milliseconds: 500));
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        print('🔴 LED ON: $data'); 
-        if (mounted && !_isDisposed) {
-        /* setState(() {
-            _isYellowLedOn = true;
-          });*/
-        }                                      
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          print('🔴 LED ON: $data');                                     
+        }
+      } catch (e) {
+        print('❌ Error turning ON LED: $e');
       }
-    } catch (e) {
-      print('❌ Error turning ON LED: $e');
+      
     }
   }
+   
  //log.log('Product removal completed', level: LogLevel.info);
 }
 
@@ -5434,29 +5590,36 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       _playAudio('age_verification_required_message_audio');
       _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
                 'AGE VERIFICATION IS REQUIRED FOR THIS PRODUCT, HELP IS ON THE WAY',isError: false,secondsVariable: 5);
-       try {
-        final response = await http
-            .get(Uri.parse('http://localhost:8001/led/purple/on'))
-            .timeout(Duration(milliseconds: 500));
-
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          print('🔴 LED ON: $data'); 
-          if (mounted && !_isDisposed) {
-           /* setState(() {
-              _isYellowLedOn = true;
-            });*/
-          }                                      
-        }
-      } catch (e) {
-        print('❌ Error turning ON LED: $e');
-      }
+       if(!shouldTurnOn)         
+        await _setLed("purple","on");
     }
   } finally {
     couponPriceOrigin=0.0;
     _playAudio('addProduct_audio');
     setState(() => _isWeightPollingPaused = false);
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+  }
+}
+Future<void> _setLed(String color, String state) async {
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/led/$color/$state'))
+        .timeout(const Duration(milliseconds: 800));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('✅ LED $color $state: $data');
+      
+      if (mounted && !_isDisposed) {
+        setState(() {
+          // update your state variables here
+        });
+      }
+    } else {
+      print('❌ HTTP Error ${response.statusCode} for $color/$state');
+    }
+  } catch (e) {
+    print('❌ Error $color/$state: $e');
   }
 }
 List<String> _breakDownPrice(double totalPrice) {
@@ -5700,6 +5863,12 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
         }
       } catch (e) {
         print('❌ Error turning OFF LED: $e');
+      }
+      if (!_ageVerified && _hasWineProducts  && !shouldTurnOn) {
+        await _setLed("purple", "on");
+      }
+      if (shouldTurnOn) {
+        await _setLed("red", "on");
       }
      //log.log(AppLocalizations.of(context)?.translate('cleared_incorrect_product_dialog_manager') ?? 'Cleared incorrect product dialog via manager override', level: LogLevel.info);
     }
@@ -6604,6 +6773,7 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                         setState(() {
                                           setDialogState(() {
                                             _ageVerified = true;
+                                            
                                           });
                                         });
                                         //log.log(AppLocalizations.of(context)?.translate('age_verified_success') ?? 'Age verified for wine purchase', level: LogLevel.info);
@@ -6653,7 +6823,7 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                       });
                                       _barcodeFocusNode.requestFocus();
                                       _startWeightPolling();
-                                      
+                                      if (_isBagRemovalDialogShowing && _products.isEmpty) await _navigateToHomeAfterTimeout();
                                       Navigator.pop(dialogContext);
                                       try {
                                         final response = await http
@@ -6673,7 +6843,12 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                       } catch (e) {
                                         print('❌ Error turning OFF LED: $e');
                                       }
-                                      
+                                       if (!_ageVerified && !shouldTurnOn) {
+                                          await _setLed("purple", "on");
+                                        }
+                                        if (shouldTurnOn) {
+                                          await _setLed("red", "on");
+                                        }
                                       if (wasRemovalDialogShowing && Navigator.canPop(context)) {
                                         Navigator.pop(context);
                                       }
@@ -7705,6 +7880,7 @@ Future<void> _handleProductBarcode(String barcode) async {
         int quantity = product['quantity'] ?? 1;
         product['total'] = product['finalPrice'] * quantity;
         _showProductInfoPopup(product);
+        _notifyImageProcessorBarcode(product);
       } else {
         if (_isDialogShowing) {
           debugPrint('Dialog already showing, ignoring new scan');
@@ -7712,6 +7888,7 @@ Future<void> _handleProductBarcode(String barcode) async {
         }
         final navigator = Navigator.of(context, rootNavigator: true);
         _isDialogShowing = true;
+        _playAudio('product_not_found_audio');
         await showDialog(
           context: context,
           barrierDismissible: false,
@@ -7901,7 +8078,342 @@ Future<void> _handleProductBarcode(String barcode) async {
     }
   }
 }
+Future<void> _notifyImageProcessorBarcode(
+  Map<String, dynamic> product
+) async {
+  // Don't do anything if image processor isn't running
+  if (!_imageProcessorAvailable) return;
+  
+  final barcode   = product['barcode']?.toString() ?? '';
+  final productId = product['id'] as int? ?? 0;
+  
+  if (barcode.isEmpty || productId == 0) return;
+  
+  try {
+    print('📸 Capturing images for barcode: $barcode');
+    
+    await http.post(
+      Uri.parse('$_imageProcessorUrl/learn/barcode'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'barcode':    barcode,
+        'product_id': productId,
+      }),
+    ).timeout(const Duration(seconds: 2));
+    
+    print('✅ Image learning queued for: ${product['name']}');
+    
+  } catch (e) {
+    // Completely silent - this is background learning
+    // Never show errors to user for this
+    print('⚠️ Image learn failed (silent): $e');
+  }
+}
+Future<void> _triggerImageDetection(double weightDiffKg) async {
+  if (!_imageProcessorAvailable) return;
+  
+  // Only trigger for meaningful weight changes
+  if (weightDiffKg < 0.010) {
+    print('⚠️ Weight diff too small for image detection: ${weightDiffKg}kg');
+    return;
+  }
+  
+  print('🔍 Triggering image detection (weight diff: ${weightDiffKg.toStringAsFixed(3)}kg)');
+  
+  try {
+    final r = await http.post(
+      Uri.parse('$_imageProcessorUrl/detect'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'weight_diff_kg': weightDiffKg,
+        'trigger':        'weight',
+      }),
+    ).timeout(const Duration(seconds: 4));
 
+    if (_isDisposed || !mounted) return;
+
+    if (r.statusCode == 200) {
+      final result = json.decode(r.body);
+      
+      print('🎯 Image detection result:');
+      print('   Product: ${result['product_name']}');
+      print('   Method:  ${result['method']}');
+      print('   Confidence: ${result['confidence']}');
+      print('   Is confident: ${result['is_confident']}');
+      
+      // ── Store result for UI ───────────────────────────────────
+      if (mounted && !_isDisposed) {
+        setState(() {
+          _lastImageDetectionResult = result;
+        });
+      }
+      
+      // ── Show suggestion if confident ──────────────────────────
+      if (result['is_confident'] == true) {
+        _onImageDetectionResult(result);
+      } else {
+        print('ℹ️ Detection not confident enough to suggest');
+      }
+    }
+  } catch (e) {
+    print('⚠️ Image detection error: $e');
+    // Never fail silently for user - just log
+  }
+}
+void _onImageDetectionResult(Map<String, dynamic> result) {
+  if (_isDisposed || !mounted) return;
+  
+  // Only show if the unscanned dialog is still visible
+  // (user hasn't dismissed it yet)
+  if (!_isUnscannedProductDialogShowing) return;
+  
+  final productName = result['product_name'] ?? 'Unknown';
+  final confidence  = ((result['confidence'] as double) * 100).toStringAsFixed(0);
+  final method      = result['method'] ?? 'unknown';
+  final barcode     = result['barcode'] ?? '';
+  
+  print('💡 Showing detection suggestion: $productName ($confidence%)');
+  
+  // ── Show as overlay on top of unscanned dialog ────────────────
+  showDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.transparent,   // don't darken more
+    builder: (ctx) => _buildDetectionSuggestionDialog(
+      context:     ctx,
+      productName: productName,
+      confidence:  confidence,
+      method:      method,
+      barcode:     barcode,
+      result:      result,
+    ),
+  );
+}
+
+Widget _buildDetectionSuggestionDialog({
+  required BuildContext context,
+  required String productName,
+  required String confidence,
+  required String method,
+  required String barcode,
+  required Map<String, dynamic> result,
+}) {
+  // ── Method icon ───────────────────────────────────────────────
+  IconData methodIcon;
+  String   methodLabel;
+  Color    methodColor;
+  
+  switch (method.split('+').first) {
+    case 'barcode':
+      methodIcon  = Icons.qr_code;
+      methodLabel = 'Barcode';
+      methodColor = Colors.green;
+      break;
+    case 'image':
+      methodIcon  = Icons.camera_alt;
+      methodLabel = 'Camera';
+      methodColor = Colors.blue;
+      break;
+    case 'weight':
+      methodIcon  = Icons.scale;
+      methodLabel = 'Weight';
+      methodColor = Colors.orange;
+      break;
+    case 'ocr':
+      methodIcon  = Icons.text_fields;
+      methodLabel = 'Text';
+      methodColor = Colors.purple;
+      break;
+    default:
+      methodIcon  = Icons.auto_awesome;
+      methodLabel = 'Combined';
+      methodColor = Colors.teal;
+  }
+  
+  return Align(
+    alignment: Alignment.bottomCenter,
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Material(
+        elevation: 12,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.grey.shade900, Colors.grey.shade800],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: methodColor.withOpacity(0.5),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Header ─────────────────────────────────────────
+              Row(
+                children: [
+                  Icon(methodIcon, color: methodColor, size: 28),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Product Detected via $methodLabel',
+                    style: TextStyle(
+                      color: methodColor,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  // Confidence badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 4
+                    ),
+                    decoration: BoxDecoration(
+                      color: methodColor.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: methodColor, width: 1),
+                    ),
+                    child: Text(
+                      '$confidence%',
+                      style: TextStyle(
+                        color: methodColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 16),
+              
+              // ── Product name ────────────────────────────────────
+              Text(
+                productName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              
+              const SizedBox(height: 8),
+              
+              // ── Price if available ──────────────────────────────
+              if (result['final_price'] != null)
+                Text(
+                  '\$${(result['final_price'] as double).toStringAsFixed(2)}',
+                  style: TextStyle(
+                    color: Colors.green.shade400,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              
+              const SizedBox(height: 20),
+              
+              // ── Buttons ─────────────────────────────────────────
+              Row(
+                children: [
+                  // DISMISS
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.grey.shade400,
+                        side: BorderSide(color: Colors.grey.shade600),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Not This',
+                        style: TextStyle(fontSize: 18),
+                      ),
+                    ),
+                  ),
+                  
+                  const SizedBox(width: 12),
+                  
+                  // ADD PRODUCT
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        Navigator.pop(context);  // close suggestion
+                        
+                        // Process barcode through normal flow
+                        if (barcode.isNotEmpty) {
+                          await _handleProductBarcode(barcode);
+                        }
+                        
+                        // Dismiss unscanned dialog
+                        _dismissUnscannedProductDialog();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: methodColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Yes, Add It',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              
+              // ── Alternatives ────────────────────────────────────
+              if ((result['alternatives'] as List?)?.isNotEmpty == true) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Other possibilities:',
+                  style: TextStyle(
+                    color: Colors.grey.shade400,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final alt in (result['alternatives'] as List).take(3))
+                      Chip(
+                        label: Text(
+                          '${alt['name']} '
+                          '(${((alt['confidence'] as double) * 100).toStringAsFixed(0)}%)',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                        backgroundColor: Colors.grey.shade700,
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 /// Handle removal dialog barcode
 void _handleRemovalDialogBarcode(String barcode) {
   _processBarcodeForRemoval(barcode, setState, _dialogBarcodeFocusNode);
@@ -8538,9 +9050,12 @@ void _handleCheckout() async {
         originalPrice: _originalPrice,
         customerInfo: globals.customerInfo,
         totalWeight: _totalWeight,
-      );
+      );   
       }
     });
+    await _setLed('red','off');
+    await _setLed('blue','off');
+    await _setLed('green','off');
     print('✅ Switched to Checkout');
   }
 
@@ -8709,7 +9224,7 @@ void _calculateTotal() async{
            {
             double kg = double.parse(weight.toStringAsFixed(3));
             double totalPounds = kg * WeightConverter.kgToPoundsFactor;
-            productTotal=totalPounds* (price-discountPrice-couponPrice-loyaltyPrice);
+            productTotal=totalPounds* (price-(discountPrice+couponPrice+loyaltyPrice));
             _discountAmount += totalPounds * (discountPrice+couponPrice+loyaltyPrice);
              
            }else
@@ -8720,7 +9235,7 @@ void _calculateTotal() async{
       }
     }else
     {
-      productTotal = quantity * (price-discountPrice-couponPrice-loyaltyPrice);
+      productTotal = quantity * (price-(discountPrice+couponPrice+loyaltyPrice));
       _discountAmount += quantity * (discountPrice+couponPrice+loyaltyPrice);
     }
     subtotal += productTotal;
@@ -14252,16 +14767,7 @@ void _handleGoHome() async {
     
     try {
       // Reset LEDs
-      try {
-       
-        await http
-          .get(Uri.parse('http://localhost:8001/led/red/off'))
-          .timeout(Duration(milliseconds: 1000));
-        
-        print('✅ LEDs reset');
-      } catch (e) {
-        print('❌ Error with LEDs: $e');
-      }
+      await _setLed('red','off');
      
       // Navigate back
       print('🔄 Calling onNavigateBack callback');
@@ -14279,7 +14785,7 @@ void _handleGoHome() async {
       }
     }
   }
-
+bool shouldTurnOn = false;
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
@@ -14413,7 +14919,7 @@ Widget build(BuildContext context) {
                               print('🔘 CLICKED! _isHelpActive before: $_isHelpActive');
                               
                               // Store what we want to do
-                              final shouldTurnOn = !_isHelpActive;
+                              shouldTurnOn = !_isHelpActive;
                               
                               // Update state immediately
                               setState(() {
@@ -14427,8 +14933,10 @@ Widget build(BuildContext context) {
                                     AppLocalizations.of(context)?.translate('help_is_on_the_way') ?? 'Help is on the way. Please continue shopping.', isError: false,
                                 );
                               _playAudio("help_is_on_the_way_audio");
+                              if(!_ageVerified)  await _setLed("purple","off");
                               }
                               // Make HTTP call (don't revert on error)
+                             
                               try {
                                 final url = shouldTurnOn 
                                     ? 'http://localhost:8001/led/red/on'
@@ -14449,6 +14957,9 @@ Widget build(BuildContext context) {
                                 print('❌ HTTP Error: $e');
                                 // DON'T revert state - just log the error
                               }
+
+                              if(!_ageVerified && _hasWineProducts  && !shouldTurnOn) await _setLed("purple","on");
+                             
                             },
                           ),
                           const SizedBox(width: 15),
@@ -17698,12 +18209,18 @@ class EnhancedNavigationPathPainter extends CustomPainter {
 }
 
 class _UnscannedProductPanel extends StatefulWidget {
-  final Uint8List? cameraSnapshot; // ✅ Changed from Stream to single image
+  final Uint8List? cameraSnapshot;
   final VoidCallback onClose;
+  
+  // NEW: Add these
+  final bool isHelpActive;
+  final Future<void> Function() onHelpPressed;
 
   const _UnscannedProductPanel({
-    this.cameraSnapshot, // ✅ Single frame snapshot
-    required this.onClose
+    this.cameraSnapshot,
+    required this.onClose,
+    required this.isHelpActive,        // ← new
+    required this.onHelpPressed,       // ← new
   });
 
   @override
@@ -17799,6 +18316,7 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel>
                               ),
                             ),
                           ),
+                          _buildHelpButton(),
                         ],
                       ),
                     ),
@@ -17872,7 +18390,33 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel>
       ),
     );
   }
-
+  Widget _buildHelpButton() {
+  return GestureDetector(
+    onTap: widget.onHelpPressed,
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: widget.isHelpActive ? Colors.red : Colors.grey[800],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.help, color: Colors.white, size: 32),
+          const SizedBox(width: 8),
+          Text(
+            AppLocalizations.of(context)?.translate('help') ?? 'Help',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
   // ✅ Helper widget for "no feed" state
   Widget _buildNoFeedWidget(BuildContext context) {
     return Container(
@@ -17900,14 +18444,20 @@ class _UnscannedProductPanelState extends State<_UnscannedProductPanel>
 }
 
 class _IncorrectProductPanel extends StatefulWidget {
-  final Uint8List? cameraSnapshot; // ✅ Changed from Stream to single image
+  final Uint8List? cameraSnapshot;
   final VoidCallback onClose;
   final Map<String, dynamic> product;
 
+  // NEW:
+  final bool isHelpActive;
+  final Future<void> Function() onHelpPressed;
+
   const _IncorrectProductPanel({
-    required this.product, 
-    this.cameraSnapshot, // ✅ Single frame snapshot
-    required this.onClose
+    required this.product,
+    this.cameraSnapshot,
+    required this.onClose,
+    required this.isHelpActive,      // ← new
+    required this.onHelpPressed,     // ← new
   });
 
   @override
@@ -17989,21 +18539,26 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Header
-                    Padding(
+                     Padding(
                       padding: const EdgeInsets.all(16.0),
-                      child: Center(
-                        child: Text(
-                          AppLocalizations.of(context)?.translate('incorrect_product') ?? 'Incorrect Product',
-                          style: const TextStyle(
-                            fontSize: 35,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context)?.translate('incorrect_product') ?? 
+                              'Incorrect Product',
+                              style: const TextStyle(
+                                fontSize: 35,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
+                          _buildHelpButton(),
+                        ],
                       ),
                     ),
-                    
                     // Content
                     Expanded(
                       child: SingleChildScrollView(
@@ -18074,6 +18629,7 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
                                         color: Colors.red,
                                       ),
                                     ),
+                                    
                                   ],
                                 ),
                               const SizedBox(height: 20),
@@ -18194,7 +18750,33 @@ class _IncorrectProductPanelState extends State<_IncorrectProductPanel>
       ),
     );
   }
-
+  Widget _buildHelpButton() {
+  return GestureDetector(
+    onTap: widget.onHelpPressed,
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: widget.isHelpActive ? Colors.red : Colors.grey[800],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.help, color: Colors.white, size: 32),
+          const SizedBox(width: 8),
+          Text(
+            AppLocalizations.of(context)?.translate('help') ?? 'Help',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
   // ✅ Helper widget for "no feed" state
   Widget _buildNoFeedWidget(BuildContext context) {
     return Container(

@@ -597379,3 +597379,150 @@ eping: Offset(19.5, 1.0)}
 eping: Offset(19.5, 1.0)}
 2026-04-28 07:46:04.695965 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
 2026-04-28 07:46:38.231038 - LogLevel.info: Network connected but no internet
+2026-05-02 16:23:19.314861 - LogLevel.info: Starting database migration...
+2026-05-02 16:23:19.374589 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-02 16:23:19.427844 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-02 16:23:19.570579 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-02 16:23:24.312764 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-02 16:23:24.854676 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-02 16:23:49.916284 - LogLevel.info: Network connected but no internet
+2026-05-02 16:25:22.661344 - LogLevel.info: Starting database migration...
+2026-05-02 16:25:22.787898 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-02 16:25:22.877368 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-02 16:25:23.104930 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-02 16:25:28.202835 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-02 16:25:28.777912 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-02 16:25:58.293992 - LogLevel.info: Network connected but no internet
+2026-05-02 16:26:03.289812 - LogLevel.info: Stopped cart tracking
+2026-05-04 15:11:17.648548 - LogLevel.info: Starting database migration...
+2026-05-04 15:11:17.764338 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:11:17.801933 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:11:17.949332 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:11:23.316821 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:11:24.042693 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:11:59.399180 - LogLevel.info: Stopped cart tracking
+2026-05-04 15:12:05.477220 - LogLevel.info: Network connected but no internet
+2026-05-04 15:12:55.176800 - LogLevel.info: Starting database migration...
+2026-05-04 15:12:55.210454 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:12:55.257518 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:12:55.433094 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:13:00.679637 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:13:01.519460 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:13:06.620766 - LogLevel.info: Stopped cart tracking
+2026-05-04 15:13:13.973418 - LogLevel.info: Stopped cart tracking
+2026-05-04 15:13:21.546901 - LogLevel.info: Network connected but no internet
+2026-05-04 15:14:46.521439 - LogLevel.info: Starting database migration...
+2026-05-04 15:14:46.567081 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:14:46.653312 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:14:47.639170 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:14:51.961492 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:14:52.519632 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:15:12.614199 - LogLevel.info: Network connected but no internet
+2026-05-04 15:16:36.686334 - LogLevel.info: Starting database migration...
+2026-05-04 15:16:36.728436 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:16:36.756443 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:16:36.905672 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:16:42.649364 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:16:43.169633 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:17:03.446016 - LogLevel.info: Network connected but no internet
+2026-05-04 15:17:36.334706 - LogLevel.info: Starting database migration...
+2026-05-04 15:17:36.373508 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:17:36.407050 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:17:36.570494 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:17:42.113119 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-05-04 15:17:42.728407 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:18:02.836319 - LogLevel.info: Network connected but no internet
+2026-05-04 15:21:18.308384 - LogLevel.info: Starting database migration...
+2026-05-04 15:21:18.362849 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:21:18.424957 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:21:18.553337 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:21:26.589969 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:21:27.223821 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:21:47.274960 - LogLevel.info: Network connected but no internet
+2026-05-04 15:27:00.512426 - LogLevel.info: Starting database migration...
+2026-05-04 15:27:00.535200 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:27:00.552788 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:27:00.660461 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:27:08.260782 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:27:08.722662 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:27:23.471291 - LogLevel.info: Starting database migration...
+2026-05-04 15:27:23.507396 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:27:23.537060 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:27:23.603777 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:27:31.130026 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:27:31.605791 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:27:51.929293 - LogLevel.info: Network connected but no internet
+2026-05-04 15:29:09.443572 - LogLevel.info: Starting database migration...
+2026-05-04 15:29:09.471807 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-04 15:29:09.505523 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-04 15:29:09.666440 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-04 15:29:18.267428 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-04 15:29:18.985727 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-04 15:29:32.103495 - LogLevel.info: Stopped cart tracking
+2026-05-04 15:29:39.052157 - LogLevel.info: Network connected but no internet
+2026-05-05 00:56:23.694300 - LogLevel.info: Starting database migration...
+2026-05-05 00:56:23.808125 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-05 00:56:23.849378 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-05 00:56:23.989172 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-05 00:56:32.996885 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-05 00:56:33.643963 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-05 00:56:53.759728 - LogLevel.info: Network connected but no internet
+2026-05-05 03:13:25.126384 - LogLevel.info: Starting database migration...
+2026-05-05 03:13:25.173819 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-05 03:13:25.258814 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-05 03:13:25.431380 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-05 03:13:34.773548 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-05 03:13:35.421025 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-05 03:14:15.928081 - LogLevel.info: Network connected but no internet
+2026-05-05 03:15:13.610559 - LogLevel.info: Stopped cart tracking
+2026-05-05 03:17:45.185673 - LogLevel.info: Stopped cart tracking
+2026-05-05 03:21:10.652802 - LogLevel.info: Stopped cart tracking
+2026-05-05 03:25:04.453036 - LogLevel.info: Stopped cart tracking
+2026-05-05 03:26:21.932680 - LogLevel.info: Stopped cart tracking
+2026-05-05 03:27:27.831770 - LogLevel.info: Stopped cart tracking
+2026-05-05 04:18:27.479791 - LogLevel.info: Starting database migration...
+2026-05-05 04:18:27.590139 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-05 04:18:27.674470 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-05 04:18:27.835076 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-05 04:18:37.014480 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-05 04:18:38.051350 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-05 04:18:59.641785 - LogLevel.info: Network connected but no internet
+2026-05-05 04:19:07.753060 - LogLevel.info: Stopped cart tracking
+2026-05-05 06:42:48.808288 - LogLevel.info: Starting database migration...
+2026-05-05 06:42:48.877594 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-05 06:42:48.920177 - LogLevel.info: Setting system timezone to: America/Los_Angeles
+: d017ba1037980cbb
+2026-05-05 06:42:49.067610 - LogLevel.info: ✅ Timezone set successfully to: America/Los_Angeles
+2026-05-05 06:42:58.742754 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-05 06:42:59.276640 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-05 06:42:59.346858 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-05 06:43:17.284323 - LogLevel.info: Stopped cart tracking
+2026-05-05 06:43:30.783470 - LogLevel.info: Network connected but no internet
