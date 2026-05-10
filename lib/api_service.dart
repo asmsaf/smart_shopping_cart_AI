@@ -273,7 +273,7 @@ class ApiService {
    //log.log('Offline mode set to: $value', level: LogLevel.info);
   }
 
-  Future<bool> syncCartInfo(String cartSerialNumber) async {
+  Future<int> syncCartInfo(String cartSerialNumber) async {
     try {
       final cartInfo = await dbHelper.getCartInfo(cartSerialNumber);
 
@@ -331,16 +331,15 @@ class ApiService {
           });
         }
 
-        return true;
-      } else {
-       //log.log('Failed to sync cart info: ${response.statusCode}', level: LogLevel.info);
-        print('Failed to sync cart info: ${response.statusCode}');
-        return false;
+        return response.statusCode;
+      } else{
+        return response.statusCode;
       }
+      
     } catch (e) {
      //log.log('Error during server sync: $e', level: LogLevel.info);
       print('Error during server sync: $e');
-      return false;
+      return 500;
     }
   }
 
@@ -722,24 +721,33 @@ class ApiService {
     return '${value.toStringAsFixed(1)} ${suffixes[i]}';
   }
 
-  Future<List<Map<String, dynamic>>> fetchProducts() async {
+  Future<List<Map<String, dynamic>>> fetchProducts(
+    {int? storeCode}) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/api/products'));
+      // Pass storeCode as query parameter
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/products?storeCode=$storeCode'),
+      );
+      
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
 
-        if (responseData.containsKey('products') && responseData['products'] is List) {
-          final List<Map<String, dynamic>> products = List<Map<String, dynamic>>.from(responseData['products']);
+        if (responseData.containsKey('products') && 
+            responseData['products'] is List) {
+          final List<Map<String, dynamic>> products = 
+              List<Map<String, dynamic>>.from(responseData['products']);
 
           for (var product in products) {
+            // Inject storeCode into each product
+            product['storeCode'] = storeCode;
+            
             if (!product.containsKey('last_updated')) {
               product['last_updated'] = DateTime.now().toIso8601String();
             }
           }
-
           return products;
         } else {
-          throw Exception('Invalid API response format: Expected a list of products');
+          throw Exception('Invalid API response format');
         }
       } else {
         throw Exception('Failed to load products: ${response.statusCode}');
@@ -775,17 +783,29 @@ class ApiService {
     }
   }
 
-  Future<List<Map<String, dynamic>>> fetchUpdatedProducts(String lastUpdated) async {
+  Future<List<Map<String, dynamic>>> fetchUpdatedProducts(
+    String lastUpdated, {int? storeCode}) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/products/updated?last_updated=$lastUpdated'),
+        Uri.parse(
+          '$baseUrl/api/products/updated'
+          '?last_updated=$lastUpdated&storeCode=$storeCode',
+        ),
       );
 
       if (response.statusCode == 200) {
         final Map<String, dynamic> responseData = jsonDecode(response.body);
-        return List<Map<String, dynamic>>.from(responseData['products']);
+        final products = List<Map<String, dynamic>>
+            .from(responseData['products']);
+        
+        // Inject storeCode
+        for (var product in products) {
+          product['storeCode'] = storeCode;
+        }
+        return products;
       } else {
-        throw Exception('Failed to load updated products: ${response.statusCode}');
+        throw Exception(
+            'Failed to load updated products: ${response.statusCode}');
       }
     } catch (e) {
       throw Exception('Failed to fetch updated products: $e');
@@ -1766,6 +1786,112 @@ Future<void> syncSpecialOffers() async {
     } catch (e) {
       log.log('Error submitting rating: $e', level: LogLevel.error);
       return false;
+    }
+  }
+  // Add these methods inside your existing ApiService class
+
+  // ─── 1. Send Help Request ────────────────────────────────────────────────────
+  Future<Map<String, dynamic>?> sendHelpRequest({
+    required String cartCode,
+    required String message,
+  }) async {
+    try {
+      print('📨 Sending help request: cart=$cartCode');
+
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/api/messages/send'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'cartCode': cartCode,
+              'message':  message,
+            }),
+          )
+          .timeout(const Duration(seconds: 5));
+
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        print('✅ Help request response: $body');
+        return body;
+      }
+
+      print('❌ sendHelpRequest HTTP ${response.statusCode}: $body');
+      return null;
+
+    } on TimeoutException {
+      print('⏱️ sendHelpRequest timed out');
+      return null;
+    } catch (e) {
+      print('❌ sendHelpRequest error: $e');
+      return null;
+    }
+  }
+
+  // ─── 2. Cancel Help Request ──────────────────────────────────────────────────
+  Future<bool> cancelHelpRequest({required String cartCode}) async {
+    try {
+      print('🚫 Cancelling help request for cart=$cartCode');
+
+      final response = await http
+          .put(Uri.parse('$baseUrl/api/messages/cart/$cartCode/cancel'))
+          .timeout(const Duration(seconds: 5));
+
+      final success = response.statusCode == 200;
+      print(success
+          ? '✅ Help request cancelled'
+          : '❌ Cancel failed: ${response.statusCode}');
+
+      return success;
+
+    } on TimeoutException {
+      print('⏱️ cancelHelpRequest timed out');
+      return false;
+    } catch (e) {
+      print('❌ cancelHelpRequest error: $e');
+      return false;
+    }
+  }
+
+  // ─── 3. Poll Cart Status ─────────────────────────────────────────────────────
+  Future<Map<String, dynamic>?> getCartHelpStatus({
+    required String cartCode,
+  }) async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/api/messages/cart/$cartCode/status'))
+          .timeout(const Duration(seconds: 3));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return null;
+
+    } on TimeoutException {
+      print('⏱️ getCartHelpStatus timed out');
+      return null;
+    } catch (e) {
+      print('❌ getCartHelpStatus error: $e');
+      return null;
+    }
+  }
+
+  // ─── 4. Get Unread Count (optional badge use) ────────────────────────────────
+  Future<int> getUnreadMessageCount() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$baseUrl/api/messages/unread/count'))
+          .timeout(const Duration(seconds: 3));
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        return (body['count'] as num?)?.toInt() ?? 0;
+      }
+      return 0;
+
+    } catch (e) {
+      print('❌ getUnreadMessageCount error: $e');
+      return 0;
     }
   }
 }

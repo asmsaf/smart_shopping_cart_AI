@@ -94,7 +94,181 @@ Future<Map<String, dynamic>> migrateDatabase() async {
   try {
     print('🔄 Starting database migration...');
     log.log('Starting database migration...', level: LogLevel.info);
+    // ========== MIGRATE tblproduct ==========
+    bool productExists = await migration.tableExists('tblproduct');
 
+    if (!productExists) {
+      // Create the entire table if it doesn't exist
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS tblproduct(
+          id INTEGER PRIMARY KEY,
+          barcode TEXT,
+          name TEXT,
+          description TEXT,
+          price REAL DEFAULT 0.0,
+          finalPrice REAL DEFAULT 0.0,
+          discountPrice REAL DEFAULT 0.0,
+          couponPrice REAL DEFAULT 0.0,
+          loyaltyPrice REAL DEFAULT 0.0,
+          mean_weight REAL DEFAULT 0.0,
+          w0 REAL, w1 REAL, w2 REAL, w3 REAL, w4 REAL,
+          w5 REAL, w6 REAL, w7 REAL, w8 REAL, w9 REAL, w10 REAL,
+          isPlu INTEGER DEFAULT 0,
+          isPerEach INTEGER DEFAULT 0,
+          tax REAL DEFAULT 0.0,
+          categoryCode INTEGER,
+          categories TEXT,
+          barcodeCoupon TEXT,
+          storeCode INTEGER DEFAULT 0,
+          aisle TEXT,
+          shelve TEXT,
+          productX REAL,
+          productY REAL,
+          adv TEXT,
+          last_updated TEXT,
+          plu INTEGER DEFAULT 0,
+          offers REAL DEFAULT 0.0,
+          checkAge INTEGER DEFAULT 0,
+          total REAL DEFAULT 0.0,
+          quantity INTEGER DEFAULT 1
+        )
+      ''');
+      migrationReport['tablesCreated'].add('tblproduct');
+      print('✅ Created tblproduct table');
+
+    } else {
+      // Table exists - check for missing columns
+      print('📋 Checking tblproduct columns...');
+
+      Map<String, Map<String, String>> requiredProductColumns = {
+        // ── Core product fields ──────────────────────────────────────
+        'barcode':       {'type': 'TEXT',    'default': "''"},
+        'name':          {'type': 'TEXT',    'default': "''"},
+        'description':   {'type': 'TEXT',    'default': "''"},
+        'price':         {'type': 'real',    'default': '0.0'},
+        'finalPrice':    {'type': 'REAL',    'default': '0.0'},
+        'discountPrice': {'type': 'REAL',    'default': '0.0'},
+        'couponPrice':   {'type': 'REAL',    'default': '0.0'},
+        'loyaltyPrice':  {'type': 'REAL',    'default': '0.0'},
+        'barcodeCoupon': {'type': 'TEXT',    'default': "''"},
+        'categories':    {'type': 'TEXT',    'default': "''"},
+        'isPlu':         {'type': 'INTEGER', 'default': '0'},
+        'isPerEach':     {'type': 'INTEGER', 'default': '0'},
+        'plu':           {'type': 'INTEGER', 'default': '0'},
+        'offers':        {'type': 'REAL',    'default': '0.0'},
+        'tax':           {'type': 'REAL',    'default': '0.0'},
+        'checkAge':      {'type': 'INTEGER', 'default': '0'},
+        'total':         {'type': 'REAL',    'default': '0.0'},
+        'quantity':      {'type': 'INTEGER', 'default': '1'},
+        'categoryCode':  {'type': 'INTEGER', 'default': '0'},
+        'last_updated':  {'type': 'TEXT',    'default': "''"},
+
+        // ── Weight fields ────────────────────────────────────────────
+        'mean_weight':   {'type': 'REAL',    'default': '0.0'},
+        'w0':            {'type': 'REAL',    'default': 'NULL'},
+        'w1':            {'type': 'REAL',    'default': 'NULL'},
+        'w2':            {'type': 'REAL',    'default': 'NULL'},
+        'w3':            {'type': 'REAL',    'default': 'NULL'},
+        'w4':            {'type': 'REAL',    'default': 'NULL'},
+        'w5':            {'type': 'REAL',    'default': 'NULL'},
+        'w6':            {'type': 'REAL',    'default': 'NULL'},
+        'w7':            {'type': 'REAL',    'default': 'NULL'},
+        'w8':            {'type': 'REAL',    'default': 'NULL'},
+        'w9':            {'type': 'REAL',    'default': 'NULL'},
+        'w10':           {'type': 'REAL',    'default': 'NULL'},
+
+        // ── Location fields ──────────────────────────────────────────
+        'aisle':         {'type': 'TEXT',    'default': "''"},
+        'shelve':        {'type': 'TEXT',    'default': "''"},
+        'productX':      {'type': 'REAL',    'default': '0.0'},
+        'productY':      {'type': 'REAL',    'default': '0.0'},
+        'adv':           {'type': 'TEXT',    'default': "''"},
+
+        // ── NEW: Store association ───────────────────────────────────
+        'storeCode':     {'type': 'INTEGER', 'default': '0'},
+      };
+
+      List<String> existingProductColumns = 
+          await migration.getTableColumns('tblproduct');
+
+      for (var entry in requiredProductColumns.entries) {
+        String columnName = entry.key;
+        String columnType = entry.value['type']!;
+        String defaultValue = entry.value['default']!;
+
+        if (!existingProductColumns.contains(columnName)) {
+          bool added = await migration.addColumn(
+            'tblproduct',
+            columnName,
+            columnType,
+            defaultValue: defaultValue,
+          );
+
+          if (added) {
+            migrationReport['columnsAdded'].add('tblproduct.$columnName');
+            print('  ✅ Added column: tblproduct.$columnName ($columnType)');
+          } else {
+            migrationReport['errors'].add(
+                'Failed to add tblproduct.$columnName');
+            print('  ❌ Failed to add: tblproduct.$columnName');
+          }
+        }
+      }
+
+      // ── Verify storeCode was added successfully ──────────────────
+      List<String> updatedColumns = 
+          await migration.getTableColumns('tblproduct');
+      
+      if (updatedColumns.contains('storeCode')) {
+        print('  ✅ storeCode column verified in tblproduct');
+        
+        // ── Populate storeCode for existing rows that have storeCode = 0
+        // Get storeCode from tblStoreCart for the current cart
+        try {
+          final List<Map<String, dynamic>> storeCarts = 
+              await db.rawQuery('''
+                SELECT storeCode FROM tblStoreCart LIMIT 1
+              ''');
+          
+          if (storeCarts.isNotEmpty) {
+            final int existingStoreCode = 
+                storeCarts.first['storeCode'] as int;
+            
+            // Update all products that have storeCode = 0
+            int updatedRows = await db.rawUpdate('''
+              UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            ''', [existingStoreCode]);
+            
+            if (updatedRows > 0) {
+              print(
+                '  ✅ Updated $updatedRows existing products '
+                'with storeCode=$existingStoreCode'
+              );
+              migrationReport['columnsAdded'].add(
+                'tblproduct.storeCode populated ($updatedRows rows)'
+              );
+            }
+          } else {
+            print(
+              '  ℹ️ No store found in tblStoreCart yet - '
+              'storeCode will be set when products are synced'
+            );
+          }
+        } catch (e) {
+          print('  ⚠️ Could not populate storeCode for existing products: $e');
+          migrationReport['warnings'].add(
+              'Could not populate storeCode for existing products: $e');
+        }
+      } else {
+        migrationReport['errors'].add(
+            'storeCode column NOT found in tblproduct after migration');
+        print('  ❌ storeCode column NOT found after migration!');
+      }
+
+      print('✅ tblproduct migration complete');
+    }
     // ========== MIGRATE tblStore ==========
     bool storeTableExists = await migration.tableExists('tblStore');
     
@@ -250,23 +424,7 @@ Future<Map<String, dynamic>> migrateDatabase() async {
       print('✅ Created tblCart table');
     }
 
-    // ========== MIGRATE tblproduct ==========
-    bool productExists = await migration.tableExists('tblproduct');
-    if (productExists) {
-      // Check for any missing product columns
-      List<String> productColumns = await migration.getTableColumns('tblproduct');
-      
-      List<String> requiredProductColumns = [
-        'discountPrice', 'loyaltyPrice', 'couponPrice', 'barcodeCoupon', 'categories'
-      ];
-      
-      for (String col in requiredProductColumns) {
-        if (!productColumns.contains(col)) {
-          migrationReport['warnings'].add('tblproduct missing column: $col');
-        }
-      }
-    }
-
+  
     // Print migration summary
     print('\n📊 Migration Summary:');
     print('  Tables Created: ${migrationReport['tablesCreated'].length}');
@@ -387,45 +545,35 @@ Future<void> _ensureTablesExistDirectly(Database db) async {
 }
 Future<void> createProductTable() async {
   final db = await database;
-  await db.execute('''
-    CREATE TABLE IF NOT EXISTS tblproduct (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      description TEXT NOT NULL,
-      w0 REAL NOT NULL,
-      w1 REAL NOT NULL,
-      w2 REAL NOT NULL,
-      w3 REAL NOT NULL,
-      w4 REAL NOT NULL,
-      w5 REAL NOT NULL,
-      w6 REAL NOT NULL,
-      w7 REAL NOT NULL,
-      w8 REAL NOT NULL,
-      w9 REAL NOT NULL,
-      w10 REAL NOT NULL,
-      price REAL NOT NULL,
-      final_price REAL NOT NULL,
-      mean_weight REAL NOT NULL,
-      barcode TEXT NOT NULL UNIQUE,
-      offers INTEGER NOT NULL,
-      plu INTEGER NOT NULL,
-      tax INTEGER NOT NULL,
-      last_updated TEXT NOT NULL,
-      aisle INTEGER,
-      shelve INTEGER,
-      productX INTEGER,
-      productY INTEGER,
-      adv INTEGER,
-      perEachPLU INTEGER,
-      discountPrice REAL,
-      loyaltyPrice REAL,
-      couponPrice REAL,
-      barcodeCoupon TEXT NOT NULL UNIQUE,
-      categories INTEGER,
-      total_weight_recordings INTEGER
-
-    )
-  ''');
+  // In your DatabaseHelper - update CREATE TABLE for tblProduct
+await db.execute('''
+  CREATE TABLE IF NOT EXISTS tblProduct (
+    id INTEGER PRIMARY KEY,
+    barcode TEXT,
+    name TEXT,
+    description TEXT,
+    price REAL,
+    finalPrice REAL,
+    discountPrice REAL,
+    couponPrice REAL,
+    loyaltyPrice REAL,
+    meanWeight REAL,
+    w0 REAL, w1 REAL, w2 REAL, w3 REAL, w4 REAL,
+    w5 REAL, w6 REAL, w7 REAL, w8 REAL, w9 REAL, w10 REAL,
+    isPlu INTEGER DEFAULT 0,
+    isPerEach INTEGER DEFAULT 0,
+    tax REAL DEFAULT 0,
+    categoryCode INTEGER,
+    storeCode INTEGER,      -- NEW: store-specific
+    aisle TEXT,
+    shelve TEXT,
+    productX REAL,
+    productY REAL,
+    adv TEXT,
+    lastUpdated TEXT,
+    UNIQUE(barcode, storeCode)  -- barcode unique per store
+  )
+''');
   await db.execute('''
   CREATE TABLE IF NOT EXISTS tblProductCategory (
     code INTEGER PRIMARY KEY,
@@ -498,6 +646,43 @@ Future<void> createProductTable() async {
     storeCode INTEGER
   )
 ''');
+    // tblproduct - make sure storeCode is included
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS tblproduct(
+      id INTEGER PRIMARY KEY,
+      barcode TEXT,
+      name TEXT,
+      description TEXT,
+      price REAL DEFAULT 0.0,
+      finalPrice REAL DEFAULT 0.0,
+      discountPrice REAL DEFAULT 0.0,
+      couponPrice REAL DEFAULT 0.0,
+      loyaltyPrice REAL DEFAULT 0.0,
+      mean_weight REAL DEFAULT 0.0,
+      w0 REAL, w1 REAL, w2 REAL,
+      w3 REAL, w4 REAL, w5 REAL,
+      w6 REAL, w7 REAL, w8 REAL,
+      w9 REAL, w10 REAL,
+      isPlu INTEGER DEFAULT 0,
+      isPerEach INTEGER DEFAULT 0,
+      tax REAL DEFAULT 0.0,
+      categoryCode INTEGER DEFAULT 0,
+      categories TEXT,
+      barcodeCoupon TEXT,
+      storeCode INTEGER DEFAULT 0,
+      aisle TEXT,
+      shelve TEXT,
+      productX REAL DEFAULT 0.0,
+      productY REAL DEFAULT 0.0,
+      adv TEXT,
+      last_updated TEXT,
+      plu INTEGER DEFAULT 0,
+      offers REAL DEFAULT 0.0,
+      checkAge INTEGER DEFAULT 0,
+      total REAL DEFAULT 0.0,
+      quantity INTEGER DEFAULT 1
+    )
+  ''');
   }
   String formatDateForDatabase(DateTime date) {
     return "${date.year}-${_padZero(date.month)}-${_padZero(date.day)} "
@@ -906,16 +1091,36 @@ Future<void> insertOrUpdateInfoStore(int storeCode, Map<String, dynamic> storeDa
     log.log('❌ Error updating store info: $e', level: LogLevel.error);
   }
 }
-  Future<void> insertOrUpdateProducts(List<Map<String, dynamic>> products) async {
-    final db = await database;
+  /// Insert or update products - always sets storeCode
+Future<void> insertOrUpdateProducts(
+    List<Map<String, dynamic>> products, {int? storeCode}) async {
+  final db = await database;
+
+  await db.transaction((txn) async {
     for (var product in products) {
-      await db.insert(
+      // Make a mutable copy
+      final Map<String, dynamic> productData = Map.from(product);
+
+      // Inject storeCode if provided and not already set
+      if (storeCode != null) {
+        productData['storeCode'] = storeCode;
+      }
+
+      // Remove any keys that don't exist in the table
+      // (prevents insert errors from extra API fields)
+      productData.remove('streamTimestamp');
+
+      await txn.insert(
         'tblproduct',
-        product,
+        productData,
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
-  }
+  });
+
+  print('✅ Inserted/updated ${products.length} products '
+      '${storeCode != null ? "for store $storeCode" : ""}');
+}
    Future<void> insertOrUpdateCategory(List<Map<String, dynamic>> categories) async {
     final db = await database;
     for (var category in categories) {
@@ -953,17 +1158,26 @@ Future<void> insertOrUpdateInfoStore(int storeCode, Map<String, dynamic> storeDa
     return null;
   }
   //////////////////////////////////////////////Barcode///////////////////////////////////////
-  Future<Map<String, dynamic>?> getProductByBarcode(String barcode) async {
-    final db = await database;
-    
-    try {
+  Future<Map<String, dynamic>?> getProductByBarcode(
+    String barcode, {String? cartCode}) async {
+       final db = await database;
+  try {
+      Map<String, dynamic>? rawProduct;
       // Query the product table for matching barcode
-      final List<Map<String, dynamic>> results = await db.query(
-        'tblproduct',
-        where: 'barcode = ?',
-        whereArgs: [barcode],
-        limit: 1,
-      );
+      if (cartCode != null && cartCode.isNotEmpty) {
+      final storeResult = await db.rawQuery('''
+        SELECT storeCode FROM tblStoreCart
+        WHERE cartCode = ?
+      ''', [cartCode]);
+      
+      if (storeResult.isNotEmpty) {
+        final storeCode = storeResult.first['storeCode'];
+        final List<Map<String, dynamic>> results = await db.query(
+          'tblproduct',
+          where: 'barcode = ? and storeCode = ?',
+          whereArgs: [barcode,storeCode],
+          limit: 1,
+        );
 
       if (results.isNotEmpty) {
         // Map the database fields to your product structure
@@ -1001,9 +1215,11 @@ Future<void> insertOrUpdateInfoStore(int storeCode, Map<String, dynamic> storeDa
           'w10': product['w10'] ?? 0,
           'categories' : product['categories'] ?? 0,
         };
+      }
       } else {
        //log.log('No product found for barcode: $barcode', level: LogLevel.info);
         return null;
+      }
       }
     } catch (e) {
      //log.log('Error fetching product by barcode: $e', level: LogLevel.error);
@@ -1131,42 +1347,76 @@ Future<bool> isProductInUnpaidInvoice(int productId) async {
   
   return result.isNotEmpty;
 }
+// ─── Helper: Get storeCode for a cart ────────────────────────────────────────
+Future<int?> _getStoreCodeForCart(String? cartCode) async {
+  if (cartCode == null || cartCode.isEmpty) return null;
+  
+  try {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT storeCode FROM tblStoreCart 
+      WHERE cartCode = ?
+      LIMIT 1
+    ''', [cartCode]);
+    
+    if (result.isNotEmpty) {
+      return result.first['storeCode'] as int?;
+    }
+  } catch (e) {
+    print('⚠️ _getStoreCodeForCart error: $e');
+  }
+  return null;
+}
 ///////////////////////////////////////offer///////////////////////////////////////////
-Future<List<Map<String, dynamic>>> getOfferProducts() async {
+Future<List<Map<String, dynamic>>> getOfferProducts(
+    {String? cartCode}) async {
   final db = await database;
   try {
+    final int? storeCode = await _getStoreCodeForCart(cartCode);
+
+    // Build where clause
+    String where = 'offers = ?';
+    List<dynamic> whereArgs = [1];
+
+    if (storeCode != null) {
+      where += ' AND storeCode = ?';
+      whereArgs.add(storeCode);
+      print('📦 getOfferProducts: filtering by storeCode=$storeCode');
+    }
+
     final List<Map<String, dynamic>> results = await db.query(
       'tblproduct',
-      where: 'offers = ?',
-      whereArgs: [1],
+      where: where,
+      whereArgs: whereArgs,
     );
 
     final appDir = Directory.current.path;
-    // Map results to include image path
+
     return results.map((product) {
       return {
-        'id': product['id'],
-        'name': product['name'],
-        'barcode': product['barcode'],
-        'price': product['price'],
-        'final_price': product['final_price'],
-        'description': product['description'],
-        'image': '$appDir/drovver/images/products/${product['barcode']}.png',
-        'aisle': product['aisle'],
-        'shelve': product['shelve'],
-        'productX': product['productX'],
-        'productY': product['productY'],
-        'adv': product['adv'],
-        'perEachPLU': product['perEachPLU'],
-        'discountPrice': product['discountPrice'],
+        'id':           product['id'],
+        'name':         product['name'],
+        'barcode':      product['barcode'],
+        'price':        product['price'],
+        'final_price':  product['final_price'],
+        'description':  product['description'],
+        'image':        '$appDir/drovver/images/products/'
+                        '${product['barcode']}.png',
+        'aisle':        product['aisle'],
+        'shelve':       product['shelve'],
+        'productX':     product['productX'],
+        'productY':     product['productY'],
+        'adv':          product['adv'],
+        'perEachPLU':   product['perEachPLU'],
+        'discountPrice':product['discountPrice'],
         'loyaltyPrice': product['loyaltyPrice'],
-        'couponPrice': product['couponPrice'],
-        'barcodeCoupon': product['barcodeCoupon'],
-
+        'couponPrice':  product['couponPrice'],
+        'barcodeCoupon':product['barcodeCoupon'],
+        'storeCode':    product['storeCode'],
       };
     }).toList();
+
   } catch (e) {
-   //log.log('Error fetching offer products: $e', level: LogLevel.error);
     print('Error fetching offer products: $e');
     return [];
   }
@@ -1193,43 +1443,169 @@ Stream<Map<String, dynamic>?> getProductStream(String barcode) {
            prev['streamTimestamp'] != next['streamTimestamp'];
   });
 }
-Future<List<Map<String, dynamic>>> getProductsByWeight(double weight, {double tolerance = 0.001}) async {
+Future<List<Map<String, dynamic>>> getProductsByWeight(
+    double weight, {
+    double tolerance = 0.001,
+    String? cartCode,
+  }) async {
   final db = await database;
-  final results = await db.query(
-    'tblproduct',
-    where: 'mean_weight BETWEEN ? AND ?',
-    whereArgs: [weight - tolerance, weight + tolerance],
-  );
-  return results;
+  try {
+    final int? storeCode = await _getStoreCodeForCart(cartCode);
+
+    String where = 'mean_weight BETWEEN ? AND ?';
+    List<dynamic> whereArgs = [weight - tolerance, weight + tolerance];
+
+    if (storeCode != null) {
+      where += ' AND storeCode = ?';
+      whereArgs.add(storeCode);
+      print('📦 getProductsByWeight: filtering by storeCode=$storeCode');
+    }
+
+    final results = await db.query(
+      'tblproduct',
+      where: where,
+      whereArgs: whereArgs,
+    );
+
+    print('✅ getProductsByWeight: found ${results.length} products '
+          'near weight=${weight}kg ±$tolerance');
+    return results;
+
+  } catch (e) {
+    print('Error getProductsByWeight: $e');
+    return [];
+  }
 }
-Future<List<Map<String, dynamic>>> getAllProducts() async {
+/// Get all products - filters by storeCode if cartCode is provided
+Future<List<Map<String, dynamic>>> getAllProducts(
+    {String? cartCode}) async {
   final db = await database;
+
+  // If cartCode provided, filter by store
+  if (cartCode != null && cartCode.isNotEmpty) {
+    try {
+      // Get storeCode for this cart
+      final storeResult = await db.rawQuery('''
+        SELECT storeCode FROM tblStoreCart 
+        WHERE cartCode = ?
+        LIMIT 1
+      ''', [cartCode]);
+
+      if (storeResult.isNotEmpty) {
+        final storeCode = storeResult.first['storeCode'];
+
+        print('📦 getAllProducts: filtering by '
+              'storeCode=$storeCode for cart=$cartCode');
+
+        final products = await db.query(
+          'tblproduct',
+          where: 'storeCode = ?',
+          whereArgs: [storeCode],
+        );
+
+        print('✅ Found ${products.length} products '
+              'for storeCode=$storeCode');
+        return products;
+      }
+    } catch (e) {
+      print('⚠️ getAllProducts storeCode lookup failed: $e');
+    }
+  }
+
+  // Default: return all products (backward compatible)
+  print('📦 getAllProducts: no cartCode provided, '
+        'returning all products');
   return await db.query('tblproduct');
 }
-  Future<Map<String, dynamic>?> getCouponByBarcode(String barcode) async {
-    final db = await database; // Assume database is initialized
+
+  Future<Map<String, dynamic>?> getCouponByBarcode(
+    String barcode, {String? cartCode}) async {
+  final db = await database;
+  try {
+    final int? storeCode = await _getStoreCodeForCart(cartCode);
+
+    String where = 'barcodeCoupon = ?';
+    List<dynamic> whereArgs = [barcode];
+
+    if (storeCode != null) {
+      where += ' AND storeCode = ?';
+      whereArgs.add(storeCode);
+    }
+
     final result = await db.query(
       'tblproduct',
-      where: 'barcodeCoupon = ?',
-      whereArgs: [barcode],
+      where: where,
+      whereArgs: whereArgs,
     );
+
     if (result.isNotEmpty) {
       return {
-        'productId': result.first['id'],
-        'couponPrice': result.first['couponPrice'], // Assuming 'id' is the product ID field
+        'productId':   result.first['id'],
+        'couponPrice': result.first['couponPrice'],
       };
     }
+
+    // Fallback without storeCode
+    if (storeCode != null && result.isEmpty) {
+      print('⚠️ getCouponByBarcode: not found with storeCode, trying without');
+      final fallback = await db.query(
+        'tblproduct',
+        where: 'barcodeCoupon = ?',
+        whereArgs: [barcode],
+      );
+      if (fallback.isNotEmpty) {
+        return {
+          'productId':   fallback.first['id'],
+          'couponPrice': fallback.first['couponPrice'],
+        };
+      }
+    }
+
+    return null;
+  } catch (e) {
+    print('Error getCouponByBarcode: $e');
     return null;
   }
-  Future<Map<String, dynamic>?> getProductById(int id) async {
-    final db = await database;
+}
+  Future<Map<String, dynamic>?> getProductById(
+    int id, {String? cartCode}) async {
+  final db = await database;
+  try {
+    final int? storeCode = await _getStoreCodeForCart(cartCode);
+
+    String where = 'id = ?';
+    List<dynamic> whereArgs = [id];
+
+    if (storeCode != null) {
+      where += ' AND storeCode = ?';
+      whereArgs.add(storeCode);
+    }
+
     final result = await db.query(
       'tblproduct',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: where,
+      whereArgs: whereArgs,
     );
-    return result.isNotEmpty ? result.first : null;
+
+    if (result.isNotEmpty) return result.first;
+
+    // Fallback without storeCode filter
+    if (storeCode != null) {
+      print('⚠️ getProductById: not found with storeCode, trying without');
+      final fallback = await db.query(
+        'tblproduct',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      return fallback.isNotEmpty ? fallback.first : null;
+    }
+
+    return null;
+  } catch (e) {
+    print('Error getProductById: $e');
+    return null;
   }
+}
   // Keep the existing isManagerBarcode method as is
 Future<bool> isManagerBarcode(String barcode) async {
   final db = await database;
@@ -1285,14 +1661,14 @@ Future<String?> getStoreTimezone(String cartSerialNumber) async {
     
     if (result.isNotEmpty && result.first['timezone'] != null) {
       final timezone = result.first['timezone'] as String;
-      log.log('Retrieved timezone: $timezone for cart: $cartSerialNumber', level: LogLevel.info);
+      //log.log('Retrieved timezone: $timezone for cart: $cartSerialNumber', level: LogLevel.info);
       return timezone;
     }
     
-    log.log('No timezone found, using default: America/Chicago', level: LogLevel.warning);
+    //log.log('No timezone found, using default: America/Chicago', level: LogLevel.warning);
     return 'America/Chicago'; // Default timezone
   } catch (e) {
-    log.log('Error getting store timezone: $e', level: LogLevel.error);
+    //log.log('Error getting store timezone: $e', level: LogLevel.error);
     return 'America/Chicago'; // Fallback to default
   }
 }
@@ -1306,10 +1682,10 @@ Future<void> updateStoreTimezone(int storeCode, String timezone) async {
       where: 'storeCode = ?',
       whereArgs: [storeCode],
     );
-    log.log('Updated timezone to $timezone for store $storeCode', level: LogLevel.info);
+    //log.log('Updated timezone to $timezone for store $storeCode', level: LogLevel.info);
     print('✅ Updated timezone to $timezone for store $storeCode');
   } catch (e) {
-    log.log('Error updating timezone: $e', level: LogLevel.error);
+    //log.log('Error updating timezone: $e', level: LogLevel.error);
     print('❌ Error updating timezone: $e');
   }
 }
@@ -1321,7 +1697,7 @@ Future<void> updateStoreTimezone(int storeCode, String timezone) async {
     // Default to Central Time if not set
     //timezone ??= 'America/Chicago';
     
-    log.log('Setting system timezone to: $timezone', level: LogLevel.info);
+    //log.log('Setting system timezone to: $timezone', level: LogLevel.info);
     print('🌍 Setting system timezone to: $timezone');
     
     Process process = await Process.start(
@@ -1337,101 +1713,95 @@ Future<void> updateStoreTimezone(int storeCode, String timezone) async {
     final stderr = await process.stderr.transform(utf8.decoder).join();
     
     if (exitCode == 0) {
-      log.log('✅ Timezone set successfully to: $timezone', level: LogLevel.info);
+      //log.log('✅ Timezone set successfully to: $timezone', level: LogLevel.info);
       print('✅ Timezone set successfully to: $timezone');
     } else {
-      log.log('❌ Failed to set timezone: $stderr', level: LogLevel.error);
+      //og.log('❌ Failed to set timezone: $stderr', level: LogLevel.error);
       print('❌ Failed to set timezone: $stderr');
     }
   } catch (e) {
-    log.log('Error setting timezone: $e', level: LogLevel.error);
+    //log.log('Error setting timezone: $e', level: LogLevel.error);
     print('❌ Error setting timezone: $e');
   }
 }
 
 
   ////////////////////////////////////////////update mean weight ////////////////////////////////////////////////
-    Future<void> updateProductWeight(int productId, double meanWeight) async {
-    final db = await database;
-    
-    try {
-      await db.update(
-        'tblproduct',
-        {'mean_weight': meanWeight},
-        where: 'id = ?',
-        whereArgs: [productId],
-      );
-     //log.log('Updated product $productId with mean_weight: $meanWeight',         level: LogLevel.info);
-      print('✅ Updated local database: product $productId, mean_weight: $meanWeight kg');
-    } catch (e) {
-     //log.log('Error updating product weight: $e', level: LogLevel.error);
-      print('❌ Error updating product weight: $e');
-    }
+  Future<void> updateProductWeight(int productId, double meanWeight) async {
+  final db = await database;
+  try {
+    await db.update(
+      'tblproduct',
+      {'mean_weight': meanWeight},
+      where: 'id = ?',
+      whereArgs: [productId],
+    );
+    print('✅ Updated product $productId mean_weight: $meanWeight kg');
+  } catch (e) {
+    print('❌ Error updating product weight: $e');
   }
+}
 
   // Optional: Get weight learning status for a product
   // Replace the getProductWeightStatus method in database_helper.dart
 
 // Optional: Get weight learning status for a product
   Future<Map<String, dynamic>?> getProductWeightStatus(int productId) async {
-    final db = await database;
-    
-    try {
-      final result = await db.query(
-        'tblproduct',
-        columns: ['id', 'barcode', 'name', 'mean_weight', 
-                  'w0', 'w1', 'w2', 'w3', 'w4', 'w5', 
-                  'w6', 'w7', 'w8', 'w9', 'w10'],
-        where: 'id = ?',
-        whereArgs: [productId],
-      );
-      
-      if (result.isNotEmpty) {
-        final product = result.first;
-        
-        // Count non-null weight recordings
-        int recordingCount = 0;
-        for (int i = 0; i <= 10; i++) {
-          final weight = product['w$i'];
-          // Convert to double and check if it's greater than 0
-          final weightValue = weight is num ? weight.toDouble() : 0.0;
-          if (weightValue > 0) {
-            recordingCount++;
-          }
-        }
-        
-        String learningStage;
-        if (recordingCount == 0) {
-          learningStage = 'needs_learning';
-        } else if (recordingCount < 3) {
-          learningStage = 'in_learning';
-        } else if (recordingCount < 10) {
-          learningStage = 'validating';
-        } else {
-          learningStage = 'learned';
-        }
-        
-        // Safely convert mean_weight
-        final meanWeight = product['mean_weight'];
-        final meanWeightValue = meanWeight is num ? meanWeight.toDouble() : null;
-        
-        return {
-          'id': product['id'],
-          'barcode': product['barcode'],
-          'name': product['name'],
-          'mean_weight': meanWeightValue,
-          'recording_count': recordingCount,
-          'learning_stage': learningStage,
-          'has_sufficient_data': recordingCount >= 3,
-        };
+  final db = await database;
+  try {
+    final result = await db.query(
+      'tblproduct',
+      columns: [
+        'id', 'barcode', 'name', 'mean_weight',
+        'w0', 'w1', 'w2',  'w3',  'w4',
+        'w5', 'w6', 'w7',  'w8',  'w9', 'w10',
+      ],
+      where: 'id = ?',
+      whereArgs: [productId],
+    );
+
+    if (result.isNotEmpty) {
+      final product = result.first;
+
+      // Count non-null weight recordings
+      int recordingCount = 0;
+      for (int i = 0; i <= 10; i++) {
+        final weight = product['w$i'];
+        final weightValue = weight is num ? weight.toDouble() : 0.0;
+        if (weightValue > 0) recordingCount++;
       }
-      
-      return null;
-    } catch (e) {
-     //log.log('Error getting product weight status: $e', level: LogLevel.error);
-      return null;
+
+      String learningStage;
+      if (recordingCount == 0) {
+        learningStage = 'needs_learning';
+      } else if (recordingCount < 3) {
+        learningStage = 'in_learning';
+      } else if (recordingCount < 10) {
+        learningStage = 'validating';
+      } else {
+        learningStage = 'learned';
+      }
+
+      final meanWeight = product['mean_weight'];
+      final meanWeightValue =
+          meanWeight is num ? meanWeight.toDouble() : null;
+
+      return {
+        'id':                product['id'],
+        'barcode':           product['barcode'],
+        'name':              product['name'],
+        'mean_weight':       meanWeightValue,
+        'recording_count':   recordingCount,
+        'learning_stage':    learningStage,
+        'has_sufficient_data': recordingCount >= 3,
+      };
     }
+    return null;
+  } catch (e) {
+    print('Error getProductWeightStatus: $e');
+    return null;
   }
+}
   //////////////////////////////Special Advertisment///////////////////////////////////////////
   Future<int> getCheckSpecialAdv() async {
     try {

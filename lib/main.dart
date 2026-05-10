@@ -48,7 +48,7 @@ final VersionManager versionManager = VersionManager(
   apiService: apiService, // Pass apiService
   dbHelper: dbHelper
 );
-
+int? syncResultCartGlobal;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final log = LoggingService();
@@ -143,13 +143,15 @@ Future<bool> initializeDatabase() async {
     Map<String, dynamic> cartInfo = await dbHelper.initCartInfo(cartSerialNumber!);
     print('Local cart info initialized: $cartInfo');
 
-    bool updatesApplied = await versionManager.checkPendingUpdates();
+    /*bool updatesApplied = await versionManager.checkPendingUpdates();
     if (updatesApplied) {
       print('Updates were applied on startup');
-    }
+    }*/
 
     try {
-      bool syncResult = await apiService.syncCartInfo(cartSerialNumber!);
+      syncResultCartGlobal = await apiService.syncCartInfo(cartSerialNumber!);
+      
+      
       await apiService.syncManagers(cartSerialNumber!);
 
       if (cartSerialNumber != null) {
@@ -251,6 +253,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  int? get syncResultCart => syncResultCartGlobal;
   //Timer? _syncTimer;
   Locale _locale = const Locale('en', ''); // Initialize with default locale
   bool _isNetworkAvailable = true; 
@@ -290,8 +293,87 @@ void initState() {
       });
     }
   });
+  if(syncResultCart==404)
+   {
+    _showCartInfoDialog();
+      Future.delayed(Duration(seconds: 30), () {
+              _shutdownMachine();
+      });
+   }
 }
-  
+Future<void> _shutdownMachine() async {
+    try {
+      Map<String, String> env = Platform.environment;
+      Process process = await Process.start(
+        'sudo',
+        ['-S', '/sbin/shutdown', '-h', 'now'], // -S option to read password from stdin
+        environment: Platform.environment,
+      );
+      process.stdin.writeln('Asmsaf1657\$');
+      // Log the results
+      print('Exit Code: $exitCode');
+      print('Stdout: $stdout');
+      print('Stderr: $stderr');
+      if (exitCode != 0) {
+        print('Power off failed with exit code $exitCode');
+      }
+    } catch (e) {
+      print('Error during power off: $e');
+    }
+  }
+  void _showCartInfoDialog() {
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 400,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Loading indicator
+              SizedBox(
+                width: 60,
+                height: 60,
+                child: CircularProgressIndicator(
+                  strokeWidth: 5,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ), 
+              
+              const SizedBox(height: 15),
+              // Additional wait message
+              Text(
+                AppLocalizations.of(context)?.translate('no_store_info_found_for_this_cart') ?? 'No store info found for cart. ',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 15),
+              Text(
+                    AppLocalizations.of(context)?.translate('the_machine_will_shut_down_in_30_seconds') ?? '',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
    Future<void> _loadInitialLocale() async {
   try {
 
@@ -590,7 +672,7 @@ void _startContinuousFocus() {
           _showManagerSettingsDialog();
           return;
         } else {
-         //log.log('Manager barcode not authorized for this store',                level: LogLevel.warning);
+         //log.log('Manager barcode not authorized for this store', level: LogLevel.warning);
         }
       } else {
         print('❌ Not a manager barcode: $input');
@@ -1394,7 +1476,7 @@ Future<void> _syncData() async {
     final lastUpdatedCategory = await dbHelper.getLastSyncTimestampCategory();
     
     // Fetch updated products from the server
-    final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z');
+    final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z',storeCode: storeCode,);
     final updatedProductsCategories = await apiService.fetchUpdatedCategories(lastUpdatedCategory ?? '1970-01-01T00:00:00Z');
     
     if (updatedProducts.isNotEmpty) {
@@ -1553,7 +1635,7 @@ Future<void> _initializeDatabase() async {
       }
 
       // Fetch all products from the server (initial sync)
-      final products = await apiService.fetchProducts();
+      final products = await apiService.fetchProducts(storeCode: storeCode);
 
     
       if (mounted) {

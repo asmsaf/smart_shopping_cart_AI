@@ -347,7 +347,7 @@ Future<bool> downloadAndPrepareUpdate(
     return false;
   }
 }  // Check for any pending updates that were previously downloaded
-  Future<bool> checkPendingUpdates() async {
+ /* Future<bool> checkPendingUpdates() async {
     try {
       final appDir = Directory(Directory.current.path);
       final flagFile = File('${appDir.path}/$UPDATE_FLAG_FILE');
@@ -366,7 +366,7 @@ Future<bool> downloadAndPrepareUpdate(
       print('Error checking for pending updates: $e');
       return false;
     }
-  }
+  }*/
   Future<void> runSystemDiagnostics() async {
     try {
       print('====== SYSTEM DIAGNOSTICS ======');
@@ -1047,50 +1047,4 @@ Future<bool> downloadAndPrepareUpdate(
 
     return result;
   }
-
-  // Show restart dialog to user
-  /*Future<bool> _showRestartDialog(BuildContext context) async {
-    bool restartNow = false;
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(AppLocalizations.of(context)?.translate('update_ready') ?? 'Update Ready'),
-          content: Text(AppLocalizations.of(context)?.translate('the_update_has_been_downloaded') ?? 'The update has been downloaded and will be installed when '
-                  'the application restarts.\n\n'
-                  'Do you want to restart now?'
-          ),
-          actions: [
-            TextButton(
-              child: Text(AppLocalizations.of(context)?.translate('later') ?? 'Later'),
-              onPressed: () {
-                restartNow = false;
-                Navigator.pushReplacement(
-                  context,
-                  PageRouteBuilder(
-                    pageBuilder: (_, __, ___) => MainAppScreen(
-                      apiService: apiService, // Use this.apiService
-                      versionManager: this,
-                      connectivityService: ConnectivityService(), // Use this.versionManager
-                  
-                    ),
-                  ),
-                );
-              },
-            ),
-            TextButton(
-              child: Text(AppLocalizations.of(context)?.translate('restart_now') ?? 'Restart Now'),
-              onPressed: () {
-                restartNow = true;
-                // Or if you still need to reboot:
-                 rebootSystem();
-              },
-            ),
-          ],
-        );
-      },
-    );
-    return restartNow;
-  }*/
 }

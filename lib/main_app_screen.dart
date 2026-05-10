@@ -327,16 +327,13 @@ Future<void> _onReturnFromInvoice() async {
     print('✅ Returning from COMPLETED payment → skipping bag removal');
   } else {
     print('🔄 Normal return (user pressed back)');
-    if(taredWeight==0.0)
-    {
-      _playAudio('thank_you_for_using');
-    }
-    if (taredWeight > 0.05) {
+    needsBagRemoval = true;
+    /*if (taredWeight >= 0.0) {
       needsBagRemoval = true;
       print('⚖️ Bag was present (taredWeight = $taredWeight) → will show removal dialog');
     } else {
       print('⚖️ No bag was present (taredWeight ≤ 0.05) → skipping removal dialog');
-    }
+    }*/
   }
 
   if (needsBagRemoval) {
@@ -442,89 +439,158 @@ void _onConnectionRestored() {
 
 // NEW METHOD: Reset scale by asking user to remove bag
 Future<void> _resetScaleWithUserPrompt() async {
-  try {
+  
     print('🔄 Starting scale reset process...');
     print('   Showing remove bag dialog...');
     
     // Step 1: Ask user to remove bag
-    bool? shouldRemove = await _showRemoveBagDialog();
-    await _setLed('blue', 'on');
-    print('   User response: $shouldRemove');
+    if(taredWeight<0.005)
+    {
+      try{
+      _playAudio('thank_you_for_using');
+       await _setLed('blue', 'on');
+      _showLoadingDialog(
+        AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
+      );
+      await Future.delayed(Duration(seconds: 2));
+      const serverUrl = 'http://localhost:8001/tare';
     
-    if (shouldRemove != true) {
-      // User cancelled, mark as not tared so next operation can work
-      if (!mounted) return;
-      setState(() {
-        _isScaleTared = false;
-      });
-      print('⚠️ User cancelled scale reset');
-      return;
-    }
-    
-    // Step 2: Show loading dialog
-    _showLoadingDialog(
-      AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
-    );
-    
-    // Step 3: Wait a moment for user to remove bag
-    print('⏳ Waiting for user to remove bag...');
-    await Future.delayed(Duration(seconds: 2));
-
-    const serverUrl = 'http://localhost:8001/tare';
-    
-    print('📡 Sending tare request to: $serverUrl');
-    
-    final response = await http.post(
-      Uri.parse(serverUrl),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-    ).timeout(Duration(seconds: 5));
-
-    // Close loading dialog
-   if (mounted) {
-      final navigator = Navigator.of(context, rootNavigator: true);
-      if (navigator.canPop()) {
-        navigator.pop();
-      }
-    }
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
+      print('📡 Sending tare request to: $serverUrl');
       
-      if (isSuccess) {
-        if (!mounted) return;
-        setState(() {
-          _isScaleTared = false;
-          taredWeight = 0.0;
-        });
-        print('✅ Scale reset successful!');
-        print('   _isScaleTared: $_isScaleTared');
-        print('   taredWeight: $taredWeight');
-      } else {
-        throw Exception('Reset failed');
-      }
-    } else {
-      throw Exception('HTTP ${response.statusCode}');
-    }
-  } catch (e) {
-    print('💀 Scale reset error: $e');
-    // Even if reset fails, mark as not tared
-    if (!mounted) return;
+      final response = await http.post(
+        Uri.parse(serverUrl),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ).timeout(Duration(seconds: 5));
+
+      // Close loading dialog
     if (mounted) {
-      setState(() {
-        _isScaleTared = false;
-      });
-    }
-    
-   if (mounted) {
-      final navigator = Navigator.of(context, rootNavigator: true);
-      if (navigator.canPop()) {
-        navigator.pop();
+        final navigator = Navigator.of(context, rootNavigator: true);
+        if (navigator.canPop()) {
+          navigator.pop();
+        }
       }
-    }
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
+        
+        if (isSuccess) {
+          if (!mounted) return;
+          setState(() {
+            _isScaleTared = false;
+            taredWeight = 0.0;
+          });
+          print('✅ Scale reset successful!');
+          print('   _isScaleTared: $_isScaleTared');
+          print('   taredWeight: $taredWeight');
+        } else {
+          throw Exception('Reset failed');
+        }
+      } else {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+      } catch (e) {
+        print('💀 Scale reset error: $e');
+        // Even if reset fails, mark as not tared
+        if (!mounted) return;
+        if (mounted) {
+          setState(() {
+            _isScaleTared = false;
+          });
+        }
+        
+      if (mounted) {
+          final navigator = Navigator.of(context, rootNavigator: true);
+          if (navigator.canPop()) {
+            navigator.pop();
+          }
+        }
+      }
+    }else if(taredWeight>0.005){
+      try {
+        bool? shouldRemove = await _showRemoveBagDialog();
+        await _setLed('blue', 'on');
+        print('   User response: $shouldRemove');
+        
+        if (shouldRemove != true) {
+          // User cancelled, mark as not tared so next operation can work
+          if (!mounted) return;
+          setState(() {
+            _isScaleTared = false;
+          });
+          print('⚠️ User cancelled scale reset');
+          return;
+        }
+        
+        // Step 2: Show loading dialog
+        _showLoadingDialog(
+          AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
+        );
+        
+        // Step 3: Wait a moment for user to remove bag
+        print('⏳ Waiting for user to remove bag...');
+        await Future.delayed(Duration(seconds: 2));
+
+        const serverUrl = 'http://localhost:8001/tare';
+        
+        print('📡 Sending tare request to: $serverUrl');
+        
+        final response = await http.post(
+          Uri.parse(serverUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ).timeout(Duration(seconds: 5));
+
+        // Close loading dialog
+      if (mounted) {
+          final navigator = Navigator.of(context, rootNavigator: true);
+          if (navigator.canPop()) {
+            navigator.pop();
+          }
+        }
+
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          bool isSuccess = (data['success'] == true) || (data['status'] == 'success');
+          
+          if (isSuccess) {
+            if (!mounted) return;
+            setState(() {
+              _isScaleTared = false;
+              taredWeight = 0.0;
+            });
+            print('✅ Scale reset successful!');
+            print('   _isScaleTared: $_isScaleTared');
+            print('   taredWeight: $taredWeight');
+          } else {
+            throw Exception('Reset failed');
+          }
+        } else {
+          throw Exception('HTTP ${response.statusCode}');
+        }
+        
+      } catch (e) {
+        print('💀 Scale reset error: $e');
+        // Even if reset fails, mark as not tared
+        if (!mounted) return;
+        if (mounted) {
+          setState(() {
+            _isScaleTared = false;
+          });
+        }
+        
+      if (mounted) {
+          final navigator = Navigator.of(context, rootNavigator: true);
+          if (navigator.canPop()) {
+            navigator.pop();
+          }
+        }
+      }
   }
 }
 double _currentWeight_taring=0.0;

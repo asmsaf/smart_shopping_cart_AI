@@ -31,7 +31,7 @@ import 'ad_controller.dart';
 import 'optimized_camera_view.dart';
 
 
-String cartSerialNumber = "";
+
 int storeCode = 0;
 double tax = 0.0;
 
@@ -83,10 +83,15 @@ enum BarcodeContext {
     searchDialog,
     couponScanning,
   }
-
+  enum GlowState {
+    none,      // No glow
+    yellow,    // Unscanned
+    red,       // Help active
+    purple,    // Your new frame
+  }
 
 class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
-  
+  String cartSerialNumber = "";
   bool _isHelpActive = false;  // ✅ Add this
   bool _isStreaming = false;
   RawDatagramSocket? _udpSocket;
@@ -160,10 +165,6 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   List<Map<String, dynamic>> _productsPendingRemoval = [];
   List<Map<String, dynamic>> _productsPendingRemovalOriginally = [];
   List<Map<String, dynamic>> _productsPendingRemovalLast = [];
-  Process? _libcameraProcess1;  // Camera 1 process
-  Process? _libcameraProcess2; // Camera 2 process
-  RawDatagramSocket? _udpSocket1; // Camera 1 socket
-  RawDatagramSocket? _udpSocket2; // Camera 2 socket
   Uint8List? _currentFrame1; // Camera 1 frame
   Uint8List? _currentFrame2; // Camera 2 frame
   OverlayEntry? _unscannedOverlay;
@@ -215,8 +216,6 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   // ✅ ADD: Prevent duplicate return from checkout calls
   bool _isHandlingReturnFromCheckout = false;
   // Add these class-level variables
-  StreamSubscription? _socketSubscription1;
-  StreamSubscription? _socketSubscription2;
   DateTime _lastFrameTime1 = DateTime.now();
   DateTime _lastFrameTime2 = DateTime.now();
    // ===== ADD THESE NEW VARIABLES ====
@@ -251,6 +250,13 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   static const String _imageProcessorUrl = 'http://localhost:8002';
   bool _imageProcessorAvailable = false;
   Map<String, dynamic>? _lastImageDetectionResult;
+  int?   _activeHelpMessageCode;           // DB code of current help request
+  String _helpStatus = 'none';             // 'none'|'pending'|'acknowledged'|'resolved'
+  Timer? _helpStatusPollTimer;             // polls backend every 5 s
+  int?   _activeAgeVerifyMessageCode;           // DB code of age verify request
+  String _ageVerifyStatus = 'none';             // 'none'|'pending'|'acknowledged'|'resolved'
+  Timer? _ageVerifyStatusPollTimer;             // polls backend every 5s
+  GlowState _glowState = GlowState.none;
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -431,6 +437,8 @@ Future<void> _checkImageProcessor() async {
       _updateTotal();
       completeCheckout=false;
       // ✅ Cancel all timers
+      _stopHelpStatusPolling();
+      _stopAgeVerifyStatusPolling();
       _cancelBagRemovalTimeoutTimer();
       _cancelBagRemovalTimer();
       _cancelBagReturnTimer();
@@ -442,7 +450,7 @@ Future<void> _checkImageProcessor() async {
   }
   
   void _onScreenBecameActive() async {
-
+     cartSerialNumber = await dbHelper.getRaspberryPiSerial();
     _isWeightControllerClosed = false;
     _activationGeneration++; // Increment on each activation
     final currentGeneration = _activationGeneration;
@@ -477,7 +485,7 @@ Future<void> _checkImageProcessor() async {
       curve: Curves.easeOut,
     ));
     if (currentGeneration != _activationGeneration) return;
-    _startUdpStream();
+    await _startHttpStream();
     if (currentGeneration != _activationGeneration) return;
     _startFrameUpdateTimer();
     if (currentGeneration != _activationGeneration) return;
@@ -517,10 +525,13 @@ Future<void> _checkImageProcessor() async {
 
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
+    _showLoadingDialog_flag=false;
     _isWeightControllerClosed = true;
     //_weightController.close();
     _activationGeneration++; // Invalidate all pending operations
     print('⏸️ InvoiceList screen deactivated (gen: $_activationGeneration)');
+    _stopHelpStatusPolling();
+    _stopAgeVerifyStatusPolling();
     _cancelBagRemovalTimeoutTimer();
     _cancelBagRemovalTimer();
     _cancelBagReturnTimer();
@@ -531,12 +542,6 @@ Future<void> _checkImageProcessor() async {
     //_camera1Controller.close();
     //_camera2Controller.close();
     _frameUpdateTimer?.cancel();
-    _socketSubscription1?.cancel();
-    _socketSubscription2?.cancel();
-    //_udpSocket1?.close();
-    //_udpSocket2?.close();
-    _libcameraProcess1?.kill(ProcessSignal.sigkill);
-    _libcameraProcess2?.kill(ProcessSignal.sigkill);
     _isLoadingMap = false;
     _mediaUpdateCheckTimer?.cancel();
     _isNavigating = true;
@@ -1309,7 +1314,7 @@ void _startWeightValidation(Map<String, dynamic> product) {
       timer.cancel();
       return;
     }
-    print('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB');
+    //print('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB');
     if (productAdded || _isDisposed || !mounted) {
       _cancelIncorrectProductTimer();
       timer.cancel();
@@ -1811,14 +1816,18 @@ void _handleProductAccepted(Map<String, dynamic> product) {
               });
             }                                       
           }
+          setState(() {_glowState = GlowState.none;});
+        
         } catch (e) {
           print('❌ Error turning OFF LED: $e');
         }
         if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
           await _setLed("purple", "on");
+          setState(() {_glowState = GlowState.purple;});
         }
         if (shouldTurnOn) {
           await _setLed("red", "on");
+          setState(() {_glowState = GlowState.red;});
         }
 
       }
@@ -1851,6 +1860,7 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
             });
           }                                      
         }
+        setState(() {_glowState = GlowState.yellow;});
       } catch (e) {
         print('❌ Error turning ON LED: $e');
       }
@@ -1879,45 +1889,196 @@ void _showIncorrectProductDialog(Map<String, dynamic> product) async{
 }
 Future<void> _handleHelpButton() async {
   InactivityService().reset();
-  
-  shouldTurnOn = !_isHelpActive;
 
-  setState(() {
-    _isHelpActive = !_isHelpActive;
-  });
+  final turningOn = !_isHelpActive;
+  shouldTurnOn = turningOn;
+  setState(() => _isHelpActive = turningOn);
 
-  if (shouldTurnOn) {
+  if (turningOn) {
     _showMessage(
-      AppLocalizations.of(context)?.translate('help_is_on_the_way') ?? 
-      'Help is on the way. Please continue shopping.',
+      AppLocalizations.of(context)?.translate('help_is_on_the_way') ??
+          'Help is on the way. Please continue shopping.',
       isError: false,
     );
     _playAudio("help_is_on_the_way_audio");
+
     
-    if (!_ageVerified && _hasWineProducts) await _setLed("purple", "off");
-    if(_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) await _setLed("yellow", "off");
+    if (!_ageVerified && _hasWineProducts) {await _setLed("purple", "off");setState(() {_glowState = GlowState.none;});}
+    if (_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) {
+      await _setLed("yellow", "off");
+      setState(() {_glowState = GlowState.none;});
+    }
+    await _setLed("red", "on");
+    setState(() {_glowState = GlowState.red;});
+    await _sendHelpMessageToBackend();
+    _startHelpStatusPolling();
+
+  } else {
+    await _setLed("red", "off");
+    setState(() {_glowState = GlowState.none;});
+    if (!_ageVerified && _hasWineProducts) {await _setLed("purple", "on");setState(() {_glowState = GlowState.purple;});}
+    if (_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) {
+      await _setLed("yellow", "on");
+      setState(() {_glowState = GlowState.yellow;});
+    }
+    if(_ageVerified) 
+      _stopHelpStatusPolling();
+    await _cancelHelpMessageInBackend();
+    setState(() {
+      _helpStatus            = 'none';
+      _activeHelpMessageCode = null;
+    });
+  }
+}
+String _buildHelpMessage() {
+  final parts = <String>['Customer pressed help button'];
+
+  // Add context so employee knows the reason before arriving
+  if (!_ageVerified && _hasWineProducts) {
+    parts.add('Age verification needed for wine/alcohol');
+  }
+  if (_isIncorrectProductDialogShowing) {
+    parts.add('Incorrect product detected');
+  }
+  if (_isUnscannedProductDialogShowing) {
+    parts.add('Unscanned product alert');
+  }
+  if (_products.isNotEmpty) {
+    parts.add('${_products.length} item(s) in cart, total: $_total');
   }
 
-  // HTTP Call
+  // Truncate to 490 chars to safely fit varchar(500)
+  final result = parts.join(' | ');
+  return result.length > 490 ? result.substring(0, 490) : result;
+}
+Future<void> _sendHelpMessageToBackend() async {
   try {
-    final url = shouldTurnOn
-        ? 'http://localhost:8001/led/red/on'   // ← Use 10.0.2.2
-        : 'http://localhost:8001/led/red/off';
+    final result = await widget.apiService.sendHelpRequest(
+      cartCode:  cartSerialNumber!,     // your global cart code string
+      message:  _buildHelpMessage(),
+    );
 
-    final response = await http.get(Uri.parse(url))
-        .timeout(const Duration(milliseconds: 800));
+    if (result != null && result['success'] == true) {
+      final isDuplicate = result['isDuplicate'] as bool? ?? false;
 
-    print('✅ Help LED Response: ${response.statusCode}');
+      setState(() {
+        _activeHelpMessageCode = result['messageCode'] as int?;
+        _helpStatus            = 'pending';
+      });
+
+      print(isDuplicate
+          ? '⚠️ Help already active (code=${_activeHelpMessageCode})'
+          : '✅ Help request sent (code=${_activeHelpMessageCode})');
+    } else {
+      // Backend unreachable — LED is still on so employee will see visually
+      print('⚠️ Backend unavailable — help LED only');
+      setState(() => _helpStatus = 'pending');
+    }
   } catch (e) {
-    print('❌ Help LED Error: $e');
-    // Do NOT revert state on error
+    print('❌ _sendHelpMessageToBackend: $e');
+  }
+}
+Future<void> _cancelHelpMessageInBackend() async {
+  try {
+    final success = await widget.apiService.cancelHelpRequest(
+      cartCode: cartSerialNumber!,
+    );
+    print(success
+        ? '✅ Help cancelled in backend'
+        : '⚠️ Cancel failed (may already be resolved)');
+  } catch (e) {
+    print('❌ _cancelHelpMessageInBackend: $e');
+  }
+}
+void _startHelpStatusPolling() {
+  _helpStatusPollTimer?.cancel();
+
+  // Poll immediately, then every 5 seconds
+  _pollHelpStatus();
+  _helpStatusPollTimer = Timer.periodic(
+    const Duration(seconds: 5),
+    (_) => _pollHelpStatus(),
+  );
+  print('🔄 Help status polling started');
+}
+
+void _stopHelpStatusPolling() {
+  _helpStatusPollTimer?.cancel();
+  _helpStatusPollTimer = null;
+  print('⏹️ Help status polling stopped');
+}
+
+Future<void> _pollHelpStatus() async {
+  // Safety checks
+  if ((!_isHelpActive && _ageVerified) || _isDisposed || !mounted) {
+    _stopHelpStatusPolling();
+    return;
   }
 
-  if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
-    await _setLed("purple", "on");
-  }
-   if ((_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) && !shouldTurnOn) {
-    await _setLed("yellow", "on");
+  try {
+    final result = await widget.apiService.getCartHelpStatus(
+      cartCode: cartSerialNumber!,
+    );
+
+    if (result == null || !mounted || _isDisposed) return;
+    if (result['success'] != true)                 return;
+
+    final newStatus = result['status'] as String? ?? 'pending';
+
+    // ── Only react to status CHANGES ──────────────────────────────────────
+    if (newStatus == _helpStatus) return;
+
+    print('📡 Help status changed: $_helpStatus → $newStatus');
+    setState(() => _helpStatus = newStatus);
+
+    // ── React to each status ──────────────────────────────────────────────
+    switch (newStatus) {
+
+      case 'acknowledged':
+        // Employee read the request — show confirmation to customer
+        _showMessage(
+          AppLocalizations.of(context)?.translate('help_acknowledged') ??
+              '✅ An employee is on the way!',
+          isError: false,
+        );
+        _playAudio("help_acknowledged_audio");
+        break;
+
+      case 'resolved':
+        // Employee marked done — auto-reset everything
+        _showMessage(
+          AppLocalizations.of(context)?.translate('help_resolved') ??
+              '✅ Your request has been resolved. Thank you!',
+          isError: false,
+        );
+
+        _stopHelpStatusPolling();
+
+        // Reset help state
+        setState(() {
+          _isHelpActive          = false;
+          shouldTurnOn           = false;
+          _helpStatus            = 'none';
+          _activeHelpMessageCode = null;
+        });
+
+        // Restore LEDs
+        await _setLed("red", "off");
+        setState(() {_glowState = GlowState.none;});
+        if (!_ageVerified && _hasWineProducts) await _handleAgeVerificationResolved();
+        if (_isIncorrectProductDialogShowing ||
+            _isUnscannedProductDialogShowing) {
+          await _setLed("yellow", "on");
+          setState(() {_glowState = GlowState.yellow;});
+        }
+        break;
+
+      default:
+        break;
+    }
+
+  } catch (e) {
+    print('❌ _pollHelpStatus error: $e');
   }
 }
 void _closeIncorrectProductDialog() async{
@@ -1945,14 +2106,17 @@ void _closeIncorrectProductDialog() async{
               });
             }                                       
           }
+          setState(() {_glowState = GlowState.none;});
         } catch (e) {
           print('❌ Error turning OFF LED: $e');
         }
         if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
           await _setLed("purple", "on");
+          setState(() {_glowState = GlowState.purple;});
         }
         if (shouldTurnOn) {
-         await _setLed("red", "on");
+         _handleHelpButton(); 
+         //await _setLed("red", "on");
         }
    //log.log('Closed incorrect product dialog', level: LogLevel.info);
   }
@@ -1977,8 +2141,58 @@ static const Duration _minStateUpdateInterval = Duration(milliseconds: 200); // 
 
 static const double _significantChangeThreshold = 0.01; // 🔥 NEW: 10g minimum change
 //static const double _stabilityThreshold = 0.002; // 🔥 2g variance for stability
+void _showLoadingDialog(String message) {
+  if (_showLoadingDialog_flag) {
+    print('⚠️ Loading dialog already open - skipping');
+    return;
+  }
 
+  _showLoadingDialog_flag = true;
 
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 400,
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Loading indicator
+              SizedBox(
+                width: 60,
+                height: 60,
+                child: CircularProgressIndicator(
+                  strokeWidth: 5,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ), 
+              const SizedBox(height: 15),
+              
+              // Additional wait message
+              Text(
+                AppLocalizations.of(context)?.translate('please_wait') ?? 'Please wait...',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.white.withOpacity(0.8),
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+bool _showLoadingDialog_flag=false;
 void _startWeightPolling() {
   if (!widget.isActive) {
     print('⚠️ InvoiceList is not active - NOT starting weight polling');
@@ -2015,6 +2229,7 @@ void _startWeightPolling() {
       return;
     }
     
+     
     _weightPollingTimer = Timer(_getPollingInterval(), () async {
       _ensureBarcodeFieldFocus();
       // ✅ CHECK GENERATION AT START OF CALLBACK
@@ -2085,11 +2300,11 @@ void _startWeightPolling() {
                              (_lastStateUpdate == null ||
                               DateTime.now().difference(_lastStateUpdate!) >= 
                               _minStateUpdateInterval);
-          
+          //if(isStable)  
           if (isStable && shouldUpdate) {
             _lastStableWeight = smoothedWeight;
             _lastStateUpdate = DateTime.now();
-            
+            print('⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️');
 
             // ✅ FINAL CHECK BEFORE setState
             if (currentGeneration != _weightPollingGeneration) {
@@ -2111,7 +2326,13 @@ void _startWeightPolling() {
             if ((_currentWeight ?? 0.0) != (_lastStableWeight ?? 0.0)) {
               print('⚖️ Weight: $_currentWeight | Total: $_totalWeight');
             }
-            
+            if (mounted  && _showLoadingDialog_flag) {
+              final navigator = Navigator.of(context, rootNavigator: true);
+              if (navigator.canPop()) {
+                navigator.pop();
+                _showLoadingDialog_flag=false;
+              }
+            }
             // Handle weight conditions
             _handleWeightConditions();
           }
@@ -2137,6 +2358,11 @@ void _startWeightPolling() {
       }
     });
   }
+  
+    _showLoadingDialog(
+        AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
+      );
+    _showLoadingDialog_flag=true;
   scheduleNextPoll();
 }
 // ============================================================================
@@ -2213,6 +2439,8 @@ void _stopWeightPolling() {
 
 
 void _cleanupWeightPolling() {
+  _stopHelpStatusPolling();
+  _stopAgeVerifyStatusPolling();
   _cancelBagRemovalTimeoutTimer();
   _cancelBagRemovalTimer(); // ✅ ADD
   _cancelBagReturnTimer();  // ✅ ADD
@@ -2357,7 +2585,7 @@ Future<void> _navigateToHomeAfterTimeout() async {
   try {
     // Reset LEDs (don't wait too long)
     await _setLed('red','off');
-    
+    setState(() {_glowState = GlowState.none;});
     // Reset inactivity timer
     InactivityService().reset();
     
@@ -2410,7 +2638,9 @@ void _handleWeightConditions() {
   final rawWeight = _currentWeight ?? 0.0;
   final currentWeight = _applyZeroThreshold(rawWeight);
   final bagWeight = widget.taringWeight.abs();
-  
+    /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    print('bagWeight = $bagWeight kg');
+    print('taringWeight = ${widget.taringWeight} kg');*/
   final expectedWeightWithBag = _totalWeight;
   final expectedWeightWithoutBag = _totalWeight - bagWeight;
   
@@ -2594,6 +2824,7 @@ void _showUnscannedProductDialog() async {
             }); 
       }                                     
     }
+    setState(() {_glowState = GlowState.yellow;});
   } catch (e) {
     print('❌ Error turning ON LED: $e');
   }
@@ -2672,14 +2903,18 @@ void _dismissUnscannedProductDialog() async{
             });   
           }                                 
         }
+        setState(() {_glowState = GlowState.none;});
       } catch (e) {
         print('❌ Error turning ON LED: $e');
       }
+      
       if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
         await _setLed("purple", "on");
+        setState(() {_glowState = GlowState.purple;});
       }
       if (shouldTurnOn) {
-        await _setLed("red", "on");
+        _handleHelpButton();
+        //await _setLed("red", "on");
       }
     setState(() {
       _isUnscannedProductDialogShowing = false;
@@ -2711,14 +2946,17 @@ void _dismissIncorrectProductDialog() async{
             });
           }                                       
         }
+        setState(() {_glowState = GlowState.none;});
       } catch (e) {
         print('❌ Error turning OFF LED: $e');
       }
       if (!_ageVerified && _hasWineProducts  && !shouldTurnOn) {
         await _setLed("purple", "on");
+        setState(() {_glowState = GlowState.purple;});
       }
       if (shouldTurnOn) {
-        await _setLed("red", "on");
+        //await _setLed("red", "on");
+        _handleHelpButton();
       }
     setState(() {
       _isIncorrectProductDialogShowing = false;
@@ -4445,7 +4683,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   if (cleanedBarcode.isEmpty) {
     setState(() => _isScanning = false);
     if (_isDialogShowing) {
-      debugPrint('Dialog already showing, ignoring new scan');
+      print('Dialog already showing, ignoring new scan');
       return;
     }
     final navigator = Navigator.of(context, rootNavigator: true);
@@ -4740,7 +4978,11 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
 
     try {
      //log.log(AppLocalizations.of(context)?.translate('querying_database_barcode') ?? 'Querying database for barcode: $cleanedBarcode', level: LogLevel.debug);
-      final product = await dbHelper.getProductByBarcode(cleanedBarcode);
+      final product = await dbHelper.getProductByBarcode(
+          cleanedBarcode, 
+          cartCode: cartSerialNumber!,
+      );
+
 
       if (_isDisposed || !mounted) {
        //log.log(AppLocalizations.of(context)?.translate('aborted_disposed_unmounted') ?? 'Aborted: disposed or unmounted', level: LogLevel.warning);
@@ -4802,7 +5044,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
           }
         } else {
           if (_isDialogShowing) {
-              debugPrint('Dialog already showing, ignoring new scan');
+              print('Dialog already showing, ignoring new scan');
               return;
             }
           final navigator = Navigator.of(context, rootNavigator: true);
@@ -4973,7 +5215,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       } else {
                //log.log(AppLocalizations.of(context)?.translate('barcode_not_in_database') ?? "Barcode "+ cleanedBarcode +' not in database', level: LogLevel.warning);
          if (_isDialogShowing) {
-            debugPrint('Dialog already showing, ignoring new scan');
+            print('Dialog already showing, ignoring new scan');
             return;
           }
           final navigator = Navigator.of(context, rootNavigator: true);
@@ -5177,7 +5419,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       if (!_isDisposed && mounted) {
        //log.log(AppLocalizations.of(context)?.translate('error_processing_barcode') ?? 'Error processing barcode $cleanedBarcode: $e', level: LogLevel.error);
         if (_isDialogShowing) {
-          debugPrint('Dialog already showing, ignoring new scan');
+          print('Dialog already showing, ignoring new scan');
           return;
         }
         final navigator = Navigator.of(context, rootNavigator: true);
@@ -5590,15 +5832,183 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       _playAudio('age_verification_required_message_audio');
       _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
                 'AGE VERIFICATION IS REQUIRED FOR THIS PRODUCT, HELP IS ON THE WAY',isError: false,secondsVariable: 5);
-       if(!shouldTurnOn)         
+       if (!shouldTurnOn) {
         await _setLed("purple","on");
-    }
+        setState(() {_glowState = GlowState.purple;});}
+        // ✅ Send age verification message to backend
+        await _sendAgeVerificationMessageToBackend(product);  
+     }
   } finally {
     couponPriceOrigin=0.0;
     _playAudio('addProduct_audio');
     setState(() => _isWeightPollingPaused = false);
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
+}
+Future<void> _sendAgeVerificationMessageToBackend(
+    Map<String, dynamic> product) async {
+  try {
+    final productName    = product['name']    ?? 'Unknown product';
+    final productBarcode = product['barcode'] ?? '';
+
+    final message = 'Age verification required | '
+        'Product: $productName | '
+        'Barcode: $productBarcode';
+
+    print('📨 Sending age verification message for: $productName');
+
+    final result = await widget.apiService.sendHelpRequest(
+      cartCode: cartSerialNumber!,
+      message:  message,
+    );
+
+    if (result != null && result['success'] == true) {
+      final isDuplicate = result['isDuplicate'] as bool? ?? false;
+
+      setState(() {
+        _activeAgeVerifyMessageCode = result['messageCode'] as int?;
+        _ageVerifyStatus            = 'pending';
+      });
+
+      print(isDuplicate
+          ? '⚠️ Age verify message already active (code=${_activeAgeVerifyMessageCode})'
+          : '✅ Age verify message sent (code=${_activeAgeVerifyMessageCode})');
+
+      // ✅ Start polling for employee response
+      //_startAgeVerifyStatusPolling();
+
+    } else {
+      print('⚠️ Age verify message failed — LED is still on');
+    }
+
+  } catch (e) {
+    print('❌ _sendAgeVerificationMessageToBackend error: $e');
+  }
+}
+// ══════════════════════════════════════════════════════════════════════════════
+// START polling
+// ══════════════════════════════════════════════════════════════════════════════
+
+void _startAgeVerifyStatusPolling() {
+  _ageVerifyStatusPollTimer?.cancel();
+
+  // Poll immediately then every 5 seconds
+  _pollAgeVerifyStatus();
+  _ageVerifyStatusPollTimer = Timer.periodic(
+    const Duration(seconds: 5),
+    (_) => _pollAgeVerifyStatus(),
+  );
+  print('🔄 Age verify polling started');
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// STOP polling
+// ══════════════════════════════════════════════════════════════════════════════
+
+void _stopAgeVerifyStatusPolling() {
+  _ageVerifyStatusPollTimer?.cancel();
+  _ageVerifyStatusPollTimer = null;
+  print('⏹️ Age verify polling stopped');
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// POLL — reacts to status changes
+// ══════════════════════════════════════════════════════════════════════════════
+
+Future<void> _pollAgeVerifyStatus() async {
+
+  if (_ageVerified || _isDisposed || !mounted) {
+    _stopAgeVerifyStatusPolling();
+    return;
+  }
+
+  try {
+    final result = await widget.apiService.getCartHelpStatus(
+      cartCode: cartSerialNumber!,
+    );
+
+    if (result == null || !mounted || _isDisposed) return;
+    if (result['success'] != true)                 return;
+
+    final newStatus = result['status'] as String? ?? 'pending';
+
+    // ── Only react to status CHANGES ──────────────────────────────────────
+    if (newStatus == _ageVerifyStatus) return;
+
+    print('📡 Age verify status: $_ageVerifyStatus → $newStatus');
+    setState(() => _ageVerifyStatus = newStatus);
+
+    switch (newStatus) {
+
+      // ── Employee opened the message — on the way ───────────────────────
+      case 'acknowledged':
+        _showMessage(
+          AppLocalizations.of(context)?.translate('age_verify_acknowledged') ??
+              '✅ An employee is on the way to verify your age!',
+          isError: false,
+          secondsVariable: 5,
+        );
+        _playAudio("help_acknowledged_audio");
+        break;
+
+      // ── Employee resolved — age verified ──────────────────────────────
+      case 'resolved':
+        _stopAgeVerifyStatusPolling();
+        await _handleAgeVerificationResolved();
+        break;
+
+      default:
+        break;
+    }
+
+  } catch (e) {
+    print('❌ _pollAgeVerifyStatus error: $e');
+  }
+}
+
+
+// ══════════════════════════════════════════════════════════════════════════════
+// RESOLVED — clean up everything related to age verification
+// ══════════════════════════════════════════════════════════════════════════════
+
+Future<void> _handleAgeVerificationResolved() async {
+  if (!mounted || _isDisposed) return;
+
+  // ── Show confirmation to customer ─────────────────────────────────────────
+  /*_showMessage(
+    AppLocalizations.of(context)?.translate('age_verified_success') ??
+        '✅ Age verified! Thank you, please continue shopping.',
+    isError: false,
+    secondsVariable: 5,
+  );*/
+  _playAudio("age_verified_audio");
+
+  // ── Update state ──────────────────────────────────────────────────────────
+  setState(() {
+    _ageVerified                = true;   // ← your existing flag
+    _ageVerifyStatus            = 'none';
+    _activeAgeVerifyMessageCode = null;
+  });
+
+  // ── Turn off purple LED ───────────────────────────────────────────────────
+  await _setLed("purple", "off");
+  setState(() {_glowState = GlowState.none;});
+
+  // ── If help is still ON, keep red LED on ─────────────────────────────────
+  if (shouldTurnOn) {
+    await _setLed("red", "on");
+    setState(() {_glowState = GlowState.red;});
+  }
+
+  // ── If incorrect/unscanned dialog is showing, restore yellow ─────────────
+  if (_isIncorrectProductDialogShowing || _isUnscannedProductDialogShowing) {
+    await _setLed("yellow", "on");
+    setState(() {_glowState = GlowState.yellow;});
+  }
+
+  print('✅ Age verification resolved — customer verified');
 }
 Future<void> _setLed(String color, String state) async {
   try {
@@ -5861,14 +6271,17 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
             });
           }                                       
         }
+        setState(() {_glowState = GlowState.none;});
       } catch (e) {
         print('❌ Error turning OFF LED: $e');
       }
       if (!_ageVerified && _hasWineProducts  && !shouldTurnOn) {
         await _setLed("purple", "on");
+        setState(() {_glowState = GlowState.purple;});
       }
       if (shouldTurnOn) {
         await _setLed("red", "on");
+        setState(() {_glowState = GlowState.red;});
       }
      //log.log(AppLocalizations.of(context)?.translate('cleared_incorrect_product_dialog_manager') ?? 'Cleared incorrect product dialog via manager override', level: LogLevel.info);
     }
@@ -6773,6 +7186,7 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                         setState(() {
                                           setDialogState(() {
                                             _ageVerified = true;
+                                            _stopHelpStatusPolling();
                                             
                                           });
                                         });
@@ -6794,6 +7208,7 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                         } catch (e) {
                                           print('❌ Error turning ON LED: $e');
                                         }
+                                        setState(() {_glowState = GlowState.none;});
                                        
                                       },
                                     ),
@@ -6822,9 +7237,9 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                         _isProductRemovalDialogShowing = false;
                                       });
                                       _barcodeFocusNode.requestFocus();
-                                      _startWeightPolling();
-                                      if (_isBagRemovalDialogShowing && _products.isEmpty) await _navigateToHomeAfterTimeout();
-                                      Navigator.pop(dialogContext);
+                                      
+                                      //if (_isBagRemovalDialogShowing && _products.isEmpty) await _navigateToHomeAfterTimeout();
+                                      //Navigator.pop(dialogContext);
                                       try {
                                         final response = await http
                                             .get(Uri.parse('http://localhost:8001/led/yellow/off'))
@@ -6840,18 +7255,22 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                             });
                                           }                                       
                                         }
+                                        setState(() {_glowState = GlowState.none;});
                                       } catch (e) {
                                         print('❌ Error turning OFF LED: $e');
                                       }
-                                       if (!_ageVerified && !shouldTurnOn) {
+                                        if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
                                           await _setLed("purple", "on");
+                                          setState(() {_glowState = GlowState.purple;});
                                         }
                                         if (shouldTurnOn) {
                                           await _setLed("red", "on");
+                                          setState(() {_glowState = GlowState.red;});
                                         }
-                                      if (wasRemovalDialogShowing && Navigator.canPop(context)) {
+                                      if (Navigator.canPop(context)) {
                                         Navigator.pop(context);
                                       }
+                                      _startWeightPolling();
                                     },
                                     child: const Text(
                                       'Confirm',
@@ -7650,7 +8069,7 @@ Future<void> _handleProductBarcode(String barcode) async {
   if (cleanedBarcode.isEmpty) {
     setState(() => _isScanning = false);
     if (_isDialogShowing) {
-      debugPrint('Dialog already showing, ignoring new scan');
+      print('Dialog already showing, ignoring new scan');
       return;
     }
 
@@ -7840,8 +8259,10 @@ Future<void> _handleProductBarcode(String barcode) async {
   try {
     setState(() => _isScanning = true);
 
-    final coupon = await dbHelper.getCouponByBarcode(cleanedBarcode);
-
+    final coupon = await dbHelper.getCouponByBarcode(
+      cleanedBarcode,
+      cartCode: cartSerialNumber!,
+    );
     if (_isDisposed || !mounted) return;
 
     if (coupon != null) {
@@ -7853,7 +8274,10 @@ Future<void> _handleProductBarcode(String barcode) async {
       }
       _focusBarcodeField();
     } else {
-      final product = await dbHelper.getProductByBarcode(cleanedBarcode);
+      final product = await dbHelper.getProductByBarcode(
+          cleanedBarcode,
+          cartCode: cartSerialNumber!,
+      );
 
       if (product != null) {
         double couponPrice = product['couponPrice'] ?? 0.0;
@@ -7883,7 +8307,7 @@ Future<void> _handleProductBarcode(String barcode) async {
         _notifyImageProcessorBarcode(product);
       } else {
         if (_isDialogShowing) {
-          debugPrint('Dialog already showing, ignoring new scan');
+          print('Dialog already showing, ignoring new scan');
           return;
         }
         final navigator = Navigator.of(context, rootNavigator: true);
@@ -9056,6 +9480,7 @@ void _handleCheckout() async {
     await _setLed('red','off');
     await _setLed('blue','off');
     await _setLed('green','off');
+    setState(() {_glowState = GlowState.none;});
     print('✅ Switched to Checkout');
   }
 
@@ -9195,7 +9620,7 @@ void _calculateTotal() async{
   _discountAmount = 0;
   _taxAmount = 0;
   _originalPrice=0;
-  final cartSerialNumber = await dbHelper.getRaspberryPiSerial();
+  
   Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!) ?? {};
   final  taxFromDatabase=storeDetails['tax'];
   for (var product in _products) {
@@ -9259,7 +9684,7 @@ Future<void> _calculateTotal_for_profile() async{
   _taxAmount = 0;
   _originalPrice=0;
   //final cartSerialNumber =  dbHelper.getRaspberryPiSerial();
-  Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(mainglobals.cartSerialNumber!) ?? {};
+  Map<String, dynamic> storeDetails = await dbHelper.getStoreDetailsByCodeCart(cartSerialNumber!) ?? {};
   final  taxFromDatabase=storeDetails['tax'];
   for (var product in _products) {
     final price = product['price'] ?? 0.0;
@@ -9316,23 +9741,12 @@ Future<void> _calculateTotal_for_profile() async{
 }
 Future<void> _cleanupExistingCameraProcesses() async {
   try {
-    final result = await Process.run('killall', ['-9', 'rpicam-vid']); // Use -9 for force kill
-    if (result.exitCode == 0) {
-      await Future.delayed(const Duration(seconds: 2));
-    }
-    
-    // Verify processes are actually dead
-    final checkResult = await Process.run('pgrep', ['-f', 'rpicam-vid']);
-    if (checkResult.exitCode == 0) {
-      // Still running, force kill by PID
-      final pids = checkResult.stdout.toString().trim().split('\n');
-      for (var pid in pids) {
-        await Process.run('kill', ['-9', pid]);
-      }
-      await Future.delayed(const Duration(seconds: 1));
-    }
+    // Kill any rpicam-vid started by old Flutter code (Python now owns cameras)
+    await Process.run('killall', ['-9', 'rpicam-vid']);
+    await Future.delayed(const Duration(seconds: 1));
+    print('✅ Cleaned up old rpicam-vid processes');
   } catch (e) {
-    //print('Error cleaning up processes: $e');
+    // Fine if nothing to kill
   }
 }
 
@@ -9358,210 +9772,111 @@ Future<void> _cleanupExistingCameraProcesses() async {
     },
   );
 }
-Future<void> _startUdpStream() async {
-    try {
-      print('🔌 Starting UDP stream...');
-      
-      // Clean up existing
-      await _cancelSocketSubscriptions();
-      await _cleanupExistingCameraProcesses();
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      // Bind sockets
-      _udpSocket1 = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        8080,
-        reuseAddress: true,
-        reusePort: true,
-      );
-      print('✅ Socket 1 bound to port 8080');
-      
-      _udpSocket2 = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        8081,
-        reuseAddress: true,
-        reusePort: true,
-      );
-      print('✅ Socket 2 bound to port 8081');
-      
-      // Start cameras FIRST
-      await _startCamera(0, isCamera1: true);
-      await Future.delayed(const Duration(seconds: 2));
-      await _startCamera(1, isCamera1: false); // Uncomment for Camera 2
-      
-      // NOW start listening
-      print('👂 Starting socket listeners...');
-      
-      _socketSubscription1 = _udpSocket1!.listen(
-        (event) {
-          if (event == RawSocketEvent.read) {
-            final dg = _udpSocket1!.receive();
-            if (dg != null) {
-              _processIncomingFrame(dg.data, isCamera1: true);
-            }
-          }
-        },
-        onError: (e) => print('❌ Socket 1 error: $e'),
-        cancelOnError: false,
-      );
-      
-      _socketSubscription2 = _udpSocket2!.listen(
-        (event) {
-          if (event == RawSocketEvent.read) {
-            final dg = _udpSocket2!.receive();
-            if (dg != null) {
-              _processIncomingFrame(dg.data, isCamera1: false);
-            }
-          }
-        },
-        onError: (e) => print('❌ Socket 2 error: $e'),
-        cancelOnError: false,
-      );
-      
-      setState(() => _isStreaming = true);
-      print('✅ UDP streaming active');
-      
-    } catch (e, trace) {
-      print('❌ UDP stream error: $e\n$trace');
-      setState(() => _isStreaming = false);
-    }
+Future<void> _startHttpStream() async {
+  try {
+    print('🔌 Starting HTTP MJPEG stream...');
+
+    // Clean up any leftover rpicam-vid processes from previous runs
+    await _cleanupExistingCameraProcesses();
+
+    setState(() => _isStreaming = true);
+
+    // Start both camera streams from Python
+    _startMjpegReader('http://127.0.0.1:8001/camera/camera1/stream', isCamera1: true);
+    _startMjpegReader('http://127.0.0.1:8001/camera/camera2/stream', isCamera1: false);
+
+    print('✅ HTTP MJPEG streams started');
+  } catch (e, trace) {
+    print('❌ HTTP stream error: $e\n$trace');
+    setState(() => _isStreaming = false);
   }
+}
   // ==================== PROCESS INCOMING FRAMES (NO setState!) ====================
-  void _processIncomingFrame(List<int> buffer, {required bool isCamera1}) {
-    try {
-      // Extract JPEG from UDP packet
-      final jpegFrame = _extractJpegFromBuffer(buffer);
-      
-      if (jpegFrame != null && jpegFrame.isNotEmpty) {
-        // Store in buffer - timer will pick it up
-        if (isCamera1) {
-          _latestFrame1 = jpegFrame;
-          _frameCount1++;
-          if (_frameCount1 % 60 == 0) {
-            //print('📦 Camera 1: $_frameCount1 frames received (${jpegFrame.length} bytes)');
-          }
-        } else {
-          _latestFrame2 = jpegFrame;
-          _frameCount2++;
-          if (_frameCount2 % 60 == 0) {
-            //print('📦 Camera 2: $_frameCount2 frames received (${jpegFrame.length} bytes)');
+http.Client? _httpClient1;
+http.Client? _httpClient2;
+
+void _startMjpegReader(String url, {required bool isCamera1}) async {
+  final client = http.Client();
+
+  if (isCamera1) {
+    _httpClient1?.close();
+    _httpClient1 = client;
+  } else {
+    _httpClient2?.close();
+    _httpClient2 = client;
+  }
+
+  try {
+    final request  = http.Request('GET', Uri.parse(url));
+    final response = await client.send(request);
+
+    print('✅ Connected to ${isCamera1 ? "camera1" : "camera2"} stream');
+
+    final List<int> buf = [];
+
+    await for (final chunk in response.stream) {
+      if (!mounted) break;
+
+      buf.addAll(chunk);
+
+      // Extract all complete JPEGs from buffer
+      while (true) {
+        // Find JPEG start marker 0xFFD8
+        int start = -1;
+        for (int i = 0; i < buf.length - 1; i++) {
+          if (buf[i] == 0xFF && buf[i + 1] == 0xD8) {
+            start = i;
+            break;
           }
         }
-      }
-    } catch (e) {
-      // Silently ignore corrupted frames
-    }
-  }
-  
-  // ==================== EXTRACT JPEG FROM UDP BUFFER ====================
-  Uint8List? _extractJpegFromBuffer(List<int> buffer) {
-    int start = -1;
-    int end = -1;
-    
-    // Find JPEG markers (0xFFD8 = start, 0xFFD9 = end)
-    for (int i = 0; i < buffer.length - 1; i++) {
-      if (buffer[i] == 0xFF) {
-        if (buffer[i + 1] == 0xD8 && start == -1) {
-          start = i;
-        } else if (buffer[i + 1] == 0xD9 && start != -1) {
-          end = i + 2;
+        if (start == -1) {
+          buf.clear();
           break;
         }
-      }
-    }
-    
-    // Validate
-    if (start != -1 && end != -1 && end > start && (end - start) > 100) {
-      return Uint8List.fromList(buffer.sublist(start, end));
-    }
-    
-    return null;
-  }
-  // ✅ Fast JPEG extraction (keep your existing code)
-  Uint8List? _extractJpegFrameFast(List<int> buffer) {
-    int start = -1;
-    int end = -1;
-    
-    for (int i = 0; i < buffer.length - 1; i++) {
-      if (buffer[i] == 0xFF) {
-        if (buffer[i + 1] == 0xD8 && start == -1) {
-          start = i;
-        } else if (buffer[i + 1] == 0xD9 && start != -1) {
-          end = i + 2;
+
+        // Find JPEG end marker 0xFFD9
+        int end = -1;
+        for (int i = start + 2; i < buf.length - 1; i++) {
+          if (buf[i] == 0xFF && buf[i + 1] == 0xD9) {
+            end = i + 2;
+            break;
+          }
+        }
+        if (end == -1) {
+          // Incomplete frame — keep buffer from start, wait for more data
+          if (start > 0) buf.removeRange(0, start);
           break;
+        }
+
+        // Valid JPEG found
+        final frame = Uint8List.fromList(buf.sublist(start, end));
+        buf.removeRange(0, end);
+
+        if (frame.length > 500) {
+          if (isCamera1) {
+            _latestFrame1 = frame;
+            _frameCount1++;
+          } else {
+            _latestFrame2 = frame;
+            _frameCount2++;
+          }
         }
       }
     }
-    
-    if (start != -1 && end != -1 && end > start && (end - start) > 100) {
-      return Uint8List.fromList(buffer.sublist(start, end));
-    }
-    
-    return null;
+  } catch (e) {
+    print('❌ MJPEG reader error (${isCamera1 ? "cam1" : "cam2"}): $e');
   }
-// Cancel socket subscriptions
-Future<void> _cancelSocketSubscriptions() async {
-    _socketSubscription1?.cancel();
-    _socketSubscription2?.cancel();
-    _udpSocket1?.close();
-    _udpSocket2?.close();
-    _socketSubscription1 = null;
-    _socketSubscription2 = null;
-    _udpSocket1 = null;
-    _udpSocket2 = null;
+
+  // Auto-reconnect after 2s if still streaming
+  if (mounted && _isStreaming) {
+    print('🔄 Reconnecting ${isCamera1 ? "camera1" : "camera2"} in 2s...');
+    await Future.delayed(const Duration(seconds: 2));
+    _startMjpegReader(url, isCamera1: isCamera1);
   }
+}
 
 // ==================== START CAMERA PROCESS ====================
-  Future<void> _startCamera(int cameraIndex, {required bool isCamera1}) async {
-    try {
-      print('🎥 Starting camera $cameraIndex...');
-      final args = <String>[
-        '-t', '0',
-        '--width', '480',
-        '--height', '320',
-        '--framerate', '10',
-        '--codec', 'mjpeg',
-        '--camera', cameraIndex.toString(),
-        '--nopreview',
-        '--denoise', 'off',
-        '--quality', '60',
-      ];
-
-      // Apply hflip ONLY for camera 1 (horizontal mirror / left-right flip)
-      if (!isCamera1) {
-        args.add('--hflip');
-        // Optional: add '--vflip' here too if you also want vertical flip for camera 1
-      }
-      // For camera 2: do nothing → no flip
-      // Or add different flags if needed, e.g.:
-      // else {
-      //   args.add('--vflip');  // example: only vertical flip for camera 2
-      // }
-
-      args.addAll([
-        '-o', isCamera1 ? 'udp://127.0.0.1:8080' : 'udp://127.0.0.1:8081',
-      ]);
-      final process = await Process.start('rpicam-vid', args);
-      
-      if (isCamera1) {
-        _libcameraProcess1 = process;
-      } else {
-        _libcameraProcess2 = process;
-      }
-      
-      // Monitor stderr for errors
-      process.stderr.transform(utf8.decoder).listen((data) {
-        if (data.contains('ERROR') || data.contains('error')) {
-          print('⚠️ Camera $cameraIndex: $data');
-        }
-      });
-      
-      print('✅ Camera $cameraIndex started (PID: ${process.pid})');
-      
-    } catch (e) {
-      print('❌ Camera $cameraIndex error: $e');
-    }
-  }
+  
 
 void stopStream() async {
   print('🛑 Stopping camera streams...');
@@ -9570,23 +9885,10 @@ void stopStream() async {
   _cameraWatchdog?.cancel();
   _cameraWatchdog = null;
   
-  // Cancel subscriptions
-  await _cancelSocketSubscriptions();
-  
-  // Kill processes
-  _libcameraProcess1?.kill(ProcessSignal.sigkill);
-  _libcameraProcess2?.kill(ProcessSignal.sigkill);
+
   
   await Future.delayed(Duration(milliseconds: 500));
-  
-  _libcameraProcess1 = null;
-  _libcameraProcess2 = null;
-  
-  // Close sockets
-  _udpSocket1?.close();
-  _udpSocket2?.close();
-  _udpSocket1 = null;
-  _udpSocket2 = null;
+
   
   if (mounted) {
     setState(() => _isStreaming = false);
@@ -11785,7 +12087,8 @@ Widget _buildStyledButton({
 void dispose() {
   _isDisposed = true;
   _isNavigating = true; // ✅ Prevent any new operations
-  
+  _stopHelpStatusPolling();  
+  _stopAgeVerifyStatusPolling(); 
   // ✅ Cancel all timers
   _cancelBagRemovalTimeoutTimer();
   _cancelBagRemovalTimer();
@@ -11804,12 +12107,6 @@ void dispose() {
   _camera1Controller.close();
   _camera2Controller.close();
   _frameUpdateTimer?.cancel();
-  _socketSubscription1?.cancel();
-  _socketSubscription2?.cancel();
-  _udpSocket1?.close();
-  _udpSocket2?.close();
-  _libcameraProcess1?.kill(ProcessSignal.sigkill);
-  _libcameraProcess2?.kill(ProcessSignal.sigkill);
   _isLoadingMap = false;
   _mediaUpdateCheckTimer?.cancel();
   _cancelAllSubscriptions();
@@ -11870,8 +12167,10 @@ void _onSearchChangedInDialog(StateSetter setDialogState) async {
   }
 
   try {
-    final allProducts = await dbHelper.getAllProducts();
-    
+    final allProducts = await dbHelper.getAllProducts(
+      cartCode: cartSerialNumber,
+    );
+        
     List<Map<String, dynamic>> filtered = allProducts;
     
     // First filter by categories if any are selected
@@ -11920,7 +12219,9 @@ void _onSearchChanged() async {
   }
 
   try {
-    final allProducts = await dbHelper.getAllProducts();
+    final allProducts = await dbHelper.getAllProducts(
+      cartCode: cartSerialNumber,  // use your global cartSerialNumber
+    );
     
     List<Map<String, dynamic>> filtered = allProducts;
     
@@ -11969,7 +12270,9 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
     final allCategories = await dbHelper.getCategories();
     
     // Get all PLU products
-    final allProducts = await dbHelper.getAllProducts();
+    final allProducts = await dbHelper.getAllProducts(
+      cartCode: cartSerialNumber,  // use your global cartSerialNumber
+    );
     final pluProducts = allProducts.where((product) => product['plu'] == 1).toList();
     
     // Get unique category codes that have PLU products
@@ -12007,7 +12310,9 @@ Future<List<Map<String, dynamic>>> _loadCategories() async {
     final allCategories = await dbHelper.getCategories();
     
     // Get all PLU products
-    final allProducts = await dbHelper.getAllProducts();
+    final allProducts = await dbHelper.getAllProducts(
+      cartCode: cartSerialNumber,  // use your global cartSerialNumber
+    );
     
     // Get unique category codes that have PLU products
     final categoriesWithProducts = <dynamic>{};
@@ -12045,7 +12350,9 @@ void _onLookUpSearchChanged(StateSetter setDialogState) async {
   }
 
   try {
-    final allProducts = await dbHelper.getAllProducts();
+    final allProducts = await dbHelper.getAllProducts(
+      cartCode: cartSerialNumber,  // use your global cartSerialNumber
+    );
     
     // First filter to get only PLU products (plu = 1)
     List<Map<String, dynamic>> pluProducts = allProducts.where((product) {
@@ -14151,7 +14458,7 @@ _isDialogShowing = true;
                     _isDialogShowing = false;
                     Navigator.of(context).pop();
                     InactivityService().reset();
-                    debugPrint('Inactivity timer reset due to dialog close');
+                    print('Inactivity timer reset due to dialog close');
                   },
                   child: Container(
                       width: 60,
@@ -14599,10 +14906,12 @@ Future<void> _playAudio(String audioKey) async {
   /////////////////////////////////////////////////////////////
   Future<void> _fetchOfferProducts() async {
     try {
-      final products = await dbHelper.getOfferProducts();
+      final offers = await dbHelper.getOfferProducts(
+        cartCode: cartSerialNumber,
+      );
       if (mounted && !_isDisposed) {
         setState(() {
-          _offerProducts = products;
+          _offerProducts = offers;
         });
       }
     } catch (e) {
@@ -14658,8 +14967,10 @@ Future<void> _loadAndShowShoppingList() async {
       
       for (final item in shoppingListItems) {
         final productId = item['id_product'];
-        final product = await dbHelper.getProductById(productId);
-        
+        final product = await dbHelper.getProductById(productId,
+          cartCode: cartSerialNumber,
+        );
+                
         if (product != null) {
           // Check if this product is already in the cart
           bool isInCart = _products.any((cartProduct) => 
@@ -14768,6 +15079,7 @@ void _handleGoHome() async {
     try {
       // Reset LEDs
       await _setLed('red','off');
+      setState(() {_glowState = GlowState.none;});
      
       // Navigate back
       print('🔄 Calling onNavigateBack callback');
@@ -14914,52 +15226,7 @@ Widget build(BuildContext context) {
                             label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
                             backgroundColor: _isHelpActive ? Colors.red : null,
                             onPressed: () async {
-                              InactivityService().reset();
-                              
-                              print('🔘 CLICKED! _isHelpActive before: $_isHelpActive');
-                              
-                              // Store what we want to do
-                              shouldTurnOn = !_isHelpActive;
-                              
-                              // Update state immediately
-                              setState(() {
-                                _isHelpActive = !_isHelpActive;
-                              });
-                              
-                              print('🔄 State changed! _isHelpActive after: $_isHelpActive');
-                              if(shouldTurnOn)
-                              {
-                                _showMessage(
-                                    AppLocalizations.of(context)?.translate('help_is_on_the_way') ?? 'Help is on the way. Please continue shopping.', isError: false,
-                                );
-                              _playAudio("help_is_on_the_way_audio");
-                              if(!_ageVerified)  await _setLed("purple","off");
-                              }
-                              // Make HTTP call (don't revert on error)
-                             
-                              try {
-                                final url = shouldTurnOn 
-                                    ? 'http://localhost:8001/led/red/on'
-                                    : 'http://localhost:8001/led/red/off';
-                                
-                                print('📡 HTTP: $url');
-                                
-                                final response = await http.get(Uri.parse(url)).timeout(
-                                  const Duration(milliseconds: 500),
-                                  onTimeout: () {
-                                      throw TimeoutException('Backend not responding');
-                                    },
-                                );
-                                
-                                print('✅ Response: ${response.statusCode} - ${response.body}');
-                                
-                              } catch (e) {
-                                print('❌ HTTP Error: $e');
-                                // DON'T revert state - just log the error
-                              }
-
-                              if(!_ageVerified && _hasWineProducts  && !shouldTurnOn) await _setLed("purple","on");
-                             
+                              _handleHelpButton();
                             },
                           ),
                           const SizedBox(width: 15),
@@ -15570,35 +15837,34 @@ Widget build(BuildContext context) {
           ),
          ),
          // ✅ Red light frame overlay
-        if (_isHelpActive)
-          IgnorePointer(
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 5000),
-              opacity: 1.0,
-              child: CustomPaint(
-                painter: RedGlowPainter(),
-                child: Container(),
-              ),
-            ),
-          ),
-           if (_isYellowLedOn)
-          IgnorePointer(
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 5000),
-              opacity: 1.0,
-              child: CustomPaint(
-                painter: YellowGlowPainter(),
-                child: Container(),
-              ),
-            ),
-          ),
+        _buildGlow(),
         ],
        ),
       );
     },
   );
 }
+Widget _buildGlow() {
+  final painter = switch (_glowState) {
+    GlowState.none => null,
+    GlowState.yellow => YellowGlowPainter(),
+    GlowState.red => RedGlowPainter(),
+    GlowState.purple => PurpleGlowPainter(),
+  };
 
+  if (painter == null) return const SizedBox.shrink();
+
+  return IgnorePointer(
+    child: AnimatedOpacity(
+      duration: const Duration(milliseconds: 500),
+      opacity: 1.0,
+      child: CustomPaint(
+        painter: painter,
+        child: Container(),
+      ),
+    ),
+  );
+}
 //////////////////////////////////////////////////Map//////////////////////////////////////////////////
 bool _hasEverLoadedMap = false;     // true after first successful load
 bool _isBackgroundRefreshing = false; // true during periodic fetch, false otherwise
@@ -16899,7 +17165,9 @@ Future<void> _recalculateProductPrices() async {
     } else {
       // Fetch updated values from database
       try {
-        final updatedProduct = await dbHelper.getProductById(product['id']);
+        final updatedProduct = await dbHelper.getProductById(product['id'],
+          cartCode: cartSerialNumber,
+        );
         if (updatedProduct != null) {
           coupon = updatedProduct['couponPrice'] as double? ?? 0.0;
           loyalty = updatedProduct['loyaltyPrice'] as double? ?? 0.0;
@@ -19704,6 +19972,105 @@ class YellowGlowPainter extends CustomPainter {
     );
   }
   
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+class PurpleGlowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const glowWidth = 30.0;
+    final cornerRadius = glowWidth * 1.5;
+
+    // Top glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, glowWidth),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.purple.withOpacity(0.8),
+            Colors.purple.withOpacity(0.5),
+            Colors.purple.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, glowWidth)),
+    );
+
+    // Bottom glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - glowWidth, size.width, glowWidth),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            Colors.purple.withOpacity(0.8),
+            Colors.purple.withOpacity(0.5),
+            Colors.purple.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, size.height - glowWidth, size.width, glowWidth)),
+    );
+
+    // Left glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, glowWidth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.purple.withOpacity(0.8),
+            Colors.purple.withOpacity(0.5),
+            Colors.purple.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, glowWidth, size.height)),
+    );
+
+    // Right glow
+    canvas.drawRect(
+      Rect.fromLTWH(size.width - glowWidth, 0, glowWidth, size.height),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerRight,
+          end: Alignment.centerLeft,
+          colors: [
+            Colors.purple.withOpacity(0.8),
+            Colors.purple.withOpacity(0.5),
+            Colors.purple.withOpacity(0.2),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(size.width - glowWidth, 0, glowWidth, size.height)),
+    );
+
+    // Corner glows
+    _drawCorner(canvas, Rect.fromLTWH(0, 0, cornerRadius, cornerRadius), Alignment.topLeft);
+    _drawCorner(canvas, Rect.fromLTWH(size.width - cornerRadius, 0, cornerRadius, cornerRadius), Alignment.topRight);
+    _drawCorner(canvas, Rect.fromLTWH(0, size.height - cornerRadius, cornerRadius, cornerRadius), Alignment.bottomLeft);
+    _drawCorner(canvas, Rect.fromLTWH(size.width - cornerRadius, size.height - cornerRadius, cornerRadius, cornerRadius), Alignment.bottomRight);
+  }
+
+  void _drawCorner(Canvas canvas, Rect rect, Alignment center) {
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          center: center,
+          radius: 1.0,
+          colors: [
+            Colors.purple.withOpacity(0.6),
+            Colors.purple.withOpacity(0.4),
+            Colors.purple.withOpacity(0.2),
+            Colors.transparent,
+          ],
+          stops: [0.0, 0.4, 0.7, 1.0],
+        ).createShader(rect),
+    );
+  }
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
