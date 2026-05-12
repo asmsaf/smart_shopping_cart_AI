@@ -8,6 +8,7 @@ import 'package:smart_shopping_cart/logging_service.dart';
 import 'package:archive/archive.dart';
 import 'dart:typed_data';
 import 'package:web_socket_channel/web_socket_channel.dart';
+import 'package:sqflite/sqflite.dart';
 
 class ApiService {
   final String baseUrl;
@@ -1294,30 +1295,70 @@ Future<bool> sendWeightMeasurement({
       print('Fetching managers for storeCode: $storeCode from: $baseUrl/api/managers?storeCode=$storeCode');
 
       final response = await http.get(
-        Uri.parse('$baseUrl/api/managers?storeCode=$storeCode'),
+        Uri.parse('$baseUrl/api/managers_for_start?storeCode=$storeCode'),
         headers: {'Content-Type': 'application/json'},
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        final List<dynamic> managers = jsonDecode(response.body);
+        //final List<dynamic> managers = jsonDecode(response.body);
+        final decoded = jsonDecode(response.body);
+        List<dynamic> managersList = [];
 
-        // Update local database
+        if (decoded is Map<String, dynamic>) {
+          managersList = decoded['managers'] as List<dynamic>? ?? [];
+        } else if (decoded is List) {
+          managersList = decoded;
+        }
+
+        /*if (managersList.isEmpty) {
+
+          print('No managers received');
+          return;
+        }*/
+
         await db.transaction((txn) async {
-          // Clear existing managers for this store
-          await txn.delete('tblManager', where: 'storeCode = ?', whereArgs: [storeCode]);
-          
-          // Insert new managers
-          for (var manager in managers) {
-            await txn.insert('tblManager', {
-              'code': manager['code'],
-              'barcode': manager['barcode'],
-              'storeCode': manager['storeCode'],
-            });
-          }
+          // Clear existing managers for this store (Optional - see note below)
+          // await txn.delete('tblManager', where: 'storeCode = ?', whereArgs: [storeCode]);
+          if (managersList.isEmpty) 
+            {
+              await txn.delete(
+                    'tblManager');
+                  
+            }else{
+              for (var m in managersList) {
+                final existing = await txn.query(
+                  'tblManager',
+                  where: 'barcode = ?',
+                  whereArgs: [m['barcode']],
+                );
+
+                if (existing.isNotEmpty) {
+                  // Update
+                  await txn.update(
+                    'tblManager',
+                    {
+                      'storeCode': m['storeCode'],
+                      'role':m['role']
+                      // add other fields
+                    },
+                    where: 'barcode = ?',
+                    whereArgs: [m['barcode']],
+                  );
+                } else {
+                  // Insert
+                  await txn.insert('tblManager', {
+                    'code': m['code'],
+                    'barcode': m['barcode'],
+                    'storeCode': m['storeCode'],
+                    'role':m['role']
+                  });
+                }
+              }
+            }
         });
 
         //log.log('Synced ${managers.length} managers for storeCode: $storeCode', level: LogLevel.info);
-        print('Synced ${managers.length} managers for storeCode: $storeCode');
+        print('Synced ${managersList.length} managers for storeCode: $storeCode');
       } else {
         //log.log('Failed to sync managers: ${response.statusCode}', level: LogLevel.error);
         print('Failed to sync managers: ${response.statusCode}');

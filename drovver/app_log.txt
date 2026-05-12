@@ -597657,3 +597657,319 @@ eping: Offset(19.5, 1.0)}
 eping: Offset(19.5, 1.0)}
 2026-05-08 15:35:16.590277 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
 2026-05-08 15:35:59.184034 - LogLevel.info: Network connected but no internet
+2026-05-12 03:58:52.190534 - LogLevel.info: Starting database migration...
+2026-05-12 03:58:52.351126 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:00:54.570362 - LogLevel.info: Connectivity check: true
+2026-05-12 04:00:55.400458 - LogLevel.info: Checking for internet connection...
+2026-05-12 04:00:56.915302 - LogLevel.info: Internet connection available
+2026-05-12 04:01:02.717410 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 04:01:03.792207 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 04:01:03.854226 - LogLevel.info: Network connected and internet available
+2026-05-12 04:01:57.280585 - LogLevel.info: Starting database migration...
+2026-05-12 04:01:57.338364 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:02:38.959143 - LogLevel.info: Connectivity check: true
+2026-05-12 04:02:39.519293 - LogLevel.info: Checking for internet connection...
+2026-05-12 04:02:40.462499 - LogLevel.info: Internet connection available
+2026-05-12 04:02:42.992363 - LogLevel.info: Network connected and internet available
+wifi
+Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 04:02:47.580898 - LogLevel.info: Starting database migration...
+2026-05-12 04:02:47.644738 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:03:39.866080 - LogLevel.info: Starting database migration...
+2026-05-12 04:03:39.930659 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:12:18.584571 - LogLevel.info: Starting database migration...
+2026-05-12 04:12:18.697046 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:14:49.633155 - LogLevel.info: Starting database migration...
+2026-05-12 04:14:49.693724 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:16:10.022119 - LogLevel.info: Starting database migration...
+2026-05-12 04:16:10.141264 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:18:46.360872 - LogLevel.info: Starting database migration...
+2026-05-12 04:18:46.453200 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:20:38.861444 - LogLevel.info: Starting database migration...
+2026-05-12 04:20:38.942313 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:29:51.280188 - LogLevel.info: Starting database migration...
+2026-05-12 04:29:51.374842 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:47:56.717040 - LogLevel.info: Starting database migration...
+2026-05-12 04:47:56.770114 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:49:42.425707 - LogLevel.info: Starting database migration...
+2026-05-12 04:49:42.474064 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 04:52:39.519948 - LogLevel.info: Starting database migration...
+2026-05-12 04:52:39.597534 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:08:18.661008 - LogLevel.info: Starting database migration...
+2026-05-12 05:08:18.711919 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:13:26.167442 - LogLevel.info: Starting database migration...
+2026-05-12 05:13:26.241961 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:19:32.454779 - LogLevel.info: Starting database migration...
+2026-05-12 05:19:32.524904 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:41:01.393315 - LogLevel.info: Starting database migration...
+2026-05-12 05:41:01.439596 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:54:58.899203 - LogLevel.info: Starting database migration...
+2026-05-12 05:54:58.925411 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:56:49.579423 - LogLevel.info: Starting database migration...
+2026-05-12 05:56:49.616228 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 05:57:34.964270 - LogLevel.info: Starting database migration...
+2026-05-12 05:57:35.006205 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 06:06:00.219035 - LogLevel.info: Starting database migration...
+2026-05-12 06:06:00.261914 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 06:10:54.465850 - LogLevel.info: Starting database migration...
+2026-05-12 06:10:54.508863 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 06:15:49.761850 - LogLevel.info: Starting database migration...
+2026-05-12 06:15:49.816941 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 06:16:24.640171 - LogLevel.info: Starting database migration...
+2026-05-12 06:16:24.731554 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 06:44:33.876936 - LogLevel.info: Starting database migration...
+2026-05-12 06:44:33.929391 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:05:06.695857 - LogLevel.info: Starting database migration...
+2026-05-12 07:05:06.757692 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:05:50.584297 - LogLevel.info: Starting database migration...
+2026-05-12 07:05:50.614397 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:10:53.834337 - LogLevel.info: Starting database migration...
+2026-05-12 07:10:53.873493 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:11:49.600284 - LogLevel.info: Starting database migration...
+2026-05-12 07:11:49.638422 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:13:15.400459 - LogLevel.info: Starting database migration...
+2026-05-12 07:13:15.451832 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:14:48.886832 - LogLevel.info: Starting database migration...
+2026-05-12 07:14:48.912840 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:15:50.745264 - LogLevel.info: Connectivity check: true
+2026-05-12 07:15:56.113641 - LogLevel.info: Checking for internet connection...
+2026-05-12 07:15:57.689589 - LogLevel.info: Internet connection available
+2026-05-12 07:16:00.515867 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 07:16:00.953699 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 07:16:01.065793 - LogLevel.info: Network connected and internet available
+2026-05-12 07:17:01.699378 - LogLevel.info: Starting database migration...
+2026-05-12 07:17:01.739284 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:17:50.694229 - LogLevel.info: Starting database migration...
+2026-05-12 07:17:50.729148 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:22:05.481049 - LogLevel.info: Connectivity check: true
+2026-05-12 07:22:09.447143 - LogLevel.info: Checking for internet connection...
+2026-05-12 07:22:10.372869 - LogLevel.info: Internet connection available
+2026-05-12 07:22:32.787569 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 07:22:33.340277 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 07:22:33.765047 - LogLevel.info: Network connected and internet available
+2026-05-12 07:24:01.826684 - LogLevel.info: Starting database migration...
+2026-05-12 07:24:01.872819 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 07:25:16.970118 - LogLevel.info: Connectivity check: true
+2026-05-12 07:25:20.439914 - LogLevel.info: Checking for internet connection...
+2026-05-12 07:25:21.270804 - LogLevel.info: Internet connection available
+2026-05-12 07:26:23.743457 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 07:26:24.189852 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 07:26:24.285354 - LogLevel.info: Network connected and internet available
+2026-05-12 07:59:58.141630 - LogLevel.info: Starting database migration...
+2026-05-12 07:59:58.191583 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:00:59.117228 - LogLevel.info: Connectivity check: true
+2026-05-12 08:01:02.971354 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:01:03.972619 - LogLevel.info: Internet connection available
+2026-05-12 08:01:31.250559 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:01:31.860107 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:01:31.950312 - LogLevel.info: Network connected and internet available
+2026-05-12 08:02:32.666574 - LogLevel.info: Starting database migration...
+2026-05-12 08:02:32.714280 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:02:48.159969 - LogLevel.info: Connectivity check: true
+2026-05-12 08:02:51.583194 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:02:52.502161 - LogLevel.info: Internet connection available
+2026-05-12 08:03:57.260357 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:03:57.747097 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:03:57.883150 - LogLevel.info: Network connected and internet available
+2026-05-12 08:04:23.503193 - LogLevel.info: Starting database migration...
+2026-05-12 08:04:23.542506 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:05:00.890600 - LogLevel.info: Connectivity check: true
+2026-05-12 08:05:04.163888 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:05:05.052301 - LogLevel.info: Internet connection available
+2026-05-12 08:06:56.007865 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-05-12 08:06:56.209773 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:06:56.496412 - LogLevel.info: Network connected and internet available
+2026-05-12 08:08:04.552814 - LogLevel.info: Starting database migration...
+2026-05-12 08:08:04.579564 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:08:12.148020 - LogLevel.info: Connectivity check: true
+2026-05-12 08:08:15.476037 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:08:16.280703 - LogLevel.info: Internet connection available
+2026-05-12 08:08:58.760867 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:08:59.271131 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:08:59.352134 - LogLevel.info: Network connected and internet available
+2026-05-12 08:11:28.492899 - LogLevel.info: Starting database migration...
+2026-05-12 08:11:28.516693 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:11:41.864807 - LogLevel.info: Connectivity check: true
+2026-05-12 08:11:44.630251 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:11:45.485877 - LogLevel.info: Internet connection available
+2026-05-12 08:15:03.010073 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:15:03.171708 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:15:03.616016 - LogLevel.info: Network connected and internet available
+2026-05-12 08:18:02.117665 - LogLevel.info: Starting database migration...
+2026-05-12 08:18:02.143299 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:18:16.160255 - LogLevel.info: Connectivity check: true
+2026-05-12 08:18:19.713385 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:18:20.529687 - LogLevel.info: Internet connection available
+2026-05-12 08:20:08.305157 - LogLevel.info: Starting database migration...
+2026-05-12 08:20:08.361054 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:20:15.878831 - LogLevel.info: Connectivity check: true
+2026-05-12 08:20:19.363455 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:20:21.012867 - LogLevel.info: Internet connection available
+2026-05-12 08:20:28.955095 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:20:49.562815 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:20:49.740217 - LogLevel.info: Network connected and internet available
+2026-05-12 08:21:14.092016 - LogLevel.info: Starting database migration...
+2026-05-12 08:21:14.136652 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:21:25.574566 - LogLevel.info: Connectivity check: true
+2026-05-12 08:21:29.060942 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:21:30.193826 - LogLevel.info: Internet connection available
+2026-05-12 08:21:36.610120 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:21:37.032859 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:21:37.141472 - LogLevel.info: Network connected and internet available
+2026-05-12 08:22:18.283913 - LogLevel.info: Starting database migration...
+2026-05-12 08:22:18.310707 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:22:25.081205 - LogLevel.info: Connectivity check: true
+2026-05-12 08:22:29.101233 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:22:29.991321 - LogLevel.info: Connectivity check: true
+able
+2026-05-12 08:22:35.850570 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:22:36.337705 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:22:36.473227 - LogLevel.info: Network connected and internet available
+2026-05-12 08:24:17.661179 - LogLevel.info: Starting database migration...
+2026-05-12 08:24:17.689968 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:25:17.675378 - LogLevel.info: Connectivity check: true
+2026-05-12 08:25:21.415225 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:25:29.878832 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:25:38.613510 - LogLevel.info: Connectivity check: true
+2026-05-12 08:25:43.659856 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:25:44.715825 - LogLevel.info: Internet connection available
+2026-05-12 08:26:20.558324 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:26:20.991438 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:26:21.108585 - LogLevel.info: Network connected and internet available
+2026-05-12 08:33:44.342205 - LogLevel.info: Starting database migration...
+2026-05-12 08:33:44.380028 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:33:58.820133 - LogLevel.info: Connectivity check: true
+2026-05-12 08:34:04.519802 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:34:05.677401 - LogLevel.info: Internet connection available
+2026-05-12 08:34:54.481509 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:34:54.936154 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:34:55.044946 - LogLevel.info: Network connected and internet available
+2026-05-12 08:35:41.655402 - LogLevel.info: Starting database migration...
+2026-05-12 08:35:41.707566 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:35:50.490269 - LogLevel.info: Connectivity check: true
+2026-05-12 08:35:54.753932 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:35:55.655209 - LogLevel.info: Internet connection available
+2026-05-12 08:36:04.451673 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-05-12 08:36:04.900924 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:36:05.018489 - LogLevel.info: Network connected and internet available
+2026-05-12 08:36:56.582804 - LogLevel.info: Starting database migration...
+2026-05-12 08:36:56.617113 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:37:55.052370 - LogLevel.info: Connectivity check: true
+2026-05-12 08:37:59.629727 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:38:00.469978 - LogLevel.info: Internet connection available
+2026-05-12 08:38:07.661747 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:38:08.138907 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:38:08.259454 - LogLevel.info: Network connected and internet available
+2026-05-12 08:49:09.905333 - LogLevel.info: Starting database migration...
+2026-05-12 08:49:10.003621 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:49:18.053111 - LogLevel.info: Connectivity check: true
+2026-05-12 08:49:22.698791 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:49:23.612244 - LogLevel.info: Internet connection available
+2026-05-12 08:50:25.101182 - LogLevel.info: Starting database migration...
+2026-05-12 08:50:25.128390 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 08:50:38.312605 - LogLevel.info: Connectivity check: true
+2026-05-12 08:50:43.269062 - LogLevel.info: Checking for internet connection...
+2026-05-12 08:50:44.175085 - LogLevel.info: Internet connection available
+2026-05-12 08:50:48.833189 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 08:50:49.278157 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 08:50:49.329655 - LogLevel.info: Network connected and internet available
+2026-05-12 08:53:11.984016 - LogLevel.info: 📡 Fetching store info for code: 3
+2026-05-12 08:53:13.130990 - LogLevel.info: 🔄 Updating store info for code: 3
+or code: 3
+2026-05-12 08:53:13.160557 - LogLevel.info: ✅ Store info updated for code: 3 (1 rows)
+2026-05-12 08:53:13.167484 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:53:13.170198 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:53:14.042466 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-12 08:53:14.050772 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-12 08:53:14.057241 - LogLevel.info: Download attempt 1 of 3
+2026-05-12 08:54:43.785927 - LogLevel.error: Failed to download update
+2026-05-12 08:54:46.851451 - LogLevel.info: 📡 Fetching store info for code: 3
+2026-05-12 08:54:48.778265 - LogLevel.info: 🔄 Updating store info for code: 3
+or code: 3
+2026-05-12 08:54:48.897131 - LogLevel.info: ✅ Store info updated for code: 3 (1 rows)
+2026-05-12 08:54:48.914527 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:54:48.917964 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:54:50.068638 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-12 08:54:50.069520 - LogLevel.info: Staging directory does not exist
+issing, proceeding with fresh download
+2026-05-12 08:54:50.082916 - LogLevel.info: Download attempt 1 of 3
+2026-05-12 08:54:50.430330 - LogLevel.info: 📡 Fetching store info for code: 3
+2026-05-12 08:54:51.072708 - LogLevel.error: Failed to download update
+2026-05-12 08:54:52.136623 - LogLevel.info: 🔄 Updating store info for code: 3
+or code: 3
+2026-05-12 08:54:52.160872 - LogLevel.info: ✅ Store info updated for code: 3 (1 rows)
+2026-05-12 08:54:52.171591 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:54:53.616136 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-12 08:54:53.617121 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-12 08:54:53.626890 - LogLevel.info: Download attempt 1 of 3
+2026-05-12 08:55:03.042908 - LogLevel.info: 📡 Fetching store info for code: 3
+2026-05-12 08:55:04.012170 - LogLevel.info: 🔄 Updating store info for code: 3
+or code: 3
+2026-05-12 08:55:04.091445 - LogLevel.info: ✅ Store info updated for code: 3 (1 rows)
+2026-05-12 08:55:04.100308 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:55:04.103325 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:55:05.619326 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-12 08:55:05.621195 - LogLevel.info: Download attempt 1 of 3
+2026-05-12 08:55:06.729228 - LogLevel.error: Failed to download update
+2026-05-12 08:55:49.438140 - LogLevel.info: 📡 Fetching store info for code: 3
+2026-05-12 08:55:50.712210 - LogLevel.info: 🔄 Updating store info for code: 3
+or code: 3
+2026-05-12 08:55:50.754705 - LogLevel.info: ✅ Store info updated for code: 3 (1 rows)
+2026-05-12 08:55:50.759510 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:55:50.765734 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-12 08:55:52.297814 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-12 08:55:52.298868 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-12 08:55:52.306311 - LogLevel.info: Download attempt 1 of 3
+2026-05-12 08:55:54.289441 - LogLevel.error: Failed to download update
+2026-05-12 12:56:37.298201 - LogLevel.info: Starting database migration...
+2026-05-12 12:56:37.374482 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 12:57:35.728721 - LogLevel.info: Connectivity check: true
+2026-05-12 12:57:38.830257 - LogLevel.info: Checking for internet connection...
+2026-05-12 12:57:39.758183 - LogLevel.info: Internet connection available
+2026-05-12 12:57:42.034463 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 12:57:42.618925 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 12:57:42.709234 - LogLevel.info: Network connected and internet available
+2026-05-12 13:25:19.981887 - LogLevel.info: Starting database migration...
+2026-05-12 13:26:15.560993 - LogLevel.error: Critical error during migration: Null check operator used on a null value
+2026-05-12 13:26:44.668657 - LogLevel.info: Starting database migration...
+2026-05-12 13:27:55.100504 - LogLevel.error: Critical error during migration: Null check operator used on a null value
+2026-05-12 13:28:03.990757 - LogLevel.info: Connectivity check: true
+2026-05-12 13:28:09.104418 - LogLevel.info: Checking for internet connection...
+2026-05-12 13:28:10.329818 - LogLevel.info: Internet connection available
+2026-05-12 13:28:13.131190 - LogLevel.info: Network connected and internet available
+wifi
+Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 13:28:26.861444 - LogLevel.info: Starting database migration...
+2026-05-12 13:28:46.663939 - LogLevel.error: Critical error during migration: Null check operator used on a null value
+2026-05-12 13:28:52.093281 - LogLevel.info: Starting database migration...
+2026-05-12 13:31:16.547315 - LogLevel.info: ✅ Added column role to tblManager
+2026-05-12 13:31:16.565010 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblManager.role], errors: [], warnings: []}
+2026-05-12 13:31:24.370981 - LogLevel.info: Connectivity check: true
+2026-05-12 13:31:27.462630 - LogLevel.info: Checking for internet connection...
+2026-05-12 13:31:28.325356 - LogLevel.info: Internet connection available
+2026-05-12 13:31:30.377255 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-12 13:31:30.697643 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-12 13:31:30.831360 - LogLevel.info: Network connected and internet available
+2026-05-12 13:37:16.162115 - LogLevel.info: Starting database migration...
+2026-05-12 13:37:36.445348 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-12 13:44:46.950835 - LogLevel.info: Starting database migration...
+2026-05-12 13:44:46.999450 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}

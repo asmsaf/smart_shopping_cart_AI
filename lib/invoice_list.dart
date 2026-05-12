@@ -8038,10 +8038,10 @@ Future<void> _handleManagerBarcode(String barcode) async {
       _currentBarcodeContext = BarcodeContext.productScanning; // ✅ Reset
     });
     
-    final int managerCode = managerData['code'] ?? 0;
-    if (managerCode == 1) {
+    final int managerCode = managerData['role'] ?? 0;
+    if (managerCode == 0) {
       _showManagerSettingsDialog();
-    } else if (managerCode == 2) {
+    } else if (managerCode == 1) {
       _showManagerOverrideDialog();
     }
   } else {
@@ -9777,7 +9777,7 @@ Future<void> _startHttpStream() async {
     print('🔌 Starting HTTP MJPEG stream...');
 
     // Clean up any leftover rpicam-vid processes from previous runs
-    await _cleanupExistingCameraProcesses();
+    //await _cleanupExistingCameraProcesses();
 
     setState(() => _isStreaming = true);
 

@@ -402,11 +402,45 @@ Future<Map<String, dynamic>> migrateDatabase() async {
         CREATE TABLE IF NOT EXISTS tblManager (
           code INTEGER,
           barcode TEXT,
-          storeCode INTEGER
+          storeCode INTEGER,
+          role INTEGER
         )
       ''');
       migrationReport['tablesCreated'].add('tblManager');
       print('✅ Created tblManager table');
+    }else
+    {
+       Map<String, Map<String, String>> requiredColumns = {
+        'code': {'type': 'INTEGER','default':'0'},
+        'barcode':{'type': 'TEXT','default':"''"},
+        'storeCode':{'type': 'INTEGER','default':'0'},
+        'role': {'type': 'INTEGER', 'default': '0'}      
+      };
+
+
+      List<String> existingColumns = await migration.getTableColumns('tblManager');
+      
+      for (var entry in requiredColumns.entries) {
+        String columnName = entry.key;
+        String columnType = entry.value['type']!;
+        String defaultValue = entry.value['default']!;
+        
+        if (!existingColumns.contains(columnName)) {
+          bool added = await migration.addColumn(
+            'tblManager', 
+            columnName, 
+            columnType, 
+            defaultValue: defaultValue
+          );
+          
+          if (added) {
+            migrationReport['columnsAdded'].add('tblManager.$columnName');
+            print('  ✅ Added column: $columnName ($columnType)');
+          } else {
+            migrationReport['errors'].add('Failed to add tblManager.$columnName');
+          }
+        }
+      }
     }
 
     // ========== MIGRATE tblCart ==========
@@ -794,11 +828,26 @@ await db.execute('''
     );
 
     if (relations.isEmpty) {
-      // Insert only if it doesn't exist
-      await db.insert('tblStoreCart', {
-        'cartCode': codeCart,
-        'storeCode': storeCode,
-      });
+      final List<Map<String, dynamic>> relations_codeCart = await db.query(
+        'tblStoreCart',
+        where: 'cartCode = ?',
+        whereArgs: [codeCart],
+      );
+       if (relations_codeCart.isEmpty) {
+          // Insert only if it doesn't exist
+          await db.insert('tblStoreCart', {
+            'cartCode': codeCart,
+            'storeCode': storeCode,
+          });
+       }else
+       {
+        await db.update(
+          'tblStoreCart', 
+          {'storeCode': storeCode,},
+            where: 'cartCode = ?',
+            whereArgs: [codeCart],
+          );
+       }
       print('Inserted new store-cart relation: $codeCart -> $storeCode');
     } else {
       print('Store-cart relation already exists: $codeCart -> $storeCode');
@@ -1624,7 +1673,7 @@ Future<Map<String, dynamic>?> getManagerByBarcode(String barcode) async {
     final List<Map<String, dynamic>> results = await db.query(
       'tblManager',
       where: 'barcode = ? AND storeCode = ?',
-      whereArgs: [barcode, 1],
+      whereArgs: [barcode, mainglobals.storeCode ],
     );
     
     if (results.isNotEmpty) {
