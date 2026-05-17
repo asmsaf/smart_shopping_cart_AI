@@ -79,6 +79,107 @@ class DatabaseHelper {
     rethrow;
   }
 }
+Future<void> _migrateStoreCodeToText(
+  Database db,
+  DatabaseMigration migration,
+  Map<String, dynamic> migrationReport,
+) async {
+  try {
+    final List<Map<String, dynamic>> tableInfo = await db.rawQuery(
+      "PRAGMA table_info(tblproduct)",
+    );
+
+    final storeCodeInfo = tableInfo.firstWhere(
+      (col) => col['name'] == 'storeCode',
+      orElse: () => <String, dynamic>{},
+    );
+
+    if (storeCodeInfo.isEmpty) {
+      print('⚠️ storeCode column not found — skipping type migration');
+      return;
+    }
+
+    final currentType = storeCodeInfo['type'].toString().toUpperCase();
+    print('📋 storeCode current type: $currentType');
+
+    if (currentType == 'INTEGER' || currentType == 'INT') {
+      print('🔄 Migrating storeCode from INTEGER to TEXT...');
+
+      await db.transaction((txn) async {
+        // 1. Rename old table
+        await txn.execute('ALTER TABLE tblproduct RENAME TO tblproduct_old');
+
+        // 2. Create new table (FIXED - no trailing comma)
+        await txn.execute('''
+          CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT
+          )
+        ''');
+
+        // 3. Copy data with proper column list (FIXED commas)
+        await txn.execute('''
+          INSERT INTO tblproduct
+          SELECT 
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price, final_price, mean_weight, barcode, offers, plu, tax,
+            last_updated, aisle, shelve, productX, productY, adv,
+            perEachPLU, discountPrice, loyaltyPrice, couponPrice,
+            barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT)
+          FROM tblproduct_old
+        ''');
+
+        // 4. Drop old table
+        await txn.execute('DROP TABLE tblproduct_old');
+      });
+
+      migrationReport['columnsAdded'].add('tblproduct.storeCode → TEXT');
+      print('✅ storeCode migrated to TEXT successfully');
+    } else {
+      print('✅ storeCode is already TEXT — no migration needed');
+    }
+  } catch (e, stack) {
+    migrationReport['errors'].add('storeCode type migration failed: $e');
+    print('❌ storeCode migration error: $e');
+    print(stack);
+  }
+}
+
 // Comprehensive migration method to update database schema
 Future<Map<String, dynamic>> migrateDatabase() async {
   final db = await database;
@@ -100,37 +201,42 @@ Future<Map<String, dynamic>> migrateDatabase() async {
     if (!productExists) {
       // Create the entire table if it doesn't exist
       await db.execute('''
-        CREATE TABLE IF NOT EXISTS tblproduct(
-          id INTEGER PRIMARY KEY,
-          barcode TEXT,
-          name TEXT,
-          description TEXT,
-          price REAL DEFAULT 0.0,
-          finalPrice REAL DEFAULT 0.0,
-          discountPrice REAL DEFAULT 0.0,
-          couponPrice REAL DEFAULT 0.0,
-          loyaltyPrice REAL DEFAULT 0.0,
-          mean_weight REAL DEFAULT 0.0,
-          w0 REAL, w1 REAL, w2 REAL, w3 REAL, w4 REAL,
-          w5 REAL, w6 REAL, w7 REAL, w8 REAL, w9 REAL, w10 REAL,
-          isPlu INTEGER DEFAULT 0,
-          isPerEach INTEGER DEFAULT 0,
-          tax REAL DEFAULT 0.0,
-          categoryCode INTEGER,
-          categories TEXT,
+        CREATE TABLE IF NOT EXISTS tblproduct (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL,
+          w0 REAL NOT NULL,
+          w1 REAL NOT NULL,
+          w2 REAL NOT NULL,
+          w3 REAL NOT NULL,
+          w4 REAL NOT NULL,
+          w5 REAL NOT NULL,
+          w6 REAL NOT NULL,
+          w7 REAL NOT NULL,
+          w8 REAL NOT NULL,
+          w9 REAL NOT NULL,
+          w10 REAL NOT NULL,
+          price REAL NOT NULL,
+          final_price REAL NOT NULL,
+          mean_weight REAL NOT NULL,
+          barcode TEXT NOT NULL UNIQUE,
+          offers INTEGER NOT NULL,
+          plu INTEGER NOT NULL,
+          tax INTEGER NOT NULL,
+          last_updated TEXT NOT NULL,
+          aisle INTEGER,
+          shelve INTEGER,
+          productX INTEGER,
+          productY INTEGER,
+          adv INTEGER,
+          perEachPLU INTEGER,
+          discountPrice REAL,
+          loyaltyPrice REAL,
+          couponPrice REAL,
           barcodeCoupon TEXT,
-          storeCode INTEGER DEFAULT 0,
-          aisle TEXT,
-          shelve TEXT,
-          productX REAL,
-          productY REAL,
-          adv TEXT,
-          last_updated TEXT,
-          plu INTEGER DEFAULT 0,
-          offers REAL DEFAULT 0.0,
-          checkAge INTEGER DEFAULT 0,
-          total REAL DEFAULT 0.0,
-          quantity INTEGER DEFAULT 1
+          categories INTEGER,
+          total_weight_recordings INTEGER,
+          storeCode TEXT
         )
       ''');
       migrationReport['tablesCreated'].add('tblproduct');
@@ -146,21 +252,17 @@ Future<Map<String, dynamic>> migrateDatabase() async {
         'name':          {'type': 'TEXT',    'default': "''"},
         'description':   {'type': 'TEXT',    'default': "''"},
         'price':         {'type': 'real',    'default': '0.0'},
-        'finalPrice':    {'type': 'REAL',    'default': '0.0'},
+        'final_price':    {'type': 'REAL',    'default': '0.0'},
         'discountPrice': {'type': 'REAL',    'default': '0.0'},
         'couponPrice':   {'type': 'REAL',    'default': '0.0'},
         'loyaltyPrice':  {'type': 'REAL',    'default': '0.0'},
         'barcodeCoupon': {'type': 'TEXT',    'default': "''"},
         'categories':    {'type': 'TEXT',    'default': "''"},
-        'isPlu':         {'type': 'INTEGER', 'default': '0'},
-        'isPerEach':     {'type': 'INTEGER', 'default': '0'},
+        'perEachPLU':     {'type': 'INTEGER', 'default': '0'},
         'plu':           {'type': 'INTEGER', 'default': '0'},
         'offers':        {'type': 'REAL',    'default': '0.0'},
         'tax':           {'type': 'REAL',    'default': '0.0'},
-        'checkAge':      {'type': 'INTEGER', 'default': '0'},
-        'total':         {'type': 'REAL',    'default': '0.0'},
-        'quantity':      {'type': 'INTEGER', 'default': '1'},
-        'categoryCode':  {'type': 'INTEGER', 'default': '0'},
+        'total_weight_recordings':         {'type': 'REAL',    'default': '0.0'},
         'last_updated':  {'type': 'TEXT',    'default': "''"},
 
         // ── Weight fields ────────────────────────────────────────────
@@ -185,7 +287,7 @@ Future<Map<String, dynamic>> migrateDatabase() async {
         'adv':           {'type': 'TEXT',    'default': "''"},
 
         // ── NEW: Store association ───────────────────────────────────
-        'storeCode':     {'type': 'INTEGER', 'default': '0'},
+        'storeCode':     {'type': 'TEXT', 'default': ''},
       };
 
       List<String> existingProductColumns = 
@@ -214,7 +316,7 @@ Future<Map<String, dynamic>> migrateDatabase() async {
           }
         }
       }
-
+      await _migrateStoreCodeToText(db, migration, migrationReport);
       // ── Verify storeCode was added successfully ──────────────────
       List<String> updatedColumns = 
           await migration.getTableColumns('tblproduct');
@@ -581,32 +683,43 @@ Future<void> createProductTable() async {
   final db = await database;
   // In your DatabaseHelper - update CREATE TABLE for tblProduct
 await db.execute('''
-  CREATE TABLE IF NOT EXISTS tblProduct (
-    id INTEGER PRIMARY KEY,
-    barcode TEXT,
-    name TEXT,
-    description TEXT,
-    price REAL,
-    finalPrice REAL,
-    discountPrice REAL,
-    couponPrice REAL,
-    loyaltyPrice REAL,
-    meanWeight REAL,
-    w0 REAL, w1 REAL, w2 REAL, w3 REAL, w4 REAL,
-    w5 REAL, w6 REAL, w7 REAL, w8 REAL, w9 REAL, w10 REAL,
-    isPlu INTEGER DEFAULT 0,
-    isPerEach INTEGER DEFAULT 0,
-    tax REAL DEFAULT 0,
-    categoryCode INTEGER,
-    storeCode INTEGER,      -- NEW: store-specific
-    aisle TEXT,
-    shelve TEXT,
-    productX REAL,
-    productY REAL,
-    adv TEXT,
-    lastUpdated TEXT,
-    UNIQUE(barcode, storeCode)  -- barcode unique per store
-  )
+            CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT
+          )
 ''');
   await db.execute('''
   CREATE TABLE IF NOT EXISTS tblProductCategory (
@@ -1144,21 +1257,31 @@ Future<void> insertOrUpdateInfoStore(int storeCode, Map<String, dynamic> storeDa
 Future<void> insertOrUpdateProducts(
     List<Map<String, dynamic>> products, {int? storeCode}) async {
   final db = await database;
-
   await db.transaction((txn) async {
     for (var product in products) {
-      // Make a mutable copy
       final Map<String, dynamic> productData = Map.from(product);
 
-      // Inject storeCode if provided and not already set
-      if (storeCode != null) {
-        productData['storeCode'] = storeCode;
+      // ── Handle storeCodes → storeCode ──────────────────────
+      // Backend sends storeCodes as "3,4" or ["3","4"]
+      // We store as comma-separated string in storeCode column
+      if (productData.containsKey('storeCodes')) {
+        final raw = productData['storeCodes'];
+        if (raw != null) {
+          // Could be a List or a comma-separated String
+          if (raw is List) {
+            productData['storeCode'] = raw.join(',');
+          } else {
+            productData['storeCode'] = raw.toString();
+          }
+        }
+        productData.remove('storeCodes'); // remove — not a column
+      } else if (storeCode != null) {
+        productData['storeCode'] = storeCode.toString();
       }
 
-      // Remove any keys that don't exist in the table
-      // (prevents insert errors from extra API fields)
+      // Remove fields not in local table
       productData.remove('streamTimestamp');
-
+      //productData.remove('total_weight_recordings');
       await txn.insert(
         'tblproduct',
         productData,
@@ -1166,9 +1289,7 @@ Future<void> insertOrUpdateProducts(
       );
     }
   });
-
-  print('✅ Inserted/updated ${products.length} products '
-      '${storeCode != null ? "for store $storeCode" : ""}');
+  print('✅ Inserted/updated ${products.length} products');
 }
    Future<void> insertOrUpdateCategory(List<Map<String, dynamic>> categories) async {
     final db = await database;
@@ -1221,10 +1342,10 @@ Future<void> insertOrUpdateProducts(
       
       if (storeResult.isNotEmpty) {
         final storeCode = storeResult.first['storeCode'];
-        final List<Map<String, dynamic>> results = await db.query(
+                final List<Map<String, dynamic>> results = await db.query(
           'tblproduct',
-          where: 'barcode = ? and storeCode = ?',
-          whereArgs: [barcode,storeCode],
+          where: 'barcode = ? AND (\',\' || storeCode || \',\') LIKE \'%,\' || ? || \',%\'',
+          whereArgs: [barcode, storeCode.toString()],
           limit: 1,
         );
 
@@ -1424,13 +1545,12 @@ Future<List<Map<String, dynamic>>> getOfferProducts(
     final int? storeCode = await _getStoreCodeForCart(cartCode);
 
     // Build where clause
-    String where = 'offers = ?';
-    List<dynamic> whereArgs = [1];
+    String where = 'offers = 1';
+    List<dynamic> whereArgs = [];
 
     if (storeCode != null) {
-      where += ' AND storeCode = ?';
-      whereArgs.add(storeCode);
-      print('📦 getOfferProducts: filtering by storeCode=$storeCode');
+      where += ' AND (\',\' || storeCode || \',\') LIKE \'%,\' || ? || \',%\'';
+      whereArgs.add(storeCode.toString());
     }
 
     final List<Map<String, dynamic>> results = await db.query(
@@ -1505,9 +1625,8 @@ Future<List<Map<String, dynamic>>> getProductsByWeight(
     List<dynamic> whereArgs = [weight - tolerance, weight + tolerance];
 
     if (storeCode != null) {
-      where += ' AND storeCode = ?';
-      whereArgs.add(storeCode);
-      print('📦 getProductsByWeight: filtering by storeCode=$storeCode');
+      where += ' AND (\',\' || storeCode || \',\') LIKE \'%,\' || ? || \',%\'';
+      whereArgs.add(storeCode.toString());
     }
 
     final results = await db.query(
@@ -1546,11 +1665,10 @@ Future<List<Map<String, dynamic>>> getAllProducts(
         print('📦 getAllProducts: filtering by '
               'storeCode=$storeCode for cart=$cartCode');
 
-        final products = await db.query(
-          'tblproduct',
-          where: 'storeCode = ?',
-          whereArgs: [storeCode],
-        );
+        final products = await db.rawQuery('''
+          SELECT * FROM tblproduct
+          WHERE (',' || storeCode || ',') LIKE '%,' || ? || ',%'
+        ''', [storeCode.toString()]);
 
         print('✅ Found ${products.length} products '
               'for storeCode=$storeCode');
@@ -1577,8 +1695,8 @@ Future<List<Map<String, dynamic>>> getAllProducts(
     List<dynamic> whereArgs = [barcode];
 
     if (storeCode != null) {
-      where += ' AND storeCode = ?';
-      whereArgs.add(storeCode);
+      where += ' AND (\',\' || storeCode || \',\') LIKE \'%,\' || ? || \',%\'';
+      whereArgs.add(storeCode.toString());
     }
 
     final result = await db.query(
@@ -1626,8 +1744,8 @@ Future<List<Map<String, dynamic>>> getAllProducts(
     List<dynamic> whereArgs = [id];
 
     if (storeCode != null) {
-      where += ' AND storeCode = ?';
-      whereArgs.add(storeCode);
+      where += ' AND (\',\' || storeCode || \',\') LIKE \'%,\' || ? || \',%\'';
+      whereArgs.add(storeCode.toString());
     }
 
     final result = await db.query(

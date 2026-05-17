@@ -722,41 +722,41 @@ class ApiService {
     return '${value.toStringAsFixed(1)} ${suffixes[i]}';
   }
 
-  Future<List<Map<String, dynamic>>> fetchProducts(
-    {int? storeCode}) async {
-    try {
-      // Pass storeCode as query parameter
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/products?storeCode=$storeCode'),
-      );
-      
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = jsonDecode(response.body);
+  Future<List<Map<String, dynamic>>> fetchProducts({int? storeCode}) async {
+  try {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/products'
+          '${storeCode != null ? "?storeCode=$storeCode" : ""}'),
+    );
 
-        if (responseData.containsKey('products') && 
-            responseData['products'] is List) {
-          final List<Map<String, dynamic>> products = 
-              List<Map<String, dynamic>>.from(responseData['products']);
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> responseData = jsonDecode(response.body);
 
-          for (var product in products) {
-            // Inject storeCode into each product
-            product['storeCode'] = storeCode;
-            
-            if (!product.containsKey('last_updated')) {
-              product['last_updated'] = DateTime.now().toIso8601String();
-            }
+      if (responseData.containsKey('products') &&
+          responseData['products'] is List) {
+        final List<Map<String, dynamic>> products =
+            List<Map<String, dynamic>>.from(responseData['products']);
+
+        for (var product in products) {
+          // Only inject if backend didn't send storeCodes
+          if (!product.containsKey('storeCodes') && storeCode != null) {
+            product['storeCodes'] = [storeCode.toString()];
           }
-          return products;
-        } else {
-          throw Exception('Invalid API response format');
+          if (!product.containsKey('last_updated')) {
+            product['last_updated'] = DateTime.now().toIso8601String();
+          }
         }
+        return products;
       } else {
-        throw Exception('Failed to load products: ${response.statusCode}');
+        throw Exception('Invalid API response format');
       }
-    } catch (e) {
-      throw Exception('Failed to fetch products: $e');
+    } else {
+      throw Exception('Failed to load products: ${response.statusCode}');
     }
+  } catch (e) {
+    throw Exception('Failed to fetch products: $e');
   }
+}
   Future<List<Map<String, dynamic>>> fetchCategories() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/api/categories'));
@@ -786,32 +786,37 @@ class ApiService {
 
   Future<List<Map<String, dynamic>>> fetchUpdatedProducts(
     String lastUpdated, {int? storeCode}) async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-          '$baseUrl/api/products/updated'
-          '?last_updated=$lastUpdated&storeCode=$storeCode',
-        ),
-      );
+  try {
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/api/products/updated'
+        '?last_updated=$lastUpdated'
+        '${storeCode != null ? "&storeCode=$storeCode" : ""}',
+      ),
+    );
 
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> responseData = jsonDecode(response.body);
-        final products = List<Map<String, dynamic>>
-            .from(responseData['products']);
-        
-        // Inject storeCode
-        for (var product in products) {
-          product['storeCode'] = storeCode;
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> responseData = jsonDecode(response.body);
+      final products = List<Map<String, dynamic>>
+          .from(responseData['products']);
+
+      // ── DO NOT overwrite storeCodes from backend ──────────────
+      // Backend already returns storeCodes as ["3","4"] via GROUP_CONCAT
+      // Only inject storeCode if backend didn't send storeCodes at all
+      for (var product in products) {
+        if (!product.containsKey('storeCodes') && storeCode != null) {
+          product['storeCodes'] = [storeCode.toString()];
         }
-        return products;
-      } else {
-        throw Exception(
-            'Failed to load updated products: ${response.statusCode}');
       }
-    } catch (e) {
-      throw Exception('Failed to fetch updated products: $e');
+      return products;
+    } else {
+      throw Exception(
+          'Failed to load updated products: ${response.statusCode}');
     }
+  } catch (e) {
+    throw Exception('Failed to fetch updated products: $e');
   }
+}
   Future<List<Map<String, dynamic>>> fetchUpdatedCategories(String lastUpdated) async {
     try {
       final response = await http.get(

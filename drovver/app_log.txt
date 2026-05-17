@@ -597973,3 +597973,596 @@ eping: Offset(19.5, 1.0)}
 2026-05-12 13:37:36.445348 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
 2026-05-12 13:44:46.950835 - LogLevel.info: Starting database migration...
 2026-05-12 13:44:46.999450 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 06:24:23.239484 - LogLevel.info: Starting database migration...
+2026-05-16 06:24:23.316304 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 06:25:04.339267 - LogLevel.info: Connectivity check: true
+2026-05-16 06:25:06.516651 - LogLevel.info: Checking for internet connection...
+2026-05-16 06:25:07.365718 - LogLevel.info: Internet connection available
+2026-05-16 06:25:09.543163 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 06:25:10.051524 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 06:25:10.123548 - LogLevel.info: Network connected and internet available
+2026-05-16 06:31:59.659348 - LogLevel.info: Starting database migration...
+2026-05-16 06:42:17.954067 - LogLevel.info: Starting database migration...
+2026-05-16 06:43:34.038307 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblproduct.storeCode → TEXT], errors: [], warnings: []}
+2026-05-16 06:43:39.322401 - LogLevel.info: Connectivity check: true
+2026-05-16 06:43:41.706729 - LogLevel.info: Checking for internet connection...
+2026-05-16 06:43:42.598096 - LogLevel.info: Internet connection available
+2026-05-16 06:43:44.747893 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 06:43:45.245648 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 06:43:45.313583 - LogLevel.info: Network connected and internet available
+2026-05-16 07:18:13.071760 - LogLevel.info: Starting database migration...
+2026-05-16 07:18:43.295458 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 07:19:05.171452 - LogLevel.info: Connectivity check: true
+2026-05-16 07:19:07.535372 - LogLevel.info: Checking for internet connection...
+2026-05-16 07:19:08.659661 - LogLevel.info: Internet connection available
+2026-05-16 07:19:10.732630 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 07:19:11.202250 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 07:19:11.270172 - LogLevel.info: Network connected and internet available
+2026-05-16 07:35:42.371468 - LogLevel.info: Starting database migration...
+2026-05-16 07:35:55.641820 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 07:36:00.592149 - LogLevel.info: Connectivity check: true
+2026-05-16 07:36:02.751494 - LogLevel.info: Checking for internet connection...
+2026-05-16 07:36:03.579907 - LogLevel.info: Internet connection available
+2026-05-16 07:36:05.497363 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 07:36:05.893931 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 07:36:05.948625 - LogLevel.info: Network connected and internet available
+2026-05-16 07:43:47.328875 - LogLevel.info: Starting database migration...
+2026-05-16 07:43:47.382974 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 07:43:52.560714 - LogLevel.info: Connectivity check: true
+2026-05-16 07:43:56.117515 - LogLevel.info: Checking for internet connection...
+2026-05-16 07:43:57.255888 - LogLevel.info: Internet connection available
+2026-05-16 07:43:59.733741 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 07:44:00.191584 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 07:44:00.281743 - LogLevel.info: Network connected and internet available
+2026-05-16 07:44:21.771299 - LogLevel.info: Starting database migration...
+2026-05-16 07:44:21.800475 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 07:44:35.676128 - LogLevel.info: Connectivity check: true
+2026-05-16 07:44:38.316692 - LogLevel.info: Checking for internet connection...
+2026-05-16 07:44:39.127483 - LogLevel.info: Internet connection available
+2026-05-16 07:44:41.347328 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 07:44:41.753204 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 07:44:41.841359 - LogLevel.info: Network connected and internet available
+2026-05-16 07:54:37.781583 - LogLevel.info: Starting database migration...
+2026-05-16 07:54:37.846921 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 07:54:48.335077 - LogLevel.info: Connectivity check: true
+2026-05-16 07:54:50.650810 - LogLevel.info: Checking for internet connection...
+2026-05-16 07:54:51.552392 - LogLevel.info: Internet connection available
+2026-05-16 07:54:53.652966 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 07:54:54.052515 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 07:54:54.144291 - LogLevel.info: Network connected and internet available
+2026-05-16 08:03:17.596269 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 08:03:18.667712 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 08:03:31.878188 - LogLevel.info: Starting database migration...
+2026-05-16 08:03:31.939074 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 08:03:38.337547 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 08:03:50.493827 - LogLevel.info: Connectivity check: true
+2026-05-16 08:03:52.929647 - LogLevel.info: Checking for internet connection...
+2026-05-16 08:03:53.799929 - LogLevel.info: Internet connection available
+2026-05-16 08:03:56.153587 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-05-16 08:03:56.684298 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 08:03:56.781286 - LogLevel.info: Network connected and internet available
+2026-05-16 08:09:22.848331 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 08:09:23.719837 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 08:09:23.953584 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 08:09:24.003715 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 08:09:24.011866 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 08:13:04.696384 - LogLevel.info: Starting database migration...
+2026-05-16 08:13:04.726507 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 08:13:15.566663 - LogLevel.info: Connectivity check: true
+2026-05-16 08:13:17.817403 - LogLevel.info: Checking for internet connection...
+2026-05-16 08:13:18.650544 - LogLevel.info: Internet connection available
+2026-05-16 08:13:20.999910 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 08:13:21.396627 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 08:13:21.455683 - LogLevel.info: Network connected and internet available
+2026-05-16 08:16:43.603922 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 08:16:47.639727 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 08:16:47.721094 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 08:16:47.727472 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 08:16:47.732761 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:47:09.281733 - LogLevel.info: Starting database migration...
+2026-05-16 09:47:09.367788 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 09:47:15.230278 - LogLevel.info: Connectivity check: true
+2026-05-16 09:47:17.632536 - LogLevel.info: Checking for internet connection...
+2026-05-16 09:47:18.488232 - LogLevel.info: Internet connection available
+2026-05-16 09:47:20.662757 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 09:47:21.195900 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 09:47:21.324983 - LogLevel.info: Network connected and internet available
+2026-05-16 09:50:24.714035 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 09:50:26.170525 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 09:50:26.263931 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 09:50:26.268389 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:50:26.278362 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:50:27.887198 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-16 09:50:27.893397 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-16 09:50:27.909264 - LogLevel.info: Download attempt 1 of 3
+2026-05-16 09:50:29.731248 - LogLevel.error: Failed to download update
+2026-05-16 09:53:21.474283 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 09:53:22.187997 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 09:53:22.206433 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 09:53:22.209753 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:53:22.213255 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:53:23.078691 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-16 09:53:23.079136 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-16 09:53:23.083960 - LogLevel.info: Download attempt 1 of 3
+2026-05-16 09:53:24.572418 - LogLevel.error: Failed to download update
+2026-05-16 09:58:43.242745 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 09:58:43.930351 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 09:58:43.959375 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 09:58:43.961863 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:58:43.964856 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 09:58:45.570542 - LogLevel.info: Starting download and preparation of update version 1.0.0
+2026-05-16 09:58:45.572268 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-16 09:58:45.584374 - LogLevel.info: Download attempt 1 of 3
+2026-05-16 09:58:46.349757 - LogLevel.error: Failed to download update
+2026-05-16 10:00:43.429021 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 10:00:45.403856 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 10:00:45.427023 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 10:00:45.431623 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 10:00:45.437356 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 10:00:46.274741 - LogLevel.info: Staging directory is invalid or missing, proceeding with fresh download
+2026-05-16 10:00:46.285052 - LogLevel.info: Download attempt 1 of 3
+2026-05-16 10:00:48.232852 - LogLevel.error: Failed to download update
+2026-05-16 10:16:54.883355 - LogLevel.info: Starting database migration...
+2026-05-16 10:16:54.975405 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 10:16:59.694307 - LogLevel.info: Connectivity check: true
+2026-05-16 10:17:04.011159 - LogLevel.info: Checking for internet connection...
+2026-05-16 10:17:05.247446 - LogLevel.info: Internet connection available
+2026-05-16 10:17:07.347567 - LogLevel.info: Initialized default beacon positions: {CP28-D5D7- living: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-05-16 10:17:07.733704 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 10:17:07.780467 - LogLevel.info: Network connected and internet available
+2026-05-16 10:20:07.544210 - LogLevel.info: 📡 Fetching store info for code: 4
+2026-05-16 10:20:08.654050 - LogLevel.info: 🔄 Updating store info for code: 4
+or code: 4
+2026-05-16 10:20:08.736723 - LogLevel.info: ✅ Store info updated for code: 4 (1 rows)
+2026-05-16 10:20:08.744845 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 10:20:08.766895 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 11:54:27.900019 - LogLevel.info: Starting database migration...
+2026-05-16 11:54:27.973027 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 11:54:43.308027 - LogLevel.info: Connectivity check: true
+2026-05-16 11:54:48.741178 - LogLevel.info: Internet connection available
+on...
+2026-05-16 11:55:05.977695 - LogLevel.info: Network connected and internet available
+wifi
+Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 12:10:37.009341 - LogLevel.info: Starting database migration...
+2026-05-16 12:10:37.074185 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 12:11:03.241617 - LogLevel.info: Connectivity check: true
+2026-05-16 12:11:09.007616 - LogLevel.info: Checking for internet connection...
+2026-05-16 12:11:10.129929 - LogLevel.info: Internet connection available
+2026-05-16 12:11:12.615019 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 12:11:13.235773 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 12:11:13.465074 - LogLevel.info: Network connected and internet available
+2026-05-16 12:13:08.319576 - LogLevel.info: Starting database migration...
+2026-05-16 12:13:08.382350 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 12:13:14.082056 - LogLevel.info: Connectivity check: true
+2026-05-16 12:13:19.620818 - LogLevel.info: Checking for internet connection...
+2026-05-16 12:13:20.614931 - LogLevel.info: Internet connection available
+2026-05-16 12:13:22.943046 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 12:13:23.525882 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 12:13:23.678754 - LogLevel.info: Network connected and internet available
+2026-05-16 14:06:53.468093 - LogLevel.info: Starting database migration...
+2026-05-16 14:11:32.564621 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [storeCode type migration failed: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while executing, near "FROM": syntax error, SQL logic error (code 1)
+  Causing statement (at position 444):           INSERT INTO tblproduct
+          SELECT
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price,final_price,mean_weight,barcode,offers,plu
+            tax,last_updated,aisle,shelve,productX,productY,
+            adv, perEachPLU,discountPrice,loyaltyPrice,
+            couponPrice, barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT),
+          FROM tblproduct_old
+        , parameters: }) DatabaseException(SqliteException(1): while executing, near "FROM": syntax error, SQL logic error (code 1)
+  Causing statement (at position 444):           INSERT INTO tblproduct
+          SELECT
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price,final_price,mean_weight,barcode,offers,plu
+            tax,last_updated,aisle,shelve,productX,productY,
+            adv, perEachPLU,discountPrice,loyaltyPrice,
+            couponPrice, barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT),
+          FROM tblproduct_old
+        , parameters: ) sql '          INSERT INTO tblproduct
+          SELECT
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price,final_price,mean_weight,barcode,offers,plu
+            tax,last_updated,aisle,shelve,productX,productY,
+            adv, perEachPLU,discountPrice,loyaltyPrice,
+            couponPrice, barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT),
+          FROM tblproduct_old
+        ' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}], warnings: []}
+2026-05-16 14:11:40.018907 - LogLevel.info: Starting database migration...
+2026-05-16 14:15:54.989903 - LogLevel.info: Starting database migration...
+2026-05-16 14:17:25.325765 - LogLevel.info: Starting database migration...
+2026-05-16 14:18:46.434774 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [storeCode type migration failed: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while executing, near ")": syntax error, SQL logic error (code 1)
+  Causing statement (at position 1228):           CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT NOT NULL UNIQUE,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT,
+          )
+        , parameters: }) DatabaseException(SqliteException(1): while executing, near ")": syntax error, SQL logic error (code 1)
+  Causing statement (at position 1228):           CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT NOT NULL UNIQUE,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT,
+          )
+        , parameters: ) sql '          CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT NOT NULL UNIQUE,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT,
+          )
+        ' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}], warnings: [Could not populate storeCode for existing products: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while executing statement, database is locked, database is locked (code 5)
+  Causing statement:               UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            , parameters: 1}) DatabaseException(SqliteException(5): while executing statement, database is locked, database is locked (code 5)
+  Causing statement:               UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            , parameters: 1) sql '              UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            ' args [1] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}]}
+2026-05-16 14:18:53.949886 - LogLevel.info: Starting database migration...
+2026-05-16 14:19:50.875763 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [storeCode type migration failed: SqfliteFfiException(sqlite_error: 1, , SqliteException(1): while executing, near ")": syntax error, SQL logic error (code 1)
+  Causing statement (at position 1228):           CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT NOT NULL UNIQUE,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT,
+          )
+        , parameters: }) DatabaseException(SqliteException(1): while executing, near ")": syntax error, SQL logic error (code 1)
+  Causing statement (at position 1228):           CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT NOT NULL UNIQUE,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT,
+          )
+        , parameters: ) sql '          CREATE TABLE IF NOT EXISTS tblproduct (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL,
+            w0 REAL NOT NULL,
+            w1 REAL NOT NULL,
+            w2 REAL NOT NULL,
+            w3 REAL NOT NULL,
+            w4 REAL NOT NULL,
+            w5 REAL NOT NULL,
+            w6 REAL NOT NULL,
+            w7 REAL NOT NULL,
+            w8 REAL NOT NULL,
+            w9 REAL NOT NULL,
+            w10 REAL NOT NULL,
+            price REAL NOT NULL,
+            final_price REAL NOT NULL,
+            mean_weight REAL NOT NULL,
+            barcode TEXT NOT NULL UNIQUE,
+            offers INTEGER NOT NULL,
+            plu INTEGER NOT NULL,
+            tax INTEGER NOT NULL,
+            last_updated TEXT NOT NULL,
+            aisle INTEGER,
+            shelve INTEGER,
+            productX INTEGER,
+            productY INTEGER,
+            adv INTEGER,
+            perEachPLU INTEGER,
+            discountPrice REAL,
+            loyaltyPrice REAL,
+            couponPrice REAL,
+            barcodeCoupon TEXT NOT NULL UNIQUE,
+            categories INTEGER,
+            total_weight_recordings INTEGER,
+            storeCode TEXT,
+          )
+        ' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}], warnings: [Could not populate storeCode for existing products: SqfliteFfiException(sqlite_error: 5, , SqliteException(5): while executing statement, database is locked, database is locked (code 5)
+  Causing statement:               UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            , parameters: 1}) DatabaseException(SqliteException(5): while executing statement, database is locked, database is locked (code 5)
+  Causing statement:               UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            , parameters: 1) sql '              UPDATE tblproduct 
+              SET storeCode = ? 
+              WHERE storeCode = 0 OR storeCode IS NULL
+            ' args [1] {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}]}
+2026-05-16 14:19:58.637250 - LogLevel.info: Starting database migration...
+2026-05-16 14:21:07.923118 - LogLevel.info: Starting database migration...
+2026-05-16 14:23:28.194888 - LogLevel.info: Starting database migration...
+2026-05-16 14:24:50.490895 - LogLevel.info: Starting database migration...
+2026-05-16 14:30:32.497664 - LogLevel.info: Starting database migration...
+2026-05-16 14:33:51.372667 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [storeCode type migration failed: SqfliteFfiException(sqlite_error: 2067, , SqliteException(2067): while executing, UNIQUE constraint failed: tblproduct.barcodeCoupon, constraint failed (code 2067)
+  Causing statement:           INSERT INTO tblproduct
+          SELECT 
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price, final_price, mean_weight, barcode, offers, plu, tax,
+            last_updated, aisle, shelve, productX, productY, adv,
+            perEachPLU, discountPrice, loyaltyPrice, couponPrice,
+            barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT)
+          FROM tblproduct_old
+        , parameters: }) DatabaseException(SqliteException(2067): while executing, UNIQUE constraint failed: tblproduct.barcodeCoupon, constraint failed (code 2067)
+  Causing statement:           INSERT INTO tblproduct
+          SELECT 
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price, final_price, mean_weight, barcode, offers, plu, tax,
+            last_updated, aisle, shelve, productX, productY, adv,
+            perEachPLU, discountPrice, loyaltyPrice, couponPrice,
+            barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT)
+          FROM tblproduct_old
+        , parameters: ) sql '          INSERT INTO tblproduct
+          SELECT 
+            id, name, description,
+            w0, w1, w2, w3, w4, w5, w6, w7, w8, w9, w10,
+            price, final_price, mean_weight, barcode, offers, plu, tax,
+            last_updated, aisle, shelve, productX, productY, adv,
+            perEachPLU, discountPrice, loyaltyPrice, couponPrice,
+            barcodeCoupon, categories, total_weight_recordings,
+            CAST(storeCode AS TEXT)
+          FROM tblproduct_old
+        ' {details: {database: {path: /home/asmsaf/smart_shopping_cart/drovver/database/cart_database.db, id: 1, readOnly: false, singleInstance: true}}}], warnings: []}
+2026-05-16 14:33:58.883011 - LogLevel.info: Starting database migration...
+2026-05-16 14:34:45.338393 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblproduct.storeCode → TEXT], errors: [], warnings: []}
+2026-05-16 14:34:46.487373 - LogLevel.info: Connectivity check: true
+2026-05-16 14:34:50.836408 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:34:52.400106 - LogLevel.info: Internet connection available
+2026-05-16 14:37:43.421330 - LogLevel.info: Starting database migration...
+2026-05-16 14:38:00.800311 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:38:01.729993 - LogLevel.info: Connectivity check: true
+2026-05-16 14:38:06.551794 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:38:07.446988 - LogLevel.info: Internet connection available
+2026-05-16 14:41:00.468162 - LogLevel.info: Starting database migration...
+2026-05-16 14:41:30.071425 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:41:31.227329 - LogLevel.info: Connectivity check: true
+2026-05-16 14:41:36.287230 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:41:37.713892 - LogLevel.info: Internet connection available
+2026-05-16 14:44:27.610666 - LogLevel.info: Starting database migration...
+2026-05-16 14:44:41.388531 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:44:42.347359 - LogLevel.info: Connectivity check: true
+2026-05-16 14:44:47.158745 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:44:48.651985 - LogLevel.info: Internet connection available
+2026-05-16 14:46:02.643177 - LogLevel.info: Starting database migration...
+2026-05-16 14:47:52.420406 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:47:53.527518 - LogLevel.info: Connectivity check: true
+2026-05-16 14:47:57.900645 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:47:59.381726 - LogLevel.info: Internet connection available
+2026-05-16 14:49:45.476470 - LogLevel.info: Starting database migration...
+2026-05-16 14:50:01.585059 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:50:03.233113 - LogLevel.info: Connectivity check: true
+2026-05-16 14:50:07.159580 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:50:08.660190 - LogLevel.info: Internet connection available
+2026-05-16 14:55:03.630592 - LogLevel.info: Starting database migration...
+2026-05-16 14:55:13.212587 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:55:35.430234 - LogLevel.info: Connectivity check: true
+2026-05-16 14:55:40.481189 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:55:41.724548 - LogLevel.info: Internet connection available
+2026-05-16 14:55:44.154583 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 14:55:44.797132 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 14:55:44.928160 - LogLevel.info: Network connected and internet available
+2026-05-16 14:57:45.618876 - LogLevel.info: Starting database migration...
+2026-05-16 14:58:03.257066 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 14:58:23.298970 - LogLevel.info: Connectivity check: true
+2026-05-16 14:58:27.885969 - LogLevel.info: Checking for internet connection...
+2026-05-16 14:58:28.797289 - LogLevel.info: Internet connection available
+2026-05-16 14:58:30.831623 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 14:58:31.233018 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 14:58:31.363269 - LogLevel.info: Network connected and internet available
+2026-05-16 15:02:33.206865 - LogLevel.info: Starting database migration...
+2026-05-16 15:02:33.252250 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 15:02:52.468345 - LogLevel.info: Connectivity check: true
+2026-05-16 15:02:56.910470 - LogLevel.info: Checking for internet connection...
+2026-05-16 15:02:57.869352 - LogLevel.info: Internet connection available
+2026-05-16 15:02:59.961270 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 15:03:00.381942 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 15:03:00.491930 - LogLevel.info: Network connected and internet available
+2026-05-16 15:07:38.946646 - LogLevel.info: Starting database migration...
+2026-05-16 15:07:38.988128 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 15:07:44.624344 - LogLevel.info: Connectivity check: true
+2026-05-16 15:07:49.104511 - LogLevel.info: Checking for internet connection...
+2026-05-16 15:07:49.935580 - LogLevel.info: Internet connection available
+2026-05-16 15:07:52.013431 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 15:07:52.422867 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 15:07:52.550334 - LogLevel.info: Network connected and internet available
+2026-05-16 15:32:07.704103 - LogLevel.info: Starting database migration...
+2026-05-16 15:32:07.755049 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-16 15:32:12.699861 - LogLevel.info: Connectivity check: true
+2026-05-16 15:32:17.325992 - LogLevel.info: Checking for internet connection...
+2026-05-16 15:32:18.117932 - LogLevel.info: Internet connection available
+2026-05-16 15:32:20.370454 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-16 15:32:20.942956 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-16 15:32:20.987496 - LogLevel.info: Network connected and internet available
+2026-05-16 15:35:20.364338 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-16 15:35:21.411970 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-16 15:35:21.484376 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-16 15:35:21.488824 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-16 15:35:21.495422 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync

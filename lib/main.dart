@@ -1476,7 +1476,7 @@ Future<void> _syncData() async {
     final lastUpdatedCategory = await dbHelper.getLastSyncTimestampCategory();
     
     // Fetch updated products from the server
-    final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z',storeCode: storeCode,);
+    final updatedProducts = await apiService.fetchUpdatedProducts(lastUpdated ?? '1970-01-01T00:00:00Z');
     final updatedProductsCategories = await apiService.fetchUpdatedCategories(lastUpdatedCategory ?? '1970-01-01T00:00:00Z');
     
     if (updatedProducts.isNotEmpty) {

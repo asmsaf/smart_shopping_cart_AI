@@ -278,7 +278,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
     } catch (e, stackTrace) {
      //log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
     }
-    _checkImageProcessor();
+    //_checkImageProcessor();
 }
 Future<void> _checkImageProcessor() async {
   // Small delay - let the service start up first
