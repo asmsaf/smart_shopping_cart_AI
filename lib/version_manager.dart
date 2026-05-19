@@ -85,8 +85,6 @@ class VersionManager {
     }
   }
 
-  /// Verify extracted directory contents
- /// Verify extracted directory contents
 /// Verify extracted directory contents
 Future<bool> _verifyExtractedContents(String stagingPath) async {
   // Just use the comprehensive staging validation
@@ -163,7 +161,7 @@ Future<bool> downloadAndPrepareUpdate(
   String newVersion,
 ) async {
   try {
-    log.log('Starting download and preparation of update version $newVersion', level: LogLevel.info);
+    //log.log('Starting download and preparation of update version $newVersion', level: LogLevel.info);
 
     // Define paths
     final appDir = Directory.current.path;
@@ -173,7 +171,7 @@ Future<bool> downloadAndPrepareUpdate(
 
     // Check if valid staging already exists
     if (await _isStagingValid(stagingPath)) {
-      log.log('Valid staging directory already exists at $stagingPath, skipping download', level: LogLevel.info);
+      //log.log('Valid staging directory already exists at $stagingPath, skipping download', level: LogLevel.info);
       
       // Still create/update the flag file
       final flagFilePath = '$appDir/$UPDATE_FLAG_FILE';
@@ -190,7 +188,7 @@ Future<bool> downloadAndPrepareUpdate(
     }
 
     // Staging doesn't exist or is invalid - clean it up and download fresh
-    log.log('Staging directory is invalid or missing, proceeding with fresh download', level: LogLevel.info);
+    //log.log('Staging directory is invalid or missing, proceeding with fresh download', level: LogLevel.info);
     
     final stagingDir = Directory(stagingPath);
     if (await stagingDir.exists()) {
@@ -236,7 +234,7 @@ Future<bool> downloadAndPrepareUpdate(
 
     // Download the update with retry mechanism
     bool downloadSuccess = false;
-    int maxRetries = 3;
+    int maxRetries = 5;
     
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       log.log('Download attempt $attempt of $maxRetries', level: LogLevel.info);
@@ -347,26 +345,7 @@ Future<bool> downloadAndPrepareUpdate(
     return false;
   }
 }  // Check for any pending updates that were previously downloaded
- /* Future<bool> checkPendingUpdates() async {
-    try {
-      final appDir = Directory(Directory.current.path);
-      final flagFile = File('${appDir.path}/$UPDATE_FLAG_FILE');
-      final stagingDir = Directory('${appDir.path}/$STAGING_SUFFIX');
 
-      /*if (await flagFile.exists() && await stagingDir.exists()) {
-        print('Found pending update in staging directory');
-
-        // Apply the update
-        //final result = await _applyStagedUpdate(appDir.path, stagingDir.path);
-        return result;
-      }*/
-
-      return false;
-    } catch (e) {
-      print('Error checking for pending updates: $e');
-      return false;
-    }
-  }*/
   Future<void> runSystemDiagnostics() async {
     try {
       print('====== SYSTEM DIAGNOSTICS ======');

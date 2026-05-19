@@ -9,6 +9,7 @@ import 'package:archive/archive.dart';
 import 'dart:typed_data';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:crypto/crypto.dart';
 
 class ApiService {
   final String baseUrl;
@@ -523,191 +524,142 @@ class ApiService {
   }
 
   Future<bool> downloadUpdate(String version, String destPath, {void Function(double)? onProgress}) async {
+  const int maxRetries = 5;
+  const Duration retryDelay = Duration(seconds: 5);
+  
+  for (int attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      final success = await _attemptDownload(version, destPath, onProgress: onProgress);
+      if (success) return true;
+      
+      print('Attempt $attempt failed, retrying in ${retryDelay.inSeconds}s...');
+      await Future.delayed(retryDelay);
+      
+    } catch (e) {
+      print('Attempt $attempt error: $e');
+      if (attempt == maxRetries) return false;
+      await Future.delayed(retryDelay);
+    }
+  }
+  return false;
+}
+
+Future<bool> _attemptDownload(String version, String destPath, {void Function(double)? onProgress}) async {
   HttpClient? client;
   IOSink? sink;
-  bool downloadCancelled = false;
 
   try {
-    final directory = Directory(path.dirname(destPath));
-    if (!await directory.exists()) {
-      await directory.create(recursive: true);
-    }
-
-    // Check if file already exists and is valid
-    final file = File(destPath);
-    if (await file.exists()) {
-      final fileSize = await file.length();
-     //log.log('Update file already exists at $destPath (${_formatBytes(fileSize)})', level: LogLevel.info);
-      
-      // Try to verify if it's a valid ZIP
-      try {
-        final testResult = await Process.run('unzip', ['-t', destPath]);
-        if (testResult.exitCode == 0) {
-         //log.log('Existing ZIP file is valid, skipping download', level: LogLevel.info);
-          if (onProgress != null) onProgress(1.0);
-          return true;
-        } else {
-         //log.log('Existing ZIP file is corrupted, will re-download', level: LogLevel.warning);
-          await file.delete();
-        }
-      } catch (e) {
-       //log.log('Could not verify existing ZIP, will re-download: $e', level: LogLevel.warning);
-        await file.delete();
-      }
-    }
-
-    final updateUrl = '$baseUrl/api/updates/$version.zip';
-   //log.log('Downloading update from: $updateUrl', level: LogLevel.info);
-    print('Downloading update from: $updateUrl');
-
     final tempFilePath = '$destPath.temp';
     final tempFile = File(tempFilePath);
-    
-    // Delete temp file if exists
+    final finalFile = File(destPath);
+
+    // ✅ Check if final file already exists and is valid
+    if (await finalFile.exists()) {
+      final testResult = await Process.run('unzip', ['-t', destPath]);
+      if (testResult.exitCode == 0) {
+        onProgress?.call(1.0);
+        return true;
+      }
+      await finalFile.delete();
+    }
+
+    // ✅ Check existing temp file for resume
+    int existingBytes = 0;
     if (await tempFile.exists()) {
-      await tempFile.delete();
+      existingBytes = await tempFile.length();
+      print('Found partial download: ${_formatBytes(existingBytes)}, will resume...');
     }
 
     client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 120)
-      ..idleTimeout = const Duration(seconds: 60);
+      ..connectionTimeout = const Duration(seconds: 30)
+      ..idleTimeout = const Duration(seconds: 30);
 
+    final updateUrl = '$baseUrl/api/updates/$version.zip';
     final request = await client.getUrl(Uri.parse(updateUrl));
-    request.headers.set('Cache-Control', 'no-cache, no-store');
-    request.headers.set('Pragma', 'no-cache');
+    request.headers.set('Cache-Control', 'no-cache');
+    
+    // ✅ Request resume from where we stopped
+    if (existingBytes > 0) {
+      request.headers.set('Range', 'bytes=$existingBytes-');
+    }
 
     final response = await request.close();
 
-    if (response.statusCode != 200) {
-     //log.log('Server returned status code: ${response.statusCode}', level: LogLevel.error);
-      print('Server returned status code: ${response.statusCode}');
+    // 200 = fresh start, 206 = resuming
+    if (response.statusCode != 200 && response.statusCode != 206) {
+      print('Server returned: ${response.statusCode}');
       return false;
     }
 
-    // Get content length from headers
-    int totalBytes = response.contentLength;
-    
-    // Also check X-File-Size header if available
-    final fileSizeHeader = response.headers.value('x-file-size');
-    if (fileSizeHeader != null) {
-      totalBytes = int.tryParse(fileSizeHeader) ?? totalBytes;
-    }
-    
-    if (totalBytes <= 0) {
-     //log.log('Warning: Total download size unknown or zero', level: LogLevel.warning);
-      print('Warning: Total download size unknown or zero');
-    } else {
-     //log.log('Total download size: ${_formatBytes(totalBytes)}', level: LogLevel.info);
-      print('Total download size: ${_formatBytes(totalBytes)}');
+    // ✅ If server doesn't support resume, delete partial and restart
+    if (existingBytes > 0 && response.statusCode == 200) {
+      print('Server does not support resume, restarting download...');
+      await tempFile.delete();
+      existingBytes = 0;
     }
 
-    sink = tempFile.openWrite(mode: FileMode.write);
-    int receivedBytes = 0;
-    double lastReportedProgress = 0.0;
-    int lastLogTime = DateTime.now().millisecondsSinceEpoch;
+    final fileSizeHeader = response.headers.value('x-file-size');
+    final int totalBytes = int.tryParse(fileSizeHeader ?? '') ?? response.contentLength;
+
+    // ✅ Append to existing temp file if resuming
+    sink = tempFile.openWrite(mode: existingBytes > 0 ? FileMode.append : FileMode.write);
+    
+    int receivedBytes = existingBytes;
 
     await for (final chunk in response) {
-      if (downloadCancelled) break;
-
       sink.add(chunk);
       receivedBytes += chunk.length;
 
       if (totalBytes > 0 && onProgress != null) {
-        final progressValue = receivedBytes / totalBytes;
-        final currentTime = DateTime.now().millisecondsSinceEpoch;
-
-        if (progressValue - lastReportedProgress >= 0.01 || progressValue == 1.0 || currentTime - lastLogTime > 500) {
-          lastReportedProgress = progressValue;
-          lastLogTime = currentTime;
-          onProgress(progressValue);
-         //log.log('Download progress: ${(progressValue * 100).toStringAsFixed(1)}% (${_formatBytes(receivedBytes)}/${_formatBytes(totalBytes)})', level: LogLevel.info);
-          print('Download progress: ${(progressValue * 100).toStringAsFixed(1)}%');
-        }
+        onProgress(receivedBytes / totalBytes);
       }
     }
 
     await sink.flush();
     await sink.close();
     sink = null;
-
     client.close();
     client = null;
 
-    // Verify the downloaded file exists and has content
-    if (!await tempFile.exists()) {
-     //log.log('Downloaded temp file does not exist!', level: LogLevel.error);
-      print('Downloaded temp file does not exist!');
+    // ✅ Verify MD5 checksum from server header
+    final serverMd5 = response.headers.value('x-file-md5');
+    if (serverMd5 != null) {
+      print('Verifying MD5 checksum...');
+      final localMd5 = await _calculateMd5(tempFilePath);
+      if (localMd5 != serverMd5) {
+        print('MD5 mismatch! Expected $serverMd5, got $localMd5');
+        await tempFile.delete(); // ✅ Bad file, delete and retry fresh
+        return false;
+      }
+      print('MD5 verified successfully');
+    }
+
+    // Verify ZIP integrity
+    final testResult = await Process.run('unzip', ['-t', tempFilePath]);
+    if (testResult.exitCode != 0) {
+      await tempFile.delete();
       return false;
     }
 
-    final downloadedSize = await tempFile.length();
-   //log.log('Download complete: ${_formatBytes(downloadedSize)} downloaded', level: LogLevel.info);
-    print('Download complete: ${_formatBytes(downloadedSize)} downloaded');
+    await tempFile.rename(destPath);
+    onProgress?.call(1.0);
+    return true;
 
-    // Check if size matches expected (if we had content-length)
-    if (totalBytes > 0 && downloadedSize != totalBytes) {
-     //log.log('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)', level: LogLevel.warning);
-      print('WARNING: Downloaded size ($downloadedSize) does not match expected size ($totalBytes)');
-    }
-
-    // Verify it's a valid ZIP file before renaming
-   //log.log('Verifying ZIP integrity...', level: LogLevel.info);
-    print('Verifying ZIP integrity...');
-    
-    try {
-      final testResult = await Process.run('unzip', ['-t', tempFilePath]);
-      if (testResult.exitCode != 0) {
-       //log.log('Downloaded ZIP file is corrupted: ${testResult.stderr}', level: LogLevel.error);
-        print('Downloaded ZIP file is corrupted: ${testResult.stderr}');
-        await tempFile.delete();
-        return false;
-      }
-     //log.log('ZIP integrity verified successfully', level: LogLevel.info);
-      print('ZIP integrity verified successfully');
-    } catch (e) {
-     //log.log('Could not verify ZIP integrity: $e', level: LogLevel.warning);
-      print('Could not verify ZIP integrity: $e');
-      // Continue anyway if unzip command is not available
-    }
-
-    // Rename temp file to final destination
-    if (!downloadCancelled) {
-      await tempFile.rename(destPath);
-     //log.log('Successfully downloaded and verified update to $destPath', level: LogLevel.info);
-      print('Successfully downloaded and verified update to $destPath');
-      
-      if (onProgress != null) {
-        onProgress(1.0);
-      }
-    }
-
-    return !downloadCancelled;
   } catch (e) {
-   //log.log('Error downloading update: $e', level: LogLevel.error);
-    print('Error downloading update: $e');
-
-    // Clean up temp file on error
-    final tempFilePath = '$destPath.temp';
-    final tempFile = File(tempFilePath);
-    if (await tempFile.exists()) {
-      await tempFile.delete();
-    }
-
+    print('Download error: $e');
     return false;
   } finally {
-    try {
-      if (sink != null) {
-        await sink.close();
-      }
-    } catch (e) {
-     //log.log('Error closing sink: $e', level: LogLevel.info);
-      print('Error closing sink: $e');
-    }
-
-    if (client != null) {
-      client.close();
-    }
+    try { await sink?.close(); } catch (_) {}
+    client?.close();
   }
+}
+
+// ✅ MD5 helper
+Future<String> _calculateMd5(String filePath) async {
+  final file = File(filePath);
+  final reader = file.openRead();
+  final digest = await md5.bind(reader).first;  // ✅ true streaming, low memory
+  return digest.toString();
 }
 
   String _formatBytes(int bytes) {
@@ -1881,6 +1833,29 @@ Future<void> syncSpecialOffers() async {
 
       final response = await http
           .put(Uri.parse('$baseUrl/api/messages/cart/$cartCode/cancel'))
+          .timeout(const Duration(seconds: 5));
+
+      final success = response.statusCode == 200;
+      print(success
+          ? '✅ Help request cancelled'
+          : '❌ Cancel failed: ${response.statusCode}');
+
+      return success;
+
+    } on TimeoutException {
+      print('⏱️ cancelHelpRequest timed out');
+      return false;
+    } catch (e) {
+      print('❌ cancelHelpRequest error: $e');
+      return false;
+    }
+  }
+  Future<bool> cancelHelpRequestAge({required String cartCode}) async {
+    try {
+      print('🚫 Cancelling help request for cart=$cartCode');
+
+      final response = await http
+          .put(Uri.parse('$baseUrl/api/messages/cart_age/$cartCode/cancel'))
           .timeout(const Duration(seconds: 5));
 
       final success = response.statusCode == 200;

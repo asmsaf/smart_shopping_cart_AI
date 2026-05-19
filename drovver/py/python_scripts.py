@@ -39,9 +39,22 @@ from fastapi import FastAPI, HTTPException, Form, Query
 from smartcard.System import readers
 from smartcard.util import toHexString
 from smartcard.Exceptions import CardConnectionException
+import socket
+import requests as _reg_requests
+import threading
+from fastapi.responses import StreamingResponse, JSONResponse
+#from pydub import AudioSegment
+#from pydub.playback import play
+import queue
+
+
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
+
+
+
+
 
 # Configure CORS
 app.add_middleware(
@@ -59,6 +72,12 @@ EMAIL_CONFIG = {
     "sender_email": "ali.safari.mog@gmail.com",  # Replace with your email
     "sender_password": "xkdh xgxx cwuw fgtu",   # Replace with your app password
     "sender_name": "Smart Shopping Cart"
+    
+    #"smtp_server": "mail.drovver.com",
+    #"smtp_port": 465,
+    #"sender_email": "admin@drovver.com",  # Replace with your email
+    #"sender_password": "937PeteryApt=-",   # Replace with your app password
+    #"sender_name": "Smart Shopping Cart"    
 }
 
 # ==================== MODBUS RTU LOAD CELL CONFIGURATION ====================
@@ -90,8 +109,404 @@ relay1 = OutputDevice(14)
 relay2 = OutputDevice(2)
 relay3 = OutputDevice(3)
 
+# ── Configuration ─────────────────────────────────────────────────────────
+CLOUD_API_BASE  = "http://pos.aptinet.com:3002"
+CART_SERIAL_FILE = "/proc/cpuinfo"   # used to derive cart code on Pi
+_camera_frames: dict[str, bytes | None] = {"camera1": None, "camera2": None}
+_camera_locks:  dict[str, threading.Lock] = {
+    "camera1": threading.Lock(),
+    "camera2": threading.Lock(),
+}
+_CAMERA_INDEX = {"camera1": 0, "camera2": 1}
 
+# Map camera_id → rpicam-vid camera index
+# Adjust these indices to match your physical wiring
+
+def _get_local_ip() -> str:
+    """Return the Pi's LAN IP address (not 127.0.0.1)."""
+    try:
+        # Connect to an external address (no data sent) just to
+        # discover which local interface the OS would use.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+
+
+def _read_cart_serial() -> str:
+    """
+    Read Raspberry Pi CPU serial from /proc/cpuinfo.
+    Falls back to hostname if not found.
+    
+    Example: "d017ba1037980cbb" → returns "37980CBB" (last 8 chars, uppercase)
+    """
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if line.startswith("Serial"):
+                    # line looks like: "Serial\t\t: d017ba1037980cbb"
+                    serial = line.split(":")[1].strip()
+                    code   = serial[-8:].upper()
+                    print(f"✅ Cart serial: {serial} → code: {code}")
+                    return serial
+    except Exception as e:
+        print(f"⚠️ Could not read serial: {e}")
+
+    fallback = socket.gethostname()
+    print(f"⚠️ Using hostname as cart code: {fallback}")
+    return fallback
+
+
+def _register_with_cloud():
+    """
+    POST our current IP to the cloud api.py so it can proxy
+    camera requests to us.  Retries up to 5 times on failure.
+    """
+    cart_code = _read_cart_serial()
+    cart_ip   = _get_local_ip()
+
+    for attempt in range(1, 6):
+        try:
+            resp = _reg_requests.post(
+                f"{CLOUD_API_BASE}/api/cart/register",
+                json={"cartCode": cart_code, "cartIp": cart_ip},
+                timeout=10,
+            )
+            if resp.status_code == 200 and resp.json().get("success"):
+                print(f"✅ Registered with cloud: {cart_code} @ {cart_ip}")
+                return
+            print(f"⚠️ Registration attempt {attempt} failed: {resp.text[:80]}")
+        except Exception as exc:
+            print(f"⚠️ Registration attempt {attempt} error: {exc}")
+
+        import time as _t
+        _t.sleep(5 * attempt)   # exponential back-off
+
+    print("❌ Could not register with cloud after 5 attempts – "
+          "camera proxy will not work until next restart")
+# ── Single-frame capture (uses rpicam-jpeg) ────────────────────────────────
+
+
+# ── Helper: get cached frame (or None) ────────────────────────────────────
+
+# ── Helper: build JSON snapshot response ──────────────────────────────────
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ENDPOINT 1 – Single camera snapshot (JSON + base64)
+# GET /camera/{camera_id}/snapshot
+# camera_id: "camera1" | "camera2"
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ENDPOINT 2 – Both cameras snapshot in one call
+# GET /camera/both/snapshot
+# ══════════════════════════════════════════════════════════════════════════════
+def _mjpeg_reader(camera_id: str, cam_index: int, stop_event: threading.Event):
+    """
+    Spawns rpicam-vid for one camera, reads its stdout MJPEG stream,
+    extracts JPEG frames, stores in _camera_frames.
+    Restarts automatically on crash.
+    """
+    while not stop_event.is_set():
+        print(f"▶️ [{camera_id}] Starting rpicam-vid (index {cam_index})...")
+        try:
+            proc = subprocess.Popen(
+                [
+                    "rpicam-vid",
+                    "--camera",    str(cam_index),
+                    "-t",          "0",
+                    "--width",     "1024",
+                    "--height",    "768",
+                    "--framerate", "10",
+                    "--codec",     "mjpeg",
+                    "--quality",   "70",
+                    "--nopreview",
+                    "--denoise",   "off",
+                    "-o",          "-",   # stdout
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+
+            buf = b""
+            while not stop_event.is_set():
+                chunk = proc.stdout.read(8192)
+                if not chunk:
+                    break
+                buf += chunk
+
+                # Extract all complete JPEGs from buffer
+                while True:
+                    start = buf.find(b'\xff\xd8')
+                    if start == -1:
+                        buf = b""
+                        break
+                    end = buf.find(b'\xff\xd9', start + 2)
+                    if end == -1:
+                        # Incomplete frame – keep from start onward
+                        buf = buf[start:]
+                        break
+                    frame = buf[start:end + 2]
+                    buf   = buf[end + 2:]
+                    if len(frame) > 500:
+                        with _camera_locks[camera_id]:
+                            _camera_frames[camera_id] = frame
+
+        except Exception as e:
+            print(f"❌ [{camera_id}] Reader error: {e}")
+        finally:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+
+        if not stop_event.is_set():
+            print(f"🔄 [{camera_id}] Restarting in 2s...")
+            time.sleep(2)
+
+    print(f"⏹️ [{camera_id}] Reader stopped")
+
+
+_cam_stop_event = threading.Event()
+
+def _start_camera_readers():
+    """Call once at startup. Spawns one reader thread per camera."""
+    for cam_id, idx in _CAMERA_INDEX.items():
+        t = threading.Thread(
+            target=_mjpeg_reader,
+            args=(cam_id, idx, _cam_stop_event),
+            daemon=True,
+            name=f"cam-{cam_id}",
+        )
+        t.start()
+        print(f"▶️ Camera reader started: {cam_id} (index {idx})")
+
+
+def _get_cached_frame(camera_id: str) -> bytes | None:
+    with _camera_locks[camera_id]:
+        return _camera_frames[camera_id]
+
+
+def _snapshot_response(camera_id: str) -> dict:
+    frame = _get_cached_frame(camera_id)
+    if frame is None:
+        return {
+            "success":   False,
+            "camera_id": camera_id,
+            "error":     "No frame yet – camera still starting up",
+            "timestamp": datetime.now().isoformat(),
+        }
+    return {
+        "success":      True,
+        "camera_id":    camera_id,
+        "image_base64": base64.b64encode(frame).decode(),
+        "content_type": "image/jpeg",
+        "size_bytes":   len(frame),
+        "timestamp":    datetime.now().isoformat(),
+    }
+
+@app.get("/camera/both/snapshot")
+def get_both_cameras_snapshot():
+    def build(cam_id: str) -> dict:
+        frame = _get_cached_frame(cam_id)
+        return {
+            "label":        "Front – Customer" if cam_id == "camera1" else "Back – Basket",
+            "available":    frame is not None,
+            "image_base64": base64.b64encode(frame).decode() if frame else None,
+            "content_type": "image/jpeg" if frame else None,
+            "size_bytes":   len(frame) if frame else 0,
+            "error":        None if frame else "No frame yet",
+        }
+    cameras = {cam: build(cam) for cam in _camera_frames}
+    return {"success": any(c["available"] for c in cameras.values()),
+            "timestamp": datetime.now().isoformat(), "cameras": cameras}
+
+
+@app.get("/camera/{camera_id}/snapshot")
+def get_camera_snapshot(camera_id: str):
+    if camera_id not in _camera_frames:
+        raise HTTPException(status_code=400, detail=f"Unknown camera_id: {camera_id!r}")
+    return _snapshot_response(camera_id)
+
+
+def _mjpeg_generator_sync(camera_id: str):
+    """
+    Pure sync generator — runs in uvicorn's threadpool.
+    Keeps connection alive with keep-alive frames.
+    """
+    boundary = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+    keepalive = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+    
+    # Wait for first frame (up to 5s)
+    deadline = time.time() + 5
+    while time.time() < deadline:
+        frame = _get_cached_frame(camera_id)
+        if frame is not None:
+            break
+        time.sleep(0.1)
+    
+    last_sent = None
+    
+    while True:
+        frame = _get_cached_frame(camera_id)
+        if frame is not None and frame is not last_sent:
+            last_sent = frame
+            yield boundary + frame + b"\r\n"
+        time.sleep(0.05)   # 20 FPS max
+
+
+@app.get("/camera/{camera_id}/stream")
+def stream_camera(camera_id: str):   # ← sync def, not async
+    if camera_id not in _camera_frames:
+        raise HTTPException(status_code=400, detail=f"Unknown camera_id: {camera_id!r}")
+    return StreamingResponse(
+        _mjpeg_generator_sync(camera_id),
+        media_type="multipart/x-mixed-replace; boundary=frame",
+        headers={
+            "Cache-Control":     "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection":        "keep-alive",
+        },
+    )
+
+@app.get("/camera/debug")
+def camera_debug():
+    return {
+        "camera1_has_frame": _camera_frames["camera1"] is not None,
+        "camera1_size": len(_camera_frames["camera1"]) if _camera_frames["camera1"] else 0,
+        "camera2_has_frame": _camera_frames["camera2"] is not None,
+        "camera2_size": len(_camera_frames["camera2"]) if _camera_frames["camera2"] else 0,
+    }
+# ══════════════════════════════════════════════════════════════════════════════
+# ENDPOINT 3 – MJPEG live stream (~2 FPS)
+# GET /camera/{camera_id}/stream
+# Open in <img> tag or Android WebView
+# ══════════════════════════════════════════════════════════════════════════════
+
+# Active streaming control
+
+
+def _mjpeg_generator(camera_id: str):
+    """Yield MJPEG frames until client disconnects."""
+    boundary = b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+
+    _ensure_streaming(camera_id)
+
+    try:
+        while True:
+            frame = _get_cached_frame(camera_id)
+            if frame:
+                yield boundary + frame + b"\r\n"
+            # ~1.5 FPS – safe for Pi without overloading
+            threading.Event().wait(0.65)
+    except GeneratorExit:
+        pass
+
+@app.get("/camera/{camera_id}/stream")
+async def stream_camera(camera_id: str):
+    """
+    MJPEG live stream for a single camera (~1.5 FPS).
+    Safe to open directly in an Android WebView or <img> tag.
+    """
+    if camera_id not in _CAMERA_INDEX:
+        raise HTTPException(status_code=400,
+                            detail=f"Unknown camera_id: '{camera_id}'")
+
+    return StreamingResponse(
+        _mjpeg_generator(camera_id),
+        media_type="multipart/x-mixed-replace; boundary=frame",
+        headers={
+            "Cache-Control":     "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ENDPOINT 4 – Camera health check (no capture)
+# GET /camera/status
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/camera/status")
+async def camera_status():
+    """
+    Returns which cameras have cached frames and whether
+    streaming threads are active.  Does NOT capture new frames.
+    """
+    status = {}
+    for cam_id in _CAMERA_INDEX:
+        frame = _get_cached_frame(cam_id)
+        with _stream_lock:
+            streaming = (
+                cam_id in _stream_threads
+                and _stream_threads[cam_id].is_alive()
+            )
+        status[cam_id] = {
+            "has_cached_frame": frame is not None,
+            "cached_bytes":     len(frame) if frame else 0,
+            "streaming":        streaming,
+        }
+
+    return {
+        "success":   True,
+        "timestamp": datetime.now().isoformat(),
+        "cameras":   status,
+    }
+
+# ====================== AUDIO PLAYBACK ======================
+"""@app.post("/play-audio")
+async def play_audio(data: dict):
+    
+    Receive audio from Flutter and play on Raspberry Pi speaker
+    
+    try:
+        audio_base64 = data.get("audio_base64")
+        cart_code = data.get("cartCode", "unknown")
+        audio_format = data.get("format", "wav")   # wav, mp3, m4a, etc.
+
+        if not audio_base64:
+            return {"success": False, "error": "No audio data received"}
+
+        print(f"🎵 Received audio for cart {cart_code} | Format: {audio_format}")
+
+        # Decode base64 to bytes
+        audio_bytes = base64.b64decode(audio_base64)
+
+        # Convert to AudioSegment
+        audio = AudioSegment.from_file(
+            io.BytesIO(audio_bytes), 
+            format=audio_format
+        )
+
+        # Play audio (non-blocking)
+        asyncio.create_task(play_audio_async(audio, cart_code))
+
+        return {
+            "success": True,
+            "message": "Audio is playing",
+            "cartCode": cart_code
+        }
+
+    except Exception as e:
+        print(f"❌ Audio playback error: {e}")
+        return {"success": False, "error": str(e)}
+
+
+async def play_audio_async(audio: AudioSegment, cart_code: str):
+    Play audio without blocking the API
+    try:
+        print(f"▶️ Playing audio for cart {cart_code}...")
+        play(audio)
+        print(f"✅ Finished playing audio for cart {cart_code}")
+    except Exception as e:
+        print(f"Playback failed: {e}")"""
 # ==================== CHANGE DEVICE ADDRESS PERMANENTLY ====================
+
 # ==================== MODBUS RTU CRC16 CALCULATION ====================
 
 def calculate_crc16_modbus(data: bytes) -> bytes:
@@ -629,6 +1044,7 @@ async def turn_off_red_led():
         return {"success": True, "message": "Red LED turned OFF", "state": "off"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 # ==================== MODBUS RTU CRC16 CALCULATION ====================
 
 def calculate_crc16_modbus(data: bytes) -> bytes:
@@ -1080,11 +1496,124 @@ def send_modbus_command(command: bytes, port: str = None,
 # Add these endpoints to your FastAPI backend (server.py)
 # ==================== EMAIL RECEIPT DATA MODELS ====================
 
+# ===== DISCOUNT MODELS =====
+
+class DiscountDetail(BaseModel):
+    per_unit: float = 0.0
+    line_total: float = 0.0
+    percentage: Optional[float] = None
+    has_discount: bool = False
+
+
+class ItemDiscounts(BaseModel):
+    product_discount: DiscountDetail = DiscountDetail()
+    coupon_discount: DiscountDetail = DiscountDetail()
+    loyalty_discount: DiscountDetail = DiscountDetail()
+    total_discount_per_unit: float = 0.0
+    total_line_discount: float = 0.0
+    has_any_discount: bool = False
+
+
+class ItemDisplay(BaseModel):
+    original_price: Optional[str] = None
+    final_price: Optional[str] = None
+    line_total: Optional[str] = None
+    quantity_line: Optional[str] = None
+    product_discount: Optional[str] = None
+    coupon_discount: Optional[str] = None
+    loyalty_discount: Optional[str] = None
+    total_discount: Optional[str] = None
+
+
+# ===== STORE INFO =====
+
 class StoreInfo(BaseModel):
-    name: str = "Drovver of Passe"
-    address: str = "8188 Newark, NewYork, FL 11111"
-    phone: str = "(111) 111-1111"
+    name: str = "Store Name"
+    address: str = "Store Address"
+    phone: str = ""
     logo_url: Optional[str] = None
+    logo_base64: Optional[str] = None  # ✅ NEW: Base64 encoded logo
+    logo_mime_type: Optional[str] = "image/png"  # ✅ NEW: MIME type
+
+
+# ===== ITEM INFO (UPDATED) =====
+
+class ItemInfo(BaseModel):
+    # Basic info
+    name: str
+    barcode: Optional[str] = ""
+    sku: Optional[str] = ""
+    isPlu: bool = False
+    isPerEach: bool = False
+    
+    # Quantity info
+    quantity: int = 1
+    quantityplu: Optional[int] = 1
+    weight: Optional[float] = 0.0
+    effective_quantity: Optional[float] = 1.0
+    
+    # Original pricing
+    original_unit_price: float = 0.0
+    original_line_total: float = 0.0
+    
+    # ✅ NEW: Discount details
+    discounts: Optional[ItemDiscounts] = None
+    
+    # Final pricing
+    final_unit_price: float = 0.0
+    final_line_total: float = 0.0
+    
+    # Backward compatibility
+    unit_price: Optional[float] = None
+    total_price: Optional[float] = None
+    price: Optional[float] = None
+    discount: Optional[float] = 0.0
+    discountPrice: Optional[float] = 0.0
+    couponPrice: Optional[float] = 0.0
+    loyaltyPrice: Optional[float] = 0.0
+    
+    # Tax info
+    has_tax: bool = False
+    tax_indicator: Optional[str] = ""
+    
+    # ✅ NEW: Display-ready strings
+    display: Optional[ItemDisplay] = None
+
+
+# ===== DISCOUNT SUMMARY =====
+
+class DiscountCategorySummary(BaseModel):
+    total: float = 0.0
+    items_count: int = 0
+    label: str = ""
+
+
+class DiscountSummary(BaseModel):
+    product_discounts: DiscountCategorySummary = DiscountCategorySummary(label="Product Discounts")
+    coupon_discounts: DiscountCategorySummary = DiscountCategorySummary(label="Coupon Savings")
+    loyalty_discounts: DiscountCategorySummary = DiscountCategorySummary(label="Loyalty Discounts")
+    total_all_discounts: float = 0.0
+    has_discounts: bool = False
+
+
+# ===== TOTALS INFO (UPDATED) =====
+
+class TotalsInfo(BaseModel):
+    original_price: float = 0.0
+    subtotal: float = 0.0
+    tax_amount: float = 0.0
+    total: float = 0.0
+    discount_amount: float = 0.0
+    
+    # ✅ NEW: Discount summary
+    discount_summary: Optional[DiscountSummary] = None
+    
+    # ✅ NEW: You saved
+    you_saved: Optional[float] = 0.0
+    you_saved_display: Optional[str] = "$0.00"
+
+
+# ===== OTHER MODELS (UNCHANGED) =====
 
 class TransactionInfo(BaseModel):
     date: str
@@ -1092,53 +1621,49 @@ class TransactionInfo(BaseModel):
     datetime: str
     timestamp: Optional[str] = None
 
+
 class CustomerInfo(BaseModel):
     loyalty_code: Optional[str] = ""
     name: Optional[str] = "Guest"
+    last_name: Optional[str] = ""
     phone: Optional[str] = ""
     email: Optional[str] = ""
+    is_loyalty_member: bool = False
 
-class ItemInfo(BaseModel):
-    quantity: int
-    name: str
-    unit_price: float
-    total_price: float
-    has_tax: bool = False
-    original_price: Optional[float] = None
-    discount: Optional[float] = 0
-    barcode: Optional[str] = ""
-
-class TotalsInfo(BaseModel):
-    original_price: float
-    discount_amount: float
-    subtotal: float
-    tax_amount: float
-    total: float
 
 class PaymentInfo(BaseModel):
-    card_number_masked: str
-    card_type: str  # "Credit" or "Debit"
+    payment_type: Optional[str] = "CREDIT_CARD"  # CREDIT_CARD, DEBIT_CARD, CASH
+    card_number_masked: str = "**** **** **** ****"
+    card_type: str = "Credit Card"
     card_brand: Optional[str] = "Unknown"
     card_entry: str = "Chip"
-    datetime: str
-    reference_number: str
+    datetime: str = ""
+    reference_number: str = ""
     authorization_code: Optional[str] = ""
     status: str = "APPROVED"
     cardholder_name: Optional[str] = ""
+
 
 class MessageInfo(BaseModel):
     primary: str = "THANK YOU"
     secondary: str = "HAVE A NICE DAY"
 
+
 class QRCodeInfo(BaseModel):
-    data: str
+    data: str = ""
     format: str = "json"
+    include_in_email: bool = True
+
 
 class ReceiptMetadata(BaseModel):
     receipt_number: str
     terminal_id: Optional[str] = "TERM001"
     cashier_id: Optional[str] = ""
     version: Optional[str] = "1.0"
+    generated_at: Optional[str] = ""
+
+
+# ===== MAIN EMAIL RECEIPT DATA =====
 
 class EmailReceiptData(BaseModel):
     email: str
@@ -1160,6 +1685,9 @@ class EmailReceiptData(BaseModel):
 def generate_qr_code_base64(data: str) -> str:
     """Generate QR code and return as base64 string"""
     try:
+        if not data:
+            return ""
+            
         qr = qrcode.QRCode(
             version=1,
             error_correction=qrcode.constants.ERROR_CORRECT_L,
@@ -1180,16 +1708,16 @@ def generate_qr_code_base64(data: str) -> str:
         return ""
 
 
-# ==================== HTML EMAIL GENERATION ====================
+# ==================== HTML EMAIL GENERATION (UPDATED) ====================
 
 def generate_receipt_html(data: EmailReceiptData) -> str:
     """
-    Generate HTML receipt email with the specified format:
+    Generate HTML receipt email with full discount details:
     1. Header with logo and store info
     2. Date and Time
     3. Customer info (loyalty code, name)
-    4. Items list (Qty, Item, Price, Tax indicator)
-    5. Totals (Subtotal, Tax, Total with 50% larger font)
+    4. Items list with discount breakdown
+    5. Totals with savings breakdown
     6. Payment info (card details)
     7. Thank you message
     8. QR Code
@@ -1198,22 +1726,204 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
     # Generate QR code
     qr_base64 = generate_qr_code_base64(data.qr_code.data) if data.qr_code.data else ""
     
-    # Build items HTML
+    # ✅ Prepare logo HTML
+    logo_html = ""
+    if data.store.logo_base64:
+        mime_type = data.store.logo_mime_type or "image/png"
+        logo_html = f"""
+        <img src="data:{mime_type};base64,{data.store.logo_base64}" 
+             alt="{data.store.name}" 
+             style="max-width: 120px; max-height: 80px; margin-bottom: 15px; border-radius: 8px;">
+        """
+    else:
+        # Default logo icon
+        logo_html = """
+        <div style="width: 80px; height: 80px; background-color: white; border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
+            <span style="font-size: 36px; color: #667eea; font-weight: bold;">🛒</span>
+        </div>
+        """
+    
+    # ✅ Build items HTML with discount details
     items_html = ""
     for item in data.items:
         tax_indicator = "(A)" if item.has_tax else ""
+        
+        # Get effective quantity display
+        if item.isPlu:
+            if item.isPerEach:
+                qty_display = str(item.quantityplu or 1)
+            else:
+                qty_display = f"{item.weight:.3f}kg" if item.weight else "1"
+        else:
+            qty_display = str(item.quantity)
+        
+        # Get discount info
+        has_discount = False
+        discount_details_html = ""
+        
+        if item.discounts and item.discounts.has_any_discount:
+            has_discount = True
+            
+            # Build discount breakdown for this item
+            discount_lines = []
+            
+            if item.discounts.product_discount.has_discount:
+                discount_lines.append(f"""
+                    <span style="color: #e74c3c; font-size: 12px;">
+                        Sale: -${item.discounts.product_discount.per_unit:.2f}
+                    </span>
+                """)
+            
+            if item.discounts.coupon_discount.has_discount:
+                discount_lines.append(f"""
+                    <span style="color: #9b59b6; font-size: 12px;">
+                        Coupon: -${item.discounts.coupon_discount.per_unit:.2f}
+                    </span>
+                """)
+            
+            if item.discounts.loyalty_discount.has_discount:
+                discount_lines.append(f"""
+                    <span style="color: #3498db; font-size: 12px;">
+                        Loyalty: -${item.discounts.loyalty_discount.per_unit:.2f}
+                    </span>
+                """)
+            
+            if discount_lines:
+                discount_details_html = f"""
+                    <div style="margin-top: 4px;">
+                        {' '.join(discount_lines)}
+                    </div>
+                """
+        
+        # Original vs final price display
+        price_html = ""
+        if has_discount and item.original_unit_price > item.final_unit_price:
+            price_html = f"""
+                <span style="text-decoration: line-through; color: #999; font-size: 13px;">
+                    ${item.original_unit_price:.2f}
+                </span>
+                <br>
+                <span style="color: #27ae60; font-weight: bold;">
+                    ${item.final_unit_price:.2f}
+                </span>
+            """
+        else:
+            price_html = f"${item.final_unit_price:.2f}"
+        
+        # Line total
+        line_total = item.final_line_total if item.final_line_total else item.total_price or 0
+        
+        # Item savings
+        item_savings_html = ""
+        if has_discount and item.discounts.total_line_discount > 0:
+            item_savings_html = f"""
+                <div style="color: #e74c3c; font-size: 11px; margin-top: 3px;">
+                    You save: ${item.discounts.total_line_discount:.2f}
+                </div>
+            """
+        
         items_html += f"""
         <tr>
-            <td style="padding: 12px 8px; text-align: center; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace;">{item.quantity}</td>
-            <td style="padding: 12px 8px; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace;">{item.name}</td>
-            <td style="padding: 12px 8px; text-align: right; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace;">${item.total_price:.2f}</td>
-            <td style="padding: 12px 8px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #e67e22; font-size: 16px; font-weight: bold; font-family: 'Courier New', monospace;">{tax_indicator}</td>
+            <td style="padding: 12px 8px; text-align: center; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace; vertical-align: top;">
+                {qty_display}
+            </td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace; vertical-align: top;">
+                <div style="font-weight: bold;">{item.name}</div>
+                {discount_details_html}
+            </td>
+            <td style="padding: 12px 8px; text-align: right; border-bottom: 1px solid #e0e0e0; font-size: 14px; font-family: 'Courier New', monospace; vertical-align: top;">
+                {price_html}
+            </td>
+            <td style="padding: 12px 8px; text-align: right; border-bottom: 1px solid #e0e0e0; font-size: 16px; font-family: 'Courier New', monospace; font-weight: bold; vertical-align: top;">
+                ${line_total:.2f}
+                {item_savings_html}
+            </td>
+            <td style="padding: 12px 8px; text-align: center; border-bottom: 1px solid #e0e0e0; color: #e67e22; font-size: 16px; font-weight: bold; font-family: 'Courier New', monospace; vertical-align: top;">
+                {tax_indicator}
+            </td>
+        </tr>
+        """
+    
+    # ✅ Build discount summary HTML
+    discount_summary_html = ""
+    if data.totals.discount_summary and data.totals.discount_summary.has_discounts:
+        summary = data.totals.discount_summary
+        discount_rows = []
+        
+        if summary.product_discounts.total > 0:
+            discount_rows.append(f"""
+                <tr>
+                    <td style="padding: 6px 0; color: #e74c3c; font-size: 15px;">
+                        🏷️ {summary.product_discounts.label} ({summary.product_discounts.items_count} items):
+                    </td>
+                    <td style="padding: 6px 0; text-align: right; color: #e74c3c; font-size: 15px; font-weight: bold;">
+                        -${summary.product_discounts.total:.2f}
+                    </td>
+                </tr>
+            """)
+        
+        if summary.coupon_discounts.total > 0:
+            discount_rows.append(f"""
+                <tr>
+                    <td style="padding: 6px 0; color: #9b59b6; font-size: 15px;">
+                        🎟️ {summary.coupon_discounts.label} ({summary.coupon_discounts.items_count} items):
+                    </td>
+                    <td style="padding: 6px 0; text-align: right; color: #9b59b6; font-size: 15px; font-weight: bold;">
+                        -${summary.coupon_discounts.total:.2f}
+                    </td>
+                </tr>
+            """)
+        
+        if summary.loyalty_discounts.total > 0:
+            discount_rows.append(f"""
+                <tr>
+                    <td style="padding: 6px 0; color: #3498db; font-size: 15px;">
+                        ⭐ {summary.loyalty_discounts.label} ({summary.loyalty_discounts.items_count} items):
+                    </td>
+                    <td style="padding: 6px 0; text-align: right; color: #3498db; font-size: 15px; font-weight: bold;">
+                        -${summary.loyalty_discounts.total:.2f}
+                    </td>
+                </tr>
+            """)
+        
+        if discount_rows:
+            discount_summary_html = f"""
+            <tr>
+                <td style="padding: 15px 25px;">
+                    <div style="background-color: #fef9e7; border: 2px dashed #f39c12; border-radius: 10px; padding: 15px;">
+                        <div style="font-size: 16px; font-weight: bold; color: #e67e22; margin-bottom: 12px; text-align: center;">
+                            🎉 YOUR SAVINGS
+                        </div>
+                        <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                            {''.join(discount_rows)}
+                        </table>
+                    </div>
+                </td>
+            </tr>
+            """
+    
+    # ✅ You saved banner
+    you_saved_html = ""
+    you_saved = data.totals.you_saved or 0
+    if you_saved > 0:
+        you_saved_html = f"""
+        <tr>
+            <td style="padding: 15px 25px;">
+                <div style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); border-radius: 10px; padding: 20px; text-align: center;">
+                    <div style="font-size: 18px; color: white; margin-bottom: 5px;">
+                        🎊 YOU SAVED TODAY
+                    </div>
+                    <div style="font-size: 36px; color: white; font-weight: bold;">
+                        ${you_saved:.2f}
+                    </div>
+                </div>
+            </td>
         </tr>
         """
     
     # QR code HTML section
     qr_code_html = ""
-    if qr_base64:
+    if qr_base64 and data.qr_code.include_in_email:
         qr_code_html = f"""
         <tr>
             <td style="padding: 25px; text-align: center;">
@@ -1222,6 +1932,15 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
             </td>
         </tr>
         """
+    
+    # ✅ Payment type display
+    payment_type_display = data.payment.card_type
+    payment_icon = "💳"
+    if data.payment.payment_type == "CASH":
+        payment_type_display = "Cash Payment"
+        payment_icon = "💵"
+    elif data.payment.payment_type == "DEBIT_CARD":
+        payment_icon = "💳"
     
     html = f"""
     <!DOCTYPE html>
@@ -1235,21 +1954,15 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
         <table role="presentation" style="width: 100%; border-collapse: collapse;">
             <tr>
                 <td align="center" style="padding: 30px 20px;">
-                    <table role="presentation" style="width: 100%; max-width: 500px; background-color: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden;">
+                    <table role="presentation" style="width: 100%; max-width: 550px; background-color: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden;">
                         
                         <!-- ============================================ -->
                         <!-- 1. HEADER - Logo and Store Info -->
                         <!-- ============================================ -->
                         <tr>
                             <td style="padding: 30px 25px; text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                <!-- Logo placeholder -->
-                                <div style="margin-bottom: 15px;">
-                                    <div style="width: 80px; height: 80px; background-color: white; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
-                                        <span style="font-size: 36px; color: #667eea; font-weight: bold;">🛒</span>
-                                    </div>
-                                </div>
-                                
-                                <div style="font-size: 28px; font-weight: bold; color: white; margin-bottom: 20px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">
+                                {logo_html}
+                                <div style="font-size: 28px; font-weight: bold; color: white; margin-bottom: 5px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);">
                                     {data.store.name}
                                 </div>
                             </td>
@@ -1262,7 +1975,7 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                                     <strong>Thank You for Shopping at</strong><br>
                                     <span style="color: #667eea; font-weight: bold;">{data.store.name}</span><br>
                                     {data.store.address}<br>
-                                    Phone: {data.store.phone}
+                                    {f"Phone: {data.store.phone}" if data.store.phone else ""}
                                 </div>
                             </td>
                         </tr>
@@ -1280,7 +1993,7 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         <tr>
                             <td style="padding: 20px 25px; text-align: center;">
                                 <div style="font-size: 20px; color: #333; font-weight: bold; font-family: 'Courier New', monospace;">
-                                    {data.transaction.date}, {data.transaction.time}
+                                    {data.transaction.date} &nbsp;&nbsp; {data.transaction.time}
                                 </div>
                             </td>
                         </tr>
@@ -1293,19 +2006,18 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         </tr>
                         
                         <!-- ============================================ -->
-                        <!-- 3. CUSTOMER INFO (Two Column) -->
+                        <!-- 3. CUSTOMER INFO -->
                         <!-- ============================================ -->
                         <tr>
                             <td style="padding: 20px 25px;">
                                 <table role="presentation" style="width: 100%; border-collapse: collapse;">
                                     <tr>
-                                        <td style="padding: 10px 0; color: #666; font-size: 15px; font-family: Arial, sans-serif;">Customer Loyalty Code:</td>
-                                        <td style="padding: 10px 0; text-align: right; font-weight: bold; color: #333; font-size: 15px; font-family: 'Courier New', monospace;">{data.customer.loyalty_code or 'N/A'}</td>
+                                        <td style="padding: 10px 0; color: #666; font-size: 15px; font-family: Arial, sans-serif;">Customer:</td>
+                                        <td style="padding: 10px 0; text-align: right; font-weight: bold; color: #333; font-size: 15px; font-family: 'Courier New', monospace;">
+                                            {data.customer.name or 'Guest'} {data.customer.last_name or ''}
+                                        </td>
                                     </tr>
-                                    <tr>
-                                        <td style="padding: 10px 0; color: #666; font-size: 15px; font-family: Arial, sans-serif;">Customer Name:</td>
-                                        <td style="padding: 10px 0; text-align: right; font-weight: bold; color: #333; font-size: 15px; font-family: 'Courier New', monospace;">{data.customer.name or 'Guest'}</td>
-                                    </tr>
+                                    {"<tr><td style='padding: 10px 0; color: #666; font-size: 15px; font-family: Arial, sans-serif;'>Loyalty Code:</td><td style='padding: 10px 0; text-align: right; font-weight: bold; color: #667eea; font-size: 15px; font-family: Courier New, monospace;'>" + data.customer.loyalty_code + "</td></tr>" if data.customer.loyalty_code else ""}
                                 </table>
                             </td>
                         </tr>
@@ -1318,17 +2030,18 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         </tr>
                         
                         <!-- ============================================ -->
-                        <!-- 4. ITEMS LIST (4 Columns: Qty, Item, Price, Tax) -->
+                        <!-- 4. ITEMS LIST (5 Columns: Qty, Item, Unit Price, Total, Tax) -->
                         <!-- ============================================ -->
                         <tr>
                             <td style="padding: 20px 25px;">
                                 <table role="presentation" style="width: 100%; border-collapse: collapse;">
                                     <thead>
                                         <tr style="background-color: #f8f9fa;">
-                                            <th style="padding: 14px 8px; text-align: center; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333; width: 60px;">Qty</th>
-                                            <th style="padding: 14px 8px; text-align: left; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333;">Item</th>
-                                            <th style="padding: 14px 8px; text-align: right; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333; width: 90px;">Price</th>
-                                            <th style="padding: 14px 8px; text-align: center; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 14px; color: #333; width: 50px;">Tax</th>
+                                            <th style="padding: 14px 8px; text-align: center; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 13px; color: #333; width: 50px;">Qty</th>
+                                            <th style="padding: 14px 8px; text-align: left; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 13px; color: #333;">Item</th>
+                                            <th style="padding: 14px 8px; text-align: right; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 13px; color: #333; width: 70px;">Price</th>
+                                            <th style="padding: 14px 8px; text-align: right; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 13px; color: #333; width: 80px;">Total</th>
+                                            <th style="padding: 14px 8px; text-align: center; font-weight: bold; border-bottom: 3px solid #667eea; font-size: 13px; color: #333; width: 40px;">Tax</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1346,11 +2059,23 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         </tr>
                         
                         <!-- ============================================ -->
-                        <!-- 5. TOTALS (Subtotal, Tax, Total with 50% larger) -->
+                        <!-- 5. DISCOUNT SUMMARY (if any) -->
+                        <!-- ============================================ -->
+                        {discount_summary_html}
+                        
+                        <!-- ============================================ -->
+                        <!-- 6. TOTALS -->
                         <!-- ============================================ -->
                         <tr>
                             <td style="padding: 20px 25px;">
                                 <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="padding: 10px 0; color: #666; font-size: 18px; font-family: Arial, sans-serif;">Original Price:</td>
+                                        <td style="padding: 10px 0; text-align: right; font-size: 18px; font-family: 'Courier New', monospace; color: #999; text-decoration: {'line-through' if data.totals.discount_amount > 0 else 'none'};">
+                                            ${data.totals.original_price:.2f}
+                                        </td>
+                                    </tr>
+                                    {"<tr><td style='padding: 10px 0; color: #e74c3c; font-size: 18px; font-family: Arial, sans-serif;'>Total Savings:</td><td style='padding: 10px 0; text-align: right; font-size: 18px; font-family: Courier New, monospace; color: #e74c3c; font-weight: bold;'>-$" + f"{data.totals.discount_amount:.2f}" + "</td></tr>" if data.totals.discount_amount > 0 else ""}
                                     <tr>
                                         <td style="padding: 10px 0; color: #666; font-size: 18px; font-family: Arial, sans-serif;">Subtotal:</td>
                                         <td style="padding: 10px 0; text-align: right; font-size: 18px; font-family: 'Courier New', monospace; color: #333;">${data.totals.subtotal:.2f}</td>
@@ -1360,12 +2085,15 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                                         <td style="padding: 10px 0; text-align: right; font-size: 18px; font-family: 'Courier New', monospace; color: #333;">${data.totals.tax_amount:.2f}</td>
                                     </tr>
                                     <tr style="border-top: 3px double #333;">
-                                        <td style="padding: 20px 0 10px 0; font-size: 27px; font-weight: bold; color: #333; font-family: Arial, sans-serif;">TOTAL:</td>
-                                        <td style="padding: 20px 0 10px 0; text-align: right; font-size: 27px; font-weight: bold; color: #27ae60; font-family: 'Courier New', monospace;">${data.totals.total:.2f}</td>
+                                        <td style="padding: 20px 0 10px 0; font-size: 30px; font-weight: bold; color: #333; font-family: Arial, sans-serif;">TOTAL:</td>
+                                        <td style="padding: 20px 0 10px 0; text-align: right; font-size: 30px; font-weight: bold; color: #27ae60; font-family: 'Courier New', monospace;">${data.totals.total:.2f}</td>
                                     </tr>
                                 </table>
                             </td>
                         </tr>
+                        
+                        <!-- You Saved Banner -->
+                        {you_saved_html}
                         
                         <!-- Divider -->
                         <tr>
@@ -1375,25 +2103,23 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         </tr>
                         
                         <!-- ============================================ -->
-                        <!-- 6. PAYMENT INFO (Two Columns) -->
+                        <!-- 7. PAYMENT INFO -->
                         <!-- ============================================ -->
                         <tr>
                             <td style="padding: 20px 25px;">
                                 <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px;">
                                     <div style="font-size: 16px; font-weight: bold; color: #333; margin-bottom: 15px; font-family: Arial, sans-serif;">
-                                        💳 Payment Details
+                                        {payment_icon} Payment Details
                                     </div>
                                     <table role="presentation" style="width: 100%; border-collapse: collapse;">
                                         <tr>
-                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Card Number</td>
-                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.card_number_masked}</td>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Payment Method</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{payment_type_display}</td>
                                         </tr>
+                                        {f"<tr><td style='padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;'>Card Number</td><td style='padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: Courier New, monospace;'>{data.payment.card_number_masked}</td></tr>" if data.payment.payment_type != "CASH" else ""}
+                                        {f"<tr><td style='padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;'>Card Brand</td><td style='padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: Courier New, monospace;'>{data.payment.card_brand}</td></tr>" if data.payment.payment_type != "CASH" and data.payment.card_brand else ""}
                                         <tr>
-                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Card Type</td>
-                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.card_type}</td>
-                                        </tr>
-                                        <tr>
-                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Card Entry</td>
+                                            <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Entry Method</td>
                                             <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 14px; font-family: 'Courier New', monospace;">{data.payment.card_entry}</td>
                                         </tr>
                                         <tr>
@@ -1402,7 +2128,7 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                                         </tr>
                                         <tr>
                                             <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Reference #</td>
-                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 12px; font-family: 'Courier New', monospace; word-break: break-all;">{data.payment.reference_number}</td>
+                                            <td style="padding: 8px 0; text-align: right; font-weight: bold; color: #333; font-size: 11px; font-family: 'Courier New', monospace; word-break: break-all;">{data.payment.reference_number}</td>
                                         </tr>
                                         <tr>
                                             <td style="padding: 8px 0; color: #666; font-size: 14px; font-family: Arial, sans-serif;">Status</td>
@@ -1421,7 +2147,7 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         </tr>
                         
                         <!-- ============================================ -->
-                        <!-- 7. THANK YOU MESSAGE -->
+                        <!-- 8. THANK YOU MESSAGE -->
                         <!-- ============================================ -->
                         <tr>
                             <td style="padding: 35px 25px; text-align: center; background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);">
@@ -1435,7 +2161,7 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
                         </tr>
                         
                         <!-- ============================================ -->
-                        <!-- 8. QR CODE -->
+                        <!-- 9. QR CODE -->
                         <!-- ============================================ -->
                         {qr_code_html}
                         
@@ -1462,75 +2188,119 @@ def generate_receipt_html(data: EmailReceiptData) -> str:
     return html
 
 
+# ==================== PLAIN TEXT RECEIPT (UPDATED) ====================
+
 def generate_plain_text_receipt(data: EmailReceiptData) -> str:
-    """Generate plain text version of the receipt"""
+    """Generate plain text version of the receipt with discount details"""
     
     lines = []
     
     # Header
-    lines.append("=" * 52)
-    lines.append(f"{data.store.name:^52}")
+    lines.append("=" * 60)
+    lines.append(f"{data.store.name:^60}")
     lines.append("")
-    lines.append(f"{'Thank You for Shopping at':^52}")
-    lines.append(f"{data.store.name:^52}")
-    lines.append(f"{data.store.address:^52}")
-    lines.append(f"{'Phone: ' + data.store.phone:^52}")
-    lines.append("-" * 52)
+    lines.append(f"{'Thank You for Shopping':^60}")
+    lines.append(f"{data.store.address:^60}")
+    if data.store.phone:
+        lines.append(f"{'Phone: ' + data.store.phone:^60}")
+    lines.append("-" * 60)
     
     # Date/Time
-    lines.append(f"{data.transaction.date}, {data.transaction.time:^52}")
-    lines.append("-" * 52)
+    lines.append(f"{data.transaction.date}   {data.transaction.time:^60}")
+    lines.append("-" * 60)
     
     # Customer Info
-    loyalty = data.customer.loyalty_code or 'N/A'
-    name = data.customer.name or 'Guest'
-    lines.append(f"Customer Loyalty Code: {loyalty:>28}")
-    lines.append(f"Customer Name: {name:>36}")
-    lines.append("-" * 52)
+    name = f"{data.customer.name or 'Guest'} {data.customer.last_name or ''}".strip()
+    lines.append(f"Customer: {name:>48}")
+    if data.customer.loyalty_code:
+        lines.append(f"Loyalty Code: {data.customer.loyalty_code:>44}")
+    lines.append("-" * 60)
     
     # Items Header
-    lines.append(f"{'Qty':^6} {'Item':<28} {'Price':>10} {'Tax':^5}")
-    lines.append("-" * 52)
+    lines.append(f"{'Qty':^6} {'Item':<30} {'Price':>10} {'Total':>10}")
+    lines.append("-" * 60)
     
     # Items
     for item in data.items:
-        qty = str(item.quantity)
-        name = item.name[:28]
-        price = f"${item.total_price:.2f}"
+        # Quantity display
+        if item.isPlu:
+            qty = str(item.quantityplu) if item.isPerEach else f"{item.weight:.2f}kg"
+        else:
+            qty = str(item.quantity)
+        
+        name = item.name[:30]
+        unit_price = f"${item.final_unit_price:.2f}"
+        total = f"${item.final_line_total:.2f}"
         tax = "(A)" if item.has_tax else ""
-        lines.append(f"{qty:^6} {name:<28} {price:>10} {tax:^5}")
+        
+        lines.append(f"{qty:^6} {name:<30} {unit_price:>10} {total:>10} {tax}")
+        
+        # Show discounts for this item
+        if item.discounts and item.discounts.has_any_discount:
+            if item.discounts.product_discount.has_discount:
+                lines.append(f"{'':^6}   Sale Discount: -${item.discounts.product_discount.line_total:.2f}")
+            if item.discounts.coupon_discount.has_discount:
+                lines.append(f"{'':^6}   Coupon Discount: -${item.discounts.coupon_discount.line_total:.2f}")
+            if item.discounts.loyalty_discount.has_discount:
+                lines.append(f"{'':^6}   Loyalty Discount: -${item.discounts.loyalty_discount.line_total:.2f}")
     
-    lines.append("-" * 52)
+    lines.append("-" * 60)
+    
+    # Discount Summary
+    if data.totals.discount_summary and data.totals.discount_summary.has_discounts:
+        lines.append("")
+        lines.append("YOUR SAVINGS:")
+        summary = data.totals.discount_summary
+        if summary.product_discounts.total > 0:
+            lines.append(f"  Product Discounts ({summary.product_discounts.items_count} items): -${summary.product_discounts.total:.2f}")
+        if summary.coupon_discounts.total > 0:
+            lines.append(f"  Coupon Savings ({summary.coupon_discounts.items_count} items): -${summary.coupon_discounts.total:.2f}")
+        if summary.loyalty_discounts.total > 0:
+            lines.append(f"  Loyalty Discounts ({summary.loyalty_discounts.items_count} items): -${summary.loyalty_discounts.total:.2f}")
+        lines.append("-" * 60)
     
     # Totals
-    lines.append(f"{'Subtotal:':>38} ${data.totals.subtotal:>10.2f}")
-    lines.append(f"{'Tax:':>38} ${data.totals.tax_amount:>10.2f}")
-    lines.append("=" * 52)
-    lines.append(f"{'TOTAL:':>38} ${data.totals.total:>10.2f}")
-    lines.append("-" * 52)
+    lines.append(f"{'Original Price:':>42} ${data.totals.original_price:>10.2f}")
+    if data.totals.discount_amount > 0:
+        lines.append(f"{'Total Savings:':>42} -${data.totals.discount_amount:>9.2f}")
+    lines.append(f"{'Subtotal:':>42} ${data.totals.subtotal:>10.2f}")
+    lines.append(f"{'Tax:':>42} ${data.totals.tax_amount:>10.2f}")
+    lines.append("=" * 60)
+    lines.append(f"{'TOTAL:':>42} ${data.totals.total:>10.2f}")
+    
+    # You Saved
+    you_saved = data.totals.you_saved or 0
+    if you_saved > 0:
+        lines.append("")
+        lines.append(f"{'*** YOU SAVED: $' + f'{you_saved:.2f}' + ' ***':^60}")
+    
+    lines.append("-" * 60)
     
     # Payment Info
     lines.append("")
     lines.append("PAYMENT DETAILS")
-    lines.append(f"Card Number: {data.payment.card_number_masked:>38}")
-    lines.append(f"Card Type: {data.payment.card_type:>40}")
-    lines.append(f"Card Entry: {data.payment.card_entry:>39}")
-    lines.append(f"Date/Time: {data.payment.datetime:>40}")
-    lines.append(f"Reference #: {data.payment.reference_number:>38}")
-    lines.append(f"Status: {data.payment.status:>43}")
-    lines.append("-" * 52)
+    lines.append(f"Payment Method: {data.payment.card_type:>42}")
+    if data.payment.payment_type != "CASH":
+        lines.append(f"Card Number: {data.payment.card_number_masked:>45}")
+    lines.append(f"Entry Method: {data.payment.card_entry:>44}")
+    lines.append(f"Date/Time: {data.payment.datetime:>47}")
+    lines.append(f"Reference #: {data.payment.reference_number:>45}")
+    lines.append(f"Status: {data.payment.status:>50}")
+    lines.append("-" * 60)
     
     # Thank You
     lines.append("")
-    lines.append(f"{data.message.primary:^52}")
-    lines.append(f"{data.message.secondary:^52}")
+    lines.append(f"{data.message.primary:^60}")
+    lines.append(f"{data.message.secondary:^60}")
     lines.append("")
-    lines.append("=" * 52)
-    lines.append(f"Receipt #{data.receipt_metadata.receipt_number:^40}")
-    lines.append("=" * 52)
+    lines.append("=" * 60)
+    lines.append(f"Receipt #{data.receipt_metadata.receipt_number:^48}")
+    lines.append("=" * 60)
     
     return "\n".join(lines)
 
+
+# ==================== EMAIL SENDING (UNCHANGED) ====================
 
 def send_receipt_email_smtp(to_email: str, data: EmailReceiptData) -> dict:
     """Send receipt email using SMTP"""
@@ -1587,35 +2357,26 @@ def send_receipt_email_smtp(to_email: str, data: EmailReceiptData) -> dict:
         }
     except Exception as e:
         print(f"❌ Email error: {e}")
+        import traceback
+        traceback.print_exc()
         return {
             "success": False,
             "message": str(e)
         }
 
 
-# ==================== UPDATED EMAIL RECEIPT ENDPOINT ====================
+# ==================== API ENDPOINT ====================
 
 @app.post("/payment/send-email")
 async def send_payment_email_receipt(data: EmailReceiptData):
-    """
-    Send comprehensive payment receipt email
-    
-    Expected JSON body with all receipt sections:
-    1. Store info (name, address, phone, logo)
-    2. Transaction date/time
-    3. Customer info (loyalty code, name)
-    4. Items list (qty, name, price, tax indicator)
-    5. Totals (subtotal, tax, total)
-    6. Payment info (card details, reference, status)
-    7. Thank you message
-    8. QR code data
-    """
+    """Send comprehensive payment receipt email with discount details"""
     try:
         print(f"📧 Processing receipt email for: {data.email}")
         print(f"   Store: {data.store.name}")
         print(f"   Customer: {data.customer.name}")
         print(f"   Total: ${data.totals.total:.2f}")
         print(f"   Items: {len(data.items)}")
+        print(f"   Total Savings: ${data.totals.discount_amount:.2f}")
         
         # Validate email
         import re
@@ -1650,142 +2411,8 @@ async def send_payment_email_receipt(data: EmailReceiptData):
             "success": False,
             "message": f"Error: {str(e)}"
         }
-
-
-@app.post("/payment/preview-receipt")
-async def preview_receipt(data: EmailReceiptData):
-    """
-    Preview receipt HTML without sending email
-    Useful for testing and debugging
-    """
-    try:
-        html_content = generate_receipt_html(data)
-        plain_text = generate_plain_text_receipt(data)
         
-        return {
-            "success": True,
-            "html": html_content,
-            "plain_text": plain_text,
-            "receipt_number": data.receipt_metadata.receipt_number
-        }
         
-    except Exception as e:
-        print(f"❌ Error previewing receipt: {e}")
-        return {
-            "success": False,
-            "message": str(e)
-        }
-
-
-@app.get("/payment/test-email")
-async def test_email_config():
-    """Test email configuration"""
-    try:
-        # Test SMTP connection
-        server = smtplib.SMTP(EMAIL_CONFIG['smtp_server'], EMAIL_CONFIG['smtp_port'])
-        server.starttls()
-        server.login(EMAIL_CONFIG['sender_email'], EMAIL_CONFIG['sender_password'])
-        server.quit()
-        
-        return {
-            "success": True,
-            "message": "Email configuration is valid",
-            "smtp_server": EMAIL_CONFIG['smtp_server'],
-            "sender_email": EMAIL_CONFIG['sender_email']
-        }
-        
-    except smtplib.SMTPAuthenticationError:
-        return {
-            "success": False,
-            "message": "SMTP authentication failed. Check your email and password."
-        }
-    except Exception as e:
-        return {
-            "success": False,
-            "message": f"Email test failed: {str(e)}"
-        }
-
-
-# ==================== LEGACY ENDPOINT (Keep for backwards compatibility) ====================
-
-@app.post("/payment/send-email-legacy")
-async def send_payment_email_legacy(
-    email: str = Form(...),
-    total_amount: float = Form(...),
-    card_type: str = Form(...),
-    cardholder_name: str = Form(...),
-    is_credit: bool = Form(...)
-):
-    """Legacy endpoint for simple payment confirmation email"""
-    try:
-        subject = "Payment Confirmation - Smart Shopping Cart"
-        
-        html_body = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <style>
-                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; }}
-                .container {{ max-width: 600px; margin: 0 auto; padding: 20px; }}
-                .header {{ background-color: #4CAF50; color: white; padding: 20px; text-align: center; }}
-                .content {{ padding: 20px; background-color: #f9f9f9; }}
-                .details {{ background-color: white; padding: 15px; margin: 10px 0; border-radius: 5px; }}
-                .footer {{ text-align: center; padding: 20px; color: #666; }}
-                .success {{ color: #4CAF50; font-weight: bold; }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <h1>Payment Confirmation</h1>
-                </div>
-                <div class="content">
-                    <p>Dear {cardholder_name},</p>
-                    
-                    <p class="success">✅ Your payment has been processed successfully!</p>
-                    
-                    <div class="details">
-                        <h3>Payment Details:</h3>
-                        <p><strong>Amount:</strong> ${total_amount:.2f}</p>
-                        <p><strong>Card Type:</strong> {card_type}</p>
-                        <p><strong>Payment Method:</strong> {'Credit Card' if is_credit else 'Debit Card'}</p>
-                        <p><strong>Transaction Date:</strong> {time.strftime('%Y-%m-%d %H:%M:%S')}</p>
-                        <p><strong>Transaction ID:</strong> TXN{int(time.time())}</p>
-                    </div>
-                    
-                    <p>Thank you for shopping with us!</p>
-                </div>
-                <div class="footer">
-                    <p>Best regards,<br>Smart Shopping Cart Team</p>
-                </div>
-            </div>
-        </body>
-        </html>
-        """
-        
-        success = send_email_smtp(
-            to_email=email,
-            subject=subject,
-            html_body=html_body
-        )
-        
-        if success:
-            return {
-                "success": True,
-                "message": "Payment confirmation email sent successfully",
-                "email_sent_to": email
-            }
-        else:
-            return {
-                "success": False,
-                "message": "Failed to send email"
-            }
-        
-    except Exception as e:
-        return {
-            "success": False,
-            "message": f"Failed to send email: {str(e)}"
-        }
 
 class CalibrationCommand(BaseModel):
     command: str
@@ -4123,7 +4750,7 @@ async def startup_event():
         print("✅ Card reader initialized successfully!")
     except Exception as e:
         print(f"⚠️ Card reader initialization failed: {e}")
-    
+        
     # Test MAC mappings
     print(f"📱 Loaded {len(beacon_mac_mappings)} beacon MAC mappings:")
     for mac, beacon_id in beacon_mac_mappings.items():
@@ -4672,7 +5299,8 @@ if __name__ == "__main__":
     print(f"   - MAC mappings: {BEACON_MAC_MAPPING_PATH}")
     print("🔌 Card reader integration enabled")
     print("🌐 Starting server on http://localhost:8001")
-    
+    _register_with_cloud()
+    _start_camera_readers()
     try:
         uvicorn.run(
             app,

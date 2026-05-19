@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'connectivity_service.dart';
 import 'dart:math' as math;
 import 'wifi_setting.dart';
+import 'categories_plu_cache.dart';
 
 // Global variables for API service and DB helper
 final DatabaseHelper dbHelper = DatabaseHelper();
@@ -104,16 +105,24 @@ Future<void> _setupAutomaticDateTime() async {
   }
 }
 
-
+Future<void> _cleanupExistingCameraProcesses() async {
+  try {
+    // Kill any rpicam-vid started by old Flutter code (Python now owns cameras)
+    await Process.run('killall', ['-9', 'python3']);
+    await Future.delayed(const Duration(seconds: 1));
+    print('✅ Cleaned up old rpicam-vid processes');
+  } catch (e) {
+    // Fine if nothing to kill
+  }
+}
 Future<void> zero_process() async {
     final appDir = Directory.current.path;
       final pythonScript3 = File(path.join(appDir, 'drovver', 'py', 'python_scripts.py'));
-      
       if (await pythonScript3.exists()) {
+        await _cleanupExistingCameraProcesses();
         Process.run('python3', [pythonScript3.path]);
       ////log.log('Started advertising for cart $cartId', level: LogLevel.info);
       }    
-
 }
 bool _isInitializing = false; // Add at top
 
@@ -185,7 +194,7 @@ Future<bool> initializeDatabase() async {
          cartCode=storeDetails['cartCode'];
 
          
-         if(storeDetails['checkLogo'] == 0) {
+         if(storeDetails['checkLogo'] == 1) {
            final appDir = Directory.current.path;
            final String logoFileName = 'logo$bannerCode$holdingCode.png';
            logoPath = '$appDir/drovver/images/$logoFileName';
@@ -1481,6 +1490,7 @@ Future<void> _syncData() async {
     
     if (updatedProducts.isNotEmpty) {
       await dbHelper.insertOrUpdateProducts(updatedProducts);
+      CategoriesPLUCache().invalidate();
       for (var product in updatedProducts) {
         final barcode = product['barcode'] as String;
         await apiService.checkAndDownloadProductImage(barcode);
@@ -1492,6 +1502,7 @@ Future<void> _syncData() async {
     
     if (updatedProductsCategories.isNotEmpty) {
       await dbHelper.insertOrUpdateCategory(updatedProductsCategories);
+      CategoriesPLUCache().invalidate();
       for (var category in updatedProductsCategories) {
         final categoryCode  = (category['code'] as int).toString();
         await apiService.checkAndDownloadCategoryImage(categoryCode);

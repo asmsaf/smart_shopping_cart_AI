@@ -29,6 +29,7 @@ import 'checkout_page.dart';
 import 'inactivity_service.dart';
 import 'ad_controller.dart';
 import 'optimized_camera_view.dart';
+import 'categories_plu_cache.dart';
 
 
 
@@ -1934,9 +1935,9 @@ String _buildHelpMessage() {
   final parts = <String>['Customer pressed help button'];
 
   // Add context so employee knows the reason before arriving
-  if (!_ageVerified && _hasWineProducts) {
+  /*if (!_ageVerified && _hasWineProducts) {
     parts.add('Age verification needed for wine/alcohol');
-  }
+  }*/
   if (_isIncorrectProductDialogShowing) {
     parts.add('Incorrect product detected');
   }
@@ -1981,6 +1982,18 @@ Future<void> _sendHelpMessageToBackend() async {
 Future<void> _cancelHelpMessageInBackend() async {
   try {
     final success = await widget.apiService.cancelHelpRequest(
+      cartCode: cartSerialNumber!,
+    );
+    print(success
+        ? '✅ Help cancelled in backend'
+        : '⚠️ Cancel failed (may already be resolved)');
+  } catch (e) {
+    print('❌ _cancelHelpMessageInBackend: $e');
+  }
+}
+Future<void> _cancelHelpMessageInBackendAge() async {
+  try {
+    final success = await widget.apiService.cancelHelpRequestAge(
       cartCode: cartSerialNumber!,
     );
     print(success
@@ -5601,24 +5614,29 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   _updateTotal();
   _startWeightPolling();
   _checkForWineProducts(); // Add this line
-  if(!shouldTurnOn){
-    if(!_ageVerified)
-    {
-      try {
-        final response = await http
-            .get(Uri.parse('http://localhost:8001/led/purple/off'))
-            .timeout(Duration(milliseconds: 500));
+  
+  if(!_ageVerified)
+  {
+    try {
+      final response = await http
+          .get(Uri.parse('http://localhost:8001/led/purple/off'))
+          .timeout(Duration(milliseconds: 500));
 
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          print('🔴 LED ON: $data');                                     
-        }
-      } catch (e) {
-        print('❌ Error turning ON LED: $e');
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        print('🔴 LED ON: $data');                                     
       }
+
       
+    } catch (e) {
+      print('❌ Error turning ON LED: $e');
     }
+    setState(() {_glowState = GlowState.none;});
+    await _cancelHelpMessageInBackendAge();
+    if(shouldTurnOn)
+      {_setLed("red","on");setState(() {_glowState = GlowState.red;});}
   }
+  
    
  //log.log('Product removal completed', level: LogLevel.info);
 }
@@ -7262,6 +7280,11 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                         if (!_ageVerified && _hasWineProducts && !shouldTurnOn) {
                                           await _setLed("purple", "on");
                                           setState(() {_glowState = GlowState.purple;});
+                                        }
+                                        if (!_ageVerified && !_hasWineProducts && !shouldTurnOn) {
+                                          await _setLed("purple", "off");
+                                          setState(() {_glowState = GlowState.none;});
+                                          await _cancelHelpMessageInBackendAge();
                                         }
                                         if (shouldTurnOn) {
                                           await _setLed("red", "on");
@@ -12258,24 +12281,18 @@ void _onSearchChanged() async {
   }
 }
 
-List<Map<String, dynamic>>? _cachedCategoriesPLU;
+
 Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
-  // Return cached data if available
-  if (_cachedCategoriesPLU != null) {
-    return _cachedCategoriesPLU!;
-  }
+  final cache = CategoriesPLUCache();
   
+  // Return cached data if available
+  if (cache.cachedCategories != null) return cache.cachedCategories!;
+
   try {
-    // Get all categories
     final allCategories = await dbHelper.getCategories();
-    
-    // Get all PLU products
-    final allProducts = await dbHelper.getAllProducts(
-      cartCode: cartSerialNumber,  // use your global cartSerialNumber
-    );
-    final pluProducts = allProducts.where((product) => product['plu'] == 1).toList();
-    
-    // Get unique category codes that have PLU products
+    final allProducts = await dbHelper.getAllProducts(cartCode: cartSerialNumber);
+    final pluProducts = allProducts.where((p) => p['plu'] == 1).toList();
+
     final categoriesWithProducts = <dynamic>{};
     for (final product in pluProducts) {
       final productCategory = product['categories'];
@@ -12283,28 +12300,27 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
         categoriesWithProducts.add(productCategory);
       }
     }
-    
-    // Filter categories to only include those with PLU products
+
     final filteredCategories = allCategories.where((category) {
-      return category['code'] != null && categoriesWithProducts.contains(category['code']);
+      return category['code'] != null &&
+          categoriesWithProducts.contains(category['code']);
     }).toList();
-    
-    // Cache the filtered result
-    _cachedCategoriesPLU = filteredCategories;
-    return _cachedCategoriesPLU!;
+
+    // Save into singleton cache
+    cache.cachedCategories = filteredCategories;
+    return cache.cachedCategories!;
   } catch (e) {
-   //log.log('Error loading categories: $e', level: LogLevel.error);
     return [];
   }
 }
 
-List<Map<String, dynamic>>? _cachedCategories;
-Future<List<Map<String, dynamic>>> _loadCategories() async {
-  // Return cached data if available
-  if (_cachedCategories != null) {
-    return _cachedCategories!;
-  }
+
+  Future<List<Map<String, dynamic>>> _loadCategories() async {
+   final cache = CategoriesPLUCache();
   
+  // Return cached data if available
+  if (cache.cachedCategories != null) return cache.cachedCategories!;
+ 
   try {
     // Get all categories
     final allCategories = await dbHelper.getCategories();
@@ -12329,8 +12345,8 @@ Future<List<Map<String, dynamic>>> _loadCategories() async {
     }).toList();
     
     // Cache the filtered result
-    _cachedCategories = filteredCategories;
-    return _cachedCategories!;
+    cache.cachedCategories = filteredCategories;
+    return cache.cachedCategories!;
   } catch (e) {
    //log.log('Error loading categories: $e', level: LogLevel.error);
     return [];
@@ -12396,6 +12412,7 @@ bool _hasTriggeredInitialPluSearch = false;
 void _showLookUpDialog() {
   InactivityService().reset();
   if (_isSearchDialogOpen) return;
+  
   setState(() {
     _isSearchDialogOpen = true;
     _showKeyboard = false;

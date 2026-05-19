@@ -598566,3 +598566,39 @@ or code: 1
 2026-05-16 15:35:21.484376 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
 2026-05-16 15:35:21.488824 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
 2026-05-16 15:35:21.495422 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
+2026-05-19 06:23:17.915394 - LogLevel.info: Starting database migration...
+2026-05-19 06:23:18.089950 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-19 06:23:22.553074 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-19 06:23:26.091147 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-19 06:23:28.650768 - LogLevel.info: Connectivity check: true
+2026-05-19 06:23:38.394674 - LogLevel.info: Network connected and internet available
+wifi
+Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-19 06:27:19.448440 - LogLevel.info: Starting database migration...
+2026-05-19 06:27:19.496131 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-19 06:27:25.375254 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-19 06:27:28.121124 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-19 06:27:30.085408 - LogLevel.info: Connectivity check: true
+2026-05-19 06:27:36.728286 - LogLevel.info: Checking for internet connection...
+2026-05-19 06:27:37.818401 - LogLevel.info: Internet connection available
+2026-05-19 06:27:40.297817 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-19 06:27:40.755970 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-19 06:27:40.822885 - LogLevel.info: Network connected and internet available
+2026-05-19 06:45:30.342438 - LogLevel.info: Starting database migration...
+2026-05-19 06:45:30.398566 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-19 06:45:37.323534 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-19 06:45:41.058056 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-19 06:45:42.697959 - LogLevel.info: Connectivity check: true
+2026-05-19 06:45:43.188675 - LogLevel.info: Checking for internet connection...
+2026-05-19 06:45:44.309736 - LogLevel.info: Internet connection available
+2026-05-19 06:45:46.438068 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-19 06:45:47.035149 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-19 06:45:47.101979 - LogLevel.info: Network connected and internet available
+2026-05-19 07:14:05.792734 - LogLevel.info: 📡 Fetching store info for code: 1
+2026-05-19 07:14:07.373464 - LogLevel.info: 🔄 Updating store info for code: 1
+or code: 1
+2026-05-19 07:14:07.491004 - LogLevel.info: ✅ Store info updated for code: 1 (1 rows)
+2026-05-19 07:14:07.597360 - LogLevel.info: ⏭️ checkSpecialAdv is disabled, skipping special offers sync
