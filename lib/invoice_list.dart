@@ -5587,12 +5587,20 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       
       if (newQuantity <= 0) {
         // Remove product completely
+        if(_products[index]['categories']==10)
+          {
+            
+            await _setLed("purple","off");
+            setState(() {_glowState = GlowState.none;});
+            await _cancelHelpMessageInBackendAge();
+            if(shouldTurnOn)
+              {_setLed("red","on");setState(() {_glowState = GlowState.red;});}
+          }
         setState(() {
-          
           _products.removeAt(index);
-          
          //_updateTotal();
         });
+
        //log.log('Removed product completely: ${productToRemove['name']}');
       } else {
         // Update quantity
@@ -5615,29 +5623,6 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
   _startWeightPolling();
   _checkForWineProducts(); // Add this line
   
-  if(!_ageVerified)
-  {
-    try {
-      final response = await http
-          .get(Uri.parse('http://localhost:8001/led/purple/off'))
-          .timeout(Duration(milliseconds: 500));
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        print('🔴 LED ON: $data');                                     
-      }
-
-      
-    } catch (e) {
-      print('❌ Error turning ON LED: $e');
-    }
-    setState(() {_glowState = GlowState.none;});
-    await _cancelHelpMessageInBackendAge();
-    if(shouldTurnOn)
-      {_setLed("red","on");setState(() {_glowState = GlowState.red;});}
-  }
-  
-   
  //log.log('Product removal completed', level: LogLevel.info);
 }
 
