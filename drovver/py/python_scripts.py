@@ -46,13 +46,14 @@ from fastapi.responses import StreamingResponse, JSONResponse
 #from pydub import AudioSegment
 #from pydub.playback import play
 import queue
+import pyaudio
+import tempfile
+
 
 
 
 # Single FastAPI app instance
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
-
-
 
 
 
@@ -121,6 +122,10 @@ _CAMERA_INDEX = {"camera1": 0, "camera2": 1}
 
 # Map camera_id → rpicam-vid camera index
 # Adjust these indices to match your physical wiring
+# ── Audio config (must match Android) ────────────────────────────
+SAMPLE_RATE = 16000
+CHANNELS = 1
+FORMAT = pyaudio.paInt16
 
 def _get_local_ip() -> str:
     """Return the Pi's LAN IP address (not 127.0.0.1)."""
@@ -459,52 +464,198 @@ async def camera_status():
     }
 
 # ====================== AUDIO PLAYBACK ======================
-"""@app.post("/play-audio")
+
+@app.post("/play-audio")
 async def play_audio(data: dict):
-    
-    Receive audio from Flutter and play on Raspberry Pi speaker
-    
     try:
         audio_base64 = data.get("audio_base64")
-        cart_code = data.get("cartCode", "unknown")
-        audio_format = data.get("format", "wav")   # wav, mp3, m4a, etc.
+        cart_code    = data.get("cartCode", "unknown")
+        audio_format = data.get("format", "m4a")   # Android sends m4a
 
         if not audio_base64:
-            return {"success": False, "error": "No audio data received"}
+            return {"success": False, "error": "No audio data"}
 
-        print(f"🎵 Received audio for cart {cart_code} | Format: {audio_format}")
+        print(f"🎵 Received audio | cart={cart_code} | format={audio_format} | size={len(audio_base64)} chars")
 
-        # Decode base64 to bytes
         audio_bytes = base64.b64decode(audio_base64)
 
-        # Convert to AudioSegment
-        audio = AudioSegment.from_file(
-            io.BytesIO(audio_bytes), 
-            format=audio_format
-        )
+        # Run playback in background so we return 200 immediately
+        asyncio.create_task(_play_async(audio_bytes, audio_format, cart_code))
 
-        # Play audio (non-blocking)
-        asyncio.create_task(play_audio_async(audio, cart_code))
-
-        return {
-            "success": True,
-            "message": "Audio is playing",
-            "cartCode": cart_code
-        }
+        return {"success": True, "cartCode": cart_code}
 
     except Exception as e:
-        print(f"❌ Audio playback error: {e}")
+        print(f"❌ Audio error: {e}")
         return {"success": False, "error": str(e)}
 
 
-async def play_audio_async(audio: AudioSegment, cart_code: str):
-    Play audio without blocking the API
+# ── Background playback ───────────────────────────────────────────────────────
+
+async def _play_async(audio_bytes: bytes, audio_format: str, cart_code: str):
+    """Decode and play audio without blocking the API."""
+    loop = asyncio.get_event_loop()
+    await loop.run_in_executor(
+        None, _play_blocking, audio_bytes, audio_format, cart_code
+    )
+
+def _get_best_aplay_device() -> str:
+    """
+    Auto-detect best audio output, verified by actually opening it.
+    Priority: USB > 3.5mm > HDMI > default
+    """
     try:
-        print(f"▶️ Playing audio for cart {cart_code}...")
-        play(audio)
-        print(f"✅ Finished playing audio for cart {cart_code}")
+        result = subprocess.run(['aplay', '-l'], capture_output=True, text=True)
+        lines  = result.stdout.splitlines()
+
+        # Build priority-ordered candidate list
+        candidates = []
+
+        for line in lines:
+            l = line.lower()
+            match = re.search(r'card (\d+).*device (\d+)', line, re.IGNORECASE)
+            if not match:
+                continue
+            card, dev = match.group(1), match.group(2)
+
+            if 'usb' in l:
+                candidates.insert(0, (f'plughw:{card},{dev}', 'USB'))
+            elif 'bcm2835' in l and 'headphone' in l:
+                candidates.append((f'plughw:{card},{dev}', '3.5mm'))
+            elif 'hdmi' in l:
+                candidates.append((f'plughw:{card},{dev}', 'HDMI'))
+
+        # Always add these fallbacks at the end
+        candidates.append(('default', 'default'))
+        candidates.append(('pulse',   'pulse'))
+
+        # Test each device with a silent sample
+        silent = b'\x00' * 3200   # 0.1s of silence at 16kHz mono s16le
+
+        for device, label in candidates:
+            print(f"  🔍 Testing {label}: {device}")
+            test = subprocess.run(
+                ['aplay', '-D', device,
+                 '-f', 'S16_LE', '-r', '16000', '-c', '1', '-'],
+                input=silent,
+                capture_output=True,
+                timeout=5
+            )
+            if test.returncode == 0:
+                print(f"  ✅ Using {label}: {device}")
+                return device
+            else:
+                err = test.stderr.decode().strip().splitlines()
+                # Show only last line (actual error, not ALSA spam)
+                print(f"  ✗  {label} failed: {err[-1] if err else 'unknown'}")
+
     except Exception as e:
-        print(f"Playback failed: {e}")"""
+        print(f"  ⚠️  Device detection error: {e}")
+
+    print("  ⚠️  All devices failed — using default")
+    return 'default'
+
+
+# Cache at startup — no need to detect every playback
+_APLAY_DEVICE: str | None = None
+
+def _get_cached_device() -> str:
+    global _APLAY_DEVICE
+    if _APLAY_DEVICE is None:
+        _APLAY_DEVICE = _get_best_aplay_device()
+    return _APLAY_DEVICE
+
+def _play_blocking(audio_bytes: bytes, audio_format: str, cart_code: str):
+    try:
+        print(f"▶️  Playing | format={audio_format} | size={len(audio_bytes)} bytes")
+
+        if audio_format != "pcm_s16le":
+            with tempfile.NamedTemporaryFile(
+                suffix=f'.{audio_format}', delete=False
+            ) as tmp_in:
+                tmp_in.write(audio_bytes)
+                tmp_in_path = tmp_in.name
+
+            tmp_out_path = tmp_in_path + '.pcm'
+
+            try:
+                result = subprocess.run(
+                    [
+                        'ffmpeg', '-y',
+                        '-i', tmp_in_path,
+                        '-af', 'lowpass=f=3400,afftdn=nf=-20,volume=70.0',
+                        '-f', 's16le',
+                        '-ar', '16000',
+                        '-ac', '1',
+                        tmp_out_path,
+                        '-loglevel', 'quiet'
+                    ],
+                    capture_output=True,
+                    timeout=30
+                )
+
+                if result.returncode != 0:
+                    print(f"❌ ffmpeg error: {result.stderr.decode()[:200]}")
+                    return
+
+                with open(tmp_out_path, 'rb') as f:
+                    audio_bytes = f.read()
+
+                print(f"  📊 Decoded to {len(audio_bytes)} PCM bytes")
+
+            finally:
+                try: os.unlink(tmp_in_path)
+                except: pass
+                try: os.unlink(tmp_out_path)
+                except: pass
+
+        if not audio_bytes:
+            print("❌ No PCM data to play")
+            return
+
+        # ── Auto-detected device ──────────────────────────────────────
+        device = _get_cached_device()
+        print(f"  🔊 Playing on device: {device}")
+
+        aplay = subprocess.Popen(
+            ['aplay', '-D', device, '-f', 'S16_LE', '-r', '16000', '-c', '1', '-'],
+            stdin=subprocess.PIPE,
+            stderr=subprocess.PIPE
+        )
+        _, err = aplay.communicate(audio_bytes)
+        if err:
+            decoded = err.decode().strip()
+            if decoded:
+                print(f"  ⚠️  aplay: {decoded[:100]}")
+
+        print(f"✅ Done playing for cart {cart_code}")
+
+    except subprocess.TimeoutExpired:
+        print(f"❌ ffmpeg timed out for cart {cart_code}")
+    except Exception as e:
+        print(f"❌ Playback failed: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+def _play_pcm(pcm_bytes: bytes, cart_code: str):
+    """Write raw PCM s16le bytes to the speaker via PyAudio."""
+    p      = None
+    stream = None
+    try:
+        p = pyaudio.PyAudio()
+        stream = p.open(
+            format=FORMAT,
+            channels=CHANNELS,
+            rate=SAMPLE_RATE,
+            output=True
+        )
+        stream.write(pcm_bytes)
+    finally:
+        if stream:
+            stream.stop_stream()
+            stream.close()
+        if p:
+            p.terminate()
 # ==================== CHANGE DEVICE ADDRESS PERMANENTLY ====================
 
 # ==================== MODBUS RTU CRC16 CALCULATION ====================
