@@ -30,7 +30,8 @@ import 'inactivity_service.dart';
 import 'ad_controller.dart';
 import 'optimized_camera_view.dart';
 import 'categories_plu_cache.dart';
-
+import 'manager_barcode_service.dart';
+import 'manager_settings_helper.dart';
 
 
 int storeCode = 0;
@@ -280,6 +281,42 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
      //log.log('Error initializing media_kit: $e\nStack trace: $stackTrace', level: LogLevel.error);
     }
     //_checkImageProcessor();
+    // In initState() or _onScreenBecameActive()
+      // In initState() or _onScreenBecameActive(), update the activation like this:
+    /*ManagerBarcodeService.instance.activate(
+      owner: this,
+      onManagerScan: (barcode) async {
+        print('🔑 Manager barcode detected in InvoiceList: $barcode');
+
+        String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+
+        // Check if it's a valid manager barcode in database
+        final managerData = await dbHelper.getManagerByBarcode(cleanedBarcode);
+
+        if (managerData != null) {
+          setState(() {
+            _currentBarcodeContext = BarcodeContext.productScanning; // Reset context
+          });
+
+          final int managerRole = managerData['role'] ?? 0;
+
+          if (managerRole == 0) {
+            // Role 0 = Weight Override
+            _showManagerOverrideDialog();
+          } else if (managerRole > 0) {
+            // Role > 0 = Full Manager Settings
+            _showManagerSettingsDialog();
+          }
+        } else {
+          // Invalid manager barcode
+          _showMessage(
+            AppLocalizations.of(context)?.translate('invalid_manager_barcode') ?? 
+            'Invalid manager barcode',
+            isError: true,
+          );
+        }
+      },
+    );*/
 }
 Future<void> _checkImageProcessor() async {
   // Small delay - let the service start up first
@@ -520,12 +557,46 @@ Future<void> _checkImageProcessor() async {
         });
       }
     }
-    
+        ManagerBarcodeService.instance.activate(
+      owner: this,
+      onManagerScan: (barcode) async {
+        print('🔑 Manager barcode detected in InvoiceList: $barcode');
+
+        String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+
+        // Check if it's a valid manager barcode in database
+        final managerData = await dbHelper.getManagerByBarcode(cleanedBarcode);
+
+        if (managerData != null) {
+          setState(() {
+            _currentBarcodeContext = BarcodeContext.productScanning; // Reset context
+          });
+
+          final int managerRole = managerData['role'] ?? 0;
+
+          if (managerRole == 0) {
+            // Role 0 = Weight Override
+            _showManagerOverrideDialog();
+          } else if (managerRole > 0) {
+            // Role > 0 = Full Manager Settings
+            _showManagerSettingsDialog();
+          }
+        } else {
+          // Invalid manager barcode
+          _showMessage(
+            AppLocalizations.of(context)?.translate('invalid_manager_barcode') ?? 
+            'Invalid manager barcode',
+            isError: true,
+          );
+        }
+      },
+    );
     //FocusScope.of(context).requestFocus(_barcodeFocusNode);
   }
 
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
+    ManagerBarcodeService.instance.deactivate(this);
     _showLoadingDialog_flag=false;
     _isWeightControllerClosed = true;
     //_weightController.close();
@@ -7306,7 +7377,114 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
     },
   );
 }
+
+// Add this full method in _InvoiceListState
 void _showManagerSettingsDialog() {
+  showGeneralDialog(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withOpacity(0.7),
+    pageBuilder: (context, _, __) => Dialog(
+      backgroundColor: Colors.transparent,
+      child: Container(
+        width: 520,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.blue.shade800, Colors.indigo.shade900],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.admin_panel_settings, size: 60, color: Colors.white),
+            const SizedBox(height: 16),
+            Text(
+              AppLocalizations.of(context)?.translate('manager_menu') ?? 'Manager Menu',
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
+            ),
+            const SizedBox(height: 24),
+
+            // Weight Override Option
+            _buildManagerOption(
+              icon: Icons.scale,
+              title: AppLocalizations.of(context)?.translate('weight_override') ?? 'Weight Override',
+              subtitle: AppLocalizations.of(context)?.translate('handle_weight_discrepancy') ?? 'Handle weight discrepancy',
+              onTap: () {
+                Navigator.pop(context);
+                _showManagerOverrideDialog();
+              },
+            ),
+
+            const SizedBox(height: 12),
+
+            // Full Manager Settings (WiFi, Reboot, etc.)
+            _buildManagerOption(
+              icon: Icons.settings,
+              title: AppLocalizations.of(context)?.translate('system_settings') ?? 'System Settings',
+              subtitle: AppLocalizations.of(context)?.translate('wifi_reboot_tools') ?? 'WiFi, Reboot, Tools',
+              onTap: () {
+                Navigator.pop(context);
+                ManagerSettingsHelper.instance.showManagerSettingsDialog(
+                  context: context,
+                  onClosed: () {
+                    InactivityService().reset();
+                    _focusBarcodeField();
+                  },
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+Widget _buildManagerOption({
+  required IconData icon,
+  required String title,
+  required String subtitle,
+  required VoidCallback onTap,
+}) {
+  return Material(
+    color: Colors.white.withOpacity(0.15),
+    borderRadius: BorderRadius.circular(12),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: Colors.white, size: 32),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+                  Text(subtitle, style: TextStyle(fontSize: 15, color: Colors.white.withOpacity(0.8))),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios, color: Colors.white70),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+void _showManagerSettingsDialog_old() {
   if (_isDisposed || !mounted) {
    //log.log(AppLocalizations.of(context)?.translate('manager_settings_dialog_not_shown') ?? 'Manager settings dialog not shown: widget disposed', level: LogLevel.info);
     return;
@@ -7958,7 +8136,7 @@ void _onBarcodeSubmitted(String barcode) async {
       // Handle manager barcodes first
       String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
       if (cleanedBarcode.startsWith('999')) {
-        await _handleManagerBarcode(barcode);
+        //await _handleManagerBarcode(barcode);
         break;
       }
       
@@ -8048,9 +8226,10 @@ Future<void> _handleManagerBarcode(String barcode) async {
     
     final int managerCode = managerData['role'] ?? 0;
     if (managerCode == 0) {
-      _showManagerSettingsDialog();
-    } else if (managerCode == 1) {
       _showManagerOverrideDialog();
+     
+    } else if (managerCode >0) {
+      _showManagerSettingsDialog();
     }
   } else {
     _showMessage('Invalid manager barcode', isError: false);
@@ -15733,9 +15912,9 @@ Widget build(BuildContext context) {
                                                             }
                                                             
                                                             if (_hasWineProducts && !_ageVerified) {
-                                                              _playAudio('age_verification_required_message_audio');
-                                                              _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_message') ?? 
-                                                                 'AGE VERIFICATION IS REQUIRED FOR THIS PRODUCT, HELP IS ON THE WAY.',isError: false,secondsVariable: 5); 
+                                                               _playAudio('age_verification_required_before_checkout_message_audio');
+                                                               _showMessage(AppLocalizations.of(context)?.translate('age_verification_required_before_checkout_message') ?? 
+                                                                 'AGE VERIFICATION IS REQUIRED BEFORE CHECKOUT',isError: false,secondsVariable: 5); 
                                                                 return;
                                                             }
                                                             _handleCheckout();

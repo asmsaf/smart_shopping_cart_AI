@@ -598622,3 +598622,42 @@ eping: Offset(19.5, 1.0)}
 eping: Offset(19.5, 1.0)}
 2026-05-20 14:19:39.752830 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
 2026-05-20 14:19:39.863869 - LogLevel.info: Network connected and internet available
+2026-05-22 12:57:20.311449 - LogLevel.info: Starting database migration...
+2026-05-22 12:57:20.461980 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-22 12:57:27.523594 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-22 12:57:30.234521 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-22 12:57:33.983337 - LogLevel.info: Connectivity check: true
+2026-05-22 12:57:34.610265 - LogLevel.info: Checking for internet connection...
+2026-05-22 12:57:36.677818 - LogLevel.info: Internet connection available
+2026-05-22 12:57:41.281398 - LogLevel.warning: Beacon positions file not found, using defaults
+iving: Offset(1.0, 7.0), CP28-D54E- sleeping: Offset(19.5, 1.0)}
+2026-05-22 12:57:42.111447 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-22 12:57:42.174867 - LogLevel.info: Network connected and internet available
+2026-05-22 13:29:37.584137 - LogLevel.info: Starting database migration...
+2026-05-22 13:29:37.687846 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-22 13:29:48.546952 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-22 13:29:51.924722 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-22 13:29:54.645299 - LogLevel.info: Connectivity check: true
+2026-05-22 13:29:55.228650 - LogLevel.info: Checking for internet connection...
+2026-05-22 13:29:56.188276 - LogLevel.info: Internet connection available
+2026-05-22 13:29:58.309801 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-22 13:29:58.860462 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-22 13:29:58.926929 - LogLevel.info: Network connected and internet available
+2026-05-22 13:45:21.110907 - LogLevel.info: Starting database migration...
+2026-05-22 13:45:23.847272 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [tblproduct.storeCode populated (1 rows)], errors: [], warnings: []}
+2026-05-22 13:45:57.918030 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-22 13:46:00.272137 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-22 13:46:05.989485 - LogLevel.info: Connectivity check: true
+2026-05-22 13:46:12.051327 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-22 13:46:21.288990 - LogLevel.info: Starting database migration...
+2026-05-22 13:46:21.346007 - LogLevel.info: Database migration completed: {tablesCreated: [], columnsAdded: [], errors: [], warnings: []}
+2026-05-22 13:46:34.043905 - LogLevel.info: Logo does not exist locally. Downloading from server...
+2026-05-22 13:46:37.290320 - LogLevel.info: Logo downloaded successfully to: /home/asmsaf/smart_shopping_cart/drovver/images/logo11.png
+2026-05-22 13:46:41.254546 - LogLevel.info: Connectivity check: true
+2026-05-22 13:46:42.039387 - LogLevel.info: Checking for internet connection...
+2026-05-22 13:46:43.137324 - LogLevel.info: Internet connection available
+2026-05-22 13:46:45.532348 - LogLevel.info: Initialized default product positions: {milk: Offset(5.0, 5.0), bread: Offset(10.0, 3.0)}
+eping: Offset(19.5, 1.0)}
+2026-05-22 13:46:46.187286 - LogLevel.info: Connectivity changed: ConnectivityResult.wifi
+2026-05-22 13:46:46.292147 - LogLevel.info: Network connected and internet available

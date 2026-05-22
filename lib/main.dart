@@ -1559,51 +1559,42 @@ void _startPeriodicSync() async{
   });
   }
 }
-
+bool _isDownloadingUpdate = false; 
+Completer<void>? _downloadLock;
 /////////////////////////////////////////////////////////// New method to handle version check and download
 Future<void> _checkAndDownloadAppVersion() async {
+  // If a download is already running, wait for it or skip
+  if (_downloadLock != null && !_downloadLock!.isCompleted) {
+    log.log('Download already in progress, skipping this cycle', level: LogLevel.info);
+    return;  // skip — don't wait, don't stack up
+  }
+
+  _downloadLock = Completer<void>();
+  
   try {
     final appDir = Directory.current.path;
     final stagingPath = '$appDir/drovver${VersionManager.STAGING_SUFFIX}';
 
-    // Check if staging directory already exists
     if (await Directory(stagingPath).exists()) {
-     //log.log('Staging directory exists at $stagingPath, skipping download', level: LogLevel.info);
+      log.log('Staging exists, skipping download', level: LogLevel.info);
       return;
     }
 
-    // Check for updates
     String currentVersion = await dbHelper.getSoftwareVersion();
     Map? updateInfo = await apiService.checkForUpdates(cartSerialNumber!, currentVersion);
-
-    if (updateInfo == null || !updateInfo.containsKey('new_version')) {
-     //log.log('No update available or invalid update info', level: LogLevel.info);
-      return;
-    }
+    if (updateInfo == null || !updateInfo.containsKey('new_version')) return;
 
     String newVersion = updateInfo['new_version'];
-    if (currentVersion == newVersion) {
-     //log.log('Already on the latest version: $currentVersion', level: LogLevel.info);
-      return;
-    }
+    if (currentVersion == newVersion) return;
 
-   //log.log('New version available: $currentVersion -> $newVersion, downloading silently', level: LogLevel.info);
+    await versionManager.downloadAndPrepareUpdate(cartSerialNumber!, newVersion);
 
-    // Download and prepare the update in the background
-    bool updatePrepared = await versionManager.downloadAndPrepareUpdate(  // Changed from _downloadAndPrepareUpdate
-      cartSerialNumber!,
-      newVersion,
-    );
-
-    if (updatePrepared) {
-     //log.log('Update downloaded and staged successfully, will apply on restart', level: LogLevel.info);
-    } else {
-     //log.log('Failed to prepare update', level: LogLevel.error);
-    }
   } catch (e) {
-   //log.log('Error checking or downloading app version: $e', level: LogLevel.error);
+    log.log('Error in _checkAndDownloadAppVersion: $e', level: LogLevel.error);
+  } finally {
+    _downloadLock?.complete();  // always release
   }
-} 
+}
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 Future<bool> isLocalDatabaseEmpty() async {
   final db = await dbHelper.database;

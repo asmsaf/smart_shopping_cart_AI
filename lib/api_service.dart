@@ -522,14 +522,14 @@ class ApiService {
       return null;
     }
   }
-
+  
   Future<bool> downloadUpdate(String version, String destPath, {void Function(double)? onProgress}) async {
   const int maxRetries = 5;
   const Duration retryDelay = Duration(seconds: 5);
   
   for (int attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      final success = await _attemptDownload(version, destPath, onProgress: onProgress);
+      final success = await _attemptDownload(version, destPath, onProgress: onProgress,attempt: attempt,);
       if (success) return true;
       
       print('Attempt $attempt failed, retrying in ${retryDelay.inSeconds}s...');
@@ -544,16 +544,38 @@ class ApiService {
   return false;
 }
 
-Future<bool> _attemptDownload(String version, String destPath, {void Function(double)? onProgress}) async {
+Future<bool> _attemptDownload(String version, String destPath, {
+  void Function(double)? onProgress,
+  int attempt = 1,
+}) async {
+  final tempFilePath = '$destPath.temp';
+  final lockFilePath = '$destPath.lock';
+  final lockFile = File(lockFilePath);
+
+  // Check if another instance is already downloading this file
+  if (await lockFile.exists()) {
+    final lockAge = DateTime.now().difference(
+      (await lockFile.lastModified())
+    );
+    if (lockAge.inMinutes < 10) {
+      // Lock is fresh — another download is active
+      print('Download lock exists (age: ${lockAge.inSeconds}s), skipping');
+      return false;
+    }
+    // Lock is stale (>10 min) — previous download crashed, clean up
+    await lockFile.delete();
+  }
+
+  // Create lock file
+  await lockFile.writeAsString(DateTime.now().toIso8601String());
+
   HttpClient? client;
   IOSink? sink;
-
+  
   try {
-    final tempFilePath = '$destPath.temp';
     final tempFile = File(tempFilePath);
     final finalFile = File(destPath);
 
-    // ✅ Check if final file already exists and is valid
     if (await finalFile.exists()) {
       final testResult = await Process.run('unzip', ['-t', destPath]);
       if (testResult.exitCode == 0) {
@@ -563,37 +585,33 @@ Future<bool> _attemptDownload(String version, String destPath, {void Function(do
       await finalFile.delete();
     }
 
-    // ✅ Check existing temp file for resume
     int existingBytes = 0;
     if (await tempFile.exists()) {
       existingBytes = await tempFile.length();
-      print('Found partial download: ${_formatBytes(existingBytes)}, will resume...');
+      print('Resuming from byte $existingBytes');
     }
 
     client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 30)
-      ..idleTimeout = const Duration(seconds: 30);
+      ..idleTimeout = const Duration(minutes: 10);  // ← increase for slow connections
 
-    final updateUrl = '$baseUrl/api/updates/$version.zip';
-    final request = await client.getUrl(Uri.parse(updateUrl));
+    final request = await client.getUrl(
+      Uri.parse('$baseUrl/api/updates/$version.zip')
+    );
     request.headers.set('Cache-Control', 'no-cache');
-    
-    // ✅ Request resume from where we stopped
     if (existingBytes > 0) {
       request.headers.set('Range', 'bytes=$existingBytes-');
     }
 
     final response = await request.close();
 
-    // 200 = fresh start, 206 = resuming
     if (response.statusCode != 200 && response.statusCode != 206) {
       print('Server returned: ${response.statusCode}');
       return false;
     }
 
-    // ✅ If server doesn't support resume, delete partial and restart
     if (existingBytes > 0 && response.statusCode == 200) {
-      print('Server does not support resume, restarting download...');
+      print('Server does not support resume, restarting...');
       await tempFile.delete();
       existingBytes = 0;
     }
@@ -601,19 +619,21 @@ Future<bool> _attemptDownload(String version, String destPath, {void Function(do
     final fileSizeHeader = response.headers.value('x-file-size');
     final int totalBytes = int.tryParse(fileSizeHeader ?? '') ?? response.contentLength;
 
-    // ✅ Append to existing temp file if resuming
-    sink = tempFile.openWrite(mode: existingBytes > 0 ? FileMode.append : FileMode.write);
-    
+    sink = tempFile.openWrite(
+      mode: existingBytes > 0 ? FileMode.append : FileMode.write
+    );
     int receivedBytes = existingBytes;
 
-    await for (final chunk in response) {
-      sink.add(chunk);
-      receivedBytes += chunk.length;
-
-      if (totalBytes > 0 && onProgress != null) {
-        onProgress(receivedBytes / totalBytes);
-      }
-    }
+    // addStream properly awaits the full stream — no partial writes
+    await sink.addStream(
+      response.map((chunk) {
+        receivedBytes += chunk.length;
+        if (totalBytes > 0 && onProgress != null) {
+          onProgress(receivedBytes / totalBytes);
+        }
+        return chunk;
+      }),
+    );
 
     await sink.flush();
     await sink.close();
@@ -621,22 +641,24 @@ Future<bool> _attemptDownload(String version, String destPath, {void Function(do
     client.close();
     client = null;
 
-    // ✅ Verify MD5 checksum from server header
+    // Verify MD5
     final serverMd5 = response.headers.value('x-file-md5');
     if (serverMd5 != null) {
-      print('Verifying MD5 checksum...');
       final localMd5 = await _calculateMd5(tempFilePath);
       if (localMd5 != serverMd5) {
         print('MD5 mismatch! Expected $serverMd5, got $localMd5');
-        await tempFile.delete(); // ✅ Bad file, delete and retry fresh
+        // Only delete on retry — first failure might be partial assembly issue
+        if (attempt > 1) {
+          await tempFile.delete();
+        }
         return false;
       }
-      print('MD5 verified successfully');
+      print('MD5 verified OK');
     }
 
-    // Verify ZIP integrity
     final testResult = await Process.run('unzip', ['-t', tempFilePath]);
     if (testResult.exitCode != 0) {
+      print('ZIP integrity failed');
       await tempFile.delete();
       return false;
     }
@@ -646,14 +668,18 @@ Future<bool> _attemptDownload(String version, String destPath, {void Function(do
     return true;
 
   } catch (e) {
-    print('Download error: $e');
+    print('Download error on attempt $attempt: $e');
     return false;
   } finally {
-    try { await sink?.close(); } catch (_) {}
+    try {
+      await sink?.flush();
+      await sink?.close();
+    } catch (_) {}
     client?.close();
+    // Always remove lock file when done
+    try { await lockFile.delete(); } catch (_) {}
   }
 }
-
 // ✅ MD5 helper
 Future<String> _calculateMd5(String filePath) async {
   final file = File(filePath);

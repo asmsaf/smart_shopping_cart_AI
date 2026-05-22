@@ -22,6 +22,8 @@ import 'wifi_setting.dart';
 import 'checkout_page.dart' as checkout;
 import 'inactivity_service.dart';
 import 'ad_controller.dart';
+import 'manager_barcode_service.dart';
+import 'manager_settings_helper.dart';
 
 Map<String, dynamic>? customerInfo;
 double taredWeight=0.0;
@@ -138,7 +140,9 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     _startInactivityTimer();
     widget.onBecameActive(_onReturnFromInvoice);
   }
-  
+  // ==================== MANAGER BARCODE HANDLING IN MAIN SCREEN ====================
+
+
   // ✅ NEW: Centralized initial load method
   Future<void> _performInitialLoad() async {
     if (_initialLoadComplete) {
@@ -262,6 +266,7 @@ class _MainAppScreenState extends State<MainAppScreen> with TickerProviderStateM
     } catch (e) {
       print('❌ Error closing dialogs: $e');
     }
+    
   }
 
 // For operations that return a value
@@ -447,7 +452,7 @@ Future<void> _resetScaleWithUserPrompt() async {
     if(taredWeight<0.005)
     {
       try{
-      _playAudio('thank_you_for_using');
+      _playAudio('thank_you_for_shopping_goodbye_audio');
        await _setLed('blue', 'on');
       _showLoadingDialog(
         AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
@@ -1038,30 +1043,10 @@ Future<void> _loadStoreLogo() async {
     final cleanInput = input.trim();
     
     // ✅ Check if it's a manager barcode FIRST (starts with 999)
+    
     if (cleanInput.startsWith('999')) {
-      print('🔍 Checking manager barcode...');
-      final isManager = await dbHelper.isManagerBarcode(cleanInput);
-      
-      if (isManager) {
-        print('👨‍💼 Manager barcode detected!');
-        final manager = await dbHelper.getManagerByBarcode(cleanInput);
-        
-        if (manager != null) {
-          final int managerCode = manager['code'] ?? 0;
-          if(managerCode == 1) {
-            await _showManagerSettingsDialog();
-          }
-        } else {
-          _playAudio('error_audio');
-          _showMessage(
-            AppLocalizations.of(context)?.translate('unauthorized_manager') ?? 
-            'Unauthorized manager barcode',
-            isError: true,
-          );
-        }
-        _isProcessingScan = false;
+        _onManagerBarcodeScanned(cleanInput);
         return;  // ✅ Exit early for manager barcodes
-      }
     }
 
     // ✅ Check connectivity for customer lookup
@@ -3937,7 +3922,52 @@ void _resetInactivityTimer() {
     ),
   );
 }
-  
+  // ==================== MANAGER BARCODE HANDLING IN MAIN SCREEN ====================
+
+Future<void> _onManagerBarcodeScanned(String barcode) async {
+  if (!mounted) return;
+
+  print('🔑 Manager barcode detected in MainAppScreen: $barcode');
+
+  String cleanedBarcode = barcode.replaceAll(RegExp(r'[^0-9]'), '');
+
+  try {
+    final managerData = await dbHelper.getManagerByBarcode(cleanedBarcode);
+
+    if (managerData != null) {
+      final int managerRole = managerData['role'] ?? 0;
+
+      if (managerRole > 0) {
+        // Role > 0 → Open Manager Settings
+        ManagerSettingsHelper.instance.showManagerSettingsDialog(
+          context: context,
+          onClosed: () {
+            InactivityService().reset();
+            _focusInputField();
+          },
+        );
+      } else {
+        // Role 0 → Show message (no weight override in main screen)
+        _showMessage(
+          AppLocalizations.of(context)?.translate('manager_settings_only') ?? 
+          'Access Manager Settings only from shopping screen',
+          isError: false,
+        );
+        _focusInputField();
+      }
+    } else {
+      _showMessage(
+        AppLocalizations.of(context)?.translate('invalid_manager_barcode') ?? 
+        'Invalid manager barcode',
+        isError: true,
+      );
+       _focusInputField();
+    }
+  } catch (e) {
+    print('Error processing manager barcode: $e');
+  }
+   _focusInputField();
+ }
 }
 
 // Enhanced Custom Numeric Keyboard Widget with Phone Number Formatting

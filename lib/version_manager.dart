@@ -223,13 +223,9 @@ Future<bool> downloadAndPrepareUpdate(
 
     // Delete old zip file if exists
     final oldZipFile = File(updateFilePath);
-    if (await oldZipFile.exists()) {
-      log.log('Deleting old ZIP file: $updateFilePath', level: LogLevel.info);
-      try {
-        await oldZipFile.delete();
-      } catch (e) {
-        log.log('Error deleting old ZIP: $e', level: LogLevel.warning);
-      }
+    final expectedName = 'update-$newVersion.zip';
+        if (await oldZipFile.exists() && !updateFilePath.endsWith(expectedName)) {
+      await oldZipFile.delete();
     }
 
     // Download the update with retry mechanism
