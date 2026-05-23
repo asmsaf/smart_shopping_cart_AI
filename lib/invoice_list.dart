@@ -30,6 +30,7 @@ import 'inactivity_service.dart';
 import 'ad_controller.dart';
 import 'optimized_camera_view.dart';
 import 'categories_plu_cache.dart';
+import 'categories_cache.dart';
 import 'manager_barcode_service.dart';
 import 'manager_settings_helper.dart';
 
@@ -5687,12 +5688,12 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     }
   }
 
-  _calculateTotal();
   // Recalculate total
   _calculateTotalWeight();
   _updateTotal();
   _startWeightPolling();
   _checkForWineProducts(); // Add this line
+  _calculateTotal();
   
  //log.log('Product removal completed', level: LogLevel.info);
 }
@@ -5893,6 +5894,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
        _updateShoppingListStatus();
        _checkForWineProducts(); // Add this line
       
+      
     });
 
     try {
@@ -5917,6 +5919,27 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     _playAudio('addProduct_audio');
     setState(() => _isWeightPollingPaused = false);
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
+  }
+}
+// Add this method
+Future<void> _syncProductsToBackend() async {
+  if (cartSerialNumber == null || cartSerialNumber!.isEmpty) return;
+
+  try {
+    await http.post(
+      Uri.parse('http://localhost:8001/cart/$cartSerialNumber/products'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'products': _products,
+        'total': _total,
+        'totalWeight': _totalWeight,
+        'weightUnitCode': mainglobals.weightUnitCode,
+      }),
+    ).timeout(const Duration(seconds: 3));
+    
+    print('✅ Synced ${_products.length} products to backend');
+  } catch (e) {
+    print('⚠️ Failed to sync products to backend: $e');
   }
 }
 Future<void> _sendAgeVerificationMessageToBackend(
@@ -6983,7 +7006,9 @@ Future<void> _showManagerOverrideDialog() async {  // ← Make it async
                                                                             _products.removeAt(index);
                                                                             _calculateTotalWeight();
                                                                             _updateTotal();
-                                                                            _checkForWineProducts(); // Add this line
+                                                                            _checkForWineProducts();
+                                                                            _calculateTotal(); // Add this line
+                                                                            
                                                                            //log.log(AppLocalizations.of(context)?.translate('removed_product_from_cart') ?? 'Removed ${product['name']} from cart', level: LogLevel.debug);
                                                                           });
                                                                         });
@@ -9862,6 +9887,7 @@ void _calculateTotal() async{
   setState(() {
     _total = subtotal + _taxAmount;
   });
+  _syncProductsToBackend();
 }
 Future<void> _calculateTotal_for_profile() async{
   //if (_isDisposed || !mounted) return;
@@ -12450,7 +12476,7 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
   final cache = CategoriesPLUCache();
   
   // Return cached data if available
-  if (cache.cachedCategories != null) return cache.cachedCategories!;
+  if (cache.cachedCategories_PLU != null) return cache.cachedCategories_PLU!;
 
   try {
     final allCategories = await dbHelper.getCategories();
@@ -12471,8 +12497,8 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
     }).toList();
 
     // Save into singleton cache
-    cache.cachedCategories = filteredCategories;
-    return cache.cachedCategories!;
+    cache.cachedCategories_PLU = filteredCategories;
+    return cache.cachedCategories_PLU!;
   } catch (e) {
     return [];
   }
@@ -12480,7 +12506,7 @@ Future<List<Map<String, dynamic>>> _loadCategoriesPLU() async {
 
 
   Future<List<Map<String, dynamic>>> _loadCategories() async {
-   final cache = CategoriesPLUCache();
+   final cache = CategoriesCache();
   
   // Return cached data if available
   if (cache.cachedCategories != null) return cache.cachedCategories!;

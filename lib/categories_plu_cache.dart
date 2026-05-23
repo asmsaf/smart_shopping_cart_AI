@@ -4,9 +4,9 @@ class CategoriesPLUCache {
   factory CategoriesPLUCache() => _instance;
   CategoriesPLUCache._internal();
 
-  List<Map<String, dynamic>>? cachedCategories;
+  List<Map<String, dynamic>>? cachedCategories_PLU;
 
   void invalidate() {
-    cachedCategories = null;
+    cachedCategories_PLU = null;
   }
 }
