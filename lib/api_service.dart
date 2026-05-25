@@ -330,6 +330,7 @@ class ApiService {
             'cartCode': cartSerialNumber,
             'startDate': result['startDate'] as String,
             'endDate': result['endDate'] as String,
+            'description' : result['description'] as String,
           });
         }
 

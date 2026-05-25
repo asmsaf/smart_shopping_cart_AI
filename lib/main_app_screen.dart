@@ -24,6 +24,7 @@ import 'inactivity_service.dart';
 import 'ad_controller.dart';
 import 'manager_barcode_service.dart';
 import 'manager_settings_helper.dart';
+import 'full_screen_video_player.dart';
 
 Map<String, dynamic>? customerInfo;
 double taredWeight=0.0;
@@ -2723,7 +2724,7 @@ void _showErrorDialog(String message) {
                 icon: Icons.play_circle_outline,
                 label: AppLocalizations.of(context)?.translate('help_tutorial_message') ?? 
                 'Touch here if you would like to watch a short tutorial of how to use the cart!',
-                onPressed: () => {_resetInactivityTimer(), _focusInputField()}
+                onPressed: () => {_showHelpVideo(),_resetInactivityTimer(), _focusInputField()}
               ),
             ),
           ),
@@ -2804,6 +2805,29 @@ Widget _buildIconButton({
       ),
     ),
   );
+}
+// Add this method in _MainAppScreenState
+void _showHelpVideo() {
+  _resetInactivityTimer?.call(); // Keep session alive
+  final appDir = Directory(Directory.current.path);
+  final String appDirPath = appDir.path;
+  final String videoPath = '$appDirPath/drovver/images/help/help.mp4';
+ 
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => FullScreenVideoPlayer(
+        videoPath: videoPath,
+       
+      ),
+    ),
+  ).then((_) {
+    // Optional: Refresh UI when returning from video
+    if (mounted) {
+      setState(() {});
+      _resetInactivityTimer?.call();
+    }
+  });
 }
 // Large Help Button
 // Large Help Button with icon left, centered wrapping text

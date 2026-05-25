@@ -33,6 +33,8 @@ import 'categories_plu_cache.dart';
 import 'categories_cache.dart';
 import 'manager_barcode_service.dart';
 import 'manager_settings_helper.dart';
+import 'full_screen_video_player.dart';
+import 'help_menu.dart';
 
 
 int storeCode = 0;
@@ -1968,6 +1970,7 @@ Future<void> _handleHelpButton() async {
   setState(() => _isHelpActive = turningOn);
 
   if (turningOn) {
+   
     _showMessage(
       AppLocalizations.of(context)?.translate('help_is_on_the_way') ??
           'Help is on the way. Please continue shopping.',
@@ -2026,11 +2029,16 @@ String _buildHelpMessage() {
 }
 Future<void> _sendHelpMessageToBackend() async {
   try {
+    await sendNotificationToBackend(
+      title: "🆘 Help Request",
+      body: _buildHelpMessage(),
+      storeCode: mainglobals.storeCode
+    );
     final result = await widget.apiService.sendHelpRequest(
       cartCode:  cartSerialNumber!,     // your global cart code string
       message:  _buildHelpMessage(),
     );
-
+    
     if (result != null && result['success'] == true) {
       final isDuplicate = result['isDuplicate'] as bool? ?? false;
 
@@ -5912,7 +5920,8 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
         await _setLed("purple","on");
         setState(() {_glowState = GlowState.purple;});}
         // ✅ Send age verification message to backend
-        await _sendAgeVerificationMessageToBackend(product);  
+        await _sendAgeVerificationMessageToBackend(product);
+         
      }
   } finally {
     couponPriceOrigin=0.0;
@@ -5921,6 +5930,40 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
    //log.log(AppLocalizations.of(context)?.translate('completed_add_product') ?? 'Completed _addProduct for product: ${product['name']}', level: LogLevel.debug);
   }
 }
+// In invoice_list.dart or wherever you want to send notification
+Future<void> sendNotificationToBackend({
+  required String title,
+  required String body,
+  
+  int? storeCode
+}) async {
+  
+  final cartInfo = await dbHelper.getCartInfo(cartSerialNumber);
+  final String? cartDescription = cartInfo!['description'];
+  try {
+    final response = await http.post(
+      Uri.parse('http://api.aptinet.com:3002/send-notification'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        "title": title,
+        "body": body,
+        "cartCode": cartDescription,
+        "storeCode": storeCode,
+        "priority": "high",        // low, normal, high
+        "tags": ["cart", "alert"], // optional
+      }),
+    ).timeout(const Duration(seconds: 5));
+
+    if (response.statusCode == 200) {
+      print('✅ Notification sent to backend: $title');
+    } else {
+      print('❌ Failed to send notification: ${response.body}');
+    }
+  } catch (e) {
+    print('⚠️ Notification send error: $e');
+  }
+}
+
 // Add this method
 Future<void> _syncProductsToBackend() async {
   if (cartSerialNumber == null || cartSerialNumber!.isEmpty) return;
@@ -5951,7 +5994,11 @@ Future<void> _sendAgeVerificationMessageToBackend(
     final message = 'Age verification required | '
         'Product: $productName | '
         'Barcode: $productBarcode';
-
+    await sendNotificationToBackend(
+      title: "🆘 Help Request",        // Use real emoji instead of :sos:
+      body: message,
+      storeCode: mainglobals.storeCode
+    );
     print('📨 Sending age verification message for: $productName');
 
     final result = await widget.apiService.sendHelpRequest(
@@ -15305,6 +15352,30 @@ void _handleGoHome() async {
     }
   }
 bool shouldTurnOn = false;
+void _showHelpMenu() async {
+  InactivityService().reset();
+  showDialog(
+    context: context,
+    barrierColor: Colors.black.withOpacity(0.6),
+    builder: (context) => HelpMenu(
+      onCallForHelp: _handleHelpButton,           // Your existing function
+      onPlayHelpVideo: _playHelpVideo,
+    ),
+  );  
+}
+void _playHelpVideo() {
+  final appDir = Directory(Directory.current.path);
+  final String appDirPath = appDir.path;
+  final String videoPath = '$appDirPath/drovver/images/help/help.mp4';
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => FullScreenVideoPlayer(
+       videoPath: videoPath,
+      ),
+    ),
+  );
+}
 ///////////////////////////////////////////////////////////////////Widget Main/////////////////////////////////////////////
 @override
 Widget build(BuildContext context) {
@@ -15433,7 +15504,7 @@ Widget build(BuildContext context) {
                             label: AppLocalizations.of(context)?.translate('help') ?? 'Help',
                             backgroundColor: _isHelpActive ? Colors.red : null,
                             onPressed: () async {
-                              _handleHelpButton();
+                              _showHelpMenu();
                             },
                           ),
                           const SizedBox(width: 15),

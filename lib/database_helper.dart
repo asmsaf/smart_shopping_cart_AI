@@ -553,13 +553,45 @@ Future<Map<String, dynamic>> migrateDatabase() async {
           code INTEGER PRIMARY KEY AUTOINCREMENT,
           cartCode TEXT,
           startDate TEXT,
-          endDate TEXT
+          endDate TEXT,
+          description TEXT
         )
       ''');
       migrationReport['tablesCreated'].add('tblCart');
       print('✅ Created tblCart table');
+    }else
+    {
+       Map<String, Map<String, String>> requiredColumns = {
+        'code': {'type': 'INTEGER','default':'0'},
+        'cartCode':{'type': 'TEXT','default':"''"},
+        'startDate':{'type': 'TEXT','default':''},
+        'endDate': {'type': 'TEXT', 'default': ''}, 
+        'description': {'type': 'TEXT', 'default': "''"}     
+      };
+      List<String> existingColumns = await migration.getTableColumns('tblCart');
+      
+      for (var entry in requiredColumns.entries) {
+        String columnName = entry.key;
+        String columnType = entry.value['type']!;
+        String defaultValue = entry.value['default']!;
+        
+        if (!existingColumns.contains(columnName)) {
+          bool added = await migration.addColumn(
+            'tblCart', 
+            columnName, 
+            columnType, 
+            defaultValue: defaultValue
+          );
+          
+          if (added) {
+            migrationReport['columnsAdded'].add('tblCart.$columnName');
+            print('  ✅ Added column: $columnName ($columnType)');
+          } else {
+            migrationReport['errors'].add('Failed to add tblCart.$columnName');
+          }
+        }
+      }
     }
-
   
     // Print migration summary
     print('\n📊 Migration Summary:');
@@ -668,7 +700,8 @@ Future<void> _ensureTablesExistDirectly(Database db) async {
         code INTEGER PRIMARY KEY AUTOINCREMENT,
         cartCode TEXT,
         startDate TEXT,
-        endDate TEXT
+        endDate TEXT,
+        description TEXT
       )
     ''');
     
@@ -735,7 +768,8 @@ await db.execute('''
         code INTEGER PRIMARY KEY AUTOINCREMENT,
         cartCode TEXT,
         startDate TEXT,
-        endDate TEXT
+        endDate TEXT,
+        description TEXT
       )
     ''');
     // Create tblStore table with timezone
@@ -1065,7 +1099,8 @@ await db.execute('''
       Map<String, dynamic> cartInfo = {
         'cartCode': codeCart,
         'startDate': formatDateForDatabase(now),
-        'endDate': formatDateForDatabase(nextYear)
+        'endDate': formatDateForDatabase(nextYear),
+        
       };
 
       await db.insert('tblCart', cartInfo);
