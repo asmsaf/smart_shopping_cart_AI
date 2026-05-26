@@ -7,11 +7,15 @@ import 'inactivity_service.dart';
 class HelpMenu extends StatelessWidget {
   final VoidCallback onCallForHelp;
   final VoidCallback onPlayHelpVideo;
+  final VoidCallback onChangeLanguage;
+  final VoidCallback onSetVolume;
 
   const HelpMenu({
     super.key,
     required this.onCallForHelp,
     required this.onPlayHelpVideo,
+    required this.onChangeLanguage,
+    required this.onSetVolume,
   });
 
   @override
@@ -73,6 +77,34 @@ class HelpMenu extends StatelessWidget {
               onTap: () {
                 Navigator.pop(context);
                 onCallForHelp();
+              },
+            ),
+
+            const SizedBox(height: 12),
+
+            // Change Language Option
+            _buildOption(
+              context,
+              icon: Icons.language,
+              title: AppLocalizations.of(context)?.translate('change_language') ?? 'Change Language',
+              subtitle: AppLocalizations.of(context)?.translate('select_preferred_language') ?? 'Select your preferred language',
+              onTap: () {
+                Navigator.pop(context);
+                onChangeLanguage();
+              },
+            ),
+
+            const SizedBox(height: 12),
+
+            // Set Volume Option
+            _buildOption(
+              context,
+              icon: Icons.volume_up,
+              title: AppLocalizations.of(context)?.translate('set_volume') ?? 'Set Volume',
+              subtitle: AppLocalizations.of(context)?.translate('adjust_sound_level') ?? 'Adjust sound level',
+              onTap: () {
+                Navigator.pop(context);
+                onSetVolume();
               },
             ),
           ],

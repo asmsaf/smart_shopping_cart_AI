@@ -35,7 +35,7 @@ import 'manager_barcode_service.dart';
 import 'manager_settings_helper.dart';
 import 'full_screen_video_player.dart';
 import 'help_menu.dart';
-
+import 'package:country_flags/country_flags.dart';
 
 int storeCode = 0;
 double tax = 0.0;
@@ -48,6 +48,7 @@ class InvoiceList extends StatefulWidget {
   final Locale currentlocal;
   final double taringWeight;
   final VoidCallback onNavigateBack; // ✅ Back to MainApp
+  
    // ✅ FIX: Change to a simpler callback type
   final void Function({
     required List<Map<String, dynamic>> products,
@@ -55,11 +56,13 @@ class InvoiceList extends StatefulWidget {
     required double taxAmount,
     required double discountAmount,
     required double originalPrice,
+    
     Map<String, dynamic>? customerInfo,
     required double totalWeight,
   }) onNavigateToCheckout;
   final void Function(void Function({bool? shouldTriggerLogin})) onReturnFromCheckout; // ✅ Add this
   final void Function(VoidCallback) onRegisterReset; // ✅ ADD THIS
+  final Function(Locale) onLocaleChange;
   final bool isActive; // ✅ ADD THIS
   
 
@@ -74,6 +77,7 @@ class InvoiceList extends StatefulWidget {
     required this.onNavigateToCheckout,
     required this.onReturnFromCheckout, // ✅ Add this
     required this.onRegisterReset, // ✅ ADD THIS
+    required this.onLocaleChange,
     this.isActive = false, // ✅ ADD THIS
   });
 
@@ -128,7 +132,9 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   late Animation<double> _opacityAnimation;
   late Animation<double> _scaleAnimation;
   late Animation<Offset> _slideAnimation;
-
+  double _currentVolume = 70.0;
+  double _lastNonZeroVolume = 70.0;
+  bool _isInitialVolumeSet = false;
   // Slider-related variables
   List<Map<String, dynamic>> _sliderMedia = [];
   PageController? _pageController;
@@ -189,7 +195,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   static const int _maxHistorySize = 8;
   static const double _outlierThreshold = 5.0; // meters
   // Add these variables to your widget class
-  
+  bool _isMuted = false;
   bool _showDebugGrid = false; // Toggle for debug grid
   Timer? _pathUpdateTimer;
   bool _isNavigating = false;
@@ -228,7 +234,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   Timer? _cameraWatchdog;
   DateTime _lastFrameReceived1 = DateTime.now();
   DateTime _lastFrameReceived2 = DateTime.now();
-  
+  Locale _currentLocale = Locale('en', '');
   int _buildCount=0;
    // Throttling state
   Uint8List? _latestFrame1;  // ← Buffer for latest frame
@@ -14395,7 +14401,7 @@ Widget _buildMainViewPlu(
                     child: Text(
                       AppLocalizations.of(context)?.translate('add_to_cart') ?? 'Add to Cart',
                       style: TextStyle(
-                        fontSize: 45,
+                        fontSize: 40,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -15360,9 +15366,310 @@ void _showHelpMenu() async {
     builder: (context) => HelpMenu(
       onCallForHelp: _handleHelpButton,           // Your existing function
       onPlayHelpVideo: _playHelpVideo,
+      onChangeLanguage: _showLanguageMenu,
+      onSetVolume:_showVolumeSlider
     ),
   );  
 }
+  void  _showVolumeSlider() {
+  InactivityService().reset();
+  _playAudio('volume_control_audio');
+  // ✅ ADD: Track if slider is being actively dragged
+  bool _isDragging = false;
+  
+  showDialog(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          width: 550,
+          height: 325,
+          padding: const EdgeInsets.all(30),
+          child: StatefulBuilder(
+            builder: (BuildContext context, void Function(void Function()) setState) {
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)?.translate('volume_control') ?? 'Volume Control',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  GestureDetector(
+                    onTap: () {
+                      _toggleMute();
+                      setState(() {});
+                      if (mounted) this.setState(() {});
+                    },
+                    child: Icon(
+                      _isMuted ? Icons.volume_off : Icons.volume_up,
+                      color: Colors.white,
+                      size: 60,
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  Slider(
+                    value: _currentVolume,
+                    min: 0.0,
+                    max: 100.0,
+                    divisions: 20,
+                    label: '${_currentVolume.round()}%',
+                    activeColor: Colors.white,
+                    inactiveColor: Colors.grey.shade600,
+                    thumbColor: Colors.white,
+                    
+                    // ✅ When user starts dragging
+                    onChangeStart: (value) {
+                      _isDragging = true;
+                    },
+                    
+                    // ✅ While dragging - just update UI, no sound
+                    onChanged: (value) {
+                      setState(() {
+                        _currentVolume = value;
+                        _isMuted = value == 0.0;
+                      });
+                      if (mounted) this.setState(() {});
+                    },
+                    
+                    // ✅ When user releases - apply volume and play ding
+                    onChangeEnd: (value) {
+                      _isDragging = false;
+                      _setVolume(value); // This will play the ding sound
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    '${_currentVolume.round()}%',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+Future<void> _setVolume(double volume, {bool playSound = true}) async { // ✅ Add parameter
+  try {
+    final volumePercentage = volume.round().toString();
+    await Process.run(
+      'amixer',
+      ['-D', 'pulse', 'sset', 'Master', '$volumePercentage%'],
+      runInShell: true,
+    );
+    
+    setState(() {
+      _currentVolume = volume;
+      _isMuted = volume == 0.0;
+      if (volume > 0.0) _lastNonZeroVolume = volume;
+    });
+    
+    // ✅ FIXED: Only play ding if it's a manual change AND volume > 0
+    if (playSound && volume > 0 && _isInitialVolumeSet) {
+      _playAudio('bell_test_audio');
+    }
+    } catch (e) {
+      print('Error setting volume: $e');
+    }
+  }
+Future<void> _toggleMute() async {
+  try {
+    if (_isMuted) {
+      await _setVolume(_lastNonZeroVolume); // ✅ Will play sound (default playSound=true)
+    } else {
+      await _setVolume(0.0, playSound: false); // ✅ Don't play sound when muting
+    }
+  } catch (e) {
+    print('Error toggling mute: $e');
+  }
+}
+void _changeLanguage(Locale locale) async {
+  //if (!mounted) return;
+  
+  print('═══════════════════════════════════════');
+  print('🌐 CHANGING LANGUAGE');
+  print('   From: ${_currentLocale.languageCode}');
+  print('   To: ${locale.languageCode}');
+  print('═══════════════════════════════════════');
+  
+  // Update local state
+  setState(() {
+    _currentLocale = locale;
+  });
+  print('✅ Local state updated');
+  
+  // ✅ Use the callback instead of searching for MyApp state
+  try {
+    print('📞 Calling onLocaleChange callback');
+    widget.onLocaleChange(locale);
+    print('✅ Callback executed');
+    
+    // Wait for rebuild
+    await Future.delayed(Duration(milliseconds: 300));
+    
+    // Force local rebuild
+    if (mounted) {
+      setState(() {});
+      print('✅ Local rebuild triggered');
+    }
+    
+    print('═══════════════════════════════════════');
+    print('✅ LANGUAGE CHANGE COMPLETE');
+    print('═══════════════════════════════════════');
+  } catch (e) {
+    print('❌ Error calling onLocaleChange: $e');
+  }
+}
+// Add this helper method to get native language names
+  String _getNativeLanguageName(String countryCode) {
+    switch (countryCode.toLowerCase()) {
+      case 'es':
+        return 'Español';
+      case 'en':
+        return 'English';
+      case 'fr':
+        return 'Français';
+      case 'de':
+        return 'Deutsch';
+      case 'it':
+        return 'Italiano';
+      case 'pt':
+        return 'Português';
+      case 'ru':
+        return 'Русский';
+      case 'zh':
+        return '中文';
+      case 'ja':
+        return '日本語';
+      case 'ko':
+        return '한국어';
+      case 'ar':
+        return 'العربية';
+      default:
+        return countryCode.toUpperCase();
+    }
+  }
+  String getCountryCode(String code) {
+    switch (code.toLowerCase()) {
+      case 'en':
+        return 'US';
+      default:
+        return code;
+    }
+  }
+void _showLanguageMenu() async {
+
+    // Add connectivity check for language menu
+    /*if (!widget.connectivityService.ensureConnectivity()) {
+      return; // Block operation if no internet
+    }*/
+    _playAudio('select_language_audio');
+    InactivityService().reset();
+    try {
+      final db = await dbHelper.database;
+      final languages = await db.query('tblLanguage');
+      final navigator = Navigator.of(this.context, rootNavigator: true);
+      showDialog(
+        context: context,
+        barrierColor: Colors.black54,
+        builder: (BuildContext context) {
+          // Calculate dynamic height
+          final double titleHeight = 60;       // Title + spacing
+          final double itemHeight = 65;        // Each language item (ListTile + margin)
+          final double padding = 60;           // Top + bottom padding
+          final double maxHeight = MediaQuery.of(context).size.height * 0.7; // Max 70% of screen
+
+          final double calculatedHeight = titleHeight + padding + (itemHeight * languages.length);
+          final double dialogHeight = calculatedHeight.clamp(200, maxHeight); // Min 200, max 70% screen
+
+          return Dialog(
+            backgroundColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.startColor'),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Container(
+              width: 500,
+              height: dialogHeight, // ✅ Dynamic height
+              padding: const EdgeInsets.all(30),
+              child: Column(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)?.translate('select_language') ?? 'Select Language',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: languages.length,
+                      itemBuilder: (context, index) {
+                        final lang = languages[index];
+                        final countryCode = lang['countryCodeDomain'] as String;
+                        final description = lang['description'] as String;
+
+                        return Container(
+                          margin: const EdgeInsets.symmetric(vertical: 6),
+                          child: ListTile(
+                            onTap: () {
+                              _changeLanguage(Locale(countryCode, ''));
+                              navigator.pop(context);
+                            },
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: CountryFlag.fromCountryCode(
+                                getCountryCode(countryCode).toUpperCase(),
+                                height: 25,
+                                width: 40,
+                              ),
+                            ),
+                            title: Text(
+                              _getNativeLanguageName(countryCode),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            tileColor: ThemeManager.instance.getColor('dialog.removal.container.background.gradient.endColor'),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    } catch (e) {
+     //log.log('Error showing language menu: $e', level: LogLevel.error);
+    }
+  }
 void _playHelpVideo() {
   final appDir = Directory(Directory.current.path);
   final String appDirPath = appDir.path;

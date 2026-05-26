@@ -43,7 +43,6 @@
 
   "no_internet_connection": "No Internet Connection",
   "customer_not_found": "CUSTOMER NOT FOUND",
-  "unauthorized_manager": "Unauthorized manager barcode",
 
   "manager_settings_dialog_not_shown": "Manager settings dialog not shown: widget disposed",
   "showing_manager_settings_dialog": "Showing manager settings dialog",
@@ -53,8 +52,6 @@
   "wifi_settings": "WiFi Settings",
   "configure_network_connection": "Configure network connection",
 
-  "scale_calibration": "Scale Calibration",
-  "calibrate_weight_scale": "Calibrate weight scale",
 
   "reboot_system": "Reboot System",
   "restart_the_application": "Restart the application",
@@ -917,6 +914,9 @@
   "help_movie": "HELP",
   "watch_instruction_video": "Watch instructional video",
   "request_staff_assistance": "Request staff assistance",
+  "set_volume":"SET VOLUME",
+  "select_preferred_language": "Select your preferred language",
+  "adjust_sound_level": "Adjust sound level",
   "dollars": "audio/dollars_en.mp3",
   "dollar": "audio/dollar_en.mp3",
   "cents": "audio/cents_en.mp3",

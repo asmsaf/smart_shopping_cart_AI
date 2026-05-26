@@ -194,6 +194,7 @@ class _RootScreenState extends State<RootScreen> {
               _resetInvoiceList = callback;
             },
             isActive: _currentIndex == 1, // ✅ Pass active state
+            onLocaleChange: widget.onLocaleChange,
           ),
           
           // 2 - Checkout Screen
