@@ -35,7 +35,7 @@ import qrcode
 import io
 import base64
 from typing import List, Dict, Any, Optional, Tuple
-from fastapi import FastAPI, HTTPException, Form, Query
+from fastapi import FastAPI, HTTPException, Form, Query, Request
 from smartcard.System import readers
 from smartcard.util import toHexString
 from smartcard.Exceptions import CardConnectionException
@@ -43,11 +43,19 @@ import socket
 import requests as _reg_requests
 import threading
 from fastapi.responses import StreamingResponse, JSONResponse
-#from pydub import AudioSegment
-#from pydub.playback import play
 import queue
 import pyaudio
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+import cv2
+from picamera2 import Picamera2
+from concurrent.futures import ThreadPoolExecutor
+import cv2
+from picamera2 import Picamera2
+from hailo_platform import (
+    HEF, VDevice, ConfigureParams, InputVStreamParams,
+    OutputVStreamParams, InferVStreams, FormatType, HailoStreamInterface
+)
 
 
 
@@ -56,6 +64,21 @@ import tempfile
 app = FastAPI(title="Smart Shopping Cart Beacon Tracker")
 
 
+HAILO_HEF_PATH = "/home/asmsaf/drovver/py/yolov8m.hef"
+MAX_COLLECT_FRAMES = 60
+MAX_COLLECT_SECONDS = 15.0
+COLLECT_POLL_INTERVAL = 0.9  # seconds
+MIN_NON_WHITE_RATIO = 0.15  # at least 15% of the crop should be "product"
+MIN_STD_DEV = 10.0          # overall pixel intensity std-dev
+
+
+MIN_HAILO_SCORE = 0.40   # candidates below this are treated as "no real product"
+TOP_K_IMAGES = 8
+DIVERSITY_MIN_HAMMING = 8  # out of 64 bits - higher = stricter de-dup
+
+MIN_SOLIDITY = 0.78
+MAX_SKIN_RATIO = 0.30
+STILL_FRAME_DIFF_THRESH = 6.0
 
 # Configure CORS
 app.add_middleware(
@@ -113,19 +136,963 @@ relay3 = OutputDevice(3)
 # ── Configuration ─────────────────────────────────────────────────────────
 CLOUD_API_BASE  = "http://pos.aptinet.com:3002"
 CART_SERIAL_FILE = "/proc/cpuinfo"   # used to derive cart code on Pi
-_camera_frames: dict[str, bytes | None] = {"camera1": None, "camera2": None}
-_camera_locks:  dict[str, threading.Lock] = {
-    "camera1": threading.Lock(),
-    "camera2": threading.Lock(),
-}
-_CAMERA_INDEX = {"camera1": 0, "camera2": 1}
 
+
+_camera_frames = {"camera1": None, "camera2": None}
+_camera_locks = {"camera1": threading.Lock(), "camera2": threading.Lock()}
+
+_CAMERA_INDEX = {"camera1": 0, "camera2": 1}
+_picams = {}          # name -> Picamera2 instance
+_picam_locks = {}      # name -> threading.Lock, guards mode switches
+_preview_configs = {}
+_still_configs = {}
+_running = True
+
+_CAMERA_VIDEO_PARAMS = {
+    "camera1": {"width": "1920", "height": "1080",  "quality": "99", "framerate": "10"},
+    "camera2": {"width": "1024", "height": "768", "quality": "60", "framerate": "10"},
+}
 # Map camera_id → rpicam-vid camera index
 # Adjust these indices to match your physical wiring
 # ── Audio config (must match Android) ────────────────────────────
 SAMPLE_RATE = 16000
 CHANNELS = 1
 FORMAT = pyaudio.paInt16
+
+# In-memory storage for active shopping carts
+active_cart_products: Dict[str, List[Dict]] = {}
+cart_last_updated: Dict[str, float] = {}
+cart_summary: Dict[str, Dict] = {}
+
+
+
+
+_pending_learning_frames = {}
+MIN_CROP_DIM = 150  # pixels, tune based on your camera distance/FOV
+
+# --------------------------------------------------------------------------
+# HAILO DETECTOR (loaded once, reused for the lifetime of the process)
+# --------------------------------------------------------------------------
+ 
+class HailoDetector:
+    """Thin wrapper around the stock yolov8m.hef used purely as a
+    'is there a real object in this crop' quality gate. The Hailo-8
+    only supports one active inference context at a time, so all
+    access goes through self._lock.
+    """
+ 
+    def __init__(self, hef_path: str):
+        self.hef = HEF(hef_path)
+        self.target = VDevice()  # kept open for process lifetime
+        configure_params = ConfigureParams.create_from_hef(
+            self.hef, interface=HailoStreamInterface.PCIe
+        )
+        self.network_group = self.target.configure(self.hef, configure_params)[0]
+        self.network_group_params = self.network_group.create_params()
+ 
+        self.input_info = self.hef.get_input_vstream_infos()[0]
+        self.output_info = self.hef.get_output_vstream_infos()[0]
+        self.height, self.width = self.input_info.shape[0], self.input_info.shape[1]
+ 
+        self.input_vstreams_params = InputVStreamParams.make(
+            self.network_group, quantized=True, format_type=FormatType.UINT8
+        )
+        self.output_vstreams_params = OutputVStreamParams.make(
+            self.network_group, quantized=False, format_type=FormatType.FLOAT32
+        )
+ 
+        self._lock = threading.Lock()
+ 
+    def _preprocess(self, frame_bgr):
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        resized = cv2.resize(rgb, (self.width, self.height))
+        return np.expand_dims(resized, axis=0).astype(np.uint8)
+ 
+    @staticmethod
+    def _max_score(output):
+        best = 0.0
+        for dets in output:          # per class
+            for det in dets:          # per detection
+                s = float(det[4])
+                if s > best:
+                    best = s
+        return best
+ 
+    def score_batch(self, crops):
+        """Run inference on a list of BGR crops in a single activation.
+        Returns a list of max-confidence scores (0.0 if nothing detected)."""
+        if not crops:
+            return []
+ 
+        scores = []
+        with self._lock:
+            with InferVStreams(self.network_group, self.input_vstreams_params,
+                                self.output_vstreams_params) as infer_pipeline:
+                with self.network_group.activate(self.network_group_params):
+                    for crop in crops:
+                        input_data = {self.input_info.name: self._preprocess(crop)}
+                        results = infer_pipeline.infer(input_data)
+                        output = results[self.output_info.name][0]  # (num_classes, N, 5)
+                        scores.append(self._max_score(output))
+        return scores
+ 
+ 
+# Instantiate ONCE at module load - this opens the Hailo VDevice.
+hailo_detector = HailoDetector(HAILO_HEF_PATH)
+
+
+# --------------------------------------------------------------------------
+# FRAME COLLECTION
+# --------------------------------------------------------------------------
+ 
+async def _collect_after_frames(stop_event: asyncio.Event,
+                                 max_frames=MAX_COLLECT_FRAMES,
+                                 max_duration=MAX_COLLECT_SECONDS,
+                                 poll_interval=COLLECT_POLL_INTERVAL):
+    """Poll the cached camera1 frame and collect distinct frames from the
+    moment scan-start fires until scan-complete sets stop_event - not on a
+    fixed timer. max_frames/max_duration are just safety ceilings in case
+    scan-complete is never called (dropped client, crash, etc.)."""
+    frames = []
+    last_bytes = None
+    start = time.time()
+
+    while (
+        not stop_event.is_set()
+        and len(frames) < max_frames
+        and (time.time() - start) < max_duration
+    ):
+        jpg_bytes = _get_cached_frame("camera1")
+        if jpg_bytes is not None and jpg_bytes != last_bytes:
+            last_bytes = jpg_bytes
+            arr = np.frombuffer(jpg_bytes, np.uint8)
+            frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if frame is not None:
+                frames.append(frame)
+
+        # Wake immediately when stop_event fires instead of sleeping out
+        # the full poll_interval - keeps scan-complete latency low.
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=poll_interval)
+        except asyncio.TimeoutError:
+            pass  # normal poll tick
+
+    # One last grab right at the moment of completion, in case the most
+    # recent frame hasn't been picked up by a poll tick yet.
+    if len(frames) < max_frames:
+        jpg_bytes = _get_cached_frame("camera1")
+        if jpg_bytes is not None and jpg_bytes != last_bytes:
+            arr = np.frombuffer(jpg_bytes, np.uint8)
+            frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+            if frame is not None:
+                frames.append(frame)
+
+    return frames
+
+# --------------------------------------------------------------------------
+# QUALITY / DIVERSITY HELPERS
+# --------------------------------------------------------------------------
+ 
+def _sharpness_score(crop):
+    """Variance of Laplacian - higher = sharper / less motion blur."""
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    return cv2.Laplacian(gray, cv2.CV_64F).var()
+
+def _cutout_validity(crop):
+    """Returns (non_white_ratio, std_dev) for an extract_product_cutout
+    result. Low values on both => likely a false-positive cutout
+    (near-empty mask -> almost entirely white)."""
+    near_white = np.all(crop >= 250, axis=2)
+    non_white_ratio = 1.0 - (np.count_nonzero(near_white) / near_white.size)
+    std_dev = float(crop.std())
+    return non_white_ratio, std_dev
+# --------------------------------------------------------------------------
+# HEAVY PROCESSING (runs in a worker thread, NOT the event loop)
+# --------------------------------------------------------------------------
+ 
+def _process_candidates(before_frame, after_frames):
+    """CPU-heavy: cutout extraction + Hailo inference over all collected
+    frames. Called via asyncio.to_thread so it doesn't block other
+    requests. Returns the validated/scored candidate list."""
+ 
+    candidates = []
+    for after_frame in after_frames:
+        crop = extract_product_cutout(before_frame, after_frame, debug=False)
+        if crop is not None:
+            candidates.append({"crop": crop})
+ 
+    if not candidates:
+        return []
+ 
+    hailo_scores = hailo_detector.score_batch([c["crop"] for c in candidates])
+ 
+    validated = []
+    for cand, hscore in zip(candidates, hailo_scores):
+        non_white_ratio, std_dev = _cutout_validity(cand["crop"])
+ 
+        print(
+            f"    candidate: shape={cand['crop'].shape} "
+            f"non_white={non_white_ratio:.3f} std={std_dev:.1f} hailo={hscore:.3f}"
+        )
+ 
+        if non_white_ratio < MIN_NON_WHITE_RATIO or std_dev < MIN_STD_DEV:
+            continue
+ 
+        cand["hailo_score"] = hscore
+        cand["non_white_ratio"] = non_white_ratio
+        cand["std_dev"] = std_dev
+        cand["sharpness"] = _sharpness_score(cand["crop"])
+        validated.append(cand)
+ 
+    if not validated:
+        return []
+ 
+    # ---- Quality Ranking ----
+    sharp_vals = [c["sharpness"] for c in validated]
+    smin, smax = min(sharp_vals), max(sharp_vals)
+    srange = max(smax - smin, 1e-6)
+ 
+    nwr_vals = [c["non_white_ratio"] for c in validated]
+    nmin, nmax = min(nwr_vals), max(nwr_vals)
+    nrange = max(nmax - nmin, 1e-6)
+ 
+    for cand in validated:
+        sharp_norm = (cand["sharpness"] - smin) / srange
+        nwr_norm = (cand["non_white_ratio"] - nmin) / nrange
+        cand["composite"] = (
+            0.5 * sharp_norm
+            + 0.3 * nwr_norm
+            + 0.2 * cand["hailo_score"]  # bonus, often 0 - that's fine
+        )
+ 
+    validated.sort(key=lambda c: c["composite"], reverse=True)
+    return validated
+
+ 
+def _avg_hash(crop, hash_size=8):
+    """Cheap perceptual hash for near-duplicate detection."""
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    resized = cv2.resize(gray, (hash_size, hash_size), interpolation=cv2.INTER_AREA)
+    avg = resized.mean()
+    return resized > avg  # 8x8 boolean array
+ 
+ 
+def _hamming_distance(h1, h2):
+    return int(np.count_nonzero(h1 != h2))
+ 
+ 
+def _select_diverse_top_k(ranked_candidates, k=TOP_K_IMAGES, min_hamming=DIVERSITY_MIN_HAMMING):
+    """ranked_candidates: list of dicts sorted by 'composite' score (desc),
+    each containing 'crop'. Greedily pick up to k images, skipping near
+    duplicates of already-selected images. If diversity filtering leaves
+    fewer than k, fill remaining slots with next-best regardless."""
+    hashes = [_avg_hash(c["crop"]) for c in ranked_candidates]
+    selected_idx = []
+ 
+    for i in range(len(ranked_candidates)):
+        if all(_hamming_distance(hashes[i], hashes[j]) >= min_hamming for j in selected_idx):
+            selected_idx.append(i)
+            if len(selected_idx) >= k:
+                break
+ 
+    if len(selected_idx) < k:
+        for i in range(len(ranked_candidates)):
+            if i not in selected_idx:
+                selected_idx.append(i)
+                if len(selected_idx) >= k:
+                    break
+ 
+    return [ranked_candidates[i] for i in selected_idx]
+ 
+ 
+# --------------------------------------------------------------------------
+# UPLOAD
+# --------------------------------------------------------------------------
+ 
+def send_product_gallery_to_server(barcode, images):
+    """images: list of dicts with 'crop' (np array), 'hailo_score', 'sharpness'."""
+    images_b64 = []
+    for item in images:
+        _, buffer = cv2.imencode(".jpg", item["crop"], [int(cv2.IMWRITE_JPEG_QUALITY), 95])
+        images_b64.append({
+            "image": base64.b64encode(buffer.tobytes()).decode(),
+            "hailo_score": round(item["hailo_score"], 3),
+            "sharpness": round(item["sharpness"], 1),
+        })
+ 
+    payload = {"barcode": barcode, "images": images_b64}
+ 
+    try:
+        r = _reg_requests.post(f"{CLOUD_API_BASE}/learn-product-gallery", json=payload, timeout=30)
+        print("LEARN GALLERY:", r.status_code, r.text)
+        return r.status_code == 200
+    except Exception as e:
+        print("ERROR SENDING GALLERY:", e)
+        return False
+
+
+def identify_product_crop(crop):
+
+    try:
+
+        _, buffer = cv2.imencode(
+            ".jpg",
+            crop
+        )
+
+        image_b64 = base64.b64encode(
+            buffer.tobytes()
+        ).decode()
+
+        payload = {
+            "image": image_b64
+        }
+
+        r = _reg_requests.post(
+            f"{CLOUD_API_BASE}/recognize-product",
+            json=payload,
+            timeout=20
+        )
+
+        print(
+            "RECOGNIZE STATUS:",
+            r.status_code
+        )
+
+        print(
+            "RECOGNIZE RESPONSE:",
+            r.text
+        )
+
+        if r.status_code != 200:
+            return None
+
+        data = r.json()
+
+        if not data.get("success"):
+            return None
+
+        return data.get("result")
+
+    except Exception as e:
+
+        print(
+            "RECOGNITION ERROR:",
+            e
+        )
+
+        return None
+
+def get_latest_basket_frame():
+    jpg_bytes = _get_cached_frame("camera1")
+    if jpg_bytes is None:
+        return None
+    arr = np.frombuffer(jpg_bytes, np.uint8)
+    return cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    
+def extract_product_cutout(before_frame, after_frame, debug=True):
+
+    # --------------------------------------------------
+    # PREPROCESS
+    # --------------------------------------------------
+
+    gray_before = cv2.cvtColor(before_frame, cv2.COLOR_BGR2GRAY)
+    gray_after = cv2.cvtColor(after_frame, cv2.COLOR_BGR2GRAY)
+
+    gray_before = cv2.GaussianBlur(gray_before, (5, 5), 0)
+    gray_after = cv2.GaussianBlur(gray_after, (5, 5), 0)
+
+    h, w = gray_before.shape
+    frame_area = h * w
+
+    # --------------------------------------------------
+    # DETECT NEW OBJECT ONLY
+    # (better than absdiff for shopping cart)
+    # --------------------------------------------------
+
+    diff = cv2.subtract(gray_after, gray_before)
+
+    mean_diff = diff.mean()
+
+    thresh_val = max(
+        20,
+        min(
+            50,
+            int(mean_diff * 4)
+        )
+    )
+
+    _, mask = cv2.threshold(
+        diff,
+        thresh_val,
+        255,
+        cv2.THRESH_BINARY
+    )
+
+    # --------------------------------------------------
+    # CLEANUP
+    # --------------------------------------------------
+
+    kernel = np.ones((7, 7), np.uint8)
+
+    mask = cv2.morphologyEx(
+        mask,
+        cv2.MORPH_CLOSE,
+        kernel,
+        iterations=2
+    )
+
+    mask = cv2.dilate(
+        mask,
+        kernel,
+        iterations=1
+    )
+
+    # --------------------------------------------------
+    # REMOVE BORDER NOISE
+    # --------------------------------------------------
+
+    border = 20
+
+    mask[:border, :] = 0
+    mask[-border:, :] = 0
+    mask[:, :border] = 0
+    mask[:, -border:] = 0
+
+    # --------------------------------------------------
+    # KEEP ONLY LARGE CONNECTED COMPONENTS
+    # --------------------------------------------------
+
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+
+    clean_mask = np.zeros_like(mask)
+
+    components = []
+
+    for i in range(1, num_labels):
+
+        area = stats[i, cv2.CC_STAT_AREA]
+
+        if area < 3000:
+            continue
+
+        x = stats[i, cv2.CC_STAT_LEFT]
+        y = stats[i, cv2.CC_STAT_TOP]
+        cw = stats[i, cv2.CC_STAT_WIDTH]
+        ch = stats[i, cv2.CC_STAT_HEIGHT]
+
+        if area > frame_area * 0.5:
+            continue
+
+        aspect = cw / max(ch, 1)
+
+        if aspect > 4.0 or aspect < 0.2:
+            continue
+
+        cx = x + cw / 2
+        cy = y + ch / 2
+
+        dist_from_center = np.sqrt(
+            (cx - w / 2) ** 2 +
+            (cy - h / 2) ** 2
+        )
+
+        score = area - dist_from_center * 2
+
+        components.append(
+            (
+                score,
+                area,
+                x,
+                y,
+                cw,
+                ch,
+                i
+            )
+        )
+
+    if not components:
+        return None
+
+    # --------------------------------------------------
+    # BEST COMPONENT
+    # --------------------------------------------------
+
+    (
+        _,
+        area,
+        x,
+        y,
+        cw,
+        ch,
+        label_id
+    ) = max(components, key=lambda c: c[0])
+
+    clean_mask[labels == label_id] = 255
+
+    # --------------------------------------------------
+    # FILL SMALL HOLES
+    # --------------------------------------------------
+
+    clean_mask = cv2.morphologyEx(
+        clean_mask,
+        cv2.MORPH_CLOSE,
+        np.ones((11, 11), np.uint8),
+        iterations=1
+    )
+
+    # --------------------------------------------------
+    # WHITE BACKGROUND
+    # --------------------------------------------------
+
+    white_bg = np.full_like(after_frame, 255)
+
+    cutout = np.where(
+        clean_mask[..., None] > 0,
+        after_frame,
+        white_bg
+    )
+
+    # --------------------------------------------------
+    # TIGHT CROP
+    # --------------------------------------------------
+
+    margin = max(
+        8,
+        int(min(cw, ch) * 0.05)
+    )
+
+    x1 = max(0, x - margin)
+    y1 = max(0, y - margin)
+
+    x2 = min(w, x + cw + margin)
+    y2 = min(h, y + ch + margin)
+
+    cutout = cutout[y1:y2, x1:x2]
+
+    if cutout.size == 0:
+        return None
+
+    # --------------------------------------------------
+    # OPTIONAL UPSCALE FOR CLIP
+    # --------------------------------------------------
+
+    target_size = 512
+
+    hh, ww = cutout.shape[:2]
+
+    scale = target_size / max(hh, ww)
+
+    if scale > 1:
+
+        cutout = cv2.resize(
+            cutout,
+            None,
+            fx=scale,
+            fy=scale,
+            interpolation=cv2.INTER_CUBIC
+        )
+
+    # --------------------------------------------------
+    # DEBUG
+    # --------------------------------------------------
+
+    if debug:
+
+        cv2.imwrite(
+            "/home/asmsaf/product_learning/debug_diff.jpg",
+            diff
+        )
+
+        cv2.imwrite(
+            "/home/asmsaf/product_learning/debug_mask.jpg",
+            clean_mask
+        )
+
+        cv2.imwrite(
+            "/home/asmsaf/product_learning/debug_cutout.jpg",
+            cutout
+        )
+
+    return cutout
+
+
+def extract_new_product(before_frame, after_frame, debug=True):
+    # Slight blur to suppress sensor noise before diffing
+    gray1 = cv2.GaussianBlur(cv2.cvtColor(before_frame, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+    gray2 = cv2.GaussianBlur(cv2.cvtColor(after_frame, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+ 
+    diff = cv2.absdiff(gray1, gray2)
+ 
+    mean_diff = diff.mean()
+    thresh_val = max(25, min(60, int(mean_diff * 3)))
+    _, thresh = cv2.threshold(diff, thresh_val, 255, cv2.THRESH_BINARY)
+ 
+    kernel = np.ones((7, 7), np.uint8)
+    thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel, iterations=2)
+    thresh = cv2.dilate(thresh, kernel, iterations=1)
+ 
+    border = 15
+    h, w = thresh.shape
+    thresh[:border, :] = 0
+    thresh[-border:, :] = 0
+    thresh[:, :border] = 0
+    thresh[:, -border:] = 0
+ 
+    contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+ 
+    frame_area = h * w
+ 
+    # ---- pass 1: cheap geometric filters only ----
+    # (bounding boxes are computed BEFORE anything references them now -
+    # this is the line that used to crash/no-op due to the ordering bug)
+    candidates = []
+    for c in contours:
+        area = cv2.contourArea(c)
+        if area < 3000:
+            continue
+ 
+        x, y, cw, ch = cv2.boundingRect(c)
+ 
+        if area > frame_area * 0.5:
+            continue
+ 
+        aspect = cw / ch if ch > 0 else 0
+        if aspect > 4.0 or aspect < 0.2:
+            continue
+ 
+        candidates.append((area, x, y, cw, ch, c))
+ 
+    if not candidates:
+        return None
+ 
+    # ---- pass 2: reject hand/arm-like blobs, walk biggest-first ----
+    candidates.sort(key=lambda t: t[0], reverse=True)
+ 
+    chosen = None
+    for area, x, y, cw, ch, c in candidates:
+        if _touches_border(x, y, cw, ch, w, h, border=15):
+            if debug:
+                print(f"  skip contour @({x},{y}) {cw}x{ch}: touches border")
+            continue
+ 
+        comp_mask = np.zeros_like(thresh)
+        cv2.drawContours(comp_mask, [c], -1, 255, thickness=cv2.FILLED)
+ 
+        is_handlike, skin_ratio, solidity = _blob_is_handlike(comp_mask, after_frame)
+        if is_handlike:
+            if debug:
+                print(f"  skip contour @({x},{y}) {cw}x{ch}: "
+                      f"skin={skin_ratio:.2f} solidity={solidity:.2f}")
+            continue
+ 
+        if debug:
+            print(f"  accept contour @({x},{y}) {cw}x{ch}: "
+                  f"skin={skin_ratio:.2f} solidity={solidity:.2f}")
+        chosen = (area, x, y, cw, ch)
+        break
+ 
+    if chosen is None:
+        return None
+ 
+    area, x, y, cw, ch = chosen
+ 
+    # Scale margin with object size instead of fixed 40px
+    margin = max(15, int(min(cw, ch) * 0.15))
+ 
+    x1 = max(0, x - margin)
+    y1 = max(0, y - margin)
+    x2 = min(after_frame.shape[1], x + cw + margin)
+    y2 = min(after_frame.shape[0], y + ch + margin)
+ 
+    crop = after_frame[y1:y2, x1:x2]
+ 
+    if crop.size == 0:
+        return None
+ 
+    if debug:
+        cv2.imwrite("/tmp/debug_thresh.jpg", thresh)
+        cv2.imwrite("/tmp/debug_before.jpg", before_frame)
+        cv2.imwrite("/tmp/debug_after.jpg", after_frame)
+        cv2.imwrite("/tmp/debug_crop.jpg", crop)
+ 
+    return crop
+
+
+def send_product_crop_to_server(barcode, crop):
+    _, buffer = cv2.imencode(".jpg", crop)
+    image_b64 = base64.b64encode(buffer.tobytes()).decode()
+    payload = {"barcode": barcode, "image": image_b64}
+    try:
+        r = _reg_requests.post(f"{CLOUD_API_BASE}/learn-product-image", json=payload, timeout=20)
+        print("LEARN IMAGE:", r.status_code, r.text)
+        return r.status_code == 200
+    except Exception as e:
+        print("ERROR SENDING IMAGE:", e)
+        return False
+
+def _contour_solidity(component_mask):
+    """contour_area / convex_hull_area for the largest contour in a binary
+    mask. Close to 1.0 for a roughly-convex product silhouette; noticeably
+    lower for a hand/forearm shape with finger gaps."""
+    contours, _ = cv2.findContours(component_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return 0.0
+    c = max(contours, key=cv2.contourArea)
+    area = cv2.contourArea(c)
+    if area <= 0:
+        return 0.0
+    hull = cv2.convexHull(c)
+    hull_area = cv2.contourArea(hull)
+    if hull_area <= 0:
+        return 0.0
+    return float(area / hull_area)
+ 
+
+
+
+def _skin_ratio(crop):
+    """Fraction of pixels matching a skin-tone heuristic in YCrCb space.
+    Not a hard reject by itself (wood/tan products would false-positive) -
+    use as a penalty term alongside your other quality signals."""
+    ycrcb = cv2.cvtColor(crop, cv2.COLOR_BGR2YCrCb)
+    lower = np.array([0, 135, 85], dtype=np.uint8)
+    upper = np.array([255, 180, 135], dtype=np.uint8)
+    mask = cv2.inRange(ycrcb, lower, upper)
+    return float(np.count_nonzero(mask)) / mask.size
+ 
+ 
+def _touches_border(x, y, cw, ch, w, h, border=20, pad=4):
+    """True if the bbox runs right up against the (already-blanked) frame
+    edge - almost always means an arm/hand is still reaching into frame,
+    rather than a self-contained placed object."""
+    return (
+        x <= border + pad or
+        y <= border + pad or
+        (x + cw) >= w - border - pad or
+        (y + ch) >= h - border - pad
+    )
+
+
+def _component_skin_ratio(component_mask, region_bgr):
+    """Skin-tone fraction computed ONLY over this component's own pixels,
+    so the ratio isn't diluted by background or by a white-fill that
+    hasn't been applied yet. Distinct from the existing whole-crop
+    _skin_ratio(), which is better suited for scoring a final candidate
+    image rather than gating an individual blob."""
+    obj_pixels = int(np.count_nonzero(component_mask))
+    if obj_pixels == 0:
+        return 0.0
+    ycrcb = cv2.cvtColor(region_bgr, cv2.COLOR_BGR2YCrCb)
+    lower = np.array([0, 135, 85], dtype=np.uint8)
+    upper = np.array([255, 180, 135], dtype=np.uint8)
+    skin_mask = cv2.inRange(ycrcb, lower, upper)
+    skin_mask = cv2.bitwise_and(skin_mask, component_mask)
+    skin_pixels = int(np.count_nonzero(skin_mask))
+    return skin_pixels / obj_pixels
+
+
+def _blob_is_handlike(component_mask, region_bgr):
+    """Combined shape + skin-tone gate for a single connected component.
+    Returns (is_handlike, skin_ratio, solidity) so callers can log the
+    actual numbers while tuning thresholds."""
+    solidity = _contour_solidity(component_mask)
+    skin_ratio = _component_skin_ratio(component_mask, region_bgr)
+    is_handlike = (solidity < MIN_SOLIDITY) or (skin_ratio > MAX_SKIN_RATIO)
+    return is_handlike, skin_ratio, solidity
+
+
+def _select_settled_frames(after_frames, max_count=5, still_thresh=STILL_FRAME_DIFF_THRESH):
+    """From the sequence of frames collected during a scan, return the
+    trailing run of frames where the scene has stopped changing - i.e.
+    the point after the customer's hand has been withdrawn and only the
+    placed product remains. Falls back to just the last frame if the
+    scene never visibly settles within the collection window, which is
+    still at least as good as today's "use every frame" behavior."""
+    if len(after_frames) <= 1:
+        return after_frames
+ 
+    grays = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in after_frames]
+    settled_from = len(after_frames) - 1  # default: trust only the last frame
+ 
+    for i in range(len(grays) - 1, 0, -1):
+        diff = cv2.absdiff(grays[i], grays[i - 1]).mean()
+        if diff <= still_thresh:
+            settled_from = i - 1
+        else:
+            break
+ 
+    settled = after_frames[settled_from:]
+    if not settled:
+        settled = after_frames[-1:]
+    return settled[-max_count:] if len(settled) > max_count else settled
+
+
+
+@app.post("/product-scan-start")
+async def product_scan_start(request: Request):
+    data = await request.json()
+    barcode = data.get("barcode")
+
+    frame_before = get_latest_basket_frame()
+    if frame_before is None:
+        return {"success": False, "error": "Basket camera not ready"}
+
+    print("SCAN STARTED:", barcode, "frame shape:", frame_before.shape)
+
+    stop_event = asyncio.Event()
+    collection_task = asyncio.create_task(_collect_after_frames(stop_event))
+
+    _pending_learning_frames[barcode] = {
+        "before": frame_before,
+        "task": collection_task,
+        "stop_event": stop_event,
+    }
+    return {"success": True}
+
+
+
+@app.post("/product-scan-complete")
+async def product_scan_complete(request: Request):
+    data = await request.json()
+    barcode = data.get("barcode")
+ 
+    pending = _pending_learning_frames.pop(barcode, None)
+    if pending is None:
+        return {"success": False, "error": "No before frame"}
+ 
+    before_frame = pending["before"]
+ 
+    pending["stop_event"].set()
+    after_frames = await pending["task"]
+ 
+    print(f"SCAN COMPLETE: {barcode} - collected {len(after_frames)} after-frames")
+ 
+    if not after_frames:
+        return {"success": False, "error": "No frames captured after scan"}
+ 
+    # NEW: focus extraction on the trailing run of frames where motion
+    # has actually stopped (hand withdrawn), instead of every collected
+    # frame including ones mid-placement.
+    settled_frames = _select_settled_frames(after_frames)
+    print(f"  using {len(settled_frames)} settled frame(s) out of {len(after_frames)} collected")
+ 
+    # ---- Difference Detection -> Candidate Crops ----
+    candidates = []
+    for after_frame in settled_frames:
+        crop = extract_new_product(before_frame, after_frame, debug=False)
+        if crop is not None:
+            candidates.append({"crop": crop})
+ 
+    print(f"  {len(candidates)} candidate crops from {len(settled_frames)} settled frames")
+ 
+    if not candidates:
+        return {"success": False, "error": "Could not detect a new product"}
+ 
+    # ---- Hailo scoring (ranking signal only - NOT a hard gate) ----
+    # hailo_detector wraps a stock COCO-trained yolov8m.hef. COCO has no
+    # "retail product box" class, so its confidence on arbitrary packaging
+    # is unreliable and very orientation-dependent: the same box lying on
+    # its side vs. standing on end presents completely different visual
+    # features to a model that's never seen that box before, so a real,
+    # cleanly-extracted product photo can legitimately score near 0.
+    #
+    # Requiring score >= MIN_HAILO_SCORE as a hard gate (the old behavior)
+    # throws away perfectly good crops the moment Hailo doesn't happen to
+    # recognize the object - which is the common case for most store
+    # products, not the exception, and is what caused every candidate to
+    # get rejected here even though extraction worked fine.
+    #
+    # extract_new_product() already rejects hands/arms/noise via its own
+    # border/solidity/skin-ratio checks before a crop is ever returned, so
+    # that is the real "is this a placed object" gate now. Hailo is kept
+    # purely as a ranking signal: when it does recognize something, that
+    # candidate gets nudged up; when it scores 0 (very common), nothing
+    # is lost and the candidate still gets uploaded.
+    scores = hailo_detector.score_batch([c["crop"] for c in candidates])
+    for cand, score in zip(candidates, scores):
+        cand["hailo_score"] = score
+ 
+    print(f"  hailo scores: {[round(s, 3) for s in scores]} (informational only - not used to reject)")
+ 
+    validated = candidates
+ 
+    # ---- Quality Ranking ----
+    for cand in validated:
+        cand["sharpness"] = _sharpness_score(cand["crop"])
+        cand["skin_ratio"] = _skin_ratio(cand["crop"])  # tie-breaker penalty
+ 
+    sharpness_vals = [c["sharpness"] for c in validated]
+    smin, smax = min(sharpness_vals), max(sharpness_vals)
+    srange = max(smax - smin, 1e-6)
+ 
+    for cand in validated:
+        sharpness_norm = (cand["sharpness"] - smin) / srange
+        skin_penalty = min(cand["skin_ratio"] * 2.0, 1.0)
+        cand["composite"] = (
+            0.55 * sharpness_norm
+            + 0.3 * cand["hailo_score"]  # bonus when Hailo does recognize something
+            - 0.25 * skin_penalty
+        )
+ 
+    validated.sort(key=lambda c: c["composite"], reverse=True)
+ 
+    # ---- Top Diverse Images ----
+    top_images = _select_diverse_top_k(validated, k=TOP_K_IMAGES)
+ 
+    for c in top_images:
+        print(f"  selected crop {c['crop'].shape} hailo={c['hailo_score']:.2f} "
+              f"sharpness={c['sharpness']:.1f} skin={c['skin_ratio']:.2f} "
+              f"composite={c['composite']:.3f}")
+ 
+    gallery_payload = [
+        {
+            "crop": resize_for_transmission(c["crop"], max_dim=800),
+            "hailo_score": c["hailo_score"],
+            "sharpness": c["sharpness"],
+        }
+        for c in top_images
+    ]
+ 
+    ok = send_product_gallery_to_server(barcode, gallery_payload)
+ 
+    prediction = identify_product_crop(gallery_payload[0]["crop"])
+    print("PREDICTION:", prediction)
+ 
+    cv2.imwrite(f"/tmp/debug_best_{barcode}.jpg", top_images[0]["crop"])
+ 
+    return {
+        "success": ok,
+        "prediction": prediction,
+        "images_uploaded": len(gallery_payload),
+        "hailo_scores": [round(c["hailo_score"], 3) for c in top_images],
+    }
+
+
+
+
+
+
+
+
+def resize_for_transmission(crop, max_dim=800):
+    h, w = crop.shape[:2]
+    scale = max_dim / max(h, w)
+    if scale < 1:
+        crop = cv2.resize(crop, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    return crop
+
+# Cleanup old carts (older than 30 minutes)
+def cleanup_old_carts():
+    now = time.time()
+    to_remove = [cart for cart, ts in cart_last_updated.items() if now - ts > 1800]
+    for cart in to_remove:
+        active_cart_products.pop(cart, None)
+        cart_last_updated.pop(cart, None)
+
+
 
 def _get_local_ip() -> str:
     """Return the Pi's LAN IP address (not 127.0.0.1)."""
@@ -212,11 +1179,8 @@ def _register_with_cloud():
 # GET /camera/both/snapshot
 # ══════════════════════════════════════════════════════════════════════════════
 def _mjpeg_reader(camera_id: str, cam_index: int, stop_event: threading.Event):
-    """
-    Spawns rpicam-vid for one camera, reads its stdout MJPEG stream,
-    extracts JPEG frames, stores in _camera_frames.
-    Restarts automatically on crash.
-    """
+    params = _CAMERA_VIDEO_PARAMS.get(camera_id, _CAMERA_VIDEO_PARAMS["camera1"])
+
     while not stop_event.is_set():
         print(f"▶️ [{camera_id}] Starting rpicam-vid (index {cam_index})...")
         try:
@@ -225,14 +1189,15 @@ def _mjpeg_reader(camera_id: str, cam_index: int, stop_event: threading.Event):
                     "rpicam-vid",
                     "--camera",    str(cam_index),
                     "-t",          "0",
-                    "--width",     "1024",
-                    "--height",    "768",
-                    "--framerate", "10",
+                    "--width",     params["width"],
+                    "--height",    params["height"],
+                    "--framerate", params["framerate"],
                     "--codec",     "mjpeg",
-                    "--quality",   "70",
+                    "--quality",   params["quality"],
                     "--nopreview",
-                    "--denoise",   "off",
-                    "-o",          "-",   # stdout
+                    "--denoise",   "cdn_fast",
+                    "--hflip",
+                    "-o",          "-",
                 ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
@@ -245,7 +1210,6 @@ def _mjpeg_reader(camera_id: str, cam_index: int, stop_event: threading.Event):
                     break
                 buf += chunk
 
-                # Extract all complete JPEGs from buffer
                 while True:
                     start = buf.find(b'\xff\xd8')
                     if start == -1:
@@ -253,7 +1217,6 @@ def _mjpeg_reader(camera_id: str, cam_index: int, stop_event: threading.Event):
                         break
                     end = buf.find(b'\xff\xd9', start + 2)
                     if end == -1:
-                        # Incomplete frame – keep from start onward
                         buf = buf[start:]
                         break
                     frame = buf[start:end + 2]
@@ -657,6 +1620,73 @@ def _play_pcm(pcm_bytes: bytes, cart_code: str):
         if p:
             p.terminate()
 # ==================== CHANGE DEVICE ADDRESS PERMANENTLY ====================
+# ==================== SHOPPING LIST SYNC ====================
+
+@app.post("/cart/{cart_code}/products")
+async def update_cart_products(cart_code: str, payload: dict):
+    """Flutter sends products + totals"""
+    try:
+        products = payload.get("products", [])
+        total_price = payload.get("total", 0.0)
+        total_weight = payload.get("totalWeight", 0.0)
+        weightUnitCode = payload.get("weightUnitCode", 0)
+        item_count = len(products)
+
+        # Store everything
+        active_cart_products[cart_code] = products
+        cart_summary[cart_code] = {
+            "total": round(float(total_price), 2),
+            "totalWeight": round(float(total_weight), 3),
+            "weightUnitCode":weightUnitCode,
+            "itemCount": item_count
+        }
+        cart_last_updated[cart_code] = time.time()
+
+        print(f"✅ Cart {cart_code} updated | "
+              f"Items: {item_count} | "
+              f"Total: ${total_price:.2f} | "
+              f"weightUnitCode: {weightUnitCode} | "
+              f"Weight: {total_weight:.3f}kg")
+
+        return {
+            "success": True,
+            "itemCount": item_count,
+            "total": round(float(total_price), 2),
+            "totalWeight": round(float(total_weight), 3),
+            "weightUnitCode":weightUnitCode,
+            "message": "Cart data received"
+        }
+
+    except Exception as e:
+        print(f"❌ Error updating cart {cart_code}: {e}")
+        return {"success": False, "error": str(e)}
+
+@app.get("/cart/{cart_code}/products")
+async def get_cart_products(cart_code: str):
+    """Android Manager App requests shopping list"""
+    try:
+        products = active_cart_products.get(cart_code, [])
+        summary = cart_summary.get(cart_code, {
+            "total": 0.0,
+            "totalWeight": 0.0,
+            "weightUnitCode": 0,
+            "itemCount": 0
+        })
+
+        return {
+            "success": True,
+            "cartCode": cart_code,
+            "products": products,
+            "total": summary["total"],
+            "totalWeight": summary["totalWeight"],
+            "weightUnitCode" : summary["weightUnitCode"],
+            "itemCount": summary["itemCount"],
+            "lastUpdated": cart_last_updated.get(cart_code)
+        }
+
+    except Exception as e:
+        print(f"❌ Error getting cart {cart_code}: {e}")
+        return {"success": False, "error": str(e)}
 
 # ==================== MODBUS RTU CRC16 CALCULATION ====================
 
@@ -772,9 +1802,9 @@ def parse_weight_response(response: bytes) -> dict:
     if is_negative:
         weight_value = -weight_value
     
-    print(f"📊 Weight parsed: HG=0x{hg_byte:02X}, FE=0x{fe_byte:02X}, DC=0x{dc_byte:02X}, BA=0x{ba_byte:02X}")
-    print(f"   → raw={weight_raw}, decimals={f}, negative={is_negative}, stable={is_stable}")
-    print(f"   → final weight: {weight_value:.{f}f} kg")
+    #print(f"📊 Weight parsed: HG=0x{hg_byte:02X}, FE=0x{fe_byte:02X}, DC=0x{dc_byte:02X}, BA=0x{ba_byte:02X}")
+    #print(f"   → raw={weight_raw}, decimals={f}, negative={is_negative}, stable={is_stable}")
+    #print(f"   → final weight: {weight_value:.{f}f} kg")
     
     return {
         "success": True,
@@ -1491,9 +2521,9 @@ def parse_weight_response(response: bytes) -> dict:
     if is_negative:
         weight_value = -weight_value
     
-    print(f"📊 Weight parsed: HG=0x{hg_byte:02X}, FE=0x{fe_byte:02X}, DC=0x{dc_byte:02X}, BA=0x{ba_byte:02X}")
-    print(f"   → raw={weight_raw}, decimals={f}, negative={is_negative}, stable={is_stable}")
-    print(f"   → final weight: {weight_value:.{f}f} kg")
+    #print(f"📊 Weight parsed: HG=0x{hg_byte:02X}, FE=0x{fe_byte:02X}, DC=0x{dc_byte:02X}, BA=0x{ba_byte:02X}")
+    #print(f"   → raw={weight_raw}, decimals={f}, negative={is_negative}, stable={is_stable}")
+    #print(f"   → final weight: {weight_value:.{f}f} kg")
     
     return {
         "success": True,
@@ -3249,76 +4279,193 @@ def hex_to_float(hex_string):
 
 
 
+# Global thread pool for serial I/O
+_serial_executor = ThreadPoolExecutor(max_workers=2)
+
+# ══════════════════════════════════════════════════════════════════════
+# Background weight reader — reads continuously, caches latest value
+# This prevents the HTTP request from ever waiting on serial I/O
+# ══════════════════════════════════════════════════════════════════════
+
+class WeightCache:
+    def __init__(self):
+        self.weight: float = 0.0
+        self.is_stable: bool = False
+        self.is_negative: bool = False
+        self.last_update: float = 0.0
+        self.error: str | None = None
+        self.lock = threading.Lock()
+        self.consecutive_failures: int = 0
+    
+    def update(self, weight: float, stable: bool, negative: bool):
+        with self.lock:
+            self.weight    = weight
+            self.is_stable = stable
+            self.is_negative = negative
+            self.last_update = time.time()
+            self.error     = None
+            self.consecutive_failures = 0
+    
+    def set_error(self, err: str):
+        with self.lock:
+            self.error = err
+            self.consecutive_failures += 1
+            self.last_update = time.time()
+    
+    def get(self) -> dict:
+        with self.lock:
+            age = time.time() - self.last_update
+            return {
+                "weight":      self.weight,
+                "is_stable":   self.is_stable,
+                "is_negative": self.is_negative,
+                "last_update": self.last_update,
+                "data_age_ms": round(age * 1000),
+                "error":       self.error,
+                "failures":    self.consecutive_failures,
+            }
+
+# Global cache
+_weight_cache = WeightCache()
+_weight_reader_stop = threading.Event()
+
+def _weight_reader_thread():
+    """
+    Runs in background thread.
+    Continuously reads weight from Modbus and updates cache.
+    Never blocks the HTTP server.
+    """
+    print("⚖️ Weight reader thread started")
+    
+    ser = None
+    
+    while not _weight_reader_stop.is_set():
+        try:
+            # Open serial if not open
+            if ser is None or not ser.is_open:
+                ser = serial.Serial(
+                    port      = LOADCELL_CONFIG["port"],
+                    baudrate  = LOADCELL_CONFIG["baudrate"],
+                    timeout   = 0.5,   # Short timeout for serial read
+                    bytesize  = 8,
+                    parity    = 'N',
+                    stopbits  = 1,
+                )
+                print(f"✅ Serial port opened: {LOADCELL_CONFIG['port']}")
+            
+            # Build and send command
+            address = LOADCELL_CONFIG["default_address"]
+            command = build_read_weight_command(address)
+            
+            ser.reset_input_buffer()
+            ser.write(command)
+            ser.flush()
+            
+            # Read response
+            response = b''
+            deadline = time.time() + 0.8  # 800ms max wait
+            
+            while time.time() < deadline:
+                if ser.in_waiting >= 9:
+                    response = ser.read(9)
+                    break
+                time.sleep(0.01)
+            
+            if len(response) >= 9:
+                result = parse_weight_response(response)
+                if result["success"]:
+                    _weight_cache.update(
+                        weight   = result["weight"],
+                        stable   = result["is_stable"],
+                        negative = result["is_negative"],
+                    )
+                else:
+                    _weight_cache.set_error(result.get("error", "parse error"))
+            else:
+                _weight_cache.set_error(
+                    f"Short response: {len(response)} bytes"
+                )
+            
+            # Read at ~10Hz (100ms between reads)
+            time.sleep(0.1)
+
+        except serial.SerialException as e:
+            print(f"❌ Serial error in weight reader: {e}")
+            _weight_cache.set_error(str(e))
+            # Close and reopen
+            try:
+                ser.close()
+            except Exception:
+                pass
+            ser = None
+            time.sleep(2)  # Wait before retry
+
+        except Exception as e:
+            print(f"❌ Unexpected error in weight reader: {e}")
+            _weight_cache.set_error(str(e))
+            time.sleep(1)
+    
+    # Cleanup
+    if ser and ser.is_open:
+        try:
+            ser.close()
+        except Exception:
+            pass
+    print("⏹️ Weight reader thread stopped")
+
+
+def _start_weight_reader():
+    """Start background weight reader thread"""
+    _weight_reader_stop.clear()
+    t = threading.Thread(
+        target=_weight_reader_thread,
+        daemon=True,
+        name="weight-reader",
+    )
+    t.start()
+    print("▶️ Weight reader thread started")
+    return t
+
+
+# ══════════════════════════════════════════════════════════════════════
+# REPLACE /weight endpoint — now returns instantly from cache
+# ══════════════════════════════════════════════════════════════════════
 
 @app.get("/weight")
-async def get_weight(address: int = Query(default=1, ge=1, le=255, description="Load cell address (1-255)")):
+async def get_weight(
+    address: int = Query(
+        default=1, ge=1, le=255,
+        description="Load cell address (ignored — uses background reader)"
+    )
+):
     """
-    Read weight from load cell using MODBUS RTU protocol
-    
-    Protocol Details:
-    - Function code: 03 (Read Holding Registers)
-    - Register address: 0x0001 (Weighing data)
-    - Response: 9 bytes including CRC
-    
-    Response Fields:
-    - weight: Weight value in kg (with proper decimal places)
-    - weight_kg: Same as weight
-    - weight_g: Weight in grams
-    - is_stable: True if reading is stable (G=1)
-    - is_negative: True if weight is negative (H=1)
-    - decimal_places: Number of decimal places (F value)
-    
-    Examples:
-    - GET /weight → Read from default address (1)
-    - GET /weight?address=2 → Read from address 2
+    Returns cached weight — responds in <1ms, never times out.
+    Weight is read by background thread at 10Hz.
     """
-    try:
-        # Build read weight command
-        command = build_read_weight_command(address)
-        print(f"🔄 Reading weight from address {address}")
-        
-        # Send command and get response
-        response = send_modbus_command(
-            command, 
-            expected_response_length=9
-        )
-        
-        if not response:
-            return {
-                "success": False,
-                "error": "No response from load cell",
-                "address": address,
-                "hint": "Check if load cell is connected and powered on"
-            }
-        
-        # Parse response
-        result = parse_weight_response(response)
-        
-        if result["success"]:
-            return {
-                "success": True,
-                "weight": result["weight"],
-                "weight_kg": result["weight_kg"],
-                "weight_g": result["weight_g"],
-                "is_stable": result["is_stable"],
-                "is_negative": result["is_negative"],
-                "decimal_places": result["decimal_places"],
-                "raw_value": result["raw_value"],
-                "raw_response": result["raw_response"],
-                "address": address
-            }
-        else:
-            return result
-            
-    except Exception as e:
-        print(f"❌ Error reading weight: {e}")
-        import traceback
-        traceback.print_exc()
+    data = _weight_cache.get()
+    
+    # Check data freshness
+    age_ms = data["data_age_ms"]
+    
+    if age_ms > 5000:
+        # Data is stale (>5 seconds old) — likely serial error
         return {
-            "success": False,
-            "error": str(e),
-            "address": address
+            "success":   False,
+            "weight":    data["weight"],
+            "is_stable": False,
+            "error":     f"Stale data ({age_ms}ms old): {data['error']}",
+            "data_age_ms": age_ms,
         }
+    
+    return {
+        "success":     True,
+        "weight":      data["weight"],
+        "is_stable":   data["is_stable"],
+        "is_negative": data["is_negative"],
+        "data_age_ms": age_ms,
+        "address":     address,
+    }
+    
 @app.get("/weight-stable")
 async def get_weight_stable(
     address: int = Query(default=1, ge=1, le=255),
@@ -4887,43 +6034,48 @@ async def scan_beacons():
         print(f"❌ Error in scan_beacons: {e}")
         return [], {}, None
 
+# ══════════════════════════════════════════════════════════════════════
+# Update startup to start the background reader
+# ══════════════════════════════════════════════════════════════════════
+
 @app.on_event("startup")
 async def startup_event():
-    print("🚀 Starting Smart Shopping Cart Beacon Tracker...")
-    load_config()  # This now includes MAC mappings
+    
+    print("🚀 Starting Smart Shopping Cart System...")
+    load_config()
     load_store_layout()
     load_history()
+    
+    # ✅ Start background weight reader
+    _start_weight_reader()
+    print("✅ Background weight reader started")
     
     # Initialize card reader
     print("🔌 Initializing card reader...")
     try:
         card_service.connect_reader()
-        print("✅ Card reader initialized successfully!")
+        print("✅ Card reader initialized!")
     except Exception as e:
         print(f"⚠️ Card reader initialization failed: {e}")
-        
-    # Test MAC mappings
-    print(f"📱 Loaded {len(beacon_mac_mappings)} beacon MAC mappings:")
-    for mac, beacon_id in beacon_mac_mappings.items():
-        formatted_mac = ':'.join([mac[i:i+2] for i in range(0, len(mac), 2)])
-        print(f"   {beacon_id}: {formatted_mac}")
     
     print("✅ Application initialized successfully!")
 
+
 @app.on_event("shutdown")
 async def shutdown_event():
-    """Cleanup on shutdown"""
+
     print("🛑 Shutting down...")
-    save_history()
+    # ✅ Stop background weight reader
+    _weight_reader_stop.set()
+    print("⏹️ Weight reader stop signal sent")
     
-    # Disconnect card reader
+    save_history()
     try:
         card_service.disconnect_reader()
-        print("🔌 Card reader disconnected")
-    except Exception as e:
-        print(f"⚠️ Error disconnecting card reader: {e}")
-    
+    except Exception:
+        pass
     print("✅ Cleanup complete!")
+    
 
 @app.get("/")
 async def root():

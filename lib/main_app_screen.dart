@@ -1628,14 +1628,15 @@ void _showVersionDialog() async{
     final navigator = Navigator.of(this.context, rootNavigator: true);
   showDialog(
     context: context,
-    barrierDismissible: true,
+    barrierDismissible: false,
     barrierColor: Colors.black54,
     builder: (BuildContext dialogContext) {
       // Auto-close after 3 seconds
       
       Future.delayed(Duration(seconds: 3), () {
-        if (navigator.mounted && navigator.canPop()) {
-          navigator.pop();
+        // Only pop if THIS dialog's context is still valid/mounted
+        if (dialogContext.mounted) {
+          Navigator.of(dialogContext).pop();  // 👈 scoped to dialog only
         }
       });
       return Dialog(
@@ -2812,7 +2813,7 @@ void _showHelpVideo() {
   final appDir = Directory(Directory.current.path);
   final String appDirPath = appDir.path;
   final String videoPath = '$appDirPath/drovver/images/help/help.mp4';
- 
+  
   Navigator.push(
     context,
     MaterialPageRoute(
@@ -3777,6 +3778,7 @@ Future<void> _fetchAndDisplayMedia() async {
     _currentAdOverlay = OverlayEntry(
       builder: (context) => FullScreenMedia(
         imageUrl: imageUrl,
+        refreshInterval: const Duration(minutes: 2), // Adjust as needed
         onAdShown: () {
           print("Ad fully visible (Overlay)");
         },
@@ -3821,7 +3823,7 @@ void _cleanupAfterAdAttempt() {
 void _resetInactivityTimer() {
   
 
-  print("Resetting inactivity timer");
+  //print("Resetting inactivity timer");
   _inactivityTimer?.cancel();
   _inactivityTimer = null;
 

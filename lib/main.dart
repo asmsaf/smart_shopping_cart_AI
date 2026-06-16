@@ -302,13 +302,16 @@ void initState() {
       });
     }
   });
-  if(syncResultCart==404)
-   {
-    _showCartInfoDialog();
-      Future.delayed(Duration(seconds: 30), () {
-              _shutdownMachine();
-      });
-   }
+    if (syncResultCart == 404) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _showCartInfoDialog();
+        Future.delayed(Duration(seconds: 30), () {
+          _shutdownMachine();
+        });
+      }
+    });
+  }
 }
 Future<void> _shutdownMachine() async {
     try {

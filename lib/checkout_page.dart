@@ -76,7 +76,7 @@ class _CheckoutPageState extends State<CheckoutPage>
   double? _currentWeight;
   
   bool _paymentCompleted = false; // ✅ NEW: Track payment completion
-  static const double _weightTolerance = 0.005; // 10g tolerance
+  static const double _weightTolerance = 0.010; // 10g tolerance
   static const int _stabilityReadings = 3;
   List<double> _weightHistory = [];
   OverlayEntry? _weightWarningOverlay; // ✅ NEW: For dismissible overlay
@@ -352,7 +352,7 @@ void _stopWeightMonitoring() {
 }
 
 // ✅ Fetch initial weight
-Future<void> _fetchInitialWeight() async {
+/*Future<void> _fetchInitialWeight() async {
   try {
     final response = await http
         .get(Uri.parse('http://localhost:8001/weight'))
@@ -372,7 +372,7 @@ Future<void> _fetchInitialWeight() async {
   } catch (e) {
     print('❌ Error fetching initial weight: $e');
   }
-}
+}*/
 // ✅ ADD this method in _CheckoutPageState
 void _cleanupAfterCompletion() {
   print('🧹 _cleanupAfterCompletion called');
@@ -426,72 +426,56 @@ Future<void> _playAudio(String audioKey) async {
   }
 // ✅ Check for weight changes
 Future<void> _checkWeightChange() async {
-  if (!mounted ) {
-    return;
-  }
-  
+  if (!mounted) return;
+
   try {
     final response = await http
         .get(Uri.parse('http://localhost:8001/weight'))
         .timeout(const Duration(milliseconds: 1000));
-    
+
     if (response.statusCode == 200 && mounted) {
       final data = json.decode(response.body);
-      final rawWeight = (data['weight'] as num?)?.toDouble() ?? 0.0;
+
+      // ✅ Trust hardware stability flag - same as _startWeightPolling
+      final isHardwareStable = data['is_stable'] as bool? ?? false;
+
+      if (!isHardwareStable) return; // ← Ignore unstable readings entirely
+
+      double rawWeight = (data['weight'] as num?)?.toDouble() ?? 0.0;
       final weight = double.parse(rawWeight.toStringAsFixed(3));
-      
-      // Update weight history
-      _weightHistory.add(weight);
-      if (_weightHistory.length > _stabilityReadings) {
-        _weightHistory.removeAt(0);
-      }
-      
-      // Check if weight is stable
-      if (_weightHistory.length >= _stabilityReadings) {
-        final isStable = _isWeightStable();
-        
-        if (isStable) {
-          final avgWeight = _weightHistory.reduce((a, b) => a + b) / _weightHistory.length;
-          final weightChange = avgWeight - _totalWeight;
-          
-          setState(() {
-            _currentWeight = avgWeight;
-          });
-          
-          if (!_paymentCompleted) {
-            // ✅ BEFORE PAYMENT: Block BOTH add AND remove
-            if (weightChange.abs() > _weightTolerance  && !_isShowingWeightWarning ) {
-              print('⚠️ Weight change detected (before payment): ${weightChange.toStringAsFixed(3)} kg');
-              _showProductChangeWarning(isIncrease: weightChange > 0);
-            } else if (weightChange.abs() <= _weightTolerance && _isShowingWeightWarning) {
-              print('✅ Weight normalized');
-              _dismissWeightWarning();
-            }
-          } else {
-            // ✅ AFTER PAYMENT: ONLY check if weight INCREASED (adding products)
-            // DO NOT show warning for decreases - user is removing items (allowed)
-            if (weightChange > _weightTolerance) {
-              // Weight is HIGHER than payment baseline → User trying to ADD
-              if (!_isShowingWeightWarning) {
-                print('⚠️ User trying to ADD product after payment: ${weightChange.toStringAsFixed(3)} kg');
-                _showProductAddedAfterPaymentWarning();
-              }
-            } else if (weightChange < -_weightTolerance) {
-              // ✅ Weight DECREASED - user is removing items (ALLOWED)
-              // Update baseline to new lower weight as user removes items
-              if (_isShowingWeightWarning) {
-                print('✅ Product removed - dismissing warning');
-                _dismissWeightWarning();
-              }
-              // ✅ IMPORTANT: Update baseline to track ongoing removal
-              //_initialWeight = avgWeight;
-              print('📊 Updated baseline weight to: ${_initialWeight!.toStringAsFixed(3)} kg (item removed)');
-            } else {
-              // Weight is stable around baseline
-              if (_isShowingWeightWarning) {
-                _dismissWeightWarning();
-              }
-            }
+
+      setState(() {
+        _currentWeight = weight;
+      });
+
+      final weightChange = weight - _totalWeight;
+
+      if (!_paymentCompleted) {
+        // ✅ BEFORE PAYMENT: Block BOTH add AND remove
+        if (weightChange.abs() > _weightTolerance && !_isShowingWeightWarning) {
+          print('⚠️ Weight change detected (before payment): ${weightChange.toStringAsFixed(3)} kg');
+          _showProductChangeWarning(isIncrease: weightChange > 0);
+        } else if (weightChange.abs() <= _weightTolerance && _isShowingWeightWarning) {
+          print('✅ Weight normalized');
+          _dismissWeightWarning();
+        }
+      } else {
+        // ✅ AFTER PAYMENT: ONLY check if weight INCREASED (adding products)
+        if (weightChange > _weightTolerance) {
+          if (!_isShowingWeightWarning) {
+            print('⚠️ User trying to ADD product after payment: ${weightChange.toStringAsFixed(3)} kg');
+            _showProductAddedAfterPaymentWarning();
+          }
+        } else if (weightChange < -_weightTolerance) {
+          // ✅ Weight DECREASED - user is removing items (ALLOWED)
+          if (_isShowingWeightWarning) {
+            print('✅ Product removed - dismissing warning');
+            _dismissWeightWarning();
+          }
+          print('📊 Baseline weight: ${_initialWeight?.toStringAsFixed(3)} kg (item removed)');
+        } else {
+          if (_isShowingWeightWarning) {
+            _dismissWeightWarning();
           }
         }
       }
@@ -2774,7 +2758,7 @@ class _PaymentPanelState extends State<PaymentPanel>
   }
 
 
-Future<double> _getLiveWeight() async {
+/*Future<double> _getLiveWeight() async {
   try {
     final response = await http
         .get(Uri.parse('http://localhost:8001/weight'))
@@ -2786,7 +2770,7 @@ Future<double> _getLiveWeight() async {
     }
   } catch (_) {}
   return widget.totalWeight;
-}
+}*/
 
 
   @override
@@ -4841,7 +4825,7 @@ class _EmailReceiptPageState extends State<EmailReceiptPage> {
   }
   
 
-Future<double> _getLiveWeight() async {
+/*Future<double> _getLiveWeight() async {
   try {
     final response = await http
         .get(Uri.parse('http://localhost:8001/weight'))
@@ -4853,7 +4837,7 @@ Future<double> _getLiveWeight() async {
     }
   } catch (_) {}
   return _currentWeight ?? 0.0;
-}
+}*/
   // ✅ ADD THIS METHOD - Called by EmailReceiptPage after payment
  /* void _handleManagerBarcodeInEmailPage(String barcode) async{
   if (!mounted) return;

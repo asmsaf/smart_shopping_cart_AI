@@ -37,6 +37,8 @@ import 'full_screen_video_player.dart';
 import 'help_menu.dart';
 import 'package:country_flags/country_flags.dart';
 
+
+
 int storeCode = 0;
 double tax = 0.0;
 
@@ -140,8 +142,16 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   PageController? _pageController;
   Timer? _sliderTimer;
   int _currentPage = 0;
+  bool _sliderForward = true; 
+  Timer? _mediaWatchTimer;    
   List<Player?> _videoPlayers = [];
+  String _sliderDirectory = '';
   List<VideoController?> _videoControllers = [];
+  Set<String> _loadedFilePaths = {};
+  //List<StreamSubscription?> _errorSubscriptions = [];
+  //List<StreamSubscription?> _playingSubscriptions = [];
+  //List<StreamSubscription?> _completedSubscriptions = [];
+
   StreamSubscription<Map<String, CartPosition>>? _positionSubscription;
   Timer? _positionUpdateTimer;
   final LoggingService log = LoggingService();
@@ -217,7 +227,7 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   // Zero threshold - treat readings within ±5g as zero
   static const double _zeroThreshold = 0.003;
   // Tolerance for weight comparisons
-  static const double _weightTolerance = 0.005;
+  static const double _weightTolerance = 0.006;
   // Map layout state variables
   double _storeWidth = 0.0;
   double _storeHeight = 0.0;
@@ -268,6 +278,8 @@ class _InvoiceListState extends State<InvoiceList> with TickerProviderStateMixin
   String _ageVerifyStatus = 'none';             // 'none'|'pending'|'acknowledged'|'resolved'
   Timer? _ageVerifyStatusPollTimer;             // polls backend every 5s
   GlowState _glowState = GlowState.none;
+  bool isHardwareStable = false;
+  bool _isRemovalPending = false;
 
   @override
   bool get wantKeepAlive => true; // ✅ Keep alive
@@ -404,7 +416,15 @@ Future<void> _checkImageProcessor() async {
     _stopWeightPolling();
     // Clear all data
     setState(() {
-     
+      _removalStableCount   = 0;
+      _unscannedStableCount = 0;
+      _weightAtDropStart    = null;
+      _weightDropTime       = null;
+      _loadedFilePaths = {};
+      _sliderForward = true;
+      _sliderTimer?.cancel();
+      _mediaWatchTimer?.cancel();   // ← stop old watcher
+      _mediaWatchTimer = null;
       _searchController.clear();  // Clear text if needed
       _barcodeController.clear();
       _frameUpdateTimer?.cancel();
@@ -484,6 +504,7 @@ Future<void> _checkImageProcessor() async {
       _updateTotal();
       completeCheckout=false;
       // ✅ Cancel all timers
+      _mediaUpdateCheckTimer?.cancel();
       _stopHelpStatusPolling();
       _stopAgeVerifyStatusPolling();
       _cancelBagRemovalTimeoutTimer();
@@ -536,7 +557,9 @@ Future<void> _checkImageProcessor() async {
     if (currentGeneration != _activationGeneration) return;
     _startFrameUpdateTimer();
     if (currentGeneration != _activationGeneration) return;
-    _loadSliderMedia();
+    _loadedFilePaths = {};           // ← ensure fresh load
+    await _loadSliderMedia();
+   
     if (currentGeneration != _activationGeneration) return;
     _fetchOfferProducts();
     
@@ -600,17 +623,23 @@ Future<void> _checkImageProcessor() async {
         }
       },
     );
-    //FocusScope.of(context).requestFocus(_barcodeFocusNode);
+    FocusScope.of(context).requestFocus(_barcodeFocusNode);
+     //_barcodeFocusNode.requestFocus();
   }
 
   // Called when screen becomes hidden
   void _onScreenBecameInactive() {
     ManagerBarcodeService.instance.deactivate(this);
+    _sliderTimer = null;
+    _loadedFilePaths = {};  
+    _mediaWatchTimer?.cancel();   // ✅ ADD THIS
+    _mediaWatchTimer = null;
     _showLoadingDialog_flag=false;
     _isWeightControllerClosed = true;
     //_weightController.close();
     _activationGeneration++; // Invalidate all pending operations
     print('⏸️ InvoiceList screen deactivated (gen: $_activationGeneration)');
+    _mediaUpdateCheckTimer?.cancel();
     _stopHelpStatusPolling();
     _stopAgeVerifyStatusPolling();
     _cancelBagRemovalTimeoutTimer();
@@ -1308,10 +1337,11 @@ int _isWeightUnique(double weight) {
 }
 
   void _showProductInfoPopup(Map<String, dynamic> product) async{
-
+   
     InactivityService().reset();
    //log.log("Showing product popup for: ${product['name']}", level: LogLevel.info);
-    if (_isDisposed || !mounted || _isValidating) return;
+    if (_isDisposed || !mounted || _isValidating || _isRemovalPending) return;
+    //Future(() => _captureProductScanImage(product['barcode'] as String)).ignore();
     setState(() {
       _showProductPopup = true;
       _currentScannedProduct = product;
@@ -1341,379 +1371,352 @@ int _isWeightUnique(double weight) {
   static const double _minAbsoluteTolerance = 0.015; // 15g minimum
   static const double _percentageTolerance = 0.03;   // 3% of expected weight    // More readings for confidence
   Timer? _incorrectProductTimer;
-  static const Duration _incorrectProductDelay = Duration(milliseconds: 1200); // NEW
-void _startWeightValidation(Map<String, dynamic> product) {
-  stabilityHistorySize=3;
-  if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
-   //log.log('Validation skipped', level: LogLevel.warning);
-    if (_isProductAddCooldown) {
-      _showCooldownMessage();
+  static const Duration _incorrectProductDelay = Duration(milliseconds: 400); // NEW
+// ═════════════════════════════════════════════════════════════════════════════
+// HOW THE FRAUD-DETECTION FLOW WORKS
+// ─────────────────────────────────────────────────────────────────────────────
+//  1. _showProductInfoPopup  →  calls _captureProductScanImage(barcode)
+//                               camera2 captures "before" image (product in hand)
+//  2. Weight stabilises      →  local or server weight check passes
+//  3. Before accepting       →  _verifyProductImage(barcode) called
+//                               camera2 captures "after" image (product in basket)
+//                               Claude Vision compares both frames
+//  4a. match == true         →  _handleProductAccepted  (normal flow)
+//  4b. match == false        →  _showIncorrectProductDialog  (fraud alert)
+//
+// NOTE: Both images come from camera2 (same direction as scanner).
+//       "Before" = captured at scan time (product held up to scanner)
+//       "After"  = captured when product lands in basket
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Add these two methods to your widget state class ─────────────────────────
+
+/// Called immediately after barcode is confirmed (in _showProductInfoPopup).
+/// Tells the Pi to snapshot camera2 NOW — product is still in front of the
+/// scanner so the image clearly shows what was scanned.
+Future<void> _captureProductScanImage(String barcode) async {
+  try {
+    final response = await http
+        .post(
+          Uri.parse('http://localhost:8001/capture-scan-image?barcode=$barcode'),
+        )
+        .timeout(const Duration(milliseconds: 800));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('📸 Scan image captured for $barcode: ${data['success']}');
     }
-    return;
+  } catch (e) {
+    // Non-critical – skip visual check gracefully on failure
+    print('⚠️  _captureProductScanImage failed (ignored): $e');
+  }
+}
+
+/// Called after weight validation passes, BEFORE accepting the product.
+/// Returns true  → visually confirmed, safe to accept.
+/// Returns false → different product detected, trigger fraud dialog.
+Future<bool> _verifyProductImage(String barcode) async {
+  try {
+    final response = await http
+        .post(
+          Uri.parse('http://localhost:8001/verify-product-image'),
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode({
+            'barcode': barcode,
+            'cart_code': cartSerialNumber ?? '',
+          }),
+        )
+        .timeout(const Duration(seconds: 5));
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+
+      final bool   match   = data['match']      as bool?   ?? true;
+      final double conf    = (data['confidence'] as num?)?.toDouble() ?? 0.5;
+      final String reason  = data['reason']     as String? ?? '';
+      final bool   skipped = data['skipped']    as bool?   ?? false;
+
+      print('🤖 Vision verdict: match=$match conf=$conf reason="$reason"');
+
+      if (skipped) return true; // camera unavailable – fail-open
+
+      // Only block when confidence is meaningful
+      if (!match && conf >= 0.7) return false;
+    }
+  } catch (e) {
+    print('⚠️  _verifyProductImage failed (ignored): $e');
   }
 
+  return true; // fail-open on any error
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// _startWeightValidation
+// ─────────────────────────────────────────────────────────────────────────────
+void _startWeightValidation(Map<String, dynamic> product) {
+  if (_isDisposed || !mounted || _isValidating || _isProductAddCooldown) {
+    if (_isProductAddCooldown) _showCooldownMessage();
+    return;
+  }
   _stopWeightValidation();
   _cancelIncorrectProductTimer();
-  
-  _weightValidationGeneration++;
-  final currentGeneration = _weightValidationGeneration;
 
-  // ✅ Store product and expected weight for validation
+  _weightValidationGeneration++;
+  final int currentGeneration = _weightValidationGeneration;
+
   _productBeingValidated = product;
   _expectedProductWeight = product['weight']?.toDouble();
 
+  // ✅ FIX 1: Wait for a stable reading FIRST, then capture initialWeight
+  // Don't capture immediately — the scale might not be stable yet
+  double? capturedInitialWeight;
+  bool productAdded = false;
+  bool serverRequestInProgress = false;
+  int stableReadingsBeforeProduct = 0;
+  
   setState(() {
     _isValidating = true;
     _isRestartingPolling = false;
   });
 
-  double initialWeight = _currentWeight ?? 0.0;
-  double lastCheckedWeight = initialWeight;
-  
-  List<double> measurementHistory = [initialWeight];
-  
-  int validationStabilitySize = 3;
-  final double validationStabilityThreshold = 0.005;
-  
-  bool productAdded = false;
-  bool serverRequestInProgress = false;
- 
-  final meanWeight = product['weight']?.toDouble();
-  final bool hasLearnedWeight = meanWeight != null && meanWeight > 0;
-  
-  /*log.log(
-    hasLearnedWeight 
-      ? '🎯 Product has learned weight: ${meanWeight!.toStringAsFixed(4)}kg - using local validation'
-      : '📚 Product needs learning - will validate with server',
-    level: LogLevel.info
-  );*/
+  print('▶️ Weight validation started for: ${product['name']}');
+  print('   Current weight: $_currentWeight, totalWeight: $_totalWeight');
 
-  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 200), (timer) async {
-    
+  _weightValidationTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) async {
+
+    // ── Generation guard ──────────────────────────────────────
     if (currentGeneration != _weightValidationGeneration) {
       _cancelIncorrectProductTimer();
       timer.cancel();
       return;
     }
-    //print('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB');
+
     if (productAdded || _isDisposed || !mounted) {
       _cancelIncorrectProductTimer();
       timer.cancel();
       _weightValidationTimer?.cancel();
       _weightValidationTimer = null;
-      setState(() {
-        _isValidating = false;
-      });
+      if (mounted) setState(() { _isValidating = false; });
       return;
     }
 
-    if (serverRequestInProgress) {
-      return;
-    }
-    
+    if (serverRequestInProgress) return;
+
     try {
-      final currentWeight = _currentWeight ?? 0.0;
-      
-      if(!hasLearnedWeight) {
-        validationStabilitySize = 5;
-      } else {
-        validationStabilitySize = 3;
-      }
-      
-      if ((currentWeight - lastCheckedWeight).abs() > 0.001) {
-        measurementHistory.add(currentWeight);
+      final double currentWeight = _currentWeight ?? 0.0;
+
+      // ✅ FIX 2: Capture initialWeight only after hardware is stable
+      // and before the product is placed (weight close to _totalWeight)
+      if (capturedInitialWeight == null) {
+        // We expect the scale to read close to _totalWeight before product is added
+        final double expectedBaseline = _totalWeight;
         
-        if (measurementHistory.length > validationStabilitySize) {
-          measurementHistory.removeAt(0);
-        }
-        
-        if (measurementHistory.length >= validationStabilitySize) {
-          double maxDiff = 0.0;
-          for (int i = 1; i < measurementHistory.length; i++) {
-            double diff = (measurementHistory[i] - measurementHistory[i-1]).abs();
-            maxDiff = max(maxDiff, diff);
+        if (isHardwareStable) {
+          if ((currentWeight - expectedBaseline).abs() <= 0.020) {
+            // Scale is stable and at expected baseline — capture it
+            capturedInitialWeight = currentWeight;
+            print('✅ Initial weight captured: $capturedInitialWeight kg (baseline: $expectedBaseline kg)');
+            return; // Wait for product to be placed
+          } else if (currentWeight > expectedBaseline + 0.020) {
+            // ✅ FIX 3: Product was ALREADY placed before validation started
+            // (fast scanner or user was quick) — use _totalWeight as baseline
+            capturedInitialWeight = expectedBaseline;
+            print('⚡ Product already placed — using totalWeight as baseline: $capturedInitialWeight kg');
+          } else {
+            stableReadingsBeforeProduct++;
+            if (stableReadingsBeforeProduct > 10) {
+              // Scale won't stabilize to baseline — use current as baseline
+              capturedInitialWeight = currentWeight;
+              print('⚠️ Fallback: using current weight as baseline: $capturedInitialWeight kg');
+            }
+            return;
           }
-          
-          bool isStable = maxDiff < validationStabilityThreshold;
-          
-          if (isStable && !productAdded && !serverRequestInProgress) {
-            double measuredWeight = measurementHistory.reduce((a, b) => a + b) / measurementHistory.length;
-            measuredWeight = double.parse(measuredWeight.toStringAsFixed(3));
-            
-            if (currentGeneration != _weightValidationGeneration) {
-              return;
-            }
-            
-            print('Weight stabilized at: $measuredWeight kg');
-            final actualWeightIncrease = double.parse((measuredWeight - initialWeight).toStringAsFixed(3));
-            productWeightReal = actualWeightIncrease;
-            
-            // ✅ ENHANCED: Handle incorrect product removal OR weight correction
-            if (_isIncorrectProductDialogShowing) {
-              // Check if product was removed
-              if (actualWeightIncrease <= 0.005) {
-               //log.log('✅ Incorrect product removed', level: LogLevel.info);
-                _cancelIncorrectProductTimer();
-                _closeIncorrectProductDialog();
-                lastCheckedWeight = currentWeight;
-                _barcodeFocusNode.requestFocus();
-                setState(() {
-                  _isValidating = false;
-                });
-                return;
-              }
-              
-              // ✅ NEW: Check if weight NOW matches expected weight
-              if (hasLearnedWeight && meanWeight != null) {
-                final weightDifference = (actualWeightIncrease - meanWeight).abs();
-                final maxAllowedDifference = 0.01; // 10 grams tolerance
-                
-                if (weightDifference <= maxAllowedDifference) {
-                  /*log.log(
-                    '✅ Weight corrected! Initial mismatch resolved. '
-                    'Expected: ${meanWeight.toStringAsFixed(4)}kg, '
-                    'Got: ${actualWeightIncrease.toStringAsFixed(4)}kg, '
-                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
-                    level: LogLevel.info
-                  );*/
-                  
-                  // ✅ Dismiss incorrect product dialog
-                  _cancelIncorrectProductTimer();
-                  _closeIncorrectProductDialog();
-                  
-                  // ✅ Add product
-                  productAdded = true;
-  
-                  final actualCurrentWeight = _currentWeight ?? 0.0;
-                  _handleProductAccepted(product);
-                  // ✅ ADD THIS: Sync total weight with actual current weight
-                  if (mounted) {
-                    setState(() {
-                      _totalWeight = actualCurrentWeight;
-                      _expectedWeight = _totalWeight;
-                    });
-                  }
+        } else {
+          // Hardware not stable yet — wait
+          return;
+        }
+      }
 
-                  
-                  timer.cancel();
-                  _weightValidationTimer?.cancel();
-                  _weightValidationTimer = null;
-                  setState(() {
-                    _isValidating = false;
-                  });
-                  
-                  // Send to server in background
-                  _sendWeightToServerInBackground(
-                    barcode: product['barcode'],
-                    measuredWeight: actualWeightIncrease,
-                    productId: product['id'],
-                    product: product,
-                  );
-                  
-                  return;
-                } else {
-                  /*log.log(
-                    '⚠️ Weight still mismatched: '
-                    'Expected: ${meanWeight.toStringAsFixed(4)}kg, '
-                    'Got: ${actualWeightIncrease.toStringAsFixed(4)}kg, '
-                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
-                    level: LogLevel.warning
-                  );*/
-                }
-              }
-              
-              // Weight hasn't stabilized at correct value yet, keep waiting
-              return;
-            }
+      final double initialWeight = capturedInitialWeight!;
+      final double actualWeightIncrease = 
+          double.parse((currentWeight - initialWeight).toStringAsFixed(3));
+      productWeightReal = actualWeightIncrease;
+
+      print('🔄 Validation tick:'
+          ' current=$currentWeight'
+          ' initial=$initialWeight'
+          ' increase=$actualWeightIncrease'
+          ' stable=$isHardwareStable'
+          ' meanWeight=${product['weight']}');
+       if (!_barcodeFocusNode.hasFocus) {
+        _barcodeFocusNode.requestFocus();
+      }
+
+      // ── Incorrect product dialog showing ─────────────────────
+      if (_isIncorrectProductDialogShowing) {
+        if (actualWeightIncrease <= 0.005) {
+          _cancelIncorrectProductTimer();
+          _closeIncorrectProductDialog();
+          _barcodeFocusNode.requestFocus();
+          timer.cancel();
+          _weightValidationTimer?.cancel();
+          _weightValidationTimer = null;
+          if (mounted) setState(() { _isValidating = false; });
+          return;
+        }
+
+        final double? meanWeight = product['weight']?.toDouble();
+        if (meanWeight != null && meanWeight > 0) {
+          if ((actualWeightIncrease - meanWeight).abs() <= 0.006) {
+            _cancelIncorrectProductTimer();
+            _closeIncorrectProductDialog();
+            productAdded = true;
+            _handleProductAccepted(product);
             
-            // ✅ Validate weight increase
-            if (actualWeightIncrease > 0.005) {
-              
-              // ========================================
-              // ✅ LOCAL VALIDATION PATH WITH DEBOUNCING
-              // ========================================
-              if (hasLearnedWeight) {
-                final weightDifference = (actualWeightIncrease - meanWeight!).abs();
-                final maxAllowedDifference = 0.005; // 10 grams tolerance
-                
-                // Local consistency check
-                if (weightDifference > maxAllowedDifference) {
-                  /*log.log(
-                    '⚠️ Weight mismatch detected: '
-                    'Expected ~${meanWeight.toStringAsFixed(4)}kg, '
-                    'Got ${actualWeightIncrease.toStringAsFixed(4)}kg, '
-                    'Difference: ${weightDifference.toStringAsFixed(4)}kg',
-                    level: LogLevel.warning
-                  );*/
-                  
-                  // ✅ DEBOUNCE INCORRECT PRODUCT DETECTION
-                  if (!_isIncorrectProductDialogShowing && 
-                      (_incorrectProductTimer == null || !_incorrectProductTimer!.isActive)) {
-                    
-                    final capturedProduct = product;
-                    final capturedActualWeight = actualWeightIncrease;
-                    final capturedMeanWeight = meanWeight;
-                    final capturedGeneration = currentGeneration;
-                    
-                    _incorrectProductTimer = Timer(_incorrectProductDelay, () {
-                      if (capturedGeneration != _weightValidationGeneration) {
-                        return;
-                      }
-                      
-                      // Re-check if weight mismatch still exists
-                      final currentActualWeight = _currentWeight ?? 0.0;
-                      final currentIncrease = currentActualWeight - initialWeight;
-                      final currentDifference = (currentIncrease - capturedMeanWeight).abs();
-                      
-                      if (currentDifference > maxAllowedDifference && 
-                          !_isIncorrectProductDialogShowing &&
-                          !productAdded) {
-                        
-                        /*log.log(
-                          '❌ Weight mismatch confirmed after delay - showing dialog',
-                          level: LogLevel.error
-                        );*/
-                        
-                        _showIncorrectProductDialog(capturedProduct);
-                      } else {
-                        /*log.log(
-                          '✅ Weight mismatch resolved - likely temporary fluctuation',
-                          level: LogLevel.info
-                        );*/
-                      }
-                    });
-                  }
-                  
-                  return; // Don't proceed with validation
-                }
-                
-                // ✅ Weight matches - cancel any pending incorrect product timer
-                _cancelIncorrectProductTimer();
-                
-                // ✅ Local validation PASSED
-                /*log.log(
-                  '✅ Local weight validation passed: ${actualWeightIncrease.toStringAsFixed(4)}kg ≈ ${meanWeight.toStringAsFixed(4)}kg',
-                  level: LogLevel.info
-                );*/
-                
-                productAdded = true;
-
-                final actualCurrentWeight = _currentWeight ?? 0.0;
-                _handleProductAccepted(product);
-                // ✅ ADD THIS: Sync total weight with actual current weight
-                if (mounted) {
-                  setState(() {
-                    _totalWeight = actualCurrentWeight;
-                    _expectedWeight = _totalWeight;
-                  });
-                }
-
-                timer.cancel();
-                _weightValidationTimer?.cancel();
-                _weightValidationTimer = null;
-                setState(() {
-                  _isValidating = false;
-                });
-                
-                _sendWeightToServerInBackground(
-                  barcode: product['barcode'],
-                  measuredWeight: actualWeightIncrease,
-                  productId: product['id'],
-                  product: product,
-                );
-                
-                return;
-              }
-              
-              // ========================================
-              // ✅ SERVER VALIDATION PATH (LEARNING)
-              // ========================================
-              else {
-                serverRequestInProgress = true;
-                
-               //log.log('📊 Sending weight to server for learning: ${actualWeightIncrease.toStringAsFixed(4)}kg', level: LogLevel.info);
-                
-                final serverResponse = await _sendWeightToServer(
-                  barcode: product['barcode'],
-                  measuredWeight: actualWeightIncrease,
-                  productId: product['id']
-                );
-                
-                if (currentGeneration != _weightValidationGeneration) {
-                  return;
-                }
-                
-                serverRequestInProgress = false;
-                
-                if (productAdded || _isDisposed || !mounted) {
-                  timer.cancel();
-                  _weightValidationTimer?.cancel();
-                  _weightValidationTimer = null;
-                  setState(() {
-                    _isValidating = false;
-                  });
-                  return;
-                }
-                
-                if (serverResponse != null && 
-                    serverResponse['success'] == false && 
-                    serverResponse['error'] == 'incorrect_product') {
-                  
-                 //log.log('❌ Server rejected: Weight inconsistency detected', level: LogLevel.warning);
-                  
-                  if (!_isIncorrectProductDialogShowing) {
-                    _showIncorrectProductDialog(product);
-                  }
-                  //lastCheckedWeight = currentWeight;
-                  return;
-                }
-                
-                if (serverResponse != null && serverResponse['success'] == true) {
-                  final totalRecordings = serverResponse['total_recordings'] ?? 0;
-                  final newMeanWeight = serverResponse['mean_weight'];
-                  final meanWeightUpdated = serverResponse['mean_weight_updated'] ?? false;
-                  
-                 //log.log('✅ Weight recorded: Slot w${serverResponse['slot_index']}, Count: $totalRecordings/11, Stage: ${serverResponse['learning_stage']}', level: LogLevel.info);
-                  
-                  if (meanWeightUpdated && newMeanWeight != null) {
-                    product['mean_weight'] = newMeanWeight;
-                    product['weight'] = newMeanWeight;
-                    
-                    await dbHelper.updateProductWeight(product['id'], newMeanWeight);
-                    
-                   //log.log('📝 Updated local product weight to ${newMeanWeight.toStringAsFixed(4)}kg ($totalRecordings recordings)', level: LogLevel.info);
-                  }
-                  
-                  productAdded = true;
-                  _handleProductAccepted(product);
-                  
-                  timer.cancel();
-                  _weightValidationTimer?.cancel();
-                  _weightValidationTimer = null;
-                  setState(() {
-                    _isValidating = false;
-                  });
-                  return;
-                }
-              }
-            } else {
-              _cancelIncorrectProductTimer();
-            }
-            lastCheckedWeight = currentWeight;
+            if (mounted) setState(() {
+              _totalWeight = currentWeight;
+              _expectedWeight = currentWeight;
+            });
+            timer.cancel();
+            _weightValidationTimer?.cancel();
+            _weightValidationTimer = null;
+            if (mounted) setState(() { _isValidating = false; });
+            Future(() => _sendWeightToServerInBackground(
+              barcode: product['barcode'],
+              measuredWeight: actualWeightIncrease,
+              productId: product['id'],
+              product: product,
+            )).ignore();
+            return;
           }
         }
-        
-        
-      }
-      //lastCheckedWeight = currentWeight; // ✅ IMPORTANT: Update last checked weight
-    } catch (e) {
-      serverRequestInProgress = false;
-      
-      if (currentGeneration != _weightValidationGeneration) {
         return;
       }
+
+      // ✅ FIX 4: Only proceed if hardware is stable AND weight increased enough
+      if (!isHardwareStable) return;
       
-     //log.log('Exception in weight validation: $e', level: LogLevel.error);
+      if (actualWeightIncrease <= 0.005) {
+        _cancelIncorrectProductTimer();
+        return;
+      }
+
+      // ── Local comparison ──────────────────────────────────────
+      final double? meanWeight = product['weight']?.toDouble();
+      final bool hasLearnedWeight = meanWeight != null && meanWeight > 0;
+
+      if (hasLearnedWeight && meanWeight != null) {
+        const double maxAllowedDifference = 0.005;
+        final double diff = (actualWeightIncrease - meanWeight).abs();
+
+        print('   diff=$diff maxAllowed=$maxAllowedDifference');
+
+        if (diff > maxAllowedDifference) {
+          if (!_isIncorrectProductDialogShowing &&
+              (_incorrectProductTimer == null || !_incorrectProductTimer!.isActive)) {
+            
+            final capturedProduct = product;
+            final double capturedMean = meanWeight;
+            final int capturedGen = currentGeneration;
+
+            _incorrectProductTimer = Timer(const Duration(milliseconds: 1200), () {
+              if (capturedGen != _weightValidationGeneration) return;
+              if (!isHardwareStable) return; // ✅ Don't trigger if not stable
+
+              final double nowWeight = _currentWeight ?? 0.0;
+              final double nowIncrease = double.parse(
+                (nowWeight - initialWeight).toStringAsFixed(3)
+              );
+              
+              print('⏱️ Debounce check: nowIncrease=$nowIncrease mean=$capturedMean');
+
+              if ((nowIncrease - capturedMean).abs() > maxAllowedDifference &&
+                  !_isIncorrectProductDialogShowing &&
+                  !productAdded &&
+                  isHardwareStable) {
+                _showIncorrectProductDialog(capturedProduct);
+              }
+            });
+          }
+          return;
+        }
+
+        // ✅ Local validation passed
+        _cancelIncorrectProductTimer();
+        productAdded = true;
+        _handleProductAccepted(product);
+        
+        if (mounted) setState(() {
+          _totalWeight = currentWeight;
+          _expectedWeight = currentWeight;
+        });
+        timer.cancel();
+        _weightValidationTimer?.cancel();
+        _weightValidationTimer = null;
+        if (mounted) setState(() { _isValidating = false; });
+
+        Future(() => _sendWeightToServerInBackground(
+          barcode: product['barcode'],
+          measuredWeight: actualWeightIncrease,
+          productId: product['id'],
+          product: product,
+        )).ignore();
+        return;
+      }
+
+      // ── Learning path (no mean weight yet) ───────────────────
+      serverRequestInProgress = true;
+      final serverResponse = await _sendWeightToServer(
+        barcode: product['barcode'],
+        measuredWeight: actualWeightIncrease,
+        productId: product['id'],
+      );
+
+      if (currentGeneration != _weightValidationGeneration) {
+        serverRequestInProgress = false;
+        return;
+      }
+      serverRequestInProgress = false;
+
+      if (productAdded || _isDisposed || !mounted) {
+        timer.cancel();
+        _weightValidationTimer?.cancel();
+        _weightValidationTimer = null;
+        if (mounted) setState(() { _isValidating = false; });
+        return;
+      }
+
+      if (serverResponse != null &&
+          serverResponse['success'] == false &&
+          serverResponse['error'] == 'incorrect_product') {
+        if (!_isIncorrectProductDialogShowing) {
+          _showIncorrectProductDialog(product);
+        }
+        return;
+      }
+
+      if (serverResponse != null && serverResponse['success'] == true) {
+        final newMeanWeight = serverResponse['mean_weight'];
+        final bool meanWeightUpdated = serverResponse['mean_weight_updated'] ?? false;
+        if (meanWeightUpdated && newMeanWeight != null) {
+          product['mean_weight'] = newMeanWeight;
+          product['weight'] = newMeanWeight;
+          dbHelper.updateProductWeight(product['id'], newMeanWeight).ignore();
+        }
+        productAdded = true;
+        _handleProductAccepted(product);
+        
+        timer.cancel();
+        _weightValidationTimer?.cancel();
+        _weightValidationTimer = null;
+        if (mounted) setState(() { _isValidating = false; });
+        return;
+      }
+
+    } catch (e) {
+      serverRequestInProgress = false;
+      if (currentGeneration != _weightValidationGeneration) return;
+      print('❌ Exception in weight validation: $e');
     }
   });
 }
@@ -1871,8 +1874,25 @@ Future<Map<String, dynamic>?> _sendWeightToServer({
     return null;
   }
 }
+Future<void> captureProductStart(String barcode) async {
+  final response = await http.post(
+    Uri.parse('http://localhost:8001/product-scan-start'),
+    headers: {"Content-Type": "application/json"},
+    body: jsonEncode({"barcode": barcode}),
+  );
+  print(response.body);
+}
 
+Future<void> captureProductComplete(String barcode) async {
+  final response = await http.post(
+    Uri.parse('http://localhost:8001/product-scan-complete'),
+    headers: {"Content-Type": "application/json"},
+    body: jsonEncode({"barcode": barcode}),
+  );
+  print(response.body);
+}
 void _handleProductAccepted(Map<String, dynamic> product) {
+  
   _popupAnimationController.reverse().then((_) async{
     if (mounted && !_isDisposed) {
       setState(() {
@@ -2234,12 +2254,26 @@ bool _isWeightIncreasing = false; // 🔥 NEW: Track weight trend
 bool _isRemovalDialogShowing = false;
 
 // 🔥 OPTIMIZED CONSTANTS FOR FAST DETECTION
-static const int _maxConsecutiveFailures = 5;
+static const int _maxConsecutiveFailures = 50;
 static const Duration _minStateUpdateInterval = Duration(milliseconds: 200); // 🔥 Reduced from 500ms
 
 
 static const double _significantChangeThreshold = 0.01; // 🔥 NEW: 10g minimum change
 //static const double _stabilityThreshold = 0.002; // 🔥 2g variance for stability
+void _forceCloseLoadingDialog() {
+  if (!_showLoadingDialog_flag) return;
+  _showLoadingDialog_flag = false;
+  if (!mounted || _isDisposed) return;
+  try {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (navigator.canPop()) {
+      navigator.pop();
+      print('✅ Loading dialog closed');
+    }
+  } catch (e) {
+    print('⚠️ Error closing loading dialog: $e');
+  }
+}
 void _showLoadingDialog(String message) {
   if (_showLoadingDialog_flag) {
     print('⚠️ Loading dialog already open - skipping');
@@ -2292,193 +2326,146 @@ void _showLoadingDialog(String message) {
   );
 }
 bool _showLoadingDialog_flag=false;
+
+bool _isPollingActive = false;
+
 void _startWeightPolling() {
-  if (!widget.isActive) {
-    print('⚠️ InvoiceList is not active - NOT starting weight polling');
-    return;
-  }
-  
-  if (_isDisposed || !mounted) return;
-  
-  _stopWeightPolling();
-  _stopWeightValidation();
-  _cleanupWeightPolling();
+  if (!widget.isActive || _isDisposed || !mounted) return;
+
+  _stopWeightPolling(); // Always stop first
   
   _weightPollingGeneration++;
-  _weightValidationGeneration++;
-  final currentGeneration = _weightPollingGeneration;
+  final int myGeneration = _weightPollingGeneration;
+  _isPollingActive = true;
+  _isWeightPollingPaused = false;
   
-  setState(() {
-    _isWeightPollingPaused = false;
-  });
+  print('🚀 Weight polling started (Generation: $myGeneration)');
   
-  final double stabilityThreshold = 0.002;
-  
-  print('🚀 Weight polling started (Generation: $currentGeneration)');
-  
-  // Recursive timer with dynamic interval
-  void scheduleNextPoll() {
-    // ✅ CHECK GENERATION IMMEDIATELY
-    if (currentGeneration != _weightPollingGeneration) {
-      print('⚠️ Generation mismatch, stopping poll');
-      return;
-    }
-    if (_isDisposed || !mounted || _isWeightPollingPaused) {
-      print('⚠️ Disposed/unmounted/paused, stopping poll');
-      return;
-    }
-    
-     
-    _weightPollingTimer = Timer(_getPollingInterval(), () async {
-      _ensureBarcodeFieldFocus();
-      // ✅ CHECK GENERATION AT START OF CALLBACK
-      if (currentGeneration != _weightPollingGeneration) {
-        print('⚠️ Callback cancelled - generation changed');
-        return;
-      }
-      if (_isDisposed || !mounted || _isWeightPollingPaused || _isNavigating) {  // ✅ ADD _isNavigating
-        _weightPollingTimer = null;
-        _cleanupWeightPolling();
-        return;
-      }
+  _scheduleNextPoll(myGeneration);
+}
 
-      try {
-        final response = await http
-          .get(Uri.parse('http://localhost:8001/weight'))
-          .timeout(const Duration(milliseconds: 1000));
-        
-        // ✅ CHECK GENERATION AFTER ASYNC OPERATION
-        if (currentGeneration != _weightPollingGeneration) {
-          print('⚠️ Response discarded - generation changed');
-          return;
-        }
-        if (_isDisposed || !mounted || _isWeightPollingPaused) return;
-        
-        if (response.statusCode == 200) {
-          // ✅ SUCCESS - Reset failure counters
-          _consecutiveFailures = 0;
-          _lastSuccessfulRequest = DateTime.now();
-          
-          final data = json.decode(response.body);
-          
-          // ✅ CHECK GENERATION AFTER JSON DECODE
-          if (currentGeneration != _weightPollingGeneration) return;
-          
-          double rawMeasuredWeight = 0.0;
-          if (data['weight'] is double) {
-            rawMeasuredWeight = (data['weight'] as double);
-          } else if (data['weight'] is int) {
-            rawMeasuredWeight = (data['weight'] as int).toDouble();
-          }
-        
-          // Update measurement history
-          _measurementHistory.add(rawMeasuredWeight);
-          if (_measurementHistory.length > stabilityHistorySize) {
-            _measurementHistory.removeAt(0);
-          }
-          
-          // Calculate smoothed weight
-          double smoothedWeight = _measurementHistory.reduce((a, b) => a + b) / 
-                                  _measurementHistory.length;
-          smoothedWeight = double.parse(smoothedWeight.toStringAsFixed(3));
-          smoothedWeight = _applyZeroThreshold(smoothedWeight);
-          
-          // Check stability
-          bool isStable = false;
-          if (_measurementHistory.length >= stabilityHistorySize) {
-            double maxDiff = 0.0;
-            for (int i = 1; i < _measurementHistory.length; i++) {
-              double diff = (_measurementHistory[i] - _measurementHistory[i-1]).abs();
-              maxDiff = max(maxDiff, diff);
-            }
-            isStable = maxDiff < stabilityThreshold;
-          }
-         
-          // Throttle setState calls
-          bool shouldUpdate = _lastStableWeight == null || 
-                             (_lastStateUpdate == null ||
-                              DateTime.now().difference(_lastStateUpdate!) >= 
-                              _minStateUpdateInterval);
-          //if(isStable)  
-          if (isStable && shouldUpdate) {
-            _lastStableWeight = smoothedWeight;
-            _lastStateUpdate = DateTime.now();
-            print('⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️⚠️');
+void _scheduleNextPoll(int generation) {
+  // ⭐ CRITICAL: All guard checks before scheduling
+  if (generation != _weightPollingGeneration) return;
+  if (_isDisposed || !mounted || !_isPollingActive || _isWeightPollingPaused) return;
 
-            // ✅ FINAL CHECK BEFORE setState
-            if (currentGeneration != _weightPollingGeneration) {
-              print('⚠️ setState cancelled - generation changed');
-              return;
-            }
-            if (_isDisposed || !mounted || _isNavigating) {  // ✅ ADD _isNavigating
-              print('⚠️ setState cancelled - widget disposed/unmounted/navigating');
-              return;
-            }
-            if (mounted && !_isDisposed) {
-              _currentWeight = smoothedWeight;
-              if (!_isWeightControllerClosed) {
-                _weightController.add(smoothedWeight);
-              } // ← Send to stream instead of setState!
-            }
-            
-            // Print only significant changes
-            if ((_currentWeight ?? 0.0) != (_lastStableWeight ?? 0.0)) {
-              print('⚖️ Weight: $_currentWeight | Total: $_totalWeight');
-            }
-            if (mounted  && _showLoadingDialog_flag) {
-              final navigator = Navigator.of(context, rootNavigator: true);
-              if (navigator.canPop()) {
-                navigator.pop();
-                _showLoadingDialog_flag=false;
-              }
-            }
-            // Handle weight conditions
-            _handleWeightConditions();
-          }
-        } else {
-          _handleHttpError(response.statusCode);
-        }
-      } on TimeoutException catch (e) {
-        _handleError('Timeout: $e');
-      } on SocketException catch (e) {
-        _handleError('Network: $e');
-      } catch (e) {
-        _handleError('Error: $e');
-      } finally {
-        // ✅ CHECK GENERATION BEFORE SCHEDULING NEXT POLL
-        if (currentGeneration == _weightPollingGeneration && 
-            !_isDisposed && 
-            mounted && 
-            !_isWeightPollingPaused) {
-          scheduleNextPoll();
-        } else {
-          print('⚠️ Polling stopped - generation: $currentGeneration vs $_weightPollingGeneration');
-        }
+  // ⭐ Cancel any existing timer before creating new one
+  _weightPollingTimer?.cancel();
+  _weightPollingTimer = null;
+
+  _weightPollingTimer = Timer(_getPollingInterval(), () => _executePoll(generation));
+}
+
+Future<void> _executePoll(int generation) async {
+  if (!_barcodeFocusNode.hasFocus) {
+        _barcodeFocusNode.requestFocus();
       }
-    });
+  // ⭐ Guard at start of execution
+  if (generation != _weightPollingGeneration) return;
+  if (_isDisposed || !mounted || !_isPollingActive || _isWeightPollingPaused) return;
+
+  try {
+    final response = await http
+        .get(Uri.parse('http://localhost:8001/weight'))
+        .timeout(const Duration(milliseconds: 500));
+
+    // ⭐ Guard after await - state may have changed
+    if (generation != _weightPollingGeneration) return;
+    if (_isDisposed || !mounted || !_isPollingActive) return;
+
+    if (response.statusCode == 200) {
+      _consecutiveFailures = 0;
+      _lastSuccessfulRequest = DateTime.now();
+      await _processWeightResponse(response.body, generation);
+    } else {
+      _handleHttpError(response.statusCode);
+    }
+  } on TimeoutException catch (e) {
+    _handleError('Timeout: $e', generation);
+  } on SocketException catch (e) {
+    _handleError('Network: $e', generation);
+  } catch (e) {
+    _handleError('Error: $e', generation);
+  } finally {
+    // ⭐ Schedule next only from finally - single exit point
+    _scheduleNextPoll(generation);
   }
-  
-    _showLoadingDialog(
-        AppLocalizations.of(context)?.translate('wait') ?? 'WAITING..'
-      );
-    _showLoadingDialog_flag=true;
-  scheduleNextPoll();
+}
+
+Future<void> _processWeightResponse(String body, int generation) async {
+  if (generation != _weightPollingGeneration) return;
+  if (_isDisposed || !mounted) return;
+
+  try {
+    final data = json.decode(body);
+    
+    isHardwareStable = data['is_stable'] as bool? ?? false;
+
+    double rawMeasuredWeight = 0.0;
+    final weightData = data['weight'];
+    if (weightData is double) {
+      rawMeasuredWeight = weightData;
+    } else if (weightData is int) {
+      rawMeasuredWeight = weightData.toDouble();
+    }
+
+    rawMeasuredWeight = double.parse(rawMeasuredWeight.toStringAsFixed(3));
+    rawMeasuredWeight = _applyZeroThreshold(rawMeasuredWeight);
+
+    if (!isHardwareStable) {
+      if (mounted && !_isDisposed && !_isWeightControllerClosed) {
+        _weightController.add(_currentWeight ?? 0.0);
+      }
+      return;
+    }
+
+    // Stable reading
+    _lastStableWeight = rawMeasuredWeight;
+    _lastStateUpdate = DateTime.now();
+
+    if (generation != _weightPollingGeneration) return;
+    if (_isDisposed || !mounted) return;
+
+    // ⭐ Single setState call
+    if (mounted && !_isDisposed) {
+      setState(() {
+        _currentWeight = rawMeasuredWeight;
+        isHardwareStable = true;
+      });
+      
+      if (!_isWeightControllerClosed) {
+        _weightController.add(rawMeasuredWeight);
+      }
+    }
+
+    if (mounted && _showLoadingDialog_flag) {
+      _forceCloseLoadingDialog();
+    }
+
+    _handleWeightConditions();
+    
+  } catch (e) {
+    print('❌ Error processing weight response: $e');
+  }
 }
 // ============================================================================
 // 3️⃣ DYNAMIC POLLING INTERVAL (Backoff Strategy)
 // ============================================================================
 
 Duration _getPollingInterval() {
-  if (_consecutiveFailures == 0) {
-    return const Duration(milliseconds: 600); // Normal speed
-  } else if (_consecutiveFailures < 3) {
-    return const Duration(seconds: 1); // Slight slowdown
-  } else if (_consecutiveFailures < 10) {
-    return const Duration(seconds: 2); // Moderate slowdown
-  } else if (_consecutiveFailures < 20) {
-    return const Duration(seconds: 5); // Heavy slowdown
+  // ⭐ Cap to prevent extreme slowdown
+  final failures = _consecutiveFailures.clamp(0, _maxConsecutiveFailures);
+  
+  if (failures == 0) {
+    return const Duration(milliseconds: 300);
+  } else if (failures < 3) {
+    return const Duration(milliseconds: 600);
+  } else if (failures < 10) {
+    return const Duration(seconds: 1);
+  } else if (failures < 20) {
+    return const Duration(seconds: 3);
   } else {
-    return const Duration(seconds: 10); // Max slowdown (still trying!)
+    return const Duration(seconds: 5);
   }
 }
 // ============================================================================
@@ -2498,27 +2485,36 @@ void _handleHttpError(int statusCode) {
   }
   
   if (_isDisposed || !mounted) return;
-  
+  if (_showLoadingDialog_flag) _forceCloseLoadingDialog();
   // Fallback to last known weight
   setState(() {
     _currentWeight = _totalWeight;
   });
 }
 
-void _handleError(String error) {
+void _handleError(String error, [int? generation]) {
+  // ⭐ Check generation if provided
+  if (generation != null && generation != _weightPollingGeneration) return;
+  
   _consecutiveFailures++;
   _failureCount++;
-  
-  // Log periodically but NEVER stop polling
+
+  // ⭐ HARD LIMIT - reset counter to prevent integer overflow
+  if (_consecutiveFailures > _maxConsecutiveFailures) {
+    _consecutiveFailures = _maxConsecutiveFailures;
+  }
+
   if (_consecutiveFailures % 5 == 0) {
     print('⚠️ Connection issue (${_consecutiveFailures}x): $error');
     print('🔄 Polling interval: ${_getPollingInterval().inSeconds}s');
   }
-  
-  // Optional: Use last known weight as fallback
+
   if (_isDisposed || !mounted) return;
+  
+  if (_showLoadingDialog_flag) _forceCloseLoadingDialog();
+  
   if (_lastStableWeight != null && _consecutiveFailures > 3) {
-    if (mounted) {
+    if (mounted && !_isDisposed) {
       setState(() {
         _currentWeight = _lastStableWeight;
       });
@@ -2531,8 +2527,14 @@ void _handleError(String error) {
 // ============================================================================
 
 void _stopWeightPolling() {
+  _isPollingActive = false;
   _weightPollingTimer?.cancel();
-  _weightPollingTimer = null;
+  _weightPollingTimer   = null;
+  _removalStableCount   = 0;     // ✅ ADD
+  _unscannedStableCount = 0;     // ✅ ADD
+  _weightAtDropStart    = null;  // ✅ ADD
+  _weightDropTime       = null;  // ✅ ADD
+  _weightPollingGeneration++;
   print('🛑 Weight polling stopped');
 }
 
@@ -2731,57 +2733,49 @@ int _positiveWeightStableCount = 0; // NEW - count stable readings
 
 static const Duration _unscannedDetectionDelay = Duration(milliseconds: 1500);
 
+DateTime? _weightDropTime;
+double? _weightAtDropStart;
+Timer? _removalConfirmTimer;
+int _unscannedStableCount = 0;
+int _removalStableCount = 0;
+
 void _handleWeightConditions() {
   if (_isDisposed || !mounted) return;
-  
-  final rawWeight = _currentWeight ?? 0.0;
-  final currentWeight = _applyZeroThreshold(rawWeight);
-  final bagWeight = widget.taringWeight.abs();
-    /*print('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    print('bagWeight = $bagWeight kg');
-    print('taringWeight = ${widget.taringWeight} kg');*/
-  final expectedWeightWithBag = _totalWeight;
-  final expectedWeightWithoutBag = _totalWeight - bagWeight;
-  
-  final bagRemovedWeight = expectedWeightWithoutBag;
-  final weightMatchesBagRemoved = (rawWeight - bagRemovedWeight).abs() <= _weightTolerance;
-  final bagWeightMatchCount = _isWeightUnique(bagWeight);
-  final bagWeightMatchesProduct = bagWeightMatchCount > 0;
 
-  // ─────────────────────────────────────────────
-  // KEY FIX: only treat as "bag removed" when the
-  // bag weight does NOT match any product weight.
-  // If it matches a product, fall through to the
-  // product-removal block below.
-  // ─────────────────────────────────────────────
+  final double rawWeight    = _currentWeight ?? 0.0;
+  final double currentWeight = _applyZeroThreshold(rawWeight);
+  final double bagWeight    = widget.taringWeight.abs();
+
+  final double expectedWeightWithBag    = _totalWeight;
+  final double expectedWeightWithoutBag = _totalWeight - bagWeight;
+
+  final bool bagWeightMatchesProduct =
+      _isWeightUnique(bagWeight) > 0;
+
+  final double bagRemovedWeight     = expectedWeightWithoutBag;
+  final bool weightMatchesBagRemoved =
+      (rawWeight - bagRemovedWeight).abs() <= _weightTolerance;
+
   final bool isTrueBagRemoval = weightMatchesBagRemoved &&
       !bagWeightMatchesProduct &&
       bagWeight > _weightTolerance;
-
-  // 1. BAG REMOVAL DETECTION
+  /*print('Total weight:$_totalWeight');
+  print('Current weight:$rawWeight');*/
+  // ── 1. BAG REMOVAL ───────────────────────────────────────────────
   if (isTrueBagRemoval && !_anyDialogShowing()) {
     InactivityService().reset();
-    if (adIsShowing) {
-      closeAdOverlay();
-      Future.delayed(const Duration(milliseconds: 80));
-    }
+    if (adIsShowing) { closeAdOverlay(); }
+
     if (_bagRemovalTimer == null || !_bagRemovalTimer!.isActive) {
-      print('⚠️ Potential BAG removal detected (waiting for stability...)');
       _bagRemovalTimer = Timer(_bagRemovalDetectionDelay, () {
-        final correctedWeight = _currentWeight ?? 0.0;
-        final correctedExpectedWithoutBag = _totalWeight - bagWeight;
-        final stillRemoved = (correctedWeight - correctedExpectedWithoutBag).abs() <= _weightTolerance;
+        final w = _currentWeight ?? 0.0;
+        final stillRemoved =
+            (w - expectedWeightWithoutBag).abs() <= _weightTolerance;
         final stillNoMatch = _isWeightUnique(bagWeight) == 0;
         if (stillRemoved && stillNoMatch && !_anyDialogShowing()) {
-          print('❌ BAG REMOVAL CONFIRMED - Showing dialog');
           _startBagRemovalTimeoutTimer();
           _showBagRemovalDialog();
-          //_startBagRemovalTimeoutTimer();
-          if (mounted) {
-            setState(() {
-              _isBagRemovalDialogShowing = true;
-            });
-          }
+          if (mounted) setState(() { _isBagRemovalDialogShowing = true; });
         }
       });
     }
@@ -2790,20 +2784,17 @@ void _handleWeightConditions() {
     _cancelBagRemovalTimer();
   }
 
-  // 2. BAG RETURN DETECTION
+  // ── 2. BAG RETURN ────────────────────────────────────────────────
   if (_isBagRemovalDialogShowing) {
     InactivityService().reset();
-    if (adIsShowing) {
-      closeAdOverlay();
-      Future.delayed(const Duration(milliseconds: 80));
-    }
-    final bagReturned = (rawWeight - expectedWeightWithBag).abs() <= _weightTolerance;
+    final bagReturned =
+        (rawWeight - expectedWeightWithBag).abs() <= _weightTolerance;
     if (bagReturned) {
       if (_bagReturnTimer == null || !_bagReturnTimer!.isActive) {
         _bagReturnTimer = Timer(_bagReturnDetectionDelay, () {
-          final correctedWeight = _currentWeight ?? 0.0;
-          final stillReturned = (correctedWeight - _totalWeight).abs() <= _weightTolerance;
-          if (stillReturned && _isBagRemovalDialogShowing) {
+          final w = _currentWeight ?? 0.0;
+          if ((w - _totalWeight).abs() <= _weightTolerance &&
+              _isBagRemovalDialogShowing) {
             _dismissBagRemovalDialog();
           }
         });
@@ -2814,74 +2805,130 @@ void _handleWeightConditions() {
     }
   }
 
-  // 3. Unscanned product removed
+  // ── 3. Unscanned product removed ─────────────────────────────────
   if (_isUnscannedProductDialogShowing &&
       (currentWeight - _expectedWeight).abs() <= _weightTolerance) {
     InactivityService().reset();
-    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
     _cancelUnscannedTimer();
+    _unscannedStableCount = 0;
     _dismissUnscannedProductDialog();
     return;
   }
 
-  // 4. Unscanned product detected
+  // ── 4. PRODUCT REMOVAL detection ─────────────────────────────────
+  // Weight dropped below expected — could be removal OR brief push/vibration
   if (!_anyDialogShowing() &&
-      rawWeight > _totalWeight + _weightTolerance) {
-    if (_unscannedProductTimer == null || !_unscannedProductTimer!.isActive) {
-      _lastWeightIncreaseTime = DateTime.now();
-      _unscannedProductTimer = Timer(_unscannedDetectionDelay, () {
-        final correctedWeight = _currentWeight ?? 0.0;
-        final stillIncreased = correctedWeight > _totalWeight + _weightTolerance;
-        if (stillIncreased && !_anyDialogShowing()) {
-          InactivityService().reset();
-          if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
-          _showUnscannedProductDialog();
-          final weightDiff = correctedWeight - _totalWeight;
-          _triggerImageDetection(weightDiff);
-        }
-      });
-    }
-  } else {
+      _totalWeight > _weightTolerance &&
+      rawWeight < (_totalWeight - _weightTolerance)) {
+
+    InactivityService().reset();
+    if (adIsShowing) { closeAdOverlay(); }
+
+    // Cancel unscanned timer — removal takes priority
     _cancelUnscannedTimer();
+    _unscannedStableCount = 0;
+
+    // ✅ FIX 2: Count stable low readings before confirming removal
+    // This prevents brief vibrations/touches from triggering removal
+    _removalStableCount++;
+
+    if (_weightAtDropStart == null) {
+      _weightAtDropStart = rawWeight;
+      _weightDropTime    = DateTime.now();
+    }
+    // ✅ Block scanning immediately — weight has dropped, removal is in progress
+    if (!_isRemovalPending) {
+      _isRemovalPending = true;
+      print('🚫 Removal pending — barcode scanning blocked');
+    }
+
+    // Require weight to be stably LOW for at least 3 consecutive readings
+    // (at 600ms polling = ~1.8 seconds of sustained low weight)
+    if (_removalStableCount >= 3 && !_isProductRemovalDialogShowing) {
+      print('⚠️ Product removal CONFIRMED after $_removalStableCount stable readings');
+      _removalStableCount  = 0;
+      _weightAtDropStart   = null;
+      _weightDropTime      = null;
+
+      _handleProductRemoval();
+    } else {
+      print('⚠️ Product removal candidate '
+            '(reading $_removalStableCount/3): $rawWeight vs $_totalWeight');
+    }
+    return;
+  } else {
+    // Weight is NOT in removal zone — reset removal counter
+    if (_removalStableCount > 0) {
+      print('↩️ Weight returned before removal confirmed — resetting counter');
+      _removalStableCount = 0;
+      _weightAtDropStart  = null;
+      _weightDropTime     = null;
+      _isRemovalPending   = false; // ✅ Unblock scanning — false alarm
+    }
   }
 
-  // 5. Incorrect product removed
+  // ── 5. PRODUCT RETURNED (removal dialog showing) ─────────────────
+  if (_isProductRemovalDialogShowing &&
+      rawWeight >= (_totalWeight - _weightTolerance)) {
+    InactivityService().reset();
+    _dismissProductRemovalDialog();
+    return;
+  }
+
+  // ── 6. Incorrect product removed ─────────────────────────────────
   if (_isIncorrectProductDialogShowing &&
       (currentWeight - _totalWeight).abs() <= _weightTolerance) {
     InactivityService().reset();
-    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
     _cancelUnscannedTimer();
     _dismissIncorrectProductDialog();
     return;
   }
 
-  // 6. Product removal detection
-  // ─────────────────────────────────────────────────────────────────────
-  // FIX: Remove the `!weightMatchesBagRemoved` guard here.
-  //      We already handled the TRUE bag-removal case above (isTrueBagRemoval).
-  //      If we reach this point and weight dropped, it must be a product removal
-  //      even if the weight drop numerically equals the bag weight
-  //      (because bagWeightMatchesProduct was true, so isTrueBagRemoval was false).
-  // ─────────────────────────────────────────────────────────────────────
+  // ── 7. UNSCANNED product detected ────────────────────────────────
+  // ✅ FIX 1: Only trigger if weight is STABLY high
+  // Brief spikes from pushing/touching cart are ignored
   if (!_anyDialogShowing() &&
-      _totalWeight > _weightTolerance &&
-      rawWeight < (_totalWeight - _weightTolerance)) {  // ← removed !weightMatchesBagRemoved
-    InactivityService().reset();
-    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
-    _cancelUnscannedTimer();
-    _handleProductRemoval();
-    return;
-  }
+      rawWeight > _totalWeight + _weightTolerance) {
 
-  // 7. Product returned
-  if (_isProductRemovalDialogShowing &&
-      rawWeight >= (_totalWeight - _weightTolerance)) {
-    InactivityService().reset();
-    if (adIsShowing) { closeAdOverlay(); Future.delayed(const Duration(milliseconds: 80)); }
-    _dismissProductRemovalDialog();
+    // ✅ Require multiple consecutive high readings
+    // This filters out momentary spikes from cart movement
+    _unscannedStableCount++;
+
+    if (_unscannedStableCount >= 3) {
+      // Weight has been high for 3+ consecutive readings — real unscanned item
+      if (_unscannedProductTimer == null ||
+          !_unscannedProductTimer!.isActive) {
+        
+        _lastWeightIncreaseTime = DateTime.now();
+        _unscannedProductTimer =
+            Timer(_unscannedDetectionDelay, () {
+          final w = _currentWeight ?? 0.0;
+          final stillIncreased =
+              w > _totalWeight + _weightTolerance;
+          if (stillIncreased && !_anyDialogShowing()) {
+            InactivityService().reset();
+            if (adIsShowing) { closeAdOverlay(); }
+            _showUnscannedProductDialog();
+
+          }
+        });
+      }
+    } else {
+      print('⚡ Weight spike ignored '
+            '(reading $_unscannedStableCount/3): $rawWeight vs $_totalWeight '
+            '— likely cart touch/push');
+    }
     return;
+  } else {
+    // Weight not in unscanned zone — reset counter
+    if (_unscannedStableCount > 0 && !_anyDialogShowing()) {
+      _unscannedStableCount = 0;
+      _cancelUnscannedTimer();
+    }
   }
 }
+
+
 // Cancel bag removal timer
 void _cancelBagRemovalTimer() {
   _bagRemovalTimer?.cancel();
@@ -2897,8 +2944,9 @@ void _cancelBagReturnTimer() {
 // Add this helper method
 void _cancelUnscannedTimer() {
   _unscannedProductTimer?.cancel();
-  _unscannedProductTimer = null;
+  _unscannedProductTimer  = null;
   _lastWeightIncreaseTime = null;
+  _unscannedStableCount   = 0;   // ✅ ADD
 }
 void _showUnscannedProductDialog() async {
   _playAudio("unscanned_product_audio");
@@ -2956,27 +3004,25 @@ void _showUnscannedProductDialog() async {
   }
 }
 void _handleProductRemoval() {
-  if (!mounted) return;
+  if (!mounted || _isProductRemovalDialogShowing || _isRemovalDialogShowing) {
+    return;
+  }
   
   _weightBeforeRemoval = _totalWeight;
-  
-  print('⚠️ Product removal detected');
-  
-  _dialogDebounceTimer?.cancel();
-  _dialogDebounceTimer = Timer(const Duration(milliseconds: 500), () {
-    if (_isDisposed || !mounted) return;
-    
-    if (mounted) {
-      setState(() {
-        _isProductRemovalDialogShowing = true;
-        _isIncorrectProductInBasket = false;
-        _productsPendingRemoval.clear();
-      });
-    }
-    
-    _showSimplifiedRemovalDialog();
-  });
-   _barcodeFocusNode.requestFocus();
+  print('⚠️ Showing product removal dialog');
+
+  if (mounted) {
+    setState(() {
+      _isProductRemovalDialogShowing = true;
+      _isRemovalDialogShowing        = false; // will be set inside dialog
+      _isIncorrectProductInBasket    = false;
+      _productsPendingRemoval.clear();
+    });
+  }
+
+  // ✅ No debounce timer needed — stability already confirmed above
+  _showSimplifiedRemovalDialog();
+  _barcodeFocusNode.requestFocus();
 }
 
 void _dismissUnscannedProductDialog() async{
@@ -3077,6 +3123,7 @@ void _dismissProductRemovalDialog() {
       _isProductRemovalDialogShowing = false;
       _isRemovalDialogShowing = false;
       _productsPendingRemoval.clear();
+      _isRemovalPending = false; // ✅ Unblock scanning
       _weightBeforeRemoval = _totalWeight;
     });
   }
@@ -3335,6 +3382,7 @@ void _safePopDialog() {
   bool notpartial =false;
   
   void _showSimplifiedRemovalDialog() {
+  
   if (_isDisposed || !mounted || _isRemovalDialogShowing) {
    //log.log(AppLocalizations.of(context)?.translate('removal_dialog_already_showing') ?? 'Removal dialog already showing or widget disposed', level: LogLevel.info);
     return;
@@ -4628,6 +4676,7 @@ void _safePopDialog() {
                                               notpartial = false;
                                               _isRemovalDialogShowing = false;
                                               _isProductRemovalDialogShowing = false;
+                                              _isRemovalPending = false; // ✅ ADD THIS
                                             });
                                             
                                             // **Close the dialog**
@@ -5761,7 +5810,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
     if (_isDisposed || !mounted) return;
 
    //log.log(AppLocalizations.of(context)?.translate('starting_add_product') ?? 'Starting _addProduct for product: ${product['name']}', level: LogLevel.debug);
-
+   
     try {
       final id = product['id'];
       // Check if this is a wine product being added for the first time
@@ -5910,7 +5959,7 @@ void handleBarcodeInput(String value, StateSetter setDialogState) {
       
       
     });
-
+    await captureProductComplete(product['barcode']);
     try {
       await dbHelper.addToInvoice(_currentInvoiceCode, id);
      //log.log(AppLocalizations.of(context)?.translate('added_product_to_invoice') ?? 'Added product $id to invoice $_currentInvoiceCode', level: LogLevel.info);
@@ -8320,7 +8369,11 @@ Future<void> _handleProductBarcode(String barcode) async {
   // Copy the logic from your current _onBarcodeSubmitted starting from:
   // "if (_isLoyaltyScanMode) { ... }"
   // down to the product/coupon handling
-  
+  if (_isProductRemovalDialogShowing || _isRemovalDialogShowing) {
+    print('⚠️ Scan ignored — removal dialog is open');
+    _focusBarcodeField();
+    return;
+  }
   if (_isValidating || _isProductAddCooldown) {
     if (_isProductAddCooldown) {
       _showCooldownMessage();
@@ -8539,12 +8592,14 @@ Future<void> _handleProductBarcode(String barcode) async {
       }
       _focusBarcodeField();
     } else {
+      
       final product = await dbHelper.getProductByBarcode(
           cleanedBarcode,
           cartCode: cartSerialNumber!,
       );
 
       if (product != null) {
+
         double couponPrice = product['couponPrice'] ?? 0.0;
         double loyalty = product['loyaltyPrice'] ?? 0.0;
         couponPriceOrigin = product['couponPrice'];
@@ -8569,7 +8624,7 @@ Future<void> _handleProductBarcode(String barcode) async {
         int quantity = product['quantity'] ?? 1;
         product['total'] = product['finalPrice'] * quantity;
         _showProductInfoPopup(product);
-        _notifyImageProcessorBarcode(product);
+        await captureProductStart(cleanedBarcode);
       } else {
         if (_isDialogShowing) {
           print('Dialog already showing, ignoring new scan');
@@ -8767,342 +8822,8 @@ Future<void> _handleProductBarcode(String barcode) async {
     }
   }
 }
-Future<void> _notifyImageProcessorBarcode(
-  Map<String, dynamic> product
-) async {
-  // Don't do anything if image processor isn't running
-  if (!_imageProcessorAvailable) return;
-  
-  final barcode   = product['barcode']?.toString() ?? '';
-  final productId = product['id'] as int? ?? 0;
-  
-  if (barcode.isEmpty || productId == 0) return;
-  
-  try {
-    print('📸 Capturing images for barcode: $barcode');
-    
-    await http.post(
-      Uri.parse('$_imageProcessorUrl/learn/barcode'),
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({
-        'barcode':    barcode,
-        'product_id': productId,
-      }),
-    ).timeout(const Duration(seconds: 2));
-    
-    print('✅ Image learning queued for: ${product['name']}');
-    
-  } catch (e) {
-    // Completely silent - this is background learning
-    // Never show errors to user for this
-    print('⚠️ Image learn failed (silent): $e');
-  }
-}
-Future<void> _triggerImageDetection(double weightDiffKg) async {
-  if (!_imageProcessorAvailable) return;
-  
-  // Only trigger for meaningful weight changes
-  if (weightDiffKg < 0.010) {
-    print('⚠️ Weight diff too small for image detection: ${weightDiffKg}kg');
-    return;
-  }
-  
-  print('🔍 Triggering image detection (weight diff: ${weightDiffKg.toStringAsFixed(3)}kg)');
-  
-  try {
-    final r = await http.post(
-      Uri.parse('$_imageProcessorUrl/detect'),
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({
-        'weight_diff_kg': weightDiffKg,
-        'trigger':        'weight',
-      }),
-    ).timeout(const Duration(seconds: 4));
 
-    if (_isDisposed || !mounted) return;
 
-    if (r.statusCode == 200) {
-      final result = json.decode(r.body);
-      
-      print('🎯 Image detection result:');
-      print('   Product: ${result['product_name']}');
-      print('   Method:  ${result['method']}');
-      print('   Confidence: ${result['confidence']}');
-      print('   Is confident: ${result['is_confident']}');
-      
-      // ── Store result for UI ───────────────────────────────────
-      if (mounted && !_isDisposed) {
-        setState(() {
-          _lastImageDetectionResult = result;
-        });
-      }
-      
-      // ── Show suggestion if confident ──────────────────────────
-      if (result['is_confident'] == true) {
-        _onImageDetectionResult(result);
-      } else {
-        print('ℹ️ Detection not confident enough to suggest');
-      }
-    }
-  } catch (e) {
-    print('⚠️ Image detection error: $e');
-    // Never fail silently for user - just log
-  }
-}
-void _onImageDetectionResult(Map<String, dynamic> result) {
-  if (_isDisposed || !mounted) return;
-  
-  // Only show if the unscanned dialog is still visible
-  // (user hasn't dismissed it yet)
-  if (!_isUnscannedProductDialogShowing) return;
-  
-  final productName = result['product_name'] ?? 'Unknown';
-  final confidence  = ((result['confidence'] as double) * 100).toStringAsFixed(0);
-  final method      = result['method'] ?? 'unknown';
-  final barcode     = result['barcode'] ?? '';
-  
-  print('💡 Showing detection suggestion: $productName ($confidence%)');
-  
-  // ── Show as overlay on top of unscanned dialog ────────────────
-  showDialog(
-    context: context,
-    barrierDismissible: true,
-    barrierColor: Colors.transparent,   // don't darken more
-    builder: (ctx) => _buildDetectionSuggestionDialog(
-      context:     ctx,
-      productName: productName,
-      confidence:  confidence,
-      method:      method,
-      barcode:     barcode,
-      result:      result,
-    ),
-  );
-}
-
-Widget _buildDetectionSuggestionDialog({
-  required BuildContext context,
-  required String productName,
-  required String confidence,
-  required String method,
-  required String barcode,
-  required Map<String, dynamic> result,
-}) {
-  // ── Method icon ───────────────────────────────────────────────
-  IconData methodIcon;
-  String   methodLabel;
-  Color    methodColor;
-  
-  switch (method.split('+').first) {
-    case 'barcode':
-      methodIcon  = Icons.qr_code;
-      methodLabel = 'Barcode';
-      methodColor = Colors.green;
-      break;
-    case 'image':
-      methodIcon  = Icons.camera_alt;
-      methodLabel = 'Camera';
-      methodColor = Colors.blue;
-      break;
-    case 'weight':
-      methodIcon  = Icons.scale;
-      methodLabel = 'Weight';
-      methodColor = Colors.orange;
-      break;
-    case 'ocr':
-      methodIcon  = Icons.text_fields;
-      methodLabel = 'Text';
-      methodColor = Colors.purple;
-      break;
-    default:
-      methodIcon  = Icons.auto_awesome;
-      methodLabel = 'Combined';
-      methodColor = Colors.teal;
-  }
-  
-  return Align(
-    alignment: Alignment.bottomCenter,
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Material(
-        elevation: 12,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Colors.grey.shade900, Colors.grey.shade800],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: methodColor.withOpacity(0.5),
-              width: 2,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ── Header ─────────────────────────────────────────
-              Row(
-                children: [
-                  Icon(methodIcon, color: methodColor, size: 28),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Product Detected via $methodLabel',
-                    style: TextStyle(
-                      color: methodColor,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  // Confidence badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4
-                    ),
-                    decoration: BoxDecoration(
-                      color: methodColor.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: methodColor, width: 1),
-                    ),
-                    child: Text(
-                      '$confidence%',
-                      style: TextStyle(
-                        color: methodColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              
-              const SizedBox(height: 16),
-              
-              // ── Product name ────────────────────────────────────
-              Text(
-                productName,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
-              const SizedBox(height: 8),
-              
-              // ── Price if available ──────────────────────────────
-              if (result['final_price'] != null)
-                Text(
-                  '\$${(result['final_price'] as double).toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: Colors.green.shade400,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              
-              const SizedBox(height: 20),
-              
-              // ── Buttons ─────────────────────────────────────────
-              Row(
-                children: [
-                  // DISMISS
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.grey.shade400,
-                        side: BorderSide(color: Colors.grey.shade600),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'Not This',
-                        style: TextStyle(fontSize: 18),
-                      ),
-                    ),
-                  ),
-                  
-                  const SizedBox(width: 12),
-                  
-                  // ADD PRODUCT
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        Navigator.pop(context);  // close suggestion
-                        
-                        // Process barcode through normal flow
-                        if (barcode.isNotEmpty) {
-                          await _handleProductBarcode(barcode);
-                        }
-                        
-                        // Dismiss unscanned dialog
-                        _dismissUnscannedProductDialog();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: methodColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'Yes, Add It',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              
-              // ── Alternatives ────────────────────────────────────
-              if ((result['alternatives'] as List?)?.isNotEmpty == true) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Other possibilities:',
-                  style: TextStyle(
-                    color: Colors.grey.shade400,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final alt in (result['alternatives'] as List).take(3))
-                      Chip(
-                        label: Text(
-                          '${alt['name']} '
-                          '(${((alt['confidence'] as double) * 100).toStringAsFixed(0)}%)',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                        backgroundColor: Colors.grey.shade700,
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 /// Handle removal dialog barcode
 void _handleRemovalDialogBarcode(String barcode) {
   _processBarcodeForRemoval(barcode, setState, _dialogBarcodeFocusNode);
@@ -9162,6 +8883,11 @@ Widget _buildBarcodeField() {
                    //log.log(AppLocalizations.of(context)?.translate('normal_barcode_processing') ?? 'Normal barcode processing: $barcode', level: LogLevel.debug);
           _onBarcodeSubmitted(barcode);
         }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_isDisposed && widget.isActive) {
+              _barcodeFocusNode.requestFocus();
+            }
+          });
       },
       onTap: () {
         InactivityService().reset();
@@ -10163,6 +9889,7 @@ void stopStream() async {
   print('✅ Streams stopped');
 }
 // Add these as class variables at the top of your class
+  // Add these as class variables at the top of your class
   List<StreamSubscription?> _errorSubscriptions = List.generate(4, (_) => null);
   List<StreamSubscription?> _playingSubscriptions = List.generate(4, (_) => null);
   List<StreamSubscription?> _completedSubscriptions = List.generate(4, (_) => null);
@@ -10174,189 +9901,541 @@ void stopStream() async {
   String _lastMediaHash = '';
 
 
-Future<void> _loadSliderMedia() async {
-  try {
-    final appDir = Directory.current.path;
-    final directory = Directory('$appDir/drovver/images/specialOffers');
+// ══════════════════════════════════════════════════════════════════════════
+// REPLACE _loadSliderMedia
+// ══════════════════════════════════════════════════════════════════════════
 
-    if (!await directory.exists()) {
-     //log.log(AppLocalizations.of(context)?.translate('directory_does_not_exist') ?? 'Directory does not exist: ${directory.path}', level: LogLevel.warning);
-      if (mounted) {
-        setState(() {
-          _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
-        });
+Future<void> _loadSliderMedia() async {
+  final appDir = Directory.current.path;
+  _sliderDirectory = '$appDir/drovver/images/specialOffers';
+  
+  await _refreshSliderMedia();
+  _startMediaWatcher();
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// ADD these helper methods
+// ══════════════════════════════════════════════════════════════════════
+
+// ✅ Validate a file is complete and readable
+Future<bool> _isFileValid(String filePath) async {
+  try {
+    final file = File(filePath);
+    
+    // Check exists
+    if (!await file.exists()) return false;
+    
+    // Check minimum size (corrupt/incomplete files are tiny)
+    final size = await file.length();
+    if (size < 1024) {
+      print('⚠️ File too small (${size}b), likely corrupt: $filePath');
+      return false;
+    }
+    
+    final ext = filePath.toLowerCase();
+    
+    if (ext.endsWith('.mp4')) {
+      return await _isVideoFileValid(filePath);
+    } else {
+      return await _isImageFileValid(filePath);
+    }
+  } catch (e) {
+    print('⚠️ File validation error: $e');
+    return false;
+  }
+}
+
+// ✅ Validate image by checking magic bytes + decoding header
+Future<bool> _isImageFileValid(String filePath) async {
+  try {
+    final file   = File(filePath);
+    final bytes  = await file.openRead(0, 12).first;
+    
+    if (bytes.isEmpty) return false;
+    
+    final ext = filePath.toLowerCase();
+    
+    if (ext.endsWith('.jpg') || ext.endsWith('.jpeg')) {
+      // JPEG magic bytes: FF D8 FF
+      if (bytes.length < 3) return false;
+      if (bytes[0] != 0xFF || bytes[1] != 0xD8 || bytes[2] != 0xFF) {
+        print('⚠️ Invalid JPEG header: $filePath');
+        return false;
       }
-      return;
+      // Also check JPEG end marker FF D9
+      final tail = await file
+          .openRead(max(0, await file.length() - 2))
+          .first;
+      if (tail.length < 2 ||
+          tail[tail.length - 2] != 0xFF ||
+          tail[tail.length - 1] != 0xD9) {
+        print('⚠️ JPEG missing end marker — incomplete download: $filePath');
+        return false;
+      }
+      return true;
+    }
+    
+    if (ext.endsWith('.png')) {
+      // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
+      if (bytes.length < 8) return false;
+      final pngMagic = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+      for (int i = 0; i < 8; i++) {
+        if (bytes[i] != pngMagic[i]) {
+          print('⚠️ Invalid PNG header: $filePath');
+          return false;
+        }
+      }
+      // Check PNG IEND chunk at tail
+      final allBytes = await file.readAsBytes();
+      // IEND marker: 49 45 4E 44
+      final iend = [0x49, 0x45, 0x4E, 0x44];
+      bool hasIend = false;
+      for (int i = allBytes.length - 8; i >= 0; i--) {
+        if (allBytes[i]     == iend[0] &&
+            allBytes[i + 1] == iend[1] &&
+            allBytes[i + 2] == iend[2] &&
+            allBytes[i + 3] == iend[3]) {
+          hasIend = true;
+          break;
+        }
+      }
+      if (!hasIend) {
+        print('⚠️ PNG missing IEND chunk — incomplete download: $filePath');
+        return false;
+      }
+      return true;
+    }
+    
+    return true; // Unknown extension — allow
+  } catch (e) {
+    print('⚠️ Image validation error for $filePath: $e');
+    return false;
+  }
+}
+
+// ✅ Validate video by checking MP4 magic bytes
+Future<bool> _isVideoFileValid(String filePath) async {
+  try {
+    final file  = File(filePath);
+    final size  = await file.length();
+    
+    // MP4 minimum viable size ~10KB
+    if (size < 10240) {
+      print('⚠️ MP4 too small (${size}b): $filePath');
+      return false;
+    }
+    
+    // Read first 12 bytes to check ftyp box
+    final bytes = await file.openRead(0, 12).first;
+    if (bytes.length < 8) return false;
+    
+    // MP4 ftyp box: bytes 4-7 should be "ftyp"
+    // or check for common MP4 signatures
+    final b4 = bytes[4];
+    final b5 = bytes[5];
+    final b6 = bytes[6];
+    final b7 = bytes[7];
+    
+    // "ftyp" = 0x66 0x74 0x79 0x70
+    final isFtyp = b4 == 0x66 && b5 == 0x74 &&
+                   b6 == 0x79 && b7 == 0x70;
+    
+    // "moov" = 0x6D 0x6F 0x6F 0x76 (older MP4s start with moov)
+    final isMoov = b4 == 0x6D && b5 == 0x6F &&
+                   b6 == 0x6F && b7 == 0x76;
+
+    // "wide" = 0x77 0x69 0x64 0x65
+    final isWide = b4 == 0x77 && b5 == 0x69 &&
+                   b6 == 0x64 && b7 == 0x65;
+    
+    if (!isFtyp && !isMoov && !isWide) {
+      print('⚠️ Invalid MP4 signature: $filePath '
+            '(bytes 4-7: ${b4.toRadixString(16)} '
+            '${b5.toRadixString(16)} '
+            '${b6.toRadixString(16)} '
+            '${b7.toRadixString(16)})');
+      return false;
+    }
+    
+    return true;
+  } catch (e) {
+    print('⚠️ Video validation error for $filePath: $e');
+    return false;
+  }
+}
+
+// ✅ Delete corrupt file and optionally re-trigger download
+Future<void> _deleteCorruptFile(String filePath) async {
+  try {
+    final file = File(filePath);
+    if (await file.exists()) {
+      await file.delete();
+      print('🗑️ Deleted corrupt file: $filePath');
+    }
+  } catch (e) {
+    print('⚠️ Could not delete corrupt file: $e');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// REPLACE _scanSliderDirectory to validate files
+// ══════════════════════════════════════════════════════════════════════
+
+Future<List<Map<String, dynamic>>> _scanSliderDirectory() async {
+  try {
+    final directory = Directory(_sliderDirectory);
+    if (!await directory.exists()) {
+      await directory.create(recursive: true);
+      return [];
     }
 
     final files = await directory
         .list()
-        .where((file) => file is File)
+        .where((f) => f is File)
         .cast<File>()
         .toList();
 
-    List<Map<String, dynamic>> media = files
-        .where((file) {
-          final ext = file.path.toLowerCase().substring(file.path.lastIndexOf('.'));
-          return ['.jpg', '.jpeg', '.png', '.mp4'].contains(ext);
-        })
-        .map((file) => {
-              'path': file.path,
-              'isVideo': file.path.toLowerCase().endsWith('.mp4'),
-            })
-        .toList();
+    final supported = ['.jpg', '.jpeg', '.png', '.mp4'];
+    final candidates = files.where((f) {
+      final ext = f.path.toLowerCase();
+      return supported.any((e) => ext.endsWith(e));
+    }).toList();
 
-   //log.log(AppLocalizations.of(context)?.translate('found_media_files') ?? 'Found ${media.length} media files: ${media.map((m) => m['path']).toList()}', level: LogLevel.info);
+    // Sort for consistent ordering
+    candidates.sort((a, b) => a.path.compareTo(b.path));
 
-    if (media.isEmpty) {
-      media = List.generate(4, (_) => {'path': '', 'isVideo': false});
-    } else if (media.length < 4) {
-      final needed = 4 - media.length;
-      for (int i = 0; i < needed; i++) {
-        media.add(media[i % media.length]);
-      }
-    } else if (media.length > 4) {
-      media = media.sublist(0, 4);
-    }
+    final List<Map<String, dynamic>> validMedia = [];
+    final List<String> corruptFiles = [];
 
-    // Stop existing timer first
-    _sliderTimer?.cancel();
-    _sliderTimer = null;
-
-    // Cancel existing subscriptions first
-    await _cancelAllSubscriptions();
-
-    // Dispose existing video players
-    for (var player in _videoPlayers) {
-      try {
-        await player?.dispose();
-      } catch (e) {
-       //log.log(AppLocalizations.of(context)?.translate('error_disposing_player') ?? 'Error disposing player: $e', level: LogLevel.error);
-      }
-    }
-
-    // Check if still mounted after async operations
-    if (!mounted) return;
-
-    // Reset everything
-    _videoPlayers = List.generate(4, (_) => null);
-    _videoControllers = List.generate(4, (_) => null);
-    _errorSubscriptions = List.generate(4, (_) => null);
-    _playingSubscriptions = List.generate(4, (_) => null);
-    _completedSubscriptions = List.generate(4, (_) => null);
-
-    // Initialize video players
-    for (int i = 0; i < media.length; i++) {
-      // Check mounted status in each iteration
-      if (!mounted) return;
+    for (final file in candidates) {
+      final isValid = await _isFileValid(file.path);
       
-      if (media[i]['isVideo']) {
-        try {
-             final player = Player(
-                  configuration: PlayerConfiguration(
-                    title: 'Video $i',
-                    logLevel: MPVLogLevel.error,  // Only show errors
-                  ),
-             );        
-          final controller = VideoController(player);
-          final file = File(media[i]['path']);
-          
-          if (!await file.exists()) {
-           //log.log(AppLocalizations.of(context)?.translate('video_file_does_not_exist') ?? 'Video file does not exist: ${media[i]['path']}', level: LogLevel.warning);
-            media[i] = {'path': '', 'isVideo': false};
-            continue;
-          }
-
-          // Check mounted again after async file check
-          if (!mounted) {
-            await player.dispose();
-            return;
-          }
-
-          await player.open(Media(media[i]['path']));
-          
-          // Check mounted again after async open
-          if (!mounted) {
-            await player.dispose();
-            return;
-          }
-          
-         //log.log(AppLocalizations.of(context)?.translate('successfully_initialized_video') ?? 'Successfully initialized video: ${media[i]['path']}', level: LogLevel.info);
-          
-          // Capture the current index to avoid closure issues
-          final currentIndex = i;
-          
-          // Set up error stream listener with additional safety
-          _errorSubscriptions[currentIndex] = player.stream.error.listen((error) {
-            if (mounted && currentIndex < _sliderMedia.length) {
-              try {
-                setState(() {
-                  _sliderMedia[currentIndex] = {'path': '', 'isVideo': false};
-                  _videoPlayers[currentIndex] = null;
-                  _videoControllers[currentIndex] = null;
-                });
-              } catch (e) {
-                // Silently handle setState errors
-              }
-            }
-          });
-          
-          // Set up playing stream listener
-          _playingSubscriptions[currentIndex] = player.stream.playing.listen((playing) {
-            // Handle playing state if needed - no setState required here
-            if (mounted) {
-              // Only log or handle non-UI updates here
-            }
-          });
-          
-          // Set up completed stream listener
-          _completedSubscriptions[currentIndex] = player.stream.completed.listen((_) {
-            // Handle completion if needed - no setState required here
-            if (mounted) {
-              // Only log or handle non-UI updates here
-            }
-          });
-          
-          _videoPlayers[i] = player;
-          _videoControllers[i] = controller;
-          
-        } catch (e, stackTrace) {
-         //log.log(AppLocalizations.of(context)?.translate('error_initializing_video') ?? 'Error initializing video ${media[i]['path']}: $e\nStack trace: $stackTrace', level: LogLevel.error);
-          media[i] = {'path': '', 'isVideo': false};
-        }
-      }
-    }
-
-    // Final mounted check before updating state
-    if (!mounted) return;
-
-    // Update state only if widget is still mounted
-    setState(() {
-      _sliderMedia = media;
-    });
-
-    // Initialize page controller and start timer only if mounted
-    if (mounted) {
-      _pageController ??= PageController(initialPage: 0);
-      _currentPage = 0;
-      _startSliderTimer();
-    }
-    
-  } catch (e, stackTrace) {
-   //log.log(AppLocalizations.of(context)?.translate('error_loading_slider_media') ?? 'Error loading slider media: $e\nStack trace: $stackTrace', level: LogLevel.error);
-    if (mounted) {
-      try {
-        setState(() {
-          _sliderMedia = List.generate(4, (_) => {'path': '', 'isVideo': false});
-          _videoPlayers = List.generate(4, (_) => null);
-          _videoControllers = List.generate(4, (_) => null);
+      if (isValid) {
+        validMedia.add({
+          'path':    file.path,
+          'isVideo': file.path.toLowerCase().endsWith('.mp4'),
         });
-      } catch (e) {
-        // Silently handle setState errors in error handler
+      } else {
+        corruptFiles.add(file.path);
+        print('❌ Corrupt/incomplete file excluded: ${file.path}');
       }
     }
+
+    // Delete corrupt files so they get re-downloaded next sync
+    for (final path in corruptFiles) {
+      await _deleteCorruptFile(path);
+    }
+
+    if (corruptFiles.isNotEmpty) {
+      print('🧹 Removed ${corruptFiles.length} corrupt files, '
+            'they will be re-downloaded on next sync');
+    }
+
+    print('✅ Slider scan: '
+          '${validMedia.length} valid, '
+          '${corruptFiles.length} corrupt of '
+          '${candidates.length} total');
+
+    return validMedia;
+  } catch (e) {
+    print('❌ Error scanning slider directory: $e');
+    return [];
   }
 }
+
+// ══════════════════════════════════════════════════════════════════════
+// REPLACE _buildSlide to handle loading state gracefully
+// ══════════════════════════════════════════════════════════════════════
+
+Widget _buildSlide(int index) {
+  if (index < 0 || index >= _sliderMedia.length) {
+    return const SizedBox.shrink();
+  }
+
+  final item   = _sliderMedia[index];
+  final path   = item['path'] as String;
+  final isVideo = item['isVideo'] as bool;
+
+  if (isVideo) {
+    final controller = index < _videoControllers.length
+        ? _videoControllers[index]
+        : null;
+
+    if (controller == null) {
+      return _buildSlideError('Video unavailable');
+    }
+
+    return SizedBox.expand(
+      child: Video(
+        controller: controller,
+        controls:   NoVideoControls,
+        fit:        BoxFit.contain,
+        wakelock:   false,
+        pauseUponEnteringBackgroundMode:    false,
+        resumeUponEnteringForegroundMode:   false,
+      ),
+    );
+  }
+
+  // ✅ Image with loading indicator and error fallback
+  return SizedBox.expand(
+    child: Image.file(
+      File(path),
+      fit:              BoxFit.cover,
+      gaplessPlayback:  true,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) {
+          return child;
+        }
+        // ✅ Show loading indicator instead of black screen
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            Container(
+              color: Colors.black,
+              child: const Center(
+                child: CircularProgressIndicator(
+                  color: Colors.white54,
+                  strokeWidth: 2,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        print('❌ Image render error for $path: $error');
+        // ✅ Delete the file — it's corrupt even though it passed validation
+        _deleteCorruptFile(path).then((_) {
+          // Trigger refresh after a short delay
+          Future.delayed(const Duration(seconds: 2), () {
+            if (mounted && !_isDisposed) {
+              _loadedFilePaths = {};
+              _refreshSliderMedia();
+            }
+          });
+        });
+        return _buildSlideError('Image failed to load');
+      },
+    ),
+  );
+}
+
+// ✅ Consistent error slide — no black screen
+Widget _buildSlideError(String message) {
+  return Container(
+    color: Colors.grey.shade900,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.image_not_supported_outlined,
+            color: Colors.white30,
+            size:  48,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            style: TextStyle(
+              color:    Colors.white30,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ✅ Full refresh — called on startup and when files change
+Future<void> _refreshSliderMedia() async {
+  if (_isDisposed || !mounted) return;
+
+  final newMedia = await _scanSliderDirectory();
+  final newPaths = newMedia.map((m) => m['path'] as String).toSet();
+
+  // ✅ FIX: Also check if _sliderMedia is empty even if paths match
+  // This handles the case where _resetInvoiceList cleared _sliderMedia
+  // but _loadedFilePaths was not cleared
+  final sliderIsEmpty = _sliderMedia.isEmpty;
+  
+  if (!sliderIsEmpty &&
+      newPaths.length == _loadedFilePaths.length &&
+      newPaths.containsAll(_loadedFilePaths) &&
+      _loadedFilePaths.containsAll(newPaths)) {
+    return; // Truly nothing changed
+  }
+
+  // ── Build new players only for NEW video files ─────────────
+  final newPlayers   = <Player?>[];
+  final newControllers = <VideoController?>[];
+
+  for (int i = 0; i < newMedia.length; i++) {
+    final item = newMedia[i];
+    final path = item['path'] as String;
+
+    if (!(item['isVideo'] as bool)) {
+      newPlayers.add(null);
+      newControllers.add(null);
+      continue;
+    }
+
+    // Reuse existing player if same path
+    final existingIndex = _sliderMedia
+        .indexWhere((m) => m['path'] == path);
+
+    if (existingIndex != -1 &&
+        existingIndex < _videoPlayers.length &&
+        _videoPlayers[existingIndex] != null) {
+      newPlayers.add(_videoPlayers[existingIndex]);
+      newControllers.add(_videoControllers[existingIndex]);
+      // Mark as reused so we don't dispose it
+      _videoPlayers[existingIndex] = null;
+      _videoControllers[existingIndex] = null;
+    } else {
+      // Create new player
+      final player = await _createVideoPlayer(path, i);
+      newPlayers.add(player);
+      newControllers.add(player != null 
+          ? VideoController(
+              player,
+              configuration: const VideoControllerConfiguration(
+                width: 640,
+                height: 360,
+                enableHardwareAcceleration: false,
+              ),
+            )
+          : null);
+    }
+  }
+
+  // Dispose leftover old players not reused
+  await _disposeAllVideoPlayers();
+
+  // Clamp current page
+  final clampedPage = _currentPage.clamp(0, newMedia.length - 1);
+
+  if (mounted && !_isDisposed) {
+    setState(() {
+      _sliderMedia      = newMedia;
+      _videoPlayers     = newPlayers;
+      _videoControllers = newControllers;
+      _currentPage      = clampedPage;
+      _sliderForward    = true;
+    });
+  }
+
+  _loadedFilePaths = newPaths;
+  _restartSliderTimer();
+
+  print('✅ Slider loaded ${newMedia.length} files');
+}
+
+// ✅ Create a single video player
+Future<Player?> _createVideoPlayer(String path, int index) async {
+  if (!mounted || _isDisposed) return null;
+  try {
+    final file = File(path);
+    if (!await file.exists()) {
+      print('⚠️ Video file not found: $path');
+      return null;
+    }
+    final player = Player(
+      configuration: const PlayerConfiguration(
+        logLevel: MPVLogLevel.error,
+      ),
+    );
+    await player.open(Media(path));
+    print('✅ Video player created for: $path');
+    return player;
+  } catch (e) {
+    print('❌ Error creating video player for $path: $e');
+    return null;
+  }
+}
+
+// ✅ Dispose all current video players safely
+Future<void> _disposeAllVideoPlayers() async {
+  await _cancelAllSubscriptions();
+  for (final player in _videoPlayers) {
+    try { await player?.dispose(); } catch (_) {}
+  }
+  _videoPlayers.clear();
+  _videoControllers.clear();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// ✅ Runtime file watcher — polls every 5 seconds
+// ══════════════════════════════════════════════════════════════════════════
+
+void _startMediaWatcher() {
+  _mediaWatchTimer?.cancel();
+  _mediaWatchTimer = Timer.periodic(
+    const Duration(seconds: 60),
+    (_) => _refreshSliderMedia(),
+  );
+  print('👁️ Slider media watcher started');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// ✅ Ping-pong slider timer (goes forward then backward)
+// ══════════════════════════════════════════════════════════════════════════
+
+void _restartSliderTimer() {
+  _sliderTimer?.cancel();
+  if (_sliderMedia.length <= 1) return;
+
+  _sliderTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    if (!mounted || _isDisposed || _sliderMedia.isEmpty) return;
+
+    int nextPage = _currentPage;
+
+    if (_sliderMedia.length == 1) return;
+
+    if (_sliderForward) {
+      nextPage = _currentPage + 1;
+      if (nextPage >= _sliderMedia.length) {
+        // Reached end — reverse direction
+        nextPage = _currentPage - 1;
+        if (mounted) setState(() { _sliderForward = false; });
+      }
+    } else {
+      nextPage = _currentPage - 1;
+      if (nextPage < 0) {
+        // Reached start — go forward again
+        nextPage = _currentPage + 1;
+        if (mounted) setState(() { _sliderForward = true; });
+      }
+    }
+
+    nextPage = nextPage.clamp(0, _sliderMedia.length - 1);
+
+    if (nextPage == _currentPage) return;
+
+    // Pause current video, play next
+    _pauseVideoAt(_currentPage);
+    _playVideoAt(nextPage);
+
+    if (mounted) {
+      setState(() { _currentPage = nextPage; });
+    }
+  });
+}
+
+void _pauseVideoAt(int index) {
+  if (index < 0 || index >= _videoPlayers.length) return;
+  try { _videoPlayers[index]?.pause(); } catch (_) {}
+}
+
+void _playVideoAt(int index) {
+  if (index < 0 || index >= _videoPlayers.length) return;
+  if (_sliderMedia[index]['isVideo'] == true) {
+    try { _videoPlayers[index]?.play(); } catch (_) {}
+  }
+}
+
 
 // Add this helper method to cancel all subscriptions
 Future<void> _cancelAllSubscriptions() async {
@@ -10831,109 +10910,138 @@ Widget _buildNutritionRowImproved(
   );
 }
 
+// ══════════════════════════════════════════════════════════════════════════
+// ✅ Fade slider widget
+// ══════════════════════════════════════════════════════════════════════════
+
 Widget _buildSpecialOffersSlider() {
-  return RepaintBoundary( // 🔧 ADD THIS WRAPPER
-      child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 10,
-                offset: const Offset(4, 4),
-              ),
-            ],
+  if (_sliderMedia.isEmpty) {
+    return Center(
+      child: Text(
+        AppLocalizations.of(context)?.translate('no_media_available') ?? 
+        'No media available',
+        style: const TextStyle(fontSize: 25),
+      ),
+    );
+  }
+
+  return RepaintBoundary(
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(4, 4),
           ),
-      child: _sliderMedia.isEmpty
-        ? Center(child: Text(AppLocalizations.of(context)?.translate('no_media_available') ?? 'No media available',style: TextStyle(fontSize: 25)))
-        : PageView.builder(
-            controller: _pageController,
-            itemCount: _sliderMedia.length,
-            onPageChanged: (index) {
-             if (!mounted) return;
-  
-              // 🔧 PAUSE ALL OTHER VIDEOS
-              for (int i = 0; i < _videoPlayers.length; i++) {
-                if (i != index && _videoPlayers[i] != null) {
-                  try {
-                    _videoPlayers[i]?.pause();
-                  } catch (e) {
-                    // Handle error silently
-                  }
-                }
-              }
-              
-              // 🔧 PLAY CURRENT VIDEO
-              if (_videoPlayers[index] != null && _sliderMedia[index]['isVideo']) {
-                try {
-                  _videoPlayers[index]?.play();
-                } catch (e) {
-                  // Handle error silently
-                }
-              }
-              setState(() => _currentPage = index);
-              _startSliderTimer();
-            },
-            itemBuilder: (context, index) {
-              final media = _sliderMedia[index];
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: [
+            // ✅ Fade transition between slides
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 15000),
+              transitionBuilder: (child, animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: child,
+                );
+              },
+              child: KeyedSubtree(
+                // Key change triggers the fade animation
+                key: ValueKey<int>(_currentPage),
+                child: _buildSlide(_currentPage),
+              ),
+            ),
 
-              if (media['isVideo']) {
-                final player = _videoPlayers[index];
-                final controller = _videoControllers[index];
-                if (player == null || controller == null) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.error, color: Colors.red, size: 40),
-                        const SizedBox(height: 8),
-                        Text(
-                          AppLocalizations.of(context)?.translate('video_error') ?? 'Video error',
-                          style: TextStyle(color: Colors.grey[600]),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Material( // Add Material wrapper to fix overlay context
-                    color: Colors.transparent,
-                    child: Container(
-                      color: Colors.white,
-                      child: RepaintBoundary(
-                        key: ValueKey('video_${index}_${DateTime.now().millisecondsSinceEpoch}'), // Fixed: removed underscore
-                        child: Video(
-                          controller: controller,
-                          controls: NoVideoControls,
-                          fit: BoxFit.contain,
-                        ),
+            // ✅ Dot indicators (bottom center)
+            if (_sliderMedia.length > 1)
+              Positioned(
+                bottom: 8,
+                left: 0,
+                right: 0,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    _sliderMedia.length,
+                    (i) => AnimatedContainer(
+                      duration: const Duration(milliseconds: 500),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width:  i == _currentPage ? 16 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _currentPage
+                            ? Colors.white
+                            : Colors.white.withOpacity(0.4),
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
                   ),
-                );
-              } else {
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.file(
-                    File(media['path']),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Center(
-                        child: const Icon(Icons.broken_image, size: 40),
-                      );
-                    },
+                ),
+              ),
+
+            // ✅ Direction arrows (tap to manually advance)
+            if (_sliderMedia.length > 1) ...[
+              Positioned(
+                left: 8,
+                top: 0,
+                bottom: 0,
+                child: GestureDetector(
+                  onTap: () {
+                    if (_currentPage > 0) {
+                      _pauseVideoAt(_currentPage);
+                      _playVideoAt(_currentPage - 1);
+                      setState(() {
+                        _currentPage--;
+                        _sliderForward = false;
+                      });
+                      _restartSliderTimer();
+                    }
+                  },
+                  child: Icon(
+                    Icons.chevron_left,
+                    color: Colors.white.withOpacity(0.6),
+                    size: 32,
                   ),
-                );
-              }
-            },
-          ),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                top: 0,
+                bottom: 0,
+                child: GestureDetector(
+                  onTap: () {
+                    if (_currentPage < _sliderMedia.length - 1) {
+                      _pauseVideoAt(_currentPage);
+                      _playVideoAt(_currentPage + 1);
+                      setState(() {
+                        _currentPage++;
+                        _sliderForward = true;
+                      });
+                      _restartSliderTimer();
+                    }
+                  },
+                  child: Icon(
+                    Icons.chevron_right,
+                    color: Colors.white.withOpacity(0.6),
+                    size: 32,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
+    ),
   );
 }
+
+
 
 // Enhanced navigation with real-time updates
 void _startNavigation(double productX, double productY) async {
@@ -12351,8 +12459,12 @@ Widget _buildStyledButton({
 ///////////////////////////////////////////////////////////////////////////
  @override
 void dispose() {
+  _isPollingActive = false;
+  _loadedFilePaths = {};    // ✅ ADD
+  _mediaWatchTimer?.cancel();
   _isDisposed = true;
   _isNavigating = true; // ✅ Prevent any new operations
+  _mediaUpdateCheckTimer?.cancel();
   _stopHelpStatusPolling();  
   _stopAgeVerifyStatusPolling(); 
   // ✅ Cancel all timers
@@ -13772,114 +13884,43 @@ void _showNonPluProductInfoPopup(BuildContext context, Map<String, dynamic> prod
   });
 }
 
-List<double> _weightReadings = [];
-static const int _requiredStableReadings = 3; // Increased from 3 to 8
-static const double _stabilityTolerance = 0.005; // Reduced from 0.005 to 0.002 (2g)
-DateTime? _firstStableTime;
-static const Duration _requiredStableDuration = Duration(milliseconds: 800); // Increased from 250ms to 800ms
-static const double _maxConsecutiveVariance = 0.001; // New: Max change between consecutive readings
-
 bool _checkWeightStability(double currentWeight) {
   final isPerEach = _currentScannedProduct?['perEachPLU'] == 1;
-  
-  // ⭐ For per-each items, just verify item is on scale
+
   if (isPerEach) {
-    // Item must have minimum weight (at least 10g)
-    if (currentWeight < 0.010) {
-      _weightReadings.clear();
-      _firstStableTime = null;
+    // Per-each PLU: just need weight above minimum AND hardware stable
+    if (currentWeight < 0.006) {
       return false;
     }
-    
-    // Require stable readings showing weight
-    _weightReadings.add(currentWeight);
-    if (_weightReadings.length > _requiredStableReadings) {
-      _weightReadings.removeAt(0);
-    }
-    
-    // Need enough readings
-    if (_weightReadings.length < _requiredStableReadings) {
-      _firstStableTime = null;
-      return false;
-    }
-    
-    // All readings must show weight above threshold
-    bool allAboveThreshold = _weightReadings.every((w) => w >= 0.010);
-    
-    if (allAboveThreshold) {
-      _firstStableTime ??= DateTime.now();
-      
-      // Check duration requirement
-      if (DateTime.now().difference(_firstStableTime!) >= _requiredStableDuration) {
-        return true;
-      }
-    } else {
-      _firstStableTime = null;
-    }
-    
-    return false;
+    // ✅ Trust hardware stable flag directly
+    return isHardwareStable;
   }
 
-  // ⭐ For weight-based items, ENHANCED stability check
+  // Weight-based PLU: need weight above minimum AND hardware stable
   if (currentWeight < 0.005) {
-    _weightReadings.clear();
-    _firstStableTime = null;
     return false;
   }
 
-  _weightReadings.add(currentWeight);
-  
-  if (_weightReadings.length > _requiredStableReadings) {
-    _weightReadings.removeAt(0);
-  }
-
-  if (_weightReadings.length < _requiredStableReadings) {
-    _firstStableTime = null;
-    return false;
-  }
-
-  // ⭐ NEW: Check for consecutive variance (weight still settling)
-  bool hasExcessiveConsecutiveChange = false;
-  for (int i = 1; i < _weightReadings.length; i++) {
-    if ((_weightReadings[i] - _weightReadings[i - 1]).abs() > _maxConsecutiveVariance) {
-      hasExcessiveConsecutiveChange = true;
-      break;
-    }
-  }
-  
-  if (hasExcessiveConsecutiveChange) {
-    _firstStableTime = null;
-    return false;
-  }
-
-  // Check average stability
-  double sum = _weightReadings.reduce((a, b) => a + b);
-  double average = sum / _weightReadings.length;
-  
-  bool allStable = _weightReadings.every((reading) {
-    return (reading - average).abs() <= _stabilityTolerance;
-  });
-
-  if (allStable) {
-    _firstStableTime ??= DateTime.now();
-    
-    // ⭐ Check if stable duration has been met
-    if (DateTime.now().difference(_firstStableTime!) >= _requiredStableDuration) {
-      return true;
-    }
-  } else {
-    _firstStableTime = null;
-  }
-
-  return false;
+  // ✅ Trust hardware stable flag directly — no Flutter-side averaging needed
+  // The load cell hardware already does filtering (set via set-filter endpoint)
+  return isHardwareStable;
 }
 bool _wasStableforPerEach = false;
+int _pluStableCount = 0;          // consecutive stable readings counter
+double? _pluLastStableWeight;     // last weight that was considered stable
+static const int _pluStableRequired = 3; // readings needed before confirming stable
 void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) async{
   _showpluweighting = true;
-  
+  _consecutiveFailures = 0;  // Critical reset
+  _pluStableCount = 0;
+  _pluLastStableWeight = null;
+  _wasStable = false;
+  _wasStableforPerEach = false;
+  await captureProductStart(product['barcode']);
+
   // ⭐ CLEAR PREVIOUS WEIGHT READINGS
-  _weightReadings.clear();
-  _firstStableTime = null;
+  //_weightReadings.clear();
+  //_firstStableTime = null;
   
   final isPerEach = product['perEachPLU'] == 1;
   double quantityplu = 1.0;
@@ -13903,16 +13944,38 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) as
   showDialog(
     context: context,
     barrierDismissible: true,
-    builder: (dialogContext) => StreamBuilder<double>(
-      stream: _weightController.stream, // ← Listen to weight changes
-      builder: (context, snapshot) {
+    builder: (dialogContext) => WillPopScope(
+      // ⭐ Prevent accidental dismissal
+      onWillPop: () async => true,
+      child: StreamBuilder<double>(
+        stream: _weightController.stream,
+        builder: (context, snapshot) {
         // Calculate everything here without dialogSetState
         final valueofweight = (_currentWeight ?? 0.0) - (_totalWeight);
         double quantityOrWeight = max(0.0, valueofweight);
         if (quantityOrWeight <= 0.005) quantityOrWeight = 0.000;
         
-        bool isStable = _checkWeightStability(quantityOrWeight);
-        
+        bool rawStable = _checkWeightStability(quantityOrWeight);
+          bool isStable;
+
+          if (isPerEach) {
+            isStable = rawStable ;
+          } else {
+            if (rawStable && quantityOrWeight > 0.005) {
+              final weightRounded = double.parse(quantityOrWeight.toStringAsFixed(3));
+              if (_pluLastStableWeight != null &&
+                  (weightRounded - _pluLastStableWeight!).abs() > 0.005) {
+                _pluStableCount = 0;
+              }
+              _pluLastStableWeight = weightRounded;
+              _pluStableCount++;
+            } else {
+              _pluStableCount = 0;
+              _pluLastStableWeight = null;
+            }
+            isStable = _pluStableCount >= _pluStableRequired;
+          }
+      
         double totalPrice;
         if (!isPerEach) {
           if(mainglobals.weightUnitCode == 2)
@@ -14052,14 +14115,18 @@ void _showPluProductPopup(BuildContext context, Map<String, dynamic> product) as
           ],
         );
       },
+     ),
     ),
   ).whenComplete(() {
     _showpluweighting = false;
     isDialogMounted = false;
     //dialogUpdateTimer?.cancel();
     _wasStable = false;
-    _weightReadings.clear();
-    _firstStableTime = null;
+    //_weightReadings.clear();
+    //_firstStableTime = null;
+    _pluStableCount = 0;         // ADD THIS
+    _pluLastStableWeight = null; // ADD THIS
+     _consecutiveFailures = 0; // ⭐ Reset failures when dialog closes
   });
 }
 bool _wasStable = false;
@@ -14210,34 +14277,63 @@ Widget _buildMainViewPlu(
                             ),
                           ] else ...[
                             RepaintBoundary(
-                                child: StreamBuilder<double>(
-                                  stream: _weightController.stream,
-                                  initialData: _currentWeight ?? 0.0,
-                                  builder: (context, snapshot) {
-                                    final currentWeight = snapshot.data ?? 0.0;
-                                    final valueofweight = currentWeight - _totalWeight;
-                                    double quantityOrWeight = max(0.0, valueofweight);
-                                    if (quantityOrWeight <= 0.005) quantityOrWeight = 0.000;
-                                    
-                                    bool isStable = _checkWeightStability(quantityOrWeight);
-                                    if (isStable && !_wasStable) {
-                                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                                        _playPriceAudio(double.parse(totalPrice.toStringAsFixed(2)));
+                              child: StreamBuilder<double>(
+                                stream: _weightController.stream,
+                                initialData: _currentWeight ?? 0.0,
+                                builder: (context, snapshot) {
+                                  final currentWeight = snapshot.data ?? 0.0;
+                                  final valueofweight = currentWeight - _totalWeight;
+                                  double quantityOrWeight = max(0.0, valueofweight);
+                                  if (quantityOrWeight <= 0.005) quantityOrWeight = 0.000;
+
+                                  // ✅ Use hardware stable directly
+                                  final bool stable = _pluStableCount >= _pluStableRequired;
+
+                                  if (stable && !_wasStable) {
+                                      // ✅ Delay audio to let scale fully settle, then read final weight
+                                      Future.delayed(const Duration(milliseconds: 2000), () {
+                                        if (!mounted || _isDisposed) return;
+                                        
+                                        // Re-read the weight from cache after settling
+                                        final settledRawWeight = _currentWeight ?? 0.0;
+                                        final settledIncrease = (settledRawWeight - _totalWeight).clamp(0.0, double.infinity);
+                                        
+                                        double settledTotal;
+                                        if (!isPerEach) {
+                                          if (mainglobals.weightUnitCode == 2) {
+                                            final kg = double.parse(settledIncrease.toStringAsFixed(3));
+                                            final pounds = kg * WeightConverter.kgToPoundsFactor;
+                                            settledTotal = pounds * finalPrice;
+                                          } else {
+                                            settledTotal = settledIncrease * finalPrice;
+                                          }
+                                        } else {
+                                          settledTotal = quantityplu * finalPrice;
+                                        }
+                                        
+                                        _playPriceAudio(double.parse(settledTotal.toStringAsFixed(2)));
                                       });
                                     }
-                                    _wasStable =isStable;
-                                    return Text(
-                                      '${mainglobals.weightUnitCode == 2 ? WeightConverter.formatWeight(double.parse(quantityOrWeight.toStringAsFixed(3))) : quantityOrWeight.toStringAsFixed(3) + ' kg'} ${isStable ? '✓' : ''}',
-                                      style: TextStyle(
-                                        fontSize: 50,
-                                        fontWeight: FontWeight.bold,
-                                        color: isStable ? Colors.green.shade700 : Colors.red.shade900,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    );
-                                  },
-                                ),
+                                    _wasStable = stable;
+
+                                  return Text(
+                                    '${mainglobals.weightUnitCode == 2 
+                                        ? WeightConverter.formatWeight(
+                                            double.parse(quantityOrWeight.toStringAsFixed(3)))
+                                        : quantityOrWeight.toStringAsFixed(3) + ' kg'}'
+                                    ' ${stable ? '✓' : '⟳'}',
+                                    style: TextStyle(
+                                      fontSize: 50,
+                                      fontWeight: FontWeight.bold,
+                                      color: stable 
+                                          ? Colors.green.shade700 
+                                          : Colors.orange.shade700,  // ✅ Orange while settling
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  );
+                                },
                               ),
+                            ),
                             if (!useLoadCell) ...[
                               const SizedBox(height: 16),
                               SizedBox(
@@ -14386,7 +14482,9 @@ Widget _buildMainViewPlu(
                   // Add to List Button
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: (isPerEach ? (isStable && quantityplu > 0) : (isStable && quantityOrWeight > 0)) 
+                      backgroundColor: (isPerEach 
+                         ? (quantityplu > 0 && quantityOrWeight > 0.005 && isStable)  // item must be physically in basket
+                         : (isStable && quantityOrWeight > 0.005))         // weight-based needs stable reading
                           ? Colors.green.shade600 
                           : Colors.grey,
                       foregroundColor: Colors.white,
@@ -14395,9 +14493,11 @@ Widget _buildMainViewPlu(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    onPressed: (isPerEach ? (isStable && quantityplu > 0) : (isStable && quantityOrWeight > 0)) 
-                        ? onAddToList 
-                        : null,
+                    onPressed: (isPerEach 
+                      ? (quantityplu > 0 && quantityOrWeight > 0.005  && isStable)
+                      : (isStable && quantityOrWeight > 0.005))
+                      ? onAddToList 
+                      : null,
                     child: Text(
                       AppLocalizations.of(context)?.translate('add_to_cart') ?? 'Add to Cart',
                       style: TextStyle(

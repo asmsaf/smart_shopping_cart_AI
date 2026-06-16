@@ -1733,7 +1733,6 @@ Future<List<Map<String, dynamic>>> getAllProducts(
       where += ' AND (\',\' || storeCode || \',\') LIKE \'%,\' || ? || \',%\'';
       whereArgs.add(storeCode.toString());
     }
-
     final result = await db.query(
       'tblproduct',
       where: where,

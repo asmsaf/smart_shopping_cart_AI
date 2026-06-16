@@ -23,16 +23,16 @@ class InactivityService {
     _onTimeout = onTimeout;
 
     _timer = Timer(duration, () {
-      print("Global inactivity timeout fired");
+      //print("Global inactivity timeout fired");
       _onTimeout?.call();
     });
 
-    print("Inactivity timer started: ${duration.inMinutes} min");
+    //print("Inactivity timer started: ${duration.inMinutes} min");
   }
 
   void reset() {
     if (_timer?.isActive ?? false) {
-      print("Inactivity timer reset (global service)");
+      //print("Inactivity timer reset (global service)");
 
       _timer!.cancel();
 
@@ -41,7 +41,7 @@ class InactivityService {
         start(_currentDuration!, _onTimeout!);
       }
     } else {
-      print("No active inactivity timer to reset");
+      //print("No active inactivity timer to reset");
     }
   }
 
@@ -49,6 +49,6 @@ class InactivityService {
     _timer?.cancel();
     _timer = null;
     _currentDuration = null;
-    print("Inactivity timer stopped (global service)");
+    //print("Inactivity timer stopped (global service)");
   }
 }
